@@ -1,0 +1,5 @@
+Implementar timestamps de atualizações de preços dos recursos.
+Implementar timestamps de atualizações de preços dos equipamentos.
+Remover atributo derivado "profit" e, ao invés disso, calculá-lo dinamicamente.
+
+BUG: valor inconsistente de "Custo de craft" em equipamento cujos recursos de sua receita tenham sido atualizados no cálculo de outro item.
