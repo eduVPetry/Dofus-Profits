@@ -1,0 +1,23 @@
+{
+    "Baús Ini": {
+        "level": 200,
+        "recipe": {
+            "Fechadura de Coletor": 1,
+            "Runa Ra Ini": 27
+        }
+    },
+    "Baús Gapa": {
+        "level": 200,
+        "recipe": {
+            "Fechadura de Coletor": 1,
+            "Runa Ga Pa": 1
+        }
+    },
+    "Baús Prospe": {
+        "level": 200,
+        "recipe": {
+            "Fechadura de Coletor": 1,
+            "Runa Pa Prospe": 41
+        }
+    }
+}
