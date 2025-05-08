@@ -1,0 +1,4693 @@
+{
+    "Flambérgia do Dark Vlad": {
+        "level": 200,
+        "recipe": {
+            "Diadema de Belilith": 78,
+            "Tecido Ensanguentado": 80,
+            "Pavio Flamejante do Dark Vlad": 1,
+            "Mecha Rebelde de Hell Mina": 8,
+            "Touca de Guerra": 2,
+            "Cérebro de Solar": 2,
+            "Turmalina": 15,
+            "Pepita": 3000
+        }
+    },
+    "Rolo da Mama Ayuto": {
+        "level": 200,
+        "recipe": {
+            "Chifre de Tifomet": 85,
+            "Espinho de Delírio-do-vale": 73,
+            "Torta de Mama Ayuto": 1,
+            "Espinho de Anerrais": 2,
+            "Escama de Torkelônia": 2,
+            "Batom de Beladona": 2,
+            "Pepita": 5000,
+            "Ardonita": 2
+        }
+    },
+    "Punhais do Capitão Chafer": {
+        "level": 200,
+        "recipe": {
+            "Ombreira de Torturach": 77,
+            "Caveira": 15,
+            "Ossos do Capitão Chafer": 1,
+            "Rabo de Bethel Akarna": 2,
+            "Pena de Ilyzaelle": 2,
+            "Bordado da Rainha dos Ladrões": 2,
+            "Chifre de Vulkórnio": 5,
+            "Turmalina": 15
+        }
+    },
+    "Machado Nerrobado": {
+        "level": 200,
+        "recipe": {
+            "Garra de Strígido": 14,
+            "Couro de Empalhado": 63,
+            "Ardonita": 2,
+            "Bandagem do Conde Traspafrent": 1,
+            "Escalpo de Klim": 1,
+            "Calcinha da Missiz Frizz": 1,
+            "Olho de vidro": 1,
+            "Chifre de Vulkórnio": 5
+        }
+    },
+    "Espada do Bububo": {
+        "level": 200,
+        "recipe": {
+            "Bico de Bububo": 10,
+            "Bico de Strígido": 3,
+            "Âmbar cinza": 10,
+            "Omoplata do Conde Traspafrent": 4,
+            "Incisivo de Sylargh": 1,
+            "Ventosa do Kralamor Gigante": 4,
+            "Olho de vidro": 1,
+            "Seixo incandescente": 3
+        }
+    },
+    "Punhais Repa Dacriemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Cri": 14,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Cri Daemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 21,
+            "Runa Pa Da Cri": 14,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Cri Repadaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 21,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Repa Crida": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 21,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Cri": 14
+        }
+    },
+    "Punhais Sor Dacriemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 9,
+            "Runa Pa Da Cri": 14,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Sor Repadaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 9,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Sor Repadacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 9,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Cri": 14
+        }
+    },
+    "Punhais Sor Cridaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 9,
+            "Runa Cri": 21,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Sor Crida": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 9,
+            "Runa Cri": 21,
+            "Runa Pa Da Cri": 14
+        }
+    },
+    "Punhais Sor Crirepa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 9,
+            "Runa Cri": 21,
+            "Runa Pa Ret Pa": 12
+        }
+    },
+    "Punhais Fu Dacriemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Pa Da Cri": 14,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Fu Repadaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Fu Repadacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Pa Ret Pa": 12,
+            "Runa Pa Da Cri": 14
+        }
+    },
+    "Punhais Fu Cridaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Cri": 21,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Fu Crida": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Cri": 21,
+            "Runa Pa Da Cri": 14
+        }
+    },
+    "Punhais Fu Crirepa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Cri": 21,
+            "Runa Pa Ret Pa": 12
+        }
+    },
+    "Punhais Fu Sordaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Ra Sor": 9,
+            "Runa Pa Da Emp": 14
+        }
+    },
+    "Punhais Fu Sordacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Ra Sor": 9,
+            "Runa Pa Da Cri": 14
+        }
+    },
+    "Punhais Fu Sorrepa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Ra Sor": 9,
+            "Runa Pa Ret Pa": 12
+        }
+    },
+    "Punhais Fu Sorcri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 14,
+            "Runa Ra Sor": 9,
+            "Runa Cri": 21
+        }
+    },
+    "Punhais Dacriemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Da Cri": 26,
+            "Runa Pa Da Emp": 26
+        }
+    },
+    "Punhais Repa Daemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Ret Pa": 24,
+            "Runa Pa Da Emp": 26
+        }
+    },
+    "Punhais Repa Dacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Ret Pa": 24,
+            "Runa Pa Da Cri": 26
+        }
+    },
+    "Punhais Cridaemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 41,
+            "Runa Pa Da Emp": 26
+        }
+    },
+    "Punhais Crida": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 41,
+            "Runa Pa Da Cri": 26
+        }
+    },
+    "Punhais Cri Repa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 41,
+            "Runa Pa Ret Pa": 24
+        }
+    },
+    "Punhais Sor Daemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 18,
+            "Runa Pa Da Emp": 26
+        }
+    },
+    "Punhais Sor Dacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 18,
+            "Runa Pa Da Cri": 26
+        }
+    },
+    "Punhais Sor Repa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 18,
+            "Runa Pa Ret Pa": 24
+        }
+    },
+    "Punhais Sor Cri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 18,
+            "Runa Cri": 41
+        }
+    },
+    "Punhais Fu Daemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 27,
+            "Runa Pa Da Emp": 26
+        }
+    },
+    "Punhais Fu Dacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 27,
+            "Runa Pa Da Cri": 26
+        }
+    },
+    "Punhais Fu Repa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 27,
+            "Runa Pa Ret Pa": 24
+        }
+    },
+    "Punhais Fu Cri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 27,
+            "Runa Cri": 41
+        }
+    },
+    "Punhais Fu Sor": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 27,
+            "Runa Ra Sor": 18
+        }
+    },
+    "Punhais Daemp": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Da Emp": 39
+        }
+    },
+    "Punhais Dacri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Da Cri": 39
+        }
+    },
+    "Punhais Repa": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Ret Pa": 36
+        }
+    },
+    "Punhais Cri": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Cri": 62
+        }
+    },
+    "Punhais Sor": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Ra Sor": 27
+        }
+    },
+    "Punhais Fu": {
+        "level": 200,
+        "recipe": {
+            "Lâmina de Coletor": 1,
+            "Runa Pa Fu": 39
+        }
+    },
+    "Pilar de Ephedrya": {
+        "level": 200,
+        "recipe": {
+            "Musgo de Camelimachado": 74,
+            "Gavinha de Soldália": 73,
+            "Flor dos Protetores": 12,
+            "Batom de Beladona": 3,
+            "Ombreira de Dazak Martegelo": 3,
+            "Pena de Ilyzaelle": 3,
+            "Ardonita": 2,
+            "Seixo incandescente": 3
+        }
+    },
+    "Potência de Ephedrya": {
+        "level": 200,
+        "recipe": {
+            "Espinho de Delírio-do-vale": 76,
+            "Musgo de Camelimachado": 71,
+            "Flor dos Protetores": 12,
+            "Batom de Beladona": 3,
+            "Rabo de Bethel Akarna": 2,
+            "Espinho de Anerrais": 2,
+            "Ardonita": 2,
+            "Seixo incandescente": 3
+        }
+    },
+    "Adaga Guerrida": {
+        "level": 200,
+        "recipe": {
+            "Pena de Bububo": 63,
+            "Esterno de Repingwinante": 10,
+            "Bandagem do Conde Traspafrent": 1,
+            "Incisivo de Sylargh": 1,
+            "Braguilha de Nileza": 1,
+            "Ardonita": 2,
+            "Olho de vidro": 1,
+            "Fragmento de Anomalia": 15
+        }
+    },
+    "Machado Mado": {
+        "level": 200,
+        "recipe": {
+            "Asa de Nocturlábio": 64,
+            "Cueca de Harrogant": 10,
+            "Bandagem do Conde Traspafrent": 1,
+            "Braguilha de Nileza": 1,
+            "Incisivo de Sylargh": 1,
+            "Âmbar cinza": 10,
+            "Olho de vidro": 1,
+            "Ardonita": 2
+        }
+    },
+    "Claymomore": {
+        "level": 200,
+        "recipe": {
+            "Pelos de Barba de Martelo Amargo": 12,
+            "Sino de Barberila Sinocobre": 2,
+            "Flor dos Protetores": 12,
+            "Coração de Cire Momore": 1,
+            "Cera de Cire Momore": 3,
+            "Batom de Beladona": 2,
+            "Fragmento de Anomalia": 15,
+            "Seixo incandescente": 3
+        }
+    },
+    "Foice Caótica": {
+        "level": 200,
+        "recipe": {
+            "Chifre de Tifomet": 71,
+            "Ombro de Malefisto": 16,
+            "Espinho de Devastador": 12,
+            "Cetro Estilhaçado de Kabaal": 4,
+            "Chifre de Corrupção": 4,
+            "Máscara de Pesadelo do Conflito Eterno": 2,
+            "Fragmento de Anomalia": 15,
+            "Substrato Astral": 2
+        }
+    },
+    "Espada Diabrete": {
+        "level": 200,
+        "recipe": {
+            "Tentáculo de Demoloch": 85,
+            "Mandíbula de Brutasmodan": 64,
+            "Espinho de Devastador": 12,
+            "Máscara de Pesadelo do Conflito Eterno": 4,
+            "Diacrítico da Rainha Amirukam": 4,
+            "Cetro Estilhaçado de Kabaal": 2,
+            "Chifre de Vulkórnio": 5,
+            "Substrato Astral": 2
+        }
+    },
+    "Foice Seráfica": {
+        "level": 200,
+        "recipe": {
+            "Mandíbula de Brutasmodan": 77,
+            "Língua de Diabelial": 80,
+            "Espinho de Devastador": 12,
+            "Máscara de Pesadelo do Conflito Eterno": 4,
+            "Diacrítico do Rei Imagami": 4,
+            "Cetro Estilhaçado de Kabaal": 2,
+            "Âmbar cinza": 10,
+            "Substrato Astral": 2
+        }
+    },
+    "Moedor de Devastador": {
+        "level": 200,
+        "recipe": {
+            "Língua de Diabelial": 78,
+            "Tentáculo de Demoloch": 84,
+            "Espinho de Devastador": 12,
+            "Cetro Estilhaçado de Kabaal": 4,
+            "Máscara de Pesadelo do Conflito Eterno": 4,
+            "Pena de Miséria": 4,
+            "Pepita": 5000,
+            "Substrato Astral": 2
+        }
+    },
+    "Martelo Possuído": {
+        "level": 200,
+        "recipe": {
+            "Escalpo de Bwariok": 71,
+            "Asa de Eninferno": 15,
+            "Apêndice Demoníaco": 12,
+            "Cetro Estilhaçado de Kabaal": 3,
+            "Cadeado de Servidão": 2,
+            "Chifre de Corrupção": 2,
+            "Chifre de Vulkórnio": 5,
+            "Substrato Astral": 2
+        }
+    },
+    "Martelo Pitáfio": {
+        "level": 200,
+        "recipe": {
+            "Punho-e-Vírgula de Shinlam": 63,
+            "Carapaça Circunflexa de Rokoram": 87,
+            "Pétala de Papel": 12,
+            "Diacrítico do Rei Imagami": 3,
+            "Pena de Ilyzaelle": 4,
+            "Asa de larva de Katulu": 2,
+            "Âmbar cinza": 10,
+            "Substrato Astral": 2
+        }
+    },
+    "Foice Nética": {
+        "level": 200,
+        "recipe": {
+            "Punho-e-Vírgula de Imushin": 85,
+            "Carapaça Circunflexa de Imorok": 72,
+            "Pétala de Tinta": 12,
+            "Diacrítico da Rainha Amirukam": 4,
+            "Omoplata do Conde Traspafrent": 3,
+            "Núcleo de Protozorror": 3,
+            "Chifre de Vulkórnio": 5,
+            "Substrato Astral": 2
+        }
+    },
+    "Martelo do Perfuror": {
+        "level": 200,
+        "recipe": {
+            "Chifre de Kamasterisko": 80,
+            "Pedaço de chave do Xavero": 72,
+            "Kamatrix": 15,
+            "Joia da coroa do Rei Nidas": 2,
+            "Bigode do Klim": 2,
+            "Olho de Kwentro": 1,
+            "Trama Dimensional": 15,
+            "Turmalina": 15
+        }
+    },
+    "Pá de Nidas": {
+        "level": 200,
+        "recipe": {
+            "Sobrancelha de Barbastrela": 80,
+            "Bola de ouro do Pelutrof": 16,
+            "Kamatrix": 15,
+            "Joia da coroa do Rei Nidas": 4,
+            "Pelo da axila de Missiz Frizz": 3,
+            "Braguilha de Nileza": 1,
+            "Trama Dimensional": 15,
+            "Turmalina": 15
+        }
+    },
+    "Adagas de Sramvil": {
+        "level": 200,
+        "recipe": {
+            "Caveira": 15,
+            "Trama Dimensional": 15,
+            "Bordado da Rainha dos Ladrões": 4,
+            "Chifre de Vulkórnio": 5,
+            "Ombreira de Torturach": 80,
+            "Pavio de bomba de Terristocrata": 72,
+            "Lã de Sylargh": 4,
+            "Côndilo de Fuji Gelifox": 1
+        }
+    },
+    "Pá da Corte Sombria": {
+        "level": 200,
+        "recipe": {
+            "Caveira": 15,
+            "Trama Dimensional": 15,
+            "Bordado da Rainha dos Ladrões": 2,
+            "Turmalina": 15,
+            "Armadilha desativada de Maskassino": 65,
+            "Prendedor de cabelo de dublê": 67,
+            "Barba do Merkator": 4,
+            "Unha do Bworker": 2
+        }
+    },
+    "Espada da Rainha dos Ladrões": {
+        "level": 200,
+        "recipe": {
+            "Caveira": 15,
+            "Trama Dimensional": 15,
+            "Bordado da Rainha dos Ladrões": 4,
+            "Turmalina": 15,
+            "Prendedor de cabelo de dublê": 63,
+            "Armadilha desativada de Maskassino": 75,
+            "Chifre de Corrupção": 2,
+            "Pelo da axila de Missiz Frizz": 4
+        }
+    },
+    "Facas sagradas": {
+        "level": 200,
+        "recipe": {
+            "Ossos sagrados de Gelifox": 1,
+            "Obsidiana": 7,
+            "Campânula-branca": 1,
+            "Pão de Frostiz": 1,
+            "Piruta": 1,
+            "Madeira de álamo": 7,
+            "Vômer de Aperiglurso": 1,
+            "Casca de Korrozivo": 1
+        }
+    },
+    "Machabarda de Guerra": {
+        "level": 200,
+        "recipe": {
+            "Lenda de Guerra": 1,
+            "Essência de Guerra": 1,
+            "Essência de Solar": 1,
+            "Lâmina Afiada": 15,
+            "Reflexo Onírico": 9000,
+            "Chifre de Vulkórnio": 15,
+            "Seixo incandescente": 4,
+            "Substrato Astral": 2
+        }
+    },
+    "Enxada de Corrupção": {
+        "level": 200,
+        "recipe": {
+            "Pétala de Caninferno": 80,
+            "Língua de Pistilíngua": 15,
+            "Germes Corrompidos": 12,
+            "Chifre de Corrupção": 4,
+            "Asa do Vórtex": 4,
+            "Bandagem do Conde Traspafrent": 1,
+            "Âmbar cinza": 10,
+            "Substrato Astral": 2
+        }
+    },
+    "Espátula Corta-Guloso": {
+        "level": 200,
+        "recipe": {
+            "Pele de Torrefacínora": 73,
+            "Diadema de Chocoligarca": 15,
+            "Lasca Kau Quebrada": 12,
+            "Bordado da Sacerdotisa de Kau": 3,
+            "Espinho de Anerrais": 3,
+            "Chifre de Corrupção": 3,
+            "Ardonita": 2,
+            "Barra Chocomante": 1
+        }
+    },
+    "Facas Sacrificiais": {
+        "level": 200,
+        "recipe": {
+            "Dente de Machabate": 77,
+            "Ponta de Lança de Afogirado": 80,
+            "Caneco de Cerveja": 12,
+            "Ombreira de Dazak Martegelo": 3,
+            "Cérebro de Solar": 4,
+            "Pelos do Conde Razof": 4,
+            "Seixo incandescente": 3,
+            "Andesita": 1
+        }
+    },
+    "Tesoura do Destino": {
+        "level": 200,
+        "recipe": {
+            "Lenda do Destino": 1,
+            "Caveira": 15,
+            "Essência de Vórtex": 1,
+            "Essência do Conde Traspafrent": 1,
+            "Reflexo Onírico": 9000,
+            "Tecido Misterioso": 20,
+            "Concentrado de selva": 2,
+            "Pepita": 7500
+        }
+    },
+    "Crocálibur": {
+        "level": 200,
+        "recipe": {
+            "Lenda da Crocálibur": 1,
+            "Reflexo Onírico": 9000,
+            "Essência de Solar": 1,
+            "Essência de Dazak Martegelo": 1,
+            "Caneco de Cerveja": 15,
+            "Turmalina": 25,
+            "Ardonita": 2,
+            "Seixo incandescente": 4
+        }
+    },
+    "Lança Bracadabra": {
+        "level": 200,
+        "recipe": {
+            "Proteção de Funespada": 76,
+            "Ponta de Lança de Afogirado": 82,
+            "Concha de Submerso": 12,
+            "Rabo de Bethel Akarna": 3,
+            "Pelo de Meno": 3,
+            "Pena de Miséria": 4,
+            "Seixo incandescente": 3,
+            "Concentrado de selva": 2
+        }
+    },
+    "Açoclava": {
+        "level": 200,
+        "recipe": {
+            "Granada de Moribomba": 72,
+            "Dente de Cleimorto": 13,
+            "Sangue de Calcinado": 12,
+            "Cérebro de Solar": 2,
+            "Dentadura de Dentinea": 3,
+            "Cetro Estilhaçado de Kabaal": 2,
+            "Pepita": 5000,
+            "Ardonita": 2
+        }
+    },
+    "Lavachado": {
+        "level": 200,
+        "recipe": {
+            "Vértebra de Fanfalecido": 85,
+            "Olho de Alabardente": 83,
+            "Sangue de Calcinado": 12,
+            "Cérebro de Solar": 3,
+            "Pena de Ilyzaelle": 2,
+            "Sino de Barberila Sinocobre": 3,
+            "Turmalina": 15,
+            "Ardonita": 2
+        }
+    },
+    "MaCetácea": {
+        "level": 200,
+        "recipe": {
+            "Pele de Patogerme": 13,
+            "Carapaça de Virusina": 77,
+            "Sal de baleia": 12,
+            "Cetro Estilhaçado de Kabaal": 3,
+            "Omoplata do Conde Traspafrent": 3,
+            "Núcleo de Protozorror": 3,
+            "Seixo incandescente": 3,
+            "Concentrado de selva": 2
+        }
+    },
+    "Foice Nema": {
+        "level": 200,
+        "recipe": {
+            "Aspas de Mabram": 75,
+            "Cedilha de Tsunam": 61,
+            "Pétala de Papel": 12,
+            "Diacrítico do Rei Imagami": 3,
+            "Cérebro de Solar": 4,
+            "Rabo de Bethel Akarna": 4,
+            "Chifre de Vulkórnio": 5,
+            "Substrato Astral": 2
+        }
+    },
+    "Espada de Almardente": {
+        "level": 200,
+        "recipe": {
+            "Bandagem do Conde Traspafrent": 1,
+            "Pena de Ilyzaelle": 3,
+            "Restos de Espirígneo": 76,
+            "Almardente Encapsulado": 12,
+            "Ardonita": 2,
+            "Cinzas de Kentreco": 16,
+            "Coração do Merkator": 1,
+            "Chifre de Vulkórnio": 5
+        }
+    },
+    "Adagas de Ilyzaelle": {
+        "level": 200,
+        "recipe": {
+            "Omoplata do Conde Traspafrent": 4,
+            "Pena de Ilyzaelle": 2,
+            "Olho de Fogotasma": 80,
+            "Almardente Encapsulado": 12,
+            "Ardonita": 2,
+            "Restos de Espirígneo": 74,
+            "Côndilo de Fuji Gelifox": 1,
+            "Tecido Misterioso": 10
+        }
+    },
+    "Lança Corrompida": {
+        "level": 200,
+        "recipe": {
+            "Bandagem do Conde Traspafrent": 1,
+            "Pena de Ilyzaelle": 4,
+            "Pinça de Kemalma": 84,
+            "Almardente Encapsulado": 12,
+            "Concentrado de selva": 2,
+            "Olho de Fogotasma": 69,
+            "Pelos do Conde Razof": 2,
+            "Tecido Misterioso": 10
+        }
+    },
+    "Martelo de Dezist": {
+        "level": 200,
+        "recipe": {
+            "Pelos de Carnimáximo": 70,
+            "Olho de Carnincrenka": 77,
+            "Espinho de Anerrais": 3,
+            "Carniçangue": 12,
+            "Dentadura de Dentinea": 4,
+            "Escama de Torkelônia": 2,
+            "Chifre de Vulkórnio": 5,
+            "Ardonita": 2
+        }
+    },
+    "Pá de Dezist": {
+        "level": 200,
+        "recipe": {
+            "Olho de Carnincrenka": 76,
+            "Nariz de Morceguidora": 76,
+            "Carniçangue": 12,
+            "Espinho de Anerrais": 3,
+            "Asa de larva de Katulu": 2,
+            "Pena de Miséria": 2,
+            "Fragmento de Anomalia": 15,
+            "Ardonita": 2
+        }
+    },
+    "Martelo dos perdidos": {
+        "level": 200,
+        "recipe": {
+            "Chifre de Dominastrix": 64,
+            "Olho de Harpilha": 75,
+            "Ampulheta em miniatura": 15,
+            "Asa do Vórtex": 4,
+            "Pelo da axila de Missiz Frizz": 4,
+            "Tinta do Kralamor Gigante": 1,
+            "Fragmento de Anomalia": 15,
+            "Trama Dimensional": 15
+        }
+    },
+    "Pluma Bil": {
+        "level": 200,
+        "recipe": {
+            "Garra de Ikarranka": 80,
+            "Pena de Braçor": 18,
+            "Ampulheta em miniatura": 15,
+            "Asa do Vórtex": 4,
+            "Bordado de Nileza": 4,
+            "Barba do Merkator": 3,
+            "Chifre de Vulkórnio": 5,
+            "Trama Dimensional": 15
+        }
+    },
+    "Espada Maldita do Guerreiro Sangrento": {
+        "level": 200,
+        "recipe": {
+            "Garra Rosa": 1,
+            "Garra de Karafey": 1,
+            "Gultar": 1,
+            "Raziela": 1,
+            "Espada de Killarious": 1,
+            "Espada do Cavaleiro de Gelo": 1,
+            "Garra falsa de Ceangal": 1,
+            "Karnak": 1
+        }
+    },
+    "Lâmina de Thoven": {
+        "level": 200,
+        "recipe": {
+            "Fragmento de Anomalia": 15,
+            "Concentrado de selva": 2,
+            "Cetro Estilhaçado de Kabaal": 2,
+            "Máscara de Pesadelo do Conflito Eterno": 3,
+            "Ombreira de Dazak Martegelo": 4,
+            "Apêndice Demoníaco": 10,
+            "Espaldeira de Kraradia": 69,
+            "Dente de Machabate": 69
+        }
+    },
+    "Heqachado": {
+        "level": 200,
+        "recipe": {
+            "Dente de Faixabranca": 80,
+            "Orelha de Garramsés": 15,
+            "Escaravelho crisenefritino": 12,
+            "Cabelos de Tal Kasha": 4,
+            "Pena de Miséria": 2,
+            "Dentadura de Dentinea": 3,
+            "Seixo incandescente": 3,
+            "Chifre de Vulkórnio": 5
+        }
+    },
+    "Sabres do Atcham": {
+        "level": 200,
+        "recipe": {
+            "Selo do Rei Jogador": 74,
+            "Colete do valete": 80,
+            "Biscoito da sorte": 15,
+            "Dado do Gatolho": 4,
+            "Barba do Merkator": 4,
+            "Seixo incandescente": 3,
+            "Trama Dimensional": 15,
+            "Cabelo do Atcham": 1
+        }
+    },
+    "Machado do Gatolho": {
+        "level": 200,
+        "recipe": {
+            "Lança do soldado": 63,
+            "Cinto da dama": 18,
+            "Biscoito da sorte": 15,
+            "Dado do Gatolho": 4,
+            "Lã de Sylargh": 2,
+            "Pelos do Conde Razof": 3,
+            "Trama Dimensional": 15,
+            "Fragmento de Anomalia": 15
+        }
+    },
+    "Martelo martírio": {
+        "level": 200,
+        "recipe": {
+            "Rabo de Taserraia": 74,
+            "Pinça de caranguejo Yolonista": 80,
+            "Parasita aquático": 12,
+            "Pelo de Meno": 4,
+            "Dentadura de Dentinea": 4,
+            "Omoplata do Conde Traspafrent": 3,
+            "Lapa": 50,
+            "Seixo incandescente": 3
+        }
+    },
+    "Adagosmentas": {
+        "level": 200,
+        "recipe": {
+            "Bigode de Riluro": 70,
+            "Tinta de Polneca": 75,
+            "Pele de Triatum": 12,
+            "Dentadura de Dentinea": 4,
+            "Asa de larva de Katulu": 4,
+            "Núcleo de Protozorror": 2,
+            "Lapa": 50,
+            "Seixo incandescente": 3
+        }
+    },
+    "Espavorida": {
+        "level": 200,
+        "recipe": {
+            "Olho de Shokkoth": 75,
+            "Tentáculo de Morfundo": 79,
+            "Pedra angular": 12,
+            "Asa de larva de Katulu": 3,
+            "Pelo de Meno": 2,
+            "Omoplata do Conde Traspafrent": 4,
+            "Quisnoa": 50,
+            "Âmbar cinza": 10
+        }
+    },
+    "Macharraia": {
+        "level": 200,
+        "recipe": {
+            "Escama de Gambafete": 80,
+            "Baba de Mol Usko": 73,
+            "Parasita aquático": 12,
+            "Pelo de Meno": 4,
+            "Asa de larva de Katulu": 2,
+            "Núcleo de Protozorror": 4,
+            "Quisnoa": 50,
+            "Seixo incandescente": 3
+        }
+    },
+    "Parpão": {
+        "level": 200,
+        "recipe": {
+            "Tridente de Tryde": 80,
+            "Lanterna de Trianguejo": 76,
+            "Pele de Triatum": 12,
+            "Dentadura de Dentinea": 4,
+            "Pelo de Meno": 3,
+            "Asa do Vórtex": 3,
+            "Quisnoa": 50,
+            "Seixo incandescente": 3
+        }
+    },
+    "Pá Pélvis": {
+        "level": 199,
+        "recipe": {
+            "Couro de Pankada": 13,
+            "Dente de Courobol": 8,
+            "Trama Dimensional": 12,
+            "Escalpo de Klim": 1,
+            "Pelo da axila de Missiz Frizz": 3,
+            "Pó glacial": 3,
+            "Micoses congeladas": 1,
+            "Turmalina": 12
+        }
+    },
+    "Espada Glursa": {
+        "level": 199,
+        "recipe": {
+            "Couro de Glursonado": 54,
+            "Asa de Vespoglurso": 8,
+            "Rabo de Glursomel": 56,
+            "Osso Hamato de Glurseleste": 1,
+            "Pó glacial": 3,
+            "Olho de Kwentro": 1,
+            "Turmalina": 12,
+            "Seixo incandescente": 2
+        }
+    },
+    "Bastão Associal": {
+        "level": 199,
+        "recipe": {
+            "Volva de Merulor": 55,
+            "Couro de Courobeso": 49,
+            "Tecido Misterioso": 8,
+            "Incisivo de Sylargh": 1,
+            "Bigode do Klim": 3,
+            "Couro de Fuji Gelifox": 3,
+            "Zíper": 1,
+            "Turmalina": 12
+        }
+    },
+    "Adaga Grícola": {
+        "level": 198,
+        "recipe": {
+            "Esterno de Repingwinante": 9,
+            "Pedúnculo de Merulor": 9,
+            "Tecido Misterioso": 8,
+            "Calcinha da Missiz Frizz": 1,
+            "Lã de Sylargh": 3,
+            "Sangue do Toxolias": 3,
+            "Parafuso novo": 1,
+            "Concentrado de selva": 1
+        }
+    },
+    "Martelo dos Antigos Steamers": {
+        "level": 197,
+        "recipe": {
+            "Barba do Ciclofandro": 49,
+            "Couro de Glifakir": 55,
+            "Pilha Steamer": 10,
+            "Coração do Merkator": 1,
+            "Lã de Sylargh": 3,
+            "Pele do Bworker": 1,
+            "Ardonita": 1,
+            "Velha cabeça de martelo": 1
+        }
+    },
+    "Adagas Daguirre": {
+        "level": 197,
+        "recipe": {
+            "Volva de Fistulor": 54,
+            "Casca de Korrozivo": 58,
+            "Pedúnculo de Merulete": 2,
+            "Pata de Kwentro": 2,
+            "Chifre do Sombra": 3,
+            "Osso Hamato de Glurseleste": 1,
+            "Ardonita": 1,
+            "Trama Dimensional": 12
+        }
+    },
+    "Rapieira Oglifos": {
+        "level": 197,
+        "recipe": {
+            "Couro de Courobeso": 48,
+            "Bico de Dodox": 9,
+            "Bigode do Klim": 3,
+            "Braguilha de Nileza": 1,
+            "Pó glacial": 2,
+            "Turmalina": 12,
+            "Ardonita": 1,
+            "Parafuso novo": 1
+        }
+    },
+    "Pá Gnoma": {
+        "level": 197,
+        "recipe": {
+            "Olho de Asploda": 54,
+            "Pele de Skava": 48,
+            "Fragmento de pepita de Kifril": 10,
+            "Caco de Temporal": 1,
+            "Pelos do Conde Razof": 3,
+            "Osso Hamato de Glurseleste": 1,
+            "Concentrado de selva": 1,
+            "Turmalina": 12
+        }
+    },
+    "Pá Tife": {
+        "level": 197,
+        "recipe": {
+            "Bráctea de Drósera Bugenta": 56,
+            "Etmoide de Stalak": 9,
+            "Bordado de Nileza": 3,
+            "Calcinha da Missiz Frizz": 1,
+            "Pó glacial": 2,
+            "Turmalina": 12,
+            "Concentrado de selva": 1,
+            "Raiz cristalina": 1
+        }
+    },
+    "Espada de Otomai": {
+        "level": 196,
+        "recipe": {
+            "Molar de Nessil": 8,
+            "Bráctea de Drósera Bugenta": 53,
+            "Raiz cristalina": 1,
+            "Braguilha de Nileza": 1,
+            "Tinta do Kralamor Gigante": 1,
+            "Unha do Bworker": 3,
+            "Ardonita": 1,
+            "Turmalina": 12
+        }
+    },
+    "Espada Marela": {
+        "level": 196,
+        "recipe": {
+            "Tufo de cabelo de Secentah": 12,
+            "Orelha de Aperiglurso": 51,
+            "Furúnculo da Mamãe Bwork": 61,
+            "Rabo de Glurseleste": 2,
+            "Pele do Bworker": 1,
+            "Chifre de XLII": 2,
+            "Concentrado de selva": 1,
+            "Tecido Misterioso": 8
+        }
+    },
+    "Maça Sinocobre": {
+        "level": 196,
+        "recipe": {
+            "Baba de Marthelos": 56,
+            "Elástico de Barba de Javarok": 12,
+            "Pelos de Barba de Martelo Amargo": 10,
+            "Sino de Barberila Sinocobre": 4,
+            "Chifre de XLII": 3,
+            "Chifre do Sombra": 3,
+            "Seixo incandescente": 2,
+            "Ardonita": 1
+        }
+    },
+    "Martelo de Glursonado": {
+        "level": 195,
+        "recipe": {
+            "Pelos de Pansoglurso": 53,
+            "Couro de Glursonado": 54,
+            "Antena de Verpoglurso": 63,
+            "Osso Hamato de Glurseleste": 1,
+            "Pata de Kwentro": 3,
+            "Lã de Tengu Gelifox": 3,
+            "Concentrado de selva": 1,
+            "Turmalina": 12
+        }
+    },
+    "Moedores de Carnargh": {
+        "level": 195,
+        "recipe": {
+            "Baba de Trapalhudo": 66,
+            "Sangue de Carnargh": 13,
+            "Garrafa de Cachacis": 10,
+            "Pelos do Conde Razof": 3,
+            "Espinho de Ugah": 3,
+            "Unha do Bworker": 2,
+            "Ardonita": 1,
+            "Turmalina": 12
+        }
+    },
+    "Tonfas de Barberila": {
+        "level": 194,
+        "recipe": {
+            "Armadura de Blinduro": 55,
+            "Elástico de Barba de Javarok": 16,
+            "Pelos de Barba de Martelo Amargo": 10,
+            "Sino de Barberila Sinocobre": 4,
+            "Sangue do Toxolias": 4,
+            "Pelos do Conde Razof": 3,
+            "Ardonita": 1,
+            "Turmalina": 12
+        }
+    },
+    "Machado Teroid": {
+        "level": 194,
+        "recipe": {
+            "Pele do Bworker": 1,
+            "Ardonita": 1,
+            "Incisivo de Sylargh": 1,
+            "Orelha de Texaice": 9,
+            "Tecido de Texurno": 8,
+            "Olho de Piroxugo": 9,
+            "Trama Dimensional": 12,
+            "Garra de Kolosso": 4
+        }
+    },
+    "Martelo de Henual": {
+        "level": 193,
+        "recipe": {
+            "Pepita": 2500,
+            "Ardonita": 1,
+            "Braguilha de Nileza": 1,
+            "Pelo da axila de Missiz Frizz": 3,
+            "Pó glacial": 4,
+            "Bico de Dodox": 8,
+            "Incisivo de Stalak": 61,
+            "Micoses congeladas": 1
+        }
+    },
+    "Machado Afiado": {
+        "level": 192,
+        "recipe": {
+            "Lama venerável": 55,
+            "Poça venerável": 55,
+            "Cinzas veneráveis": 55,
+            "Pó venerável": 55,
+            "Fumaça Venerável": 55,
+            "Ponta ossuda de Grasmera": 3,
+            "Saco de magma de Grasmera": 1,
+            "Ardonita": 1
+        }
+    },
+    "Pá do Professor Xa": {
+        "level": 191,
+        "recipe": {
+            "Omoplata de Texom": 12,
+            "Tecido de Texurno": 9,
+            "Olho de Piroxugo": 9,
+            "Chifre de XLII": 1,
+            "Garra de Kolosso": 3,
+            "Pelos do Conde Razof": 2,
+            "Pepita": 2500,
+            "Ardonita": 1
+        }
+    },
+    "Pá Emlaka": {
+        "level": 191,
+        "recipe": {
+            "Espinho de Ugah": 4,
+            "Raiz de Korrozivo": 8,
+            "Pedúnculo de Fungador": 9,
+            "Côndilo de Fuji Gelifox": 1,
+            "Tecido Misterioso": 8,
+            "Pedúnculo de Merulete": 2,
+            "Concentrado de selva": 1,
+            "Pata de Kwentro": 3
+        }
+    },
+    "Martelo Amargo": {
+        "level": 190,
+        "recipe": {
+            "Baba de Marthelos": 58,
+            "Elástico de Barba de Javarok": 11,
+            "Pelos de Barba de Martelo Amargo": 10,
+            "Sino de Barberila Sinocobre": 4,
+            "Rabo de Glurseleste": 3,
+            "Sangue do Toxolias": 3,
+            "Ardonita": 1,
+            "Seixo Radiante": 4
+        }
+    },
+    "Podadeira Amarga": {
+        "level": 190,
+        "recipe": {
+            "Mecha de Podadera": 56,
+            "Elástico de Barba de Javarok": 13,
+            "Pelos de Barba de Martelo Amargo": 10,
+            "Sino de Barberila Sinocobre": 4,
+            "Couro de Fuji Gelifox": 3,
+            "Sangue do Toxolias": 4,
+            "Turmalina": 12,
+            "Seixo Radiante": 4
+        }
+    },
+    "Machado do Kwentro": {
+        "level": 188,
+        "recipe": {
+            "Volva de Fungador": 54,
+            "Orelha de Fistulor": 9,
+            "Raiz de Korrozivo": 8,
+            "Pata de Kwentro": 3,
+            "Lã de Tengu Gelifox": 4,
+            "Espinho de Ugah": 3,
+            "Tecido Misterioso": 8,
+            "Seixo Radiante": 3
+        }
+    },
+    "Cogu Cuteers": {
+        "level": 187,
+        "recipe": {
+            "Espinho de Ugah": 3,
+            "Chifre de XLII": 1,
+            "Brasas Azuladas": 4,
+            "Fibra de cânhamo": 9,
+            "Lamela de Cogubis": 62,
+            "Tronco do Trumperelle": 53,
+            "Concentrado de floresta virgem": 2,
+            "Turmalina": 12
+        }
+    },
+    "Martelo Thunderbuff": {
+        "level": 187,
+        "recipe": {
+            "Chifre de XLII": 2,
+            "Pedúnculo de Merulete": 2,
+            "Unha do Bworker": 4,
+            "Orelha de Fistulor": 6,
+            "Pata de Kwentro": 2,
+            "Piruta": 2,
+            "Volva de Fistulor": 53,
+            "Trama Dimensional": 12
+        }
+    },
+    "Az'teka": {
+        "level": 186,
+        "recipe": {
+            "Piruta": 2,
+            "Unha do Bworker": 4,
+            "Trama Dimensional": 12,
+            "Samba-canção de Cybwork": 2,
+            "Tanga de Couro da Mamãe Bwork": 9,
+            "Fragmento de Ugahlureta": 1,
+            "Pata de Kwentro": 3,
+            "Faixa furada de Terra": 63
+        }
+    },
+    "Machado Brado": {
+        "level": 185,
+        "recipe": {
+            "Olho de Kwentro": 1,
+            "Pedúnculo de Merulete": 2,
+            "Espinho de Ugah": 4,
+            "Trama Dimensional": 12,
+            "Pata de Kwentro": 2,
+            "Concentrado de floresta virgem": 2,
+            "Raiz de Korrozivo": 9,
+            "Lamela de Dramanita": 55
+        }
+    },
+    "Espada Indinz": {
+        "level": 184,
+        "recipe": {
+            "Espinho de Ugah": 4,
+            "Casco de Minotot": 2,
+            "Língua de Cogudonte": 61,
+            "Olho do Ver Medo": 3,
+            "Fibra de cânhamo": 10,
+            "Trama Dimensional": 12,
+            "Baba de Cogu Mellus": 53,
+            "Concentrado de floresta virgem": 2
+        }
+    },
+    "Lâmina de Pecari": {
+        "level": 184,
+        "recipe": {
+            "Concentrado de floresta virgem": 2,
+            "Volva de Fistulor": 54,
+            "Pedúnculo de Fungador": 9,
+            "Lamela de Merulete": 11,
+            "Pata de Kwentro": 3,
+            "Brasas Azuladas": 4,
+            "Trama Dimensional": 12,
+            "Unha do Bworker": 3
+        }
+    },
+    "Adagas Tura": {
+        "level": 40,
+        "recipe": {
+            "Lã do Chefe de Guerra Papatudo": 5,
+            "Concentrado de bosquezinho": 2,
+            "Orelha de Gwaimadúzia": 5
+        }
+    },
+    "Faca Day'inda": {
+        "level": 182,
+        "recipe": {
+            "Calção Azul": 8,
+            "Calção Vermelho": 8,
+            "Parafuso de Cybwork": 12,
+            "Pele do Bworker": 1,
+            "Pelos de Kanígrula": 3,
+            "Etmoide do Minotoro": 3,
+            "Tecido Misterioso": 8,
+            "Piruta": 2
+        }
+    },
+    "Pá Vetic": {
+        "level": 181,
+        "recipe": {
+            "Espinho de Ugah": 1,
+            "Pedúnculo de Merulete": 2,
+            "Turmalina": 12,
+            "Pedúnculo de Fungador": 8,
+            "Pata de Kwentro": 2,
+            "Piruta": 2,
+            "Volva de Fistulor": 57,
+            "Brasas Azuladas": 2
+        }
+    },
+    "Ugahrtelo": {
+        "level": 180,
+        "recipe": {
+            "Espinho de Ugah": 4,
+            "Brasas Azuladas": 1,
+            "Casco de Minotot": 1,
+            "Fibra de cânhamo": 8,
+            "Tronco do Trumperelle": 44,
+            "Lamela de Cogubis": 38,
+            "Seixo Radiante": 3,
+            "Piruta": 2
+        }
+    },
+    "Pá Letrochoque": {
+        "level": 179,
+        "recipe": {
+            "Água transmutada": 1,
+            "Piruta": 1,
+            "Tábua para pães": 1
+        }
+    },
+    "Kukri Kura": {
+        "level": 179,
+        "recipe": {
+            "Piruta": 1,
+            "Tecido Misterioso": 6,
+            "Tanga de Couro da Mamãe Bwork": 8,
+            "Rabo de Kanígrula": 1,
+            "Faixa furada de Ar": 37,
+            "Bigode do Xogum Tofugawa": 3,
+            "Parafuso de Cybwork": 10,
+            "Unha do Bworker": 2
+        }
+    },
+    "Pá Dourada": {
+        "level": 178,
+        "recipe": {
+            "Casco de Minotot": 1,
+            "Piruta": 1,
+            "Lã de Tengu Gelifox": 4,
+            "Incisivo de Kami Gelifox": 9,
+            "Lã de Maho Gelifox": 44,
+            "Seixo solar": 2,
+            "Lágrima de Gelifox": 9,
+            "Esfenoide de Kimbo": 3
+        }
+    },
+    "Martelo Zery": {
+        "level": 178,
+        "recipe": {
+            "Piruta": 1,
+            "Etmoide do Minotoro": 3,
+            "Bandagem do Muminotor": 10,
+            "Turmalina": 9,
+            "Meia do Kimbo": 1,
+            "Bigode do Xogum Tofugawa": 4,
+            "Chifre de Menimino": 45,
+            "Pele de Minos": 9
+        }
+    },
+    "Lâmina de Pecadilho": {
+        "level": 177,
+        "recipe": {
+            "Pata de Soryo Gelifox": 8,
+            "Pelos de Kanígrula": 4,
+            "Couro de Tengu Gelifox": 1,
+            "Rabo de Yomi Gelifox": 7,
+            "Lágrima de Gelifox": 9,
+            "Seixo solar": 2,
+            "Concentrado de floresta virgem": 1,
+            "Bigode do Ush": 4
+        }
+    },
+    "Espada Hikk": {
+        "level": 177,
+        "recipe": {
+            "Piruta": 1,
+            "Proteção usada do Bworker": 1,
+            "Pele do Bworker": 1,
+            "Chifre de XLII": 3,
+            "Casco de Minotot": 1,
+            "Calção Vermelho": 8,
+            "Furúnculo da Mamãe Bwork": 37,
+            "Tecido Misterioso": 6
+        }
+    },
+    "Adagas Marchimelou": {
+        "level": 176,
+        "recipe": {
+            "Concentrado de floresta virgem": 1,
+            "Rabo de Kanígrula": 1,
+            "Crânio de Yokai Gelifox": 7,
+            "Rabo de Yomi Gelifox": 7,
+            "Lã de Tengu Gelifox": 4,
+            "Bigode do Xogum Tofugawa": 4,
+            "Lágrima de Gelifox": 9,
+            "Tecido Misterioso": 6
+        }
+    },
+    "Dagg'Adou": {
+        "level": 175,
+        "recipe": {
+            "Olho do Ver Medo": 1,
+            "Esfenoide de Kimbo": 3,
+            "Turmalina": 9,
+            "Calção marrom": 11,
+            "Calção Azul": 8,
+            "Piruta": 1,
+            "Calção Branco": 8,
+            "Unha do Bworker": 2
+        }
+    },
+    "Martelo Ráculo": {
+        "level": 173,
+        "recipe": {
+            "Olho do Ver Medo": 1,
+            "Piruta": 1,
+            "Seixo solar": 2,
+            "Casco de Minotot": 1,
+            "Lã de Tengu Gelifox": 2,
+            "Incisivo de Kami Gelifox": 10,
+            "Lã de Maho Gelifox": 35,
+            "Maléolo de Yomi Gelifox": 38
+        }
+    },
+    "Pá Hickory": {
+        "level": 172,
+        "recipe": {
+            "Esfenoide de Kimbo": 4,
+            "Chifre de XLII": 2,
+            "Vértebra de Obsidemônio": 1,
+            "Pedra de Mofete": 10,
+            "Piruta": 1,
+            "Pedra de Atomístico": 38,
+            "Seixo solar": 2,
+            "Ulna de Solfatara": 7
+        }
+    },
+    "Adagas Gaga": {
+        "level": 171,
+        "recipe": {
+            "Tecido de Mopete": 10,
+            "Cloaca do Phrango": 43,
+            "Traseiro do Bitufo Aéreo": 42,
+            "Esfenoide de Kimbo": 3,
+            "Casco de Minotot": 1,
+            "Bigode do Xogum Tofugawa": 1,
+            "Seixo solar": 2,
+            "Piruta": 1
+        }
+    },
+    "Machado Assinscrede": {
+        "level": 170,
+        "recipe": {
+            "Pelo de Ben, o Ripata": 3,
+            "Córnea de Kami Gelifox": 2,
+            "Couro de Maho Gelifox": 7,
+            "Lágrima de Gelifox": 9,
+            "Seixo solar": 2,
+            "Concentrado de floresta virgem": 1,
+            "Lã de Tengu Gelifox": 4,
+            "Pelos de Kanígrula": 2
+        }
+    },
+    "Espada de Killarious": {
+        "level": 169,
+        "recipe": {
+            "Cabelos de Aliena": 45,
+            "Rutilo": 2,
+            "Bigode do Xogum Tofugawa": 2,
+            "Juba de Orfelino": 45,
+            "Pele de Kanikila": 2,
+            "Bigode do Ush": 2,
+            "Tecido Misterioso": 6,
+            "Pelos de Kanígrula": 4
+        }
+    },
+    "Martelo Slammer": {
+        "level": 166,
+        "recipe": {
+            "Vértebra de Obsidemônio": 1,
+            "Bigode do Ush": 2,
+            "Esfenoide de Kimbo": 3,
+            "Rutilo": 2,
+            "Ovo de Vaposmag": 8,
+            "Seixo solar": 2,
+            "Piroclasto de Atomístico": 7,
+            "Resíduo de Solfatara": 42
+        }
+    },
+    "Espada do Ush": {
+        "level": 165,
+        "recipe": {
+            "Cauda de Miasquatch": 47,
+            "Colar de Miakichan": 39,
+            "Biscoito da sorte": 10,
+            "Bigode do Ush": 4,
+            "Esfenoide de Kimbo": 4,
+            "Pelos de Kanígrula": 3,
+            "Seixo Radiante": 2,
+            "Trama Dimensional": 9
+        }
+    },
+    "Youyettes": {
+        "level": 164,
+        "recipe": {
+            "Presa do Perfuror": 1,
+            "Tufo Mofette": 2,
+            "Artefato de Fumeroll": 2,
+            "Concentrado de floresta primária": 2,
+            "Escória de Obsidemônio": 3,
+            "Pedra de Mofete": 15,
+            "Mecha Rebelde de Hell Mina": 2,
+            "Tecido Misterioso": 6
+        }
+    },
+    "Fúcsia": {
+        "level": 163,
+        "recipe": {
+            "Bigode do Ush": 2,
+            "Seixo solar": 2,
+            "Bigode do Xogum Tofugawa": 1,
+            "Turmalina": 9,
+            "Cepo de Arvorador Claro": 42,
+            "Pelo de Miawnossa": 21,
+            "Ossos de Jiangshi-Nobi": 23,
+            "Traseiro do Bitufo Aéreo": 21
+        }
+    },
+    "Machado Enfermo": {
+        "level": 162,
+        "recipe": {
+            "Mecha Rebelde de Hell Mina": 4,
+            "Rutilo": 2,
+            "Boleadeira de Maltrio": 37,
+            "Broto de Malzerb": 39,
+            "Pétala de Malter": 9,
+            "Bigode do Ush": 2,
+            "Seixo solar": 2,
+            "Fêmur de Sphincter Cell": 3
+        }
+    },
+    "Musamune": {
+        "level": 160,
+        "recipe": {
+            "Peitoral de Tamburai": 29,
+            "Ombreira de Kabushido": 7,
+            "Tecido de Samurai Fantasma": 8,
+            "Bigode do Xogum Tofugawa": 4,
+            "Bigode do Ush": 3,
+            "Fêmur de Sphincter Cell": 2,
+            "Dolomita": 30,
+            "Artefato Pandawushu": 10
+        }
+    },
+    "Espada do Espadachim Celeste": {
+        "level": 160,
+        "recipe": {
+            "Corrente de Pantenorme": 35,
+            "Cabelos de Aliena": 35,
+            "Fivela de Orfelino": 7,
+            "Rabo de Kanígrula": 1,
+            "Fêmur de Sphincter Cell": 4,
+            "Seixo Radiante": 2,
+            "Tecido Misterioso": 4,
+            "Escalpo de Anatak": 1
+        }
+    },
+    "Adagas Roink": {
+        "level": 158,
+        "recipe": {
+            "Presa do Perfuror": 1,
+            "Pelo de Ben, o Ripata": 4,
+            "Focinho de Dragão-Porco": 6,
+            "Focinho de Javali das Planícies": 50,
+            "Rutilo": 1,
+            "Rabo de Mamatroz": 11,
+            "Esfenoide de Kimbo": 3,
+            "Seixo solar": 1
+        }
+    },
+    "Machado Entio": {
+        "level": 158,
+        "recipe": {
+            "Esfenoide de Kimbo": 2,
+            "Escápula de Ben, o Ripata": 1,
+            "Couro de Valilibido": 31,
+            "Pelo de Travalili": 27,
+            "Pistilo do Tynril": 2,
+            "Seixo solar": 1,
+            "Presa de Valilicerina": 35,
+            "Concentrado de floresta primária": 1
+        }
+    },
+    "Karnak": {
+        "level": 158,
+        "recipe": {
+            "Casco de Minotot": 1,
+            "Mecha Rebelde de Hell Mina": 3,
+            "Couro de Valilibido": 44,
+            "Seixo solar": 1,
+            "Rutilo": 1,
+            "Casco de Valilicerina": 11,
+            "Pelo de Travalili": 36,
+            "Rabo de Kanígrula": 1
+        }
+    },
+    "Katana de Assassispírito": {
+        "level": 157,
+        "recipe": {
+            "Flor de Onabu-Geisha": 34,
+            "Tecido de Samurai Fantasma": 8,
+            "Yokaskalho": 8,
+            "Bigode do Xogum Tofugawa": 4,
+            "Brasas Azuladas": 4,
+            "Pelos de Kanígrula": 3,
+            "Seixo Radiante": 1,
+            "Artefato Pandawushu": 4
+        }
+    },
+    "Lâmina Canni": {
+        "level": 157,
+        "recipe": {
+            "Espinho de Ugah": 4,
+            "Esfenoide de Kimbo": 1,
+            "Bigode do Ush": 4,
+            "Fibra de cânhamo": 8,
+            "Casca de Coguknídeo": 40,
+            "Língua de Cogudonte": 36,
+            "Seixo solar": 1,
+            "Concentrado de floresta primária": 1
+        }
+    },
+    "Martelo do Vigi Pirata": {
+        "level": 156,
+        "recipe": {
+            "Escápula de Ben, o Ripata": 1,
+            "Presa do Perfuror": 3,
+            "Raiz do Carvalho Mole": 4,
+            "Tecido de Pirata Rya": 33,
+            "Olho de Pirata Rya": 7,
+            "Mastro de Fantomastro": 35,
+            "Tecido Misterioso": 4,
+            "Seixo solar": 1
+        }
+    },
+    "Pá de Egant": {
+        "level": 155,
+        "recipe": {
+            "Rutilo": 1,
+            "Trama Dimensional": 6,
+            "Casco de Minotot": 1,
+            "Presa do Perfuror": 3,
+            "Meia do Kimbo": 1,
+            "Chifre de Papatroz": 34,
+            "Garra de Perfugaz": 31,
+            "Pele de Metaforatroz": 35
+        }
+    },
+    "Machado Loso": {
+        "level": 154,
+        "recipe": {
+            "Raiz do Carvalho Mole": 2,
+            "Boia de Fantasmaomar": 7,
+            "Seixo solar": 1,
+            "Turmalina": 6,
+            "Pelo de Ben, o Ripata": 3,
+            "Rabo do Fantasmaomar": 26,
+            "Pistilo do Tynril": 3,
+            "Escama de Arpirata": 34
+        }
+    },
+    "Lança do Arpirata": {
+        "level": 154,
+        "recipe": {
+            "Escápula de Ben, o Ripata": 1,
+            "Fêmur de Sphincter Cell": 3,
+            "Rabo Mágico de Foxnoroshi": 2,
+            "Escama de Arpirata": 34,
+            "Concha de Arpirata": 7,
+            "Boia de Fantasmaomar": 7,
+            "Rutilo": 1,
+            "Turmalina": 6
+        }
+    },
+    "Machado de Pirata Talklyka": {
+        "level": 153,
+        "recipe": {
+            "Escápula de Ben, o Ripata": 1,
+            "Pena do Pingwin Real": 2,
+            "Fêmur de Sphincter Cell": 3,
+            "Pinça do Fancorasma": 33,
+            "Corda do Fancorasma": 7,
+            "Rabo do Fantasmaomar": 35,
+            "Seixo solar": 1,
+            "Concentrado de floresta primária": 1
+        }
+    },
+    "Sabre de Ben, o Ripata": {
+        "level": 152,
+        "recipe": {
+            "Pelo de Ben, o Ripata": 3,
+            "Tecido de Sphincter Cell": 1,
+            "Presa do Perfuror": 3,
+            "Mastro de Fantomastro": 35,
+            "Dente de Pirata Retspan": 6,
+            "Concha de Fantimoneiro": 27,
+            "Seixo Radiante": 1,
+            "Rutilo": 1
+        }
+    },
+    "Martelo da Juíza Lu": {
+        "level": 151,
+        "recipe": {
+            "Pena de Tofu Real": 4,
+            "Bumerangue do Dok Alako": 5,
+            "Chapéu rasgado de Drakoalak": 4,
+            "Âmbar do Carvalho Mole": 1,
+            "Pelo de Ben, o Ripata": 3,
+            "Seixo solar": 1,
+            "Pelos de Kerubim": 56,
+            "Ovo de Tofubina": 3
+        }
+    },
+    "Partazana de Hell Mina": {
+        "level": 150,
+        "recipe": {
+            "Seixo Radiante": 1,
+            "Presa do Perfuror": 2,
+            "Mecha Rebelde de Hell Mina": 4,
+            "Testículos de Tanukui San": 3,
+            "Rutilo": 1,
+            "Broto de Malzerb": 33,
+            "Espinho de Malpik": 32,
+            "Pétala de Malter": 8
+        }
+    },
+    "Foice Enraizada de Malter": {
+        "level": 150,
+        "recipe": {
+            "Turmalina": 6,
+            "Concentrado de floresta primária": 1,
+            "Mecha Rebelde de Hell Mina": 4,
+            "Presa do Perfuror": 3,
+            "Pistilo do Tynril": 3,
+            "Amuleto da Sorte de Malalfa": 31,
+            "Boleadeira de Maltrio": 33,
+            "Pétala de Malter": 8
+        }
+    },
+    "Adagas de Gelo": {
+        "level": 150,
+        "recipe": {
+            "Garra de Perfugaz": 41,
+            "Escápula de Ben, o Ripata": 1,
+            "Trama Dimensional": 6,
+            "Rutilo": 1,
+            "Presa do Perfuror": 1,
+            "Concha de Fantimoneiro": 43,
+            "Bracelete de força de Trool": 3,
+            "Boleadeira de Maltrio": 36
+        }
+    },
+    "Kriss Tobal": {
+        "level": 149,
+        "recipe": {
+            "Ponta de El Piko": 3,
+            "Coco do Bitufo Sombrio": 7,
+            "Amígdalas do Bitufo Sombrio": 35,
+            "Âmber do Tynril": 1,
+            "Semente de Arvorador Sombrio": 31,
+            "Kobalita": 2,
+            "Pelo de Ben, o Ripata": 1,
+            "Trama Dimensional": 6
+        }
+    },
+    "Martelo Sheys": {
+        "level": 148,
+        "recipe": {
+            "Turmalina": 6,
+            "Água-marinha": 1,
+            "Concentrado de floresta": 2,
+            "Olho de Rato da Gangue": 6,
+            "Rabo de Rato da Gangue": 6,
+            "Raiz do Carvalho Mole": 4,
+            "Fêmur de Sphincter Cell": 2,
+            "Testículos de Tanukui San": 1
+        }
+    },
+    "Pá Tonjon": {
+        "level": 147,
+        "recipe": {
+            "Tecido Misterioso": 4,
+            "Tecido de Sphincter Cell": 1,
+            "Pistilo do Tynril": 4,
+            "Corda do Fancorasma": 6,
+            "Pelo de Ben, o Ripata": 2,
+            "Mastro de Fantomastro": 29,
+            "Concha de Fantimoneiro": 35,
+            "Kobalita": 2
+        }
+    },
+    "Garra púrpura": {
+        "level": 145,
+        "recipe": {
+            "Kobalita": 2,
+            "Óculos de Paracolhão": 27,
+            "Trama Dimensional": 6,
+            "Pelos Mágicos de Tanuki": 8,
+            "Pistilo do Tynril": 3,
+            "Mecha Rebelde de Hell Mina": 1,
+            "Testículos de Tanukui San": 3,
+            "Punho Rochoso de Ishibem Dotadu": 28
+        }
+    },
+    "Sabre Alas": {
+        "level": 144,
+        "recipe": {
+            "Quaquá de Banho de Nagate": 4,
+            "Macacão Kwapa": 26,
+            "Espinha gigante do Xamagwin": 6,
+            "Pelo da barba do Xamagwin": 35,
+            "Tecido de Sphincter Cell": 1,
+            "Ovo do Pingwin Real": 1,
+            "Trama Dimensional": 6,
+            "Kobalita": 2
+        }
+    },
+    "Adagas Crivas": {
+        "level": 143,
+        "recipe": {
+            "Âmber do Tynril": 1,
+            "Dedo de galho invocador": 6,
+            "Pata de Arvrakne irascível": 6,
+            "Ovo de Altostruz": 1,
+            "Raiz do Carvalho Mole": 4,
+            "Kobalita": 2,
+            "Trama Dimensional": 6,
+            "Pata da Guardiã dos Esgotos": 5
+        }
+    },
+    "Sabre Triste": {
+        "level": 143,
+        "recipe": {
+            "Kobalita": 2,
+            "Mecha Rebelde de Hell Mina": 2,
+            "Rabo Mágico de Foxnoroshi": 1,
+            "Lâmina Quebrada de Lichangoro": 31,
+            "Tecido de Sphincter Cell": 1,
+            "Pelos de Artiforrojão": 26,
+            "Pele de Cospefox": 34,
+            "Trama Dimensional": 6
+        }
+    },
+    "Leques de Shihan": {
+        "level": 142,
+        "recipe": {
+            "Pulseira de Ino-Naru": 33,
+            "Tecido de Kurookin": 35,
+            "Pelagem Aerodinâmica": 8,
+            "Palito de Cabelo de Shihan": 4,
+            "Mecha Rebelde de Hell Mina": 3,
+            "Âmber do Tynril": 1,
+            "Kobalita": 2,
+            "Artefato Pandawushu Vento": 8
+        }
+    },
+    "Pá Penetrante": {
+        "level": 142,
+        "recipe": {
+            "Palito de Cabelo de Shihan": 4,
+            "Testículos de Tanukui San": 4,
+            "Água-marinha": 4,
+            "Topázio": 4,
+            "Ágata": 4,
+            "Kobalita": 2,
+            "Mecha Rebelde de Hell Mina": 2,
+            "Presa do Perfuror": 1
+        }
+    },
+    "Martelo de Luhene": {
+        "level": 141,
+        "recipe": {
+            "Turmalina": 6,
+            "Ágata": 5,
+            "Kobalita": 2,
+            "Cachecol de Hanshi": 2,
+            "Mecha Rebelde de Hell Mina": 1,
+            "Testículos de Tanukui San": 2,
+            "Estômago de Valitudo": 7,
+            "Correia de couro de Travalili": 6
+        }
+    },
+    "Martelo de Dunb": {
+        "level": 140,
+        "recipe": {
+            "Testículos de Tanukui San": 1,
+            "Kristalita": 2,
+            "Coração do Capitão Skarlat": 3,
+            "Cachecol de Hanshi": 4,
+            "Concentrado de floresta": 2,
+            "Trama Dimensional": 3,
+            "Couro de Valilibido": 26,
+            "Casco de Valilicerina": 5
+        }
+    },
+    "Machado do Guerreiro Zoth": {
+        "level": 139,
+        "recipe": {
+            "Âmber do Tynril": 1,
+            "Pena do Rasgabola Maior": 4,
+            "Âmbar do Carvalho Mole": 1,
+            "Tecido Zoth": 7,
+            "Kristalita": 2,
+            "Tíbia do Guerreiro Zoth": 5,
+            "Pepita": 300,
+            "Concentrado de floresta": 1
+        }
+    },
+    "Machado do Phrango": {
+        "level": 137,
+        "recipe": {
+            "Trança do Phrango": 9,
+            "Cloaca do Phrango": 56,
+            "Concentrado de floresta": 1,
+            "Âmber do Tynril": 1,
+            "Coco do Bitufo Sombrio": 4,
+            "Amígdalas do Bitufo Sombrio": 18,
+            "Pistilo do Tynril": 2,
+            "Pelo da barba do Xamagwin": 25
+        }
+    },
+    "Pá Shattkitou": {
+        "level": 136,
+        "recipe": {
+            "Âmber do Tynril": 1,
+            "Dente de Smilomute": 6,
+            "Coco do Bitufo Sombrio": 5,
+            "Pena do Pingwin Real": 3,
+            "Presa de Javali Glacial": 6,
+            "Trama Dimensional": 3,
+            "Pelo de Skonk": 3,
+            "Kobalita": 1
+        }
+    },
+    "Martelo da Colina": {
+        "level": 135,
+        "recipe": {
+            "Língua de Truzco": 5,
+            "Pena do Pingwin Real": 4,
+            "Kobalita": 1,
+            "Máscara de Shinopeitu": 5,
+            "Par de bolas do Altostruz": 3,
+            "Óculos de Paracolhão": 14,
+            "Trama Dimensional": 3,
+            "Testículos de Tanukui San": 2
+        }
+    },
+    "Adaga de Ostwogoth": {
+        "level": 134,
+        "recipe": {
+            "Pelos do Minotoror": 1,
+            "Estrela dourada de El Piko": 1,
+            "Kobalita": 1,
+            "Par de bolas do Altostruz": 4,
+            "Fumigador Zoth": 24,
+            "Turmalina": 3,
+            "Ábaco Zoth": 26,
+            "Pata de Guindastruz": 6
+        }
+    },
+    "Martelo da Garota Zoth": {
+        "level": 132,
+        "recipe": {
+            "Âmber do Tynril": 1,
+            "Pena do Rasgabola Maior": 4,
+            "Quaquá de Banho de Nagate": 3,
+            "Tecido Zoth": 7,
+            "Kristalita": 2,
+            "Brinquedo da Garota Zoth": 26,
+            "Turmalina": 3,
+            "Kobalita": 1
+        }
+    },
+    "Pá de bolo": {
+        "level": 131,
+        "recipe": {
+            "Ponta de El Piko": 1,
+            "Asa de Guindastruz": 2,
+            "Ovo de Altostruz": 1,
+            "Folha de Blop Arco-Íris Real": 4,
+            "Concentrado de floresta": 1,
+            "Traseiro de Truzco": 25,
+            "Bico de Nenetruz": 5,
+            "Turmalina": 3
+        }
+    },
+    "Kwachado": {
+        "level": 130,
+        "recipe": {
+            "Zarabatana de Bambu": 26,
+            "Katana de Kwamurai": 6,
+            "Água de Kwapa": 7,
+            "Quaquá de Banho de Nagate": 4,
+            "Lã do Papamute Real": 2,
+            "Pixel de Fraktal": 3,
+            "Concentrado de floresta": 1,
+            "Artefato Pandawushu Água": 7
+        }
+    },
+    "Espada de Metzger": {
+        "level": 130,
+        "recipe": {
+            "Turmalina": 3,
+            "Kobalita": 1,
+            "Ponta de El Piko": 1,
+            "Pedra preciosa Zoth": 26,
+            "Pena de Truzocida": 24,
+            "Pedra de Serpluma": 6,
+            "Chifre quebrado de Crocabulia": 1,
+            "Par de bolas do Altostruz": 4
+        }
+    },
+    "Maracassabre": {
+        "level": 130,
+        "recipe": {
+            "Pelos do Minotoror": 1,
+            "Turmalina": 3,
+            "Pele de Skonk": 1,
+            "Suco de Cacterra": 7,
+            "Maraca de Levito": 26,
+            "Pergaminho de Cactana": 21,
+            "Concentrado de floresta": 1,
+            "Ponta de El Piko": 2
+        }
+    },
+    "Adagas de Cacterra": {
+        "level": 130,
+        "recipe": {
+            "Bigode de Cactoblongo": 29,
+            "Tanga de Pampacto": 26,
+            "Ovo de Altostruz": 1,
+            "Concentrado de floresta": 1,
+            "Suco de Cacterra": 7,
+            "Estrela dourada de El Piko": 1,
+            "Pena de Tofu Real": 4,
+            "Turmalina": 3
+        }
+    },
+    "Martelo Oin": {
+        "level": 129,
+        "recipe": {
+            "Topázio": 4,
+            "Pelo de Trooleolê": 23,
+            "Kriptonita": 2,
+            "Ovo do Pingwin Real": 1,
+            "Turmalina": 3,
+            "Testículos de Tanukui San": 2,
+            "Pena vibrante do Tofu Real": 1,
+            "Bracelete de força de Trool": 6
+        }
+    },
+    "Machado Tichok": {
+        "level": 128,
+        "recipe": {
+            "Turmalina": 3,
+            "Kriptonita": 2,
+            "Chifre queimado do Minotoror": 1,
+            "Pedra de Serpluma": 6,
+            "Pelo de Capsaaloocke": 6,
+            "Ponta de El Piko": 1,
+            "Pele de Minos": 7,
+            "Juba de Rato Negro": 2
+        }
+    },
+    "Adagas do Dragoeuf": {
+        "level": 128,
+        "recipe": {
+            "Asa de Draguendrop": 6,
+            "Chifre de Draguirritado": 26,
+            "Presa de Dragovo Protetor": 7,
+            "Chifre quebrado de Crocabulia": 1,
+            "Flor de Blop Arco-Íris Real": 1,
+            "Pixel de Fraktal": 4,
+            "Pepita": 200,
+            "Kriptonita": 2
+        }
+    },
+    "Espada do Dragovo": {
+        "level": 127,
+        "recipe": {
+            "Pele de Dragnarok": 19,
+            "Chifre de Dragmático": 4,
+            "Presa de Dragovo Protetor": 7,
+            "Chifre quebrado de Crocabulia": 1,
+            "Pena vibrante do Tofu Real": 1,
+            "Par de bolas do Altostruz": 4,
+            "Pepita": 200,
+            "Kriptonita": 2
+        }
+    },
+    "Pá de Dragovo": {
+        "level": 127,
+        "recipe": {
+            "Chifre de Draguirritado": 19,
+            "Asa de Draguendrop": 5,
+            "Presa de Dragovo Protetor": 7,
+            "Chifre quebrado de Crocabulia": 1,
+            "Penugem do Mestre Corvoc": 4,
+            "Pena vibrante do Tofu Real": 1,
+            "Pepita": 200,
+            "Kriptonita": 2
+        }
+    },
+    "Engastador do Ramugro": {
+        "level": 127,
+        "recipe": {
+            "Estrela dourada de El Piko": 1,
+            "Kriptonita": 2,
+            "Pixel de Fraktal": 3,
+            "Topázio": 2,
+            "Presa de Dragovo Protetor": 6,
+            "Chifre quebrado de Crocabulia": 1,
+            "Cueca de Trooloko": 5,
+            "Juba de Trooloko": 19
+        }
+    },
+    "Espada do Dark Vlad": {
+        "level": 126,
+        "recipe": {
+            "Seixo lunar": 2,
+            "Pata de Arvrakne irascível": 6,
+            "Pelo de Menimino": 21,
+            "Escalpo do Mulobo": 2,
+            "Kriptonita": 2,
+            "Penugem do Mestre Corvoc": 3,
+            "Pelo de Trooleolê": 18,
+            "Chifre queimado do Minotoror": 1
+        }
+    },
+    "Martelo de Hubohu": {
+        "level": 126,
+        "recipe": {
+            "Fumigador Zoth": 24,
+            "Kriptonita": 2,
+            "Pele de Minoskito": 31,
+            "Pele de Crocabulia": 1,
+            "Rabo emplumado do Rasgabola Maior": 1,
+            "Concentrado de matagal": 2,
+            "Chifre do Scaratos": 3,
+            "Turmalina": 3
+        }
+    },
+    "Machado do Dragovo": {
+        "level": 126,
+        "recipe": {
+            "Pele de Dragosa": 19,
+            "Chifre de Draguirritado": 21,
+            "Presa de Dragovo Protetor": 7,
+            "Chifre quebrado de Crocabulia": 1,
+            "Coração do Capitão Skarlat": 3,
+            "Penugem do Mestre Corvoc": 4,
+            "Pepita": 200,
+            "Kriptonita": 2
+        }
+    },
+    "Maça do Coralador Magistral": {
+        "level": 125,
+        "recipe": {
+            "Coral magistral": 2,
+            "Semente de Arvorador Sombrio": 24,
+            "Rabo emplumado do Rasgabola Maior": 1,
+            "Concentrado de matagal": 2,
+            "Turmalina": 3,
+            "Carpelo de Rotaflor": 25,
+            "Casca de Maerva": 3,
+            "Pistilo do Tynril": 2
+        }
+    },
+    "Martelo de Toksin": {
+        "level": 124,
+        "recipe": {
+            "Pelos do Minotoror": 3,
+            "Clakoss": 1,
+            "Testículos Mágicos de Mulobo": 1,
+            "Traseiro de Tofuzmo": 2,
+            "Kriptonita": 2,
+            "Carapaça de Scaratos": 19,
+            "Turmalina": 3,
+            "Pele de Mestre Koalak": 19
+        }
+    },
+    "Faca Marinha": {
+        "level": 124,
+        "recipe": {
+            "Pelos de Kerubim": 36,
+            "Kriptonita": 2,
+            "Pena de Tofu Real": 4,
+            "Pele de Crocabulia": 3,
+            "Ovo do Pingwin Real": 1,
+            "Óleo de Mamagwin": 5,
+            "Clavícula de Papamute": 5,
+            "Dente de Smilomute": 5
+        }
+    },
+    "Martelo do Dragovo": {
+        "level": 123,
+        "recipe": {
+            "Chifre de Dragmático": 4,
+            "Pele de Draguendrop": 25,
+            "Presa de Dragovo Protetor": 7,
+            "Chifre quebrado de Crocabulia": 1,
+            "Pena vibrante do Tofu Real": 1,
+            "Flor de Blop Arco-Íris Real": 1,
+            "Pepita": 200,
+            "Kriptonita": 2
+        }
+    },
+    "Martelo Mastic": {
+        "level": 122,
+        "recipe": {
+            "Lã do Papamute Real": 3,
+            "Rabo do Papamute Real": 1,
+            "Chifre quebrado de Crocabulia": 1,
+            "Bolota de Eskimute": 5,
+            "Rabo do Papamute legendário": 6,
+            "Chifre de Papamute de guerra": 22,
+            "Trama Dimensional": 3,
+            "Seixo rutilante": 2
+        }
+    },
+    "Adagas R'Hoh": {
+        "level": 121,
+        "recipe": {
+            "Seixo lunar": 2,
+            "Tufo de Koalak Sanguíneo": 24,
+            "Concentrado de matagal": 2,
+            "Lenço de Koalak Selvagem": 25,
+            "Gancho de Cabelo de Safira": 4,
+            "Pelo de Skonk": 3,
+            "Pele de Skonk": 1,
+            "Juba de Rato Negro": 2
+        }
+    },
+    "Pá de Hikule": {
+        "level": 121,
+        "recipe": {
+            "Turmalina": 3,
+            "Diamante": 1,
+            "Concentrado de matagal": 2,
+            "Dentes de Wabbit Vampiro": 19,
+            "Pata de Tofu Godin": 4,
+            "Rabo do Papamute Real": 1,
+            "Pena vibrante do Tofu Real": 1,
+            "Juba de Rato Branco": 2
+        }
+    },
+    "Katana da Tempestade": {
+        "level": 120,
+        "recipe": {
+            "Artefato Pandawushu Vento": 50,
+            "Lâmina de Katana": 1,
+            "Cabo de Katana": 1
+        }
+    },
+    "Katana da Maré": {
+        "level": 120,
+        "recipe": {
+            "Artefato Pandawushu Água": 50,
+            "Lâmina de Katana": 1,
+            "Cabo de Katana": 1
+        }
+    },
+    "Katana da Rocha": {
+        "level": 120,
+        "recipe": {
+            "Artefato Pandawushu Rocha": 50,
+            "Lâmina de Katana": 1,
+            "Cabo de Katana": 1
+        }
+    },
+    "Katana da Folha": {
+        "level": 120,
+        "recipe": {
+            "Artefato Pandawushu Madeira": 50,
+            "Lâmina de Katana": 1,
+            "Cabo de Katana": 1
+        }
+    },
+    "Martelo R'Ticolis": {
+        "level": 120,
+        "recipe": {
+            "Kriptonita": 2,
+            "Tecido Misterioso": 2,
+            "Pena do Serpluma": 19,
+            "Xampu de Kaliptus da Safira": 2,
+            "Barba do Tchuke": 3,
+            "Pelos do Minotoror": 3,
+            "Juba de Rato Negro": 2
+        }
+    },
+    "Katana da Chama": {
+        "level": 120,
+        "recipe": {
+            "Artefato Pandawushu Fogo": 50,
+            "Lâmina de Katana": 1,
+            "Cabo de Katana": 1
+        }
+    },
+    "Adagas Regah": {
+        "level": 119,
+        "recipe": {
+            "Turmalina": 3,
+            "Kriptonita": 1,
+            "Pele de Dragnarok": 19,
+            "Escama de Dragosso Carvão": 17,
+            "Asa de Draguendrop": 4,
+            "Chifre quebrado de Crocabulia": 1,
+            "Juba de Rato Negro": 2
+        }
+    },
+    "Pá do Mineiro Sombrio": {
+        "level": 118,
+        "recipe": {
+            "Turmalina": 3,
+            "Concentrado de matagal": 1,
+            "Sangue de Lobiwabbit": 14,
+            "Cenouwa Transgênica": 6,
+            "Pedra do Tronkoso": 1,
+            "Pele de Crocabulia": 4,
+            "Juba de Rato Negro": 2
+        }
+    },
+    "Martelo de Kahr": {
+        "level": 117,
+        "recipe": {
+            "Turmalina": 3,
+            "Kriptonita": 1,
+            "Chifre de Menimino": 17,
+            "Pele de Minos": 6,
+            "Pelos do Minotoror": 4,
+            "Pena vibrante do Tofu Real": 1,
+            "Língua de Kramaleão": 2
+        }
+    },
+    "Machado de Mentiras": {
+        "level": 116,
+        "recipe": {
+            "Turmalina": 3,
+            "Pelo de Rato Brakmariano": 6,
+            "Kriptonita": 1,
+            "Short de Capoei Rato": 5,
+            "Pústula de Rato Sio": 4,
+            "Focinho de Dragão-Porco": 1,
+            "Pena do Rasgabola Maior": 2
+        }
+    },
+    "Pá de Moh": {
+        "level": 115,
+        "recipe": {
+            "Kriptonita": 1,
+            "Ulna de Múmia Koalak": 16,
+            "Turmalina": 3,
+            "Tecido mágico de Moon": 1,
+            "Dente do Kharnossauro": 4,
+            "Chifre de Draguirritado": 16,
+            "Néctar do Oriente": 6
+        }
+    },
+    "Martelo Ridhe": {
+        "level": 114,
+        "recipe": {
+            "Seixo lunar": 2,
+            "Concentrado de matagal": 1,
+            "Pele de Draguendrop": 16,
+            "Casca de Dragosso Argila": 5,
+            "Pele de Dragnarok": 19,
+            "Pelos do Minotoror": 1,
+            "Juba de Rato Branco": 2
+        }
+    },
+    "Adagas de Citrus": {
+        "level": 113,
+        "recipe": {
+            "Kriptonita": 1,
+            "Casca de Dragosso Proteiforme": 4,
+            "Seixo lunar": 2,
+            "Lenço de Koalak Selvagem": 17,
+            "Chifre queimado do Minotoror": 1,
+            "Testículos Mágicos de Mulobo": 1,
+            "Tecido de Mortalak": 4
+        }
+    },
+    "Martelo Ingthaiphoons": {
+        "level": 113,
+        "recipe": {
+            "Brotinho Explosivo de Damadríade": 3,
+            "Rabo emplumado do Rasgabola Maior": 1,
+            "Kriptonita": 1,
+            "Traseiro de Tofuzmo": 2,
+            "Coração de Bebedor": 4,
+            "Seixo lunar": 2,
+            "Lenço de Koalak Selvagem": 16
+        }
+    },
+    "Adagas do aprendiz de matador de Paparneiros": {
+        "level": 113,
+        "recipe": {
+            "Topázio": 2,
+            "Seixo lunar": 2,
+            "Kriptonita": 1,
+            "Couro de Paparneiromute": 4,
+            "Pedra do Tronkoso": 1,
+            "Chifre quebrado de Crocabulia": 1,
+            "Pele de Minos": 6
+        }
+    },
+    "Martelo Mumminotor": {
+        "level": 112,
+        "recipe": {
+            "Seixo rutilante": 2,
+            "Kriptonita": 1,
+            "Bandagem do Muminotor": 3,
+            "Pelos do Minotoror": 3,
+            "Pele de Minos": 6,
+            "Pixel de Fraktal": 2,
+            "Chifre de Muminotor": 1
+        }
+    },
+    "Garra de Karafey": {
+        "level": 111,
+        "recipe": {
+            "Pena do Rasgabola Maior": 4,
+            "Coco do Bitufo das Planícies": 4,
+            "Traseiro de Tofuzmo": 2,
+            "Concentrado de matagal": 1,
+            "Turmalina": 3,
+            "Chifre queimado do Minotoror": 1,
+            "Carapaça de Scaratos": 16
+        }
+    },
+    "Machado Isca": {
+        "level": 110,
+        "recipe": {
+            "Rubi": 3,
+            "Kriptonita": 1,
+            "Brotinho Explosivo de Damadríade": 1,
+            "Fêmur de Koalak Selvagem": 3,
+            "Meia furada do Dramak": 2,
+            "Pedra do Tronkoso": 1,
+            "Penacho de Tofuzmo": 8
+        }
+    },
+    "Corvolâmina": {
+        "level": 110,
+        "recipe": {
+            "Penugem do Mestre Corvoc": 4,
+            "Clakoss": 1,
+            "Kriptonita": 1,
+            "Pata de Corvoc": 14,
+            "Pena de Corvoc domesticado": 8,
+            "Pelo de Capsaaloocke": 4,
+            "Turmalina": 3
+        }
+    },
+    "Rapieira do Rato Branco": {
+        "level": 109,
+        "recipe": {
+            "Catapulta de Sele Rata": 17,
+            "Pelo de Rato Bontariano": 6,
+            "Glândula do Repulgnante": 3,
+            "Kuartzo": 2,
+            "Turmalina": 3,
+            "Short de Capoei Rato": 4,
+            "Juba de Rato Branco": 2
+        }
+    },
+    "Machado de Minotoro": {
+        "level": 109,
+        "recipe": {
+            "Chifre queimado do Minotoror": 1,
+            "Pelo de Dragão-Porco": 1,
+            "Pele de Minos": 6,
+            "Chifre do Scaratos": 5,
+            "Língua de Kramaleão": 5,
+            "Seixo rutilante": 1,
+            "Kuartzo": 2
+        }
+    },
+    "Adagas do Rato Negro": {
+        "level": 108,
+        "recipe": {
+            "Tubo Enferrujado de Rata Kada": 19,
+            "Pelo de Rato Brakmariano": 6,
+            "Glândula do Repulgnante": 3,
+            "Turmalina": 3,
+            "Kuartzo": 2,
+            "Pústula de Rato Sio": 4,
+            "Juba de Rato Negro": 3
+        }
+    },
+    "Martelo de Brinquedo": {
+        "level": 107,
+        "recipe": {
+            "Safira": 5,
+            "Traseiro de Tofuzmo": 1,
+            "Concentrado de bosque": 2,
+            "Pena do Rasgabola Maior": 4,
+            "Juba de Rato Branco": 4,
+            "Caule de Bambuto": 15,
+            "Seixo lunar": 1
+        }
+    },
+    "Chave Diboka": {
+        "level": 106,
+        "recipe": {
+            "Meia furada do Dramak": 4,
+            "Turmalina": 3,
+            "Pata de Buldogro": 17,
+            "Elástico de Gobvio": 4,
+            "Broto de Arvraknídeo Ancestral": 1,
+            "Testículos de Porquilobo": 5,
+            "Seixo lunar": 1
+        }
+    },
+    "Navalha Noturna": {
+        "level": 105,
+        "recipe": {
+            "Kuartzo": 2,
+            "Testículos de Porquilobo": 4,
+            "Kola": 5,
+            "Concentrado de bosque": 2,
+            "Roda de Clocinomo": 16,
+            "Couro de Paparneiromute": 5,
+            "Colar de Chak Rato": 16
+        }
+    },
+    "Kaiser": {
+        "level": 104,
+        "recipe": {
+            "Focinho de Dragão-Porco": 3,
+            "Pele de Dowa Sang": 17,
+            "Pele de Dowa Organs": 18,
+            "Kuartzo": 2,
+            "Seixo lunar": 1,
+            "Glóbulo da Donarânia": 1,
+            "Marfim": 6
+        }
+    },
+    "Martelo Ican": {
+        "level": 104,
+        "recipe": {
+            "Kuartzo": 2,
+            "Testículos Mágicos de Mulobo": 1,
+            "Brotinho Explosivo de Damadríade": 2,
+            "Néctar do Oriente": 6,
+            "Bico de Gelikano": 6,
+            "Escama de Dragosso Argila": 16,
+            "Tufo de Koalak Sanguíneo": 16
+        }
+    },
+    "Martelo de Moon": {
+        "level": 103,
+        "recipe": {
+            "Pele de Moon": 4,
+            "Kola": 6,
+            "Flor de Glutonívoro": 21,
+            "Samba-canção fofa do Pirata": 4,
+            "Tecido de Milobo": 1,
+            "Kuartzo": 2,
+            "Meia furada do Dramak": 3
+        }
+    },
+    "Bastarbustor": {
+        "level": 102,
+        "recipe": {
+            "Broto de Arbustor": 5,
+            "Pena de Dostrogodo": 18,
+            "Kola": 6,
+            "Pele de Moon": 4,
+            "Raiz de Arvraknídeo Ancestral": 3,
+            "Tecido Misterioso": 2,
+            "Seixo lunar": 1
+        }
+    },
+    "Ancimedo": {
+        "level": 102,
+        "recipe": {
+            "Dente Quebrado de Relouin": 1,
+            "Costeletas de Relouin": 3,
+            "Sementes de Abóbowas Malditas": 7,
+            "Pirulito de Maçã": 3,
+            "Pirulito de Morango": 4,
+            "Chikelete": 1,
+            "Pirulito de Ameixa": 4,
+            "Seixo rutilante": 1
+        }
+    },
+    "Garra Rosa": {
+        "level": 100,
+        "recipe": {
+            "Concentrado de bosque": 2,
+            "Roda de Clocinomo": 7,
+            "Raiz de Arvraknídeo Ancestral": 3,
+            "Pelo de Miaw Selvagem": 13,
+            "Turmalina": 3,
+            "Olho de Salticida": 2
+        }
+    },
+    "Adagas Maydhyn China": {
+        "level": 100,
+        "recipe": {
+            "Orelha de Medibwork": 9,
+            "Faixa de Omanetta": 9,
+            "Lã de Ferralã": 2,
+            "Falso Rosto de Couvefield": 2,
+            "Turmalina": 1,
+            "Kuartzo": 1
+        }
+    },
+    "Martelo Rehadaure": {
+        "level": 100,
+        "recipe": {
+            "Roda de Clocinomo": 12,
+            "Samba-canção fofa do Pirata": 8,
+            "Aveia mágica": 1,
+            "Falso Rosto de Couvefield": 3,
+            "Seixo lunar": 1,
+            "Concentrado de bosque": 2
+        }
+    },
+    "Inferno de Bardos": {
+        "level": 99,
+        "recipe": {
+            "Madeira ancestral": 1,
+            "Manganês": 50,
+            "Pedra de Diamante": 3,
+            "Pedra de Rubi": 1,
+            "Pedra de Cristal": 1,
+            "Glóbulo da Donarânia": 1
+        }
+    },
+    "Nove Caudas": {
+        "level": 99,
+        "recipe": {
+            "Canivete enferrujado": 8,
+            "Pele de Orcbwork": 12,
+            "Pelos de Koalak Maçã": 2,
+            "Raiz de Arvraknídeo Ancestral": 3,
+            "Concentrado de bosque": 1,
+            "Turmalina": 1
+        }
+    },
+    "Machado Yondanwa": {
+        "level": 98,
+        "recipe": {
+            "Kuartzo": 1,
+            "Barba do Tchuke": 2,
+            "Samba-canção fofa do Pirata": 10,
+            "Olho de Salticida": 6,
+            "Testículos de Porquilobo": 1,
+            "Turmalina": 1
+        }
+    },
+    "Espada Caule": {
+        "level": 97,
+        "recipe": {
+            "Máscara rachada de Araknotron": 3,
+            "Couro de Diparma": 13,
+            "Vime Encantado": 2,
+            "Raiz de Arvraknídeo Ancestral": 4,
+            "Kuartzo": 1,
+            "Meia furada do Dramak": 4
+        }
+    },
+    "Machado de Lookabeer": {
+        "level": 96,
+        "recipe": {
+            "Kuartzo": 1,
+            "Pelo de Dragão-Porco": 1,
+            "Trama Dimensional": 1,
+            "Corda de Bolsakura": 6,
+            "Coração de Pedra Polido": 4,
+            "Seda babosa": 3
+        }
+    },
+    "Espada Conhecida": {
+        "level": 95,
+        "recipe": {
+            "Kuartzo": 1,
+            "Dente do Kharnossauro": 3,
+            "Coração do Mantiscorp": 1,
+            "Focinho de Dragão-Porco": 1,
+            "Bola de Bolespinho": 3,
+            "Pele de Dowa Organs": 3
+        }
+    },
+    "Garra falsa de Ceangal": {
+        "level": 95,
+        "recipe": {
+            "Casca de Lerroá Merlin": 4,
+            "Broto de Pirolesa": 8,
+            "Pelos de Koalak Índigo": 2,
+            "Raiz de Arvraknídeo Ancestral": 4,
+            "Concentrado de bosque": 1,
+            "Bwak esquelético": 1
+        }
+    },
+    "Pá de Hebuse": {
+        "level": 94,
+        "recipe": {
+            "Casca de Dragosso Proteiforme": 4,
+            "Concentrado de bosque": 1,
+            "Fatia mágica de Orcbwork": 2,
+            "Orelha de Medibwork": 9,
+            "Broto de Arvraknídeo Ancestral": 1,
+            "Glóbulo da Donarânia": 1
+        }
+    },
+    "Rachador de Arvraknídeo Ancestral": {
+        "level": 93,
+        "recipe": {
+            "Ouro": 80,
+            "Madeira ancestral": 1,
+            "Concentrado de bosque": 1,
+            "Raiz de Arvraknídeo Venerável": 24,
+            "Dente de Gargântula": 3,
+            "Seda babosa": 2
+        }
+    },
+    "Sabre Yondanwa": {
+        "level": 92,
+        "recipe": {
+            "Rum de qualidade": 3,
+            "Pele de Orcbwork": 12,
+            "Couro violeta de Megabwork": 2,
+            "Raiz de Arvraknídeo Ancestral": 4,
+            "Concentrado de bosque": 1,
+            "Glóbulo da Donarânia": 1
+        }
+    },
+    "Adagas de Daguiero": {
+        "level": 91,
+        "recipe": {
+            "Bomba de Gordobola": 7,
+            "Bota furada de Megabwork": 9,
+            "Fatia mágica de Orcbwork": 2,
+            "Raiz de Arvraknídeo Ancestral": 4,
+            "Concentrado de bosque": 1,
+            "Turmalina": 1
+        }
+    },
+    "Adagas de Lutination": {
+        "level": 90,
+        "recipe": {
+            "Ovo de Dragovo Ardósia": 2,
+            "Fatia mágica de Orcbwork": 1,
+            "Coração do Mantiscorp": 1,
+            "Raiz de Arvraknídeo Ancestral": 3,
+            "Cauda do Scordião Sanfonado": 10,
+            "Kuartzo": 1
+        }
+    },
+    "Martelo de Terps": {
+        "level": 90,
+        "recipe": {
+            "Concentrado de bosque": 1,
+            "Parafuso Wabbit": 2,
+            "Carapaça do Mantiscorp": 4,
+            "Escamas de Ourobolados": 12,
+            "Bico do Kido": 1,
+            "Tecido de Couvefield": 1
+        }
+    },
+    "Machado de Dame Oise": {
+        "level": 89,
+        "recipe": {
+            "Raiz de Arvraknídeo Ancestral": 2,
+            "Concentrado de brenha": 2,
+            "Canivete enferrujado": 20,
+            "Mojo de Milovó": 1,
+            "Barba do Tchuke": 2,
+            "Rosa do deserto": 150
+        }
+    },
+    "Pá de Viagem": {
+        "level": 88,
+        "recipe": {
+            "Cauda de Fenexo": 9,
+            "Raiz de Arvraknídeo Sombrio": 13,
+            "Óculos de Pekewobot": 3,
+            "Carapaça do Mantiscorp": 4,
+            "Bakelelita": 2,
+            "Rosa do deserto": 150
+        }
+    },
+    "Martelo do Papakool": {
+        "level": 88,
+        "recipe": {
+            "Lã do Papakool": 6,
+            "Chifre do Papakool": 3,
+            "Trança do Tronkoso": 1,
+            "Seixo carmim": 3,
+            "Cérebro de Papatudo das Cavernas": 2,
+            "Penugem de Nelween": 2
+        }
+    },
+    "Pá de Mairhe": {
+        "level": 88,
+        "recipe": {
+            "Ovo de Dragovo Argila": 10,
+            "Capacete de Wobot": 4,
+            "Barba do Wei Wobot": 1,
+            "Bakelelita": 2,
+            "Raiz de Arvraknídeo Ancestral": 3,
+            "Óculos de Pekewobot": 3
+        }
+    },
+    "Machado de pesca": {
+        "level": 87,
+        "recipe": {
+            "Bakelelita": 2,
+            "Tecido de Dok Alako": 16,
+            "Pena do traseiro do Kido": 7,
+            "Bwak esquelético": 1,
+            "Penugem do Kilibriss": 6,
+            "Pena do Rasgabola Maior": 3
+        }
+    },
+    "Pá Helabete": {
+        "level": 86,
+        "recipe": {
+            "Bakelelita": 2,
+            "Tecido de Dok Alako": 9,
+            "Bastão de Vovô Wabbit Branco": 3,
+            "Rosa do deserto": 150,
+            "Coração do Mantiscorp": 1,
+            "Raiz de Arvraknídeo Ancestral": 4
+        }
+    },
+    "Picador de gelo": {
+        "level": 85,
+        "recipe": {
+            "Bakelelita": 2,
+            "Raiz de Arvraknídeo Sombrio": 13,
+            "Ovo de Dragovo Ardósia": 3,
+            "Pelo de Wobot Kofome": 4,
+            "Coração do Mantiscorp": 1,
+            "Barba do Wei Wobot": 3
+        }
+    },
+    "Maça do Coralador": {
+        "level": 85,
+        "recipe": {
+            "Cóccix  de Coralador": 9,
+            "Coral usado": 1,
+            "Areia fina": 1,
+            "Coração do Mantiscorp": 1,
+            "Bakelelita": 2,
+            "Rosa do deserto": 150
+        }
+    },
+    "Francisca Dora": {
+        "level": 84,
+        "recipe": {
+            "Manganês": 20,
+            "Pedra de Safira": 2,
+            "Olho de Crowvo": 1,
+            "Concentrado de brenha": 2,
+            "Carapaça do Mantiscorp": 3,
+            "Parafuso Wabbit": 1
+        }
+    },
+    "Pá Vaidaire": {
+        "level": 84,
+        "recipe": {
+            "Concentrado de brenha": 2,
+            "Pedra medicinal": 9,
+            "Coração do Mantiscorp": 1,
+            "Pelo de Wobot Kofome": 4,
+            "Penugem de Nelween": 3,
+            "Bola de Bolespinho": 2
+        }
+    },
+    "Machado Terradala": {
+        "level": 83,
+        "recipe": {
+            "Bico de Gelikano": 3,
+            "Areia fina": 1,
+            "Bakelelita": 2,
+            "Carapaça do Mantiscorp": 2,
+            "Bola de Bolespinho": 3,
+            "Pepita": 50
+        }
+    },
+    "Martelo Vermelho": {
+        "level": 83,
+        "recipe": {
+            "Cauda do Scordião Sanfonado": 7,
+            "Cauda de Fenexo": 10,
+            "Areia fina": 5,
+            "Coração do Mantiscorp": 1,
+            "Bakelelita": 2,
+            "Tecido de Draegnerys": 3
+        }
+    },
+    "Machado de Sandanwa": {
+        "level": 83,
+        "recipe": {
+            "Bakelelita": 2,
+            "Areia fina": 1,
+            "Bumerangue do Dok Alako": 2,
+            "Carapaça do Mantiscorp": 2,
+            "Tecido de Gordobola": 1,
+            "Tecido de Draegnerys": 3
+        }
+    },
+    "O Thor-Boyaux": {
+        "level": 83,
+        "recipe": {
+            "Ovo de Dragovo Ardósia": 3,
+            "Pedra medicinal": 7,
+            "Óculos de Pekewobot": 3,
+            "Barba do Wei Wobot": 2,
+            "Bakelelita": 2,
+            "Tecido de Draegnerys": 3
+        }
+    },
+    "Sabre Sandanwa": {
+        "level": 83,
+        "recipe": {
+            "Bakelelita": 2,
+            "Pedra medicinal": 10,
+            "Tecido de Dok Alako": 13,
+            "Carapaça do Mantiscorp": 2,
+            "Rosa do deserto": 150,
+            "Parafuso Wabbit": 1
+        }
+    },
+    "Pequena Adaga do Capitão Chafer": {
+        "level": 83,
+        "recipe": {
+            "Bakelelita": 2,
+            "Cabelos de Draegnerys": 1,
+            "Pelo de Wobot Kofome": 4,
+            "Parafuso Wabbit": 2,
+            "Raiz de Arvraknídeo Venerável": 9,
+            "Carapaça do Mantiscorp": 3
+        }
+    },
+    "Martelo de Nitruhant": {
+        "level": 82,
+        "recipe": {
+            "Tecido de Dok Alako": 13,
+            "Cauda do Scordião Sanfonado": 11,
+            "Âmbar de Arvraknídeo Sombrio": 1,
+            "Carapaça do Mantiscorp": 3,
+            "Concentrado de brenha": 2,
+            "Rosa do deserto": 150
+        }
+    },
+    "Machadinha Inteligente": {
+        "level": 81,
+        "recipe": {
+            "Concentrado de brenha": 2,
+            "Falso Rosto de Couvefield": 1,
+            "Cabelos de Draegnerys": 1,
+            "Pelo de Wobot Kofome": 6,
+            "Cauda de Fenexo": 4,
+            "Âmbar de Arvraknídeo Sombrio": 1
+        }
+    },
+    "Martelo Fantal": {
+        "level": 81,
+        "recipe": {
+            "Ovo de Dragovo Argila": 12,
+            "Ovo de Dragovo Carvão": 11,
+            "Pelo de Wobot Kofome": 4,
+            "Coração do Mantiscorp": 1,
+            "Concentrado de brenha": 2,
+            "Broto de Arvraknídeo Ancestral": 1
+        }
+    },
+    "Lança de Aga Duh": {
+        "level": 81,
+        "recipe": {
+            "Raiz de Arvraknídeo Venerável": 13,
+            "Âmbar de Arvraknídeo Sombrio": 1,
+            "Carapaça do Mantiscorp": 4,
+            "Bakelelita": 2,
+            "Parafuso Wabbit": 2,
+            "Falso Rosto de Couvefield": 2
+        }
+    },
+    "Martelo Errante": {
+        "level": 81,
+        "recipe": {
+            "Bakelelita": 2,
+            "Ovo de Dragovo Argila": 9,
+            "Carapaça do Mantiscorp": 4,
+            "Capacete de Wobot": 4,
+            "Parafuso Wabbit": 2,
+            "Rosa do deserto": 150
+        }
+    },
+    "Martelo do Smagador Legendário": {
+        "level": 81,
+        "recipe": {
+            "Pedra do Smagador": 9,
+            "Carvão": 8,
+            "Língua de Smagaclope": 1,
+            "Megapedra do Smagador Legendário": 1,
+            "Concentrado de brenha": 2,
+            "Pepita": 50
+        }
+    },
+    "A Pá Pesada": {
+        "level": 80,
+        "recipe": {
+            "Beiços de Álmata": 10,
+            "Úmero de Sparo": 1,
+            "Pedaço de Tronco de Flib": 11,
+            "Frasco de fumaça de Nelween": 1,
+            "Bakelelita": 2
+        }
+    },
+    "Marreta Bolespinho": {
+        "level": 80,
+        "recipe": {
+            "Bola de Bolespinho": 3,
+            "Cauda de Fenexo": 10,
+            "Areia fina": 3,
+            "Carapaça do Mantiscorp": 3,
+            "Bakelelita": 2
+        }
+    },
+    "Machado do Mantiscorp": {
+        "level": 80,
+        "recipe": {
+            "Cauda de Fenexo": 27,
+            "Olho de Leopiena": 20,
+            "Bakelelita": 2,
+            "Areia fina": 3,
+            "Carapaça do Mantiscorp": 3
+        }
+    },
+    "Adagas Hischantes": {
+        "level": 80,
+        "recipe": {
+            "Tufo Vermelho de Flib": 2,
+            "Coleira Arrebentada de Álmata": 1,
+            "Bermudas Destruídas de Gourlo": 4,
+            "Concentrado de brenha": 2,
+            "Fatia mágica de Orcbwork": 1
+        }
+    },
+    "Enxada de Shika": {
+        "level": 80,
+        "recipe": {
+            "Tecido Púrpura": 10,
+            "Pele de Orcbwork": 11,
+            "Vime Encantado": 1,
+            "Barba do Wei Wobot": 2,
+            "Bakelelita": 2
+        }
+    },
+    "Lâminas Sangrentas de Ortimus Contrari": {
+        "level": 80,
+        "recipe": {
+            "Ponta de Dragoperu": 7,
+            "Pedaço de Tronco de Flib": 11,
+            "Fragmento de pedra pontuda": 1,
+            "Penugem de Nelween": 2,
+            "Concentrado de brenha": 2
+        }
+    },
+    "Machado Eerie": {
+        "level": 80,
+        "recipe": {
+            "Bola Polida": 1,
+            "Tecido de Gurlo, o Terrível": 1,
+            "Bastão do Kilibriss": 3,
+            "Concentrado de brenha": 2,
+            "Tufo Vermelho de Flib": 2
+        }
+    },
+    "Martelo dos Falistos": {
+        "level": 79,
+        "recipe": {
+            "Pelo de Vetaurano": 10,
+            "Pata de Komenoz": 7,
+            "Coleira Arrebentada de Álmata": 1,
+            "Megapedra do Smagador Legendário": 1,
+            "Bakelelita": 1
+        }
+    },
+    "Bardiche do Miliciano": {
+        "level": 78,
+        "recipe": {
+            "Manganês": 15,
+            "Concentrado de brenha": 1,
+            "Coração do Mantiscorp": 1,
+            "Areia fina": 3,
+            "Bumerangue do Warko Marrom": 1
+        }
+    },
+    "Kidormmer": {
+        "level": 77,
+        "recipe": {
+            "Bico do Kido": 3,
+            "Pena do traseiro do Kido": 10,
+            "Coração de Pedra Polido": 3,
+            "Penugem de Nelween": 4,
+            "Concentrado de brenha": 1
+        }
+    },
+    "Forquilha de Farle": {
+        "level": 76,
+        "recipe": {
+            "Orelha de Medibwork": 7,
+            "Tecido Púrpura": 10,
+            "Couro violeta de Megabwork": 1,
+            "Barba do Wei Wobot": 2,
+            "Bakelelita": 1
+        }
+    },
+    "Sabre Fogodala": {
+        "level": 76,
+        "recipe": {
+            "Máscara rachada de Araknotron": 7,
+            "Bandagens": 3,
+            "Bakelelita": 1,
+            "Coração do Mantiscorp": 1,
+            "Broto de Pirolesa": 13
+        }
+    },
+    "Leque de Corte": {
+        "level": 75,
+        "recipe": {
+            "Pedaço de Tronco de Flib": 9,
+            "Pena de Crowvo": 11,
+            "Pólvora explosiva": 1,
+            "Tecido de Gurlo, o Terrível": 1,
+            "Bakelelita": 1
+        }
+    },
+    "Rachador de Arvraknídeo": {
+        "level": 74,
+        "recipe": {
+            "Concentrado de brenha": 1,
+            "Semente de Scorbuto": 20,
+            "Sílex": 21,
+            "Dente de Ouro de Smagador": 2,
+            "Pedra do Smagador Legendário": 2
+        }
+    },
+    "Estilo de Chakra": {
+        "level": 73,
+        "recipe": {
+            "Chama espectral": 10,
+            "Escama de Chefe Crocodyl": 11,
+            "Olho de Kanigre": 1,
+            "Tecido de Gurlo, o Terrível": 1,
+            "Concentrado de brenha": 1
+        }
+    },
+    "Espada de Borracha": {
+        "level": 73,
+        "recipe": {
+            "Beiços de Álmata": 3,
+            "Camiseta do Barbrossa": 9,
+            "Olho de Kanigre": 1,
+            "Tecido de Gurlo, o Terrível": 1,
+            "Bakelelita": 1
+        }
+    },
+    "Ares": {
+        "level": 72,
+        "recipe": {
+            "Unha de Kanigre": 8,
+            "Escama de Chefe Crocodyl": 11,
+            "Pólvora explosiva": 1,
+            "Penugem de Nelween": 4,
+            "Concentrado de brenha": 1
+        }
+    },
+    "Pá de Gicque": {
+        "level": 71,
+        "recipe": {
+            "Escama de Chefe Crocodyl": 7,
+            "Semente de Scorbuto": 8,
+            "Concentrado de brenha": 1,
+            "Pólvora explosiva": 1,
+            "Pedra do Smagador Legendário": 3
+        }
+    },
+    "Martelo Prado": {
+        "level": 70,
+        "recipe": {
+            "Casca de Dragovo Argila": 8,
+            "Tufo Vermelho de Flib": 2,
+            "Correia de cabedal": 1,
+            "Bico do Kwakwa": 1,
+            "Bakelelita": 1
+        }
+    },
+    "Lâmina do Chefe Crocodyl": {
+        "level": 70,
+        "recipe": {
+            "Fragmento de Espada Reptiliana": 2,
+            "Escama de Chefe Crocodyl": 9,
+            "Crânio do Chefe Crocodyl": 1,
+            "Pedra do Smagador Legendário": 3,
+            "Seixo carmim": 2
+        }
+    },
+    "Pá do Convento": {
+        "level": 70,
+        "recipe": {
+            "Camundongo Verde": 6,
+            "Garra de Robionicle": 6,
+            "Crânio de Wabbit Skeleto": 1,
+            "Carniflor": 2,
+            "Concentrado de brenha": 1
+        }
+    },
+    "Garrettes": {
+        "level": 69,
+        "recipe": {
+            "Pele de Ramã do Esgoto": 6,
+            "Beiços de Álmata": 2,
+            "Penugem de Ferrangão": 1,
+            "Pelo do Wei Wabbit": 2,
+            "Concentrado de prado": 2
+        }
+    },
+    "A Garra Afiada": {
+        "level": 68,
+        "recipe": {
+            "Garra de Robionicle": 10,
+            "Pelos da barba do Vovô Wabbit": 7,
+            "Pelos de Wabbit Gowdo": 1,
+            "Flor de Blop Índigo Real": 1,
+            "Magnesita": 2
+        }
+    },
+    "Adagas Enganadoras": {
+        "level": 67,
+        "recipe": {
+            "Casca de Dragovo Carvão": 8,
+            "Flor de Blopumelo": 2,
+            "Bolas de Kanibola": 1,
+            "Bico do Kwakwa": 1,
+            "Concentrado de prado": 2
+        }
+    },
+    "Adagas Emment": {
+        "level": 67,
+        "recipe": {
+            "Casca danificada": 9,
+            "Rabo de Rato Hioativo": 9,
+            "Veneno de Serpentino": 1,
+            "Flor de Blop Índigo Real": 1,
+            "Magnesita": 2
+        }
+    },
+    "Cortador Estrondoso": {
+        "level": 66,
+        "recipe": {
+            "Garra de Dragovo Alabastro": 1,
+            "Concentrado de prado": 2,
+            "Sílex": 8,
+            "Tecido de Draegnerys": 2,
+            "Dente de Dragoperu": 4
+        }
+    },
+    "Sabre Nidanwa": {
+        "level": 66,
+        "recipe": {
+            "Casca de Dragovo Ardósia": 9,
+            "Geléia de Menta": 10,
+            "Penugem de Ferrangão": 2,
+            "Folha Blop Real": 2,
+            "Magnesita": 2
+        }
+    },
+    "Cortador de partes": {
+        "level": 66,
+        "recipe": {
+            "Concentrado de prado": 2,
+            "Sílex": 7,
+            "Tecido de Draegnerys": 2,
+            "Fibra Criminal": 1,
+            "Rabo de Dragoperu Selvagem": 6
+        }
+    },
+    "Ragnarok": {
+        "level": 66,
+        "recipe": {
+            "Minério estranho": 1,
+            "Magnesita": 2,
+            "Geléia Limão": 4,
+            "Pele de Ramã do Esgoto": 6,
+            "Pelo do Wei Wabbit": 2
+        }
+    },
+    "Pá Tumba": {
+        "level": 66,
+        "recipe": {
+            "Dobradiça quebrada": 6,
+            "Osso de Wabbit Skeleto": 6,
+            "Bolas de Kanibola": 1,
+            "Pelo do Wei Wabbit": 3,
+            "Concentrado de prado": 2
+        }
+    },
+    "Pá Woukuis": {
+        "level": 64,
+        "recipe": {
+            "Boneca Vodu Eth": 10,
+            "Veneno de Serpentino": 2,
+            "Flor de Blop Índigo Real": 1,
+            "Magnesita": 2,
+            "Rabo de Rato Hioativo": 7
+        }
+    },
+    "Lâmina do Smagador": {
+        "level": 64,
+        "recipe": {
+            "Olho de Smagaclope": 8,
+            "Pedra de Cristalobola": 1,
+            "Pata do Karoblatta": 3,
+            "Pedra do Smagador": 9,
+            "Magnesita": 2
+        }
+    },
+    "Faca de Corte": {
+        "level": 64,
+        "recipe": {
+            "Casca de Dragovo Calcário": 9,
+            "Corrente de Robô Flagelador": 10,
+            "Flor de Blopumelo": 2,
+            "Bico do Kwakwa": 1,
+            "Magnesita": 2
+        }
+    },
+    "Blessadagas": {
+        "level": 64,
+        "recipe": {
+            "Osso de Wabbit Skeleto": 8,
+            "Asa de Ferrangão": 9,
+            "Coleira Arrebentada de Álmata": 1,
+            "Flor de Blop Coco Real": 1,
+            "Concentrado de prado": 2
+        }
+    },
+    "Adagas Ardala": {
+        "level": 62,
+        "recipe": {
+            "Pedra de Cristalobola": 1,
+            "Concentrado de prado": 2,
+            "Coral Kuraçal": 8,
+            "Beiços de Álmata": 10,
+            "Sacro magistral": 3
+        }
+    },
+    "Bulgurdo das Clareiras": {
+        "level": 62,
+        "recipe": {
+            "Concentrado de prado": 2,
+            "Geléia de Menta": 19,
+            "Flor de Blopumelo": 10,
+            "Raiz de Tronkoblop": 11,
+            "Folha Blop Real": 2
+        }
+    },
+    "Machado Purrin": {
+        "level": 62,
+        "recipe": {
+            "Bulbo de Kuraçal": 4,
+            "Bulbo de Maliboo": 4,
+            "Bulbo de Morrito": 4,
+            "Bulbo Passaoh": 4,
+            "A Garra": 1
+        }
+    },
+    "Espada de Corte de Kralamor": {
+        "level": 61,
+        "recipe": {
+            "Beiços de Álmata": 9,
+            "Flor de Glutoblop": 2,
+            "Flor de Blop Cereja Real": 1,
+            "Concentrado de prado": 2,
+            "Rabo de Rato Hioativo": 9
+        }
+    },
+    "Corta-sebes Primitivo do Wobot": {
+        "level": 60,
+        "recipe": {
+            "Bigodes de Pekewabbit": 7,
+            "Galho de Pekewabbit Kofome": 8,
+            "Rabo de Black Wabbit": 1,
+            "Tecido do Wei Wabbit": 1
+        }
+    },
+    "Pá de Mechba": {
+        "level": 60,
+        "recipe": {
+            "Cueca de Bwork Arqueiro": 8,
+            "Pena do Kwak de Terra": 7,
+            "Pelos de Black Pekewabbit": 3,
+            "Pele de Shin Larva": 2
+        }
+    },
+    "Pá defensiva": {
+        "level": 60,
+        "recipe": {
+            "Carapaça vermelha": 6,
+            "Relíquia de Família": 8,
+            "Sacro magistral": 1,
+            "Magnesita": 2
+        }
+    },
+    "Espada Elegante": {
+        "level": 60,
+        "recipe": {
+            "Pena do Kwak de Terra": 6,
+            "Asas do Scarafolha Negro": 2,
+            "Concentrado de prado": 2,
+            "Pele de Bworka": 2
+        }
+    },
+    "Faca de Corte Yench": {
+        "level": 60,
+        "recipe": {
+            "Bico do Kwak de Terra": 2,
+            "Concentrado de prado": 2,
+            "Relíquia de Família": 7,
+            "Coral magistral": 1
+        }
+    },
+    "Machado de Nidanwa": {
+        "level": 59,
+        "recipe": {
+            "Magnesita": 1,
+            "Ombreiras de Bwork": 7,
+            "Selo real falsificado": 7,
+            "Fechadura do Baú dos Ferreiros": 3
+        }
+    },
+    "Machado de Darsson": {
+        "level": 57,
+        "recipe": {
+            "Concentrado de prado": 1,
+            "Fechadura do Baú dos Ferreiros": 2,
+            "Beiços de Álmata": 3,
+            "Estômago de Wabbit Gowdo": 3
+        }
+    },
+    "Martelo Polpulete": {
+        "level": 57,
+        "recipe": {
+            "Dente de Larva Esmeralda": 2,
+            "Bulbo de Kuraçal": 6,
+            "Concentrado de prado": 1,
+            "Fechadura do Baú dos Ferreiros": 2
+        }
+    },
+    "Lâmina de Kwakwa": {
+        "level": 56,
+        "recipe": {
+            "Verme de ar": 1,
+            "Garras de Kwak": 7,
+            "Pena do Kwakwa": 3,
+            "Seixo carmim": 1
+        }
+    },
+    "Lâmina Val": {
+        "level": 56,
+        "recipe": {
+            "Garras de Kwak": 6,
+            "Bolsa Suspeita": 7,
+            "Sacro magistral": 3,
+            "Magnesita": 1
+        }
+    },
+    "Pá Zebuth": {
+        "level": 55,
+        "recipe": {
+            "Misericórdia do Chafer de Elite": 7,
+            "Pele de Raul Mops": 1,
+            "Dente de Shin Larva": 1,
+            "Magnesita": 1
+        }
+    },
+    "Martelo Re'Thu": {
+        "level": 55,
+        "recipe": {
+            "Ombreiras de Bwork": 7,
+            "Pelos da barba do Bwork Mago": 7,
+            "Concentrado de prado": 1,
+            "Pele de Shin Larva": 2
+        }
+    },
+    "Machado de Boolobo": {
+        "level": 55,
+        "recipe": {
+            "Seixo carmim": 1,
+            "Roubo para Leigos": 3,
+            "Raiz de Arvraknídeo": 6,
+            "Garra de Robionicle": 5
+        }
+    },
+    "Martelo de Refator": {
+        "level": 55,
+        "recipe": {
+            "Garras de Kwak": 6,
+            "Pinça de Crustocana": 3,
+            "Magnesita": 1,
+            "Fechadura do Baú dos Ferreiros": 3
+        }
+    },
+    "O Metronome": {
+        "level": 54,
+        "recipe": {
+            "Cueca de couro do Chafer lanceiro": 7,
+            "Dente de Larva Safira": 2,
+            "Concentrado de prado": 1,
+            "Coral magistral": 1
+        }
+    },
+    "Machado de Fenda": {
+        "level": 54,
+        "recipe": {
+            "Concentrado de prado": 1,
+            "Fechadura do Baú dos Ferreiros": 3,
+            "Escalpo de Bwork Arqueiro": 1,
+            "Osso de Crocodyl": 2
+        }
+    },
+    "Espátula-Pá Cruel": {
+        "level": 53,
+        "recipe": {
+            "Asas do Scarafolha Negro": 2,
+            "Pele de Raul Mops": 1,
+            "Concentrado de prado": 1,
+            "Pele de Bworka": 3
+        }
+    },
+    "Tridente do Kanigre": {
+        "level": 53,
+        "recipe": {
+            "Papel carbono": 7,
+            "Unha de Kanigre": 3,
+            "Concentrado de prado": 1,
+            "Fechadura do Baú dos Ferreiros": 4
+        }
+    },
+    "Estrela Noturna": {
+        "level": 52,
+        "recipe": {
+            "Pelo de Arvrakne": 6,
+            "Escalpo de Bwork Arqueiro": 1,
+            "Sacro magistral": 2,
+            "Magnesita": 1
+        }
+    },
+    "Raziela": {
+        "level": 52,
+        "recipe": {
+            "Selo real falsificado": 6,
+            "Bico do Kwak de Vento": 3,
+            "Concentrado de prado": 1,
+            "Pele de Shin Larva": 3
+        }
+    },
+    "Pá de Doudish": {
+        "level": 52,
+        "recipe": {
+            "Cóccix  de Coralador": 7,
+            "Dente de Larva Rubi": 2,
+            "Fechadura do Baú dos Ferreiros": 2,
+            "Magnesita": 1
+        }
+    },
+    "Pá musical": {
+        "level": 52,
+        "recipe": {
+            "Bico do Kwak de Terra": 2,
+            "Tufo de cabelos brancos": 1,
+            "Relíquia de Família": 7,
+            "Folha de Pekekoko": 8
+        }
+    },
+    "Podadeira de Rakooper": {
+        "level": 52,
+        "recipe": {
+            "Roubo para Leigos": 4,
+            "Presa de Trankilobo": 2,
+            "Mafã de Pinheiro": 3,
+            "Seixo carmim": 1
+        }
+    },
+    "Machado de Pedra": {
+        "level": 51,
+        "recipe": {
+            "Pedra do Smagador": 7,
+            "Fragmento de pedra pontuda": 5,
+            "Fragmento de pedra polida": 6,
+            "Magnesita": 1
+        }
+    },
+    "Maça de Aj Taye": {
+        "level": 51,
+        "recipe": {
+            "Dente de Wabbit": 3,
+            "Cóccix  de Coralador": 7,
+            "Língua de Estrela": 1,
+            "Sacro magistral": 2
+        }
+    },
+    "Lança de Guerreiro Albuerano": {
+        "level": 50,
+        "recipe": {
+            "Roubo para Leigos": 4,
+            "Pena de Thorrandor": 7,
+            "Mafã de Pinheiro": 3,
+            "Seixo carmim": 1
+        }
+    },
+    "Lança de Caçador Albuerano": {
+        "level": 50,
+        "recipe": {
+            "Roubo para Leigos": 4,
+            "Chifre de Brútalo": 6,
+            "Mafã de Pinheiro": 3,
+            "Seixo carmim": 1
+        }
+    },
+    "Pá Ikan": {
+        "level": 50,
+        "recipe": {
+            "Ponta de Lança de Engobelar": 5,
+            "Osso surpresa do Chafer de infantaria": 1,
+            "Bigode de Boostache": 1,
+            "Magnesita": 1
+        }
+    },
+    "Pá Gunça": {
+        "level": 50,
+        "recipe": {
+            "Pata de Tofukaz": 7,
+            "Fechadura do Baú dos Ferreiros": 3,
+            "Folha de Pekekoko": 5,
+            "Concentrado de prado": 1
+        }
+    },
+    "Martelo Pinambour": {
+        "level": 50,
+        "recipe": {
+            "Touca de Gobalista": 2,
+            "Asas de Scarafolha Azul": 5,
+            "Concentrado de prado": 1,
+            "Bigode de Boostache": 1
+        }
+    },
+    "Martelo do Castigo": {
+        "level": 49,
+        "recipe": {
+            "Capacete do Chafer primitivo": 3,
+            "Coluna vertebral": 3,
+            "Ebonite": 2,
+            "Coral magistral": 1
+        }
+    },
+    "Espada Efferves": {
+        "level": 49,
+        "recipe": {
+            "Asas de Scarafolha Vermelho": 7,
+            "Dente de Garglifo": 7,
+            "Concentrado de bosquezinho": 2,
+            "Coral magistral": 1
+        }
+    },
+    "Martelo Outar": {
+        "level": 48,
+        "recipe": {
+            "Capacete do Chafer primitivo": 1,
+            "Asas de Scarafolha Verde": 6,
+            "Couro de Nojoso": 1,
+            "Pena de Batofu": 3
+        }
+    },
+    "Podador de Cárpino": {
+        "level": 47,
+        "recipe": {
+            "Concentrado de bosquezinho": 2,
+            "Fechadura do Baú dos Ferreiros": 2,
+            "Canino de Goblin": 3,
+            "Noz de Kokoko": 3
+        }
+    },
+    "Adagas de Eurfolles": {
+        "level": 46,
+        "recipe": {
+            "Asas de Scarafolha Azul": 5,
+            "Crânio de Chafer": 1,
+            "Ebonite": 2,
+            "Vísceras do Scarachefe Dourado": 1
+        }
+    },
+    "Twot em Papelão": {
+        "level": 46,
+        "recipe": {
+            "Asas de Scarafolha Branco": 7,
+            "Asas de Scarafolha Azul": 1,
+            "Ebonite": 2,
+            "Pena de Batofu": 2
+        }
+    },
+    "Adagas Oni": {
+        "level": 46,
+        "recipe": {
+            "Estômago de Nojoso": 6,
+            "Língua de Gárgrula": 1,
+            "Concentrado de bosquezinho": 2,
+            "Boostoplasma": 2
+        }
+    },
+    "Espada de Ogralimde": {
+        "level": 45,
+        "recipe": {
+            "Pata de Tofukaz": 5,
+            "Mandíbula de Rib": 1,
+            "Concentrado de bosquezinho": 2,
+            "Vísceras do Scarachefe Dourado": 1
+        }
+    },
+    "Adagas Tritte": {
+        "level": 44,
+        "recipe": {
+            "Coral Morrito": 5,
+            "Asas de Scarafolha Branco": 6,
+            "Ebonite": 2,
+            "Pata do Karoblatta": 4
+        }
+    },
+    "Pá Dormente": {
+        "level": 43,
+        "recipe": {
+            "Dente de Tofu Mutante": 6,
+            "Pata de Arakne Maior": 6,
+            "Concentrado de bosquezinho": 2,
+            "Couro de Papatudo Real": 2
+        }
+    },
+    "Martelo do Chafer Draugr": {
+        "level": 43,
+        "recipe": {
+            "Flecha do Chafer Arqueiro": 7,
+            "Osso surpresa do Chafer de infantaria": 5,
+            "Rosa do deserto": 40,
+            "Fêmur do Chafer Ronin": 3
+        }
+    },
+    "Maça Tmosfer": {
+        "level": 43,
+        "recipe": {
+            "Touca de Gobalista": 5,
+            "Asas de Scarafolha Vermelho": 5,
+            "Dente de Kwânio": 1,
+            "Pelo de Bworka": 1
+        }
+    },
+    "Podador de Olivioleta": {
+        "level": 42,
+        "recipe": {
+            "Concentrado de bosquezinho": 2,
+            "Fragmento de Osso": 1,
+            "Mucosa de Memexilhão": 1,
+            "Pele de larva esmeralda": 5
+        }
+    },
+    "Kwaklâmina de Gelo": {
+        "level": 41,
+        "recipe": {
+            "Bico do Kwak de Gelo": 5,
+            "Pena do Kwak de Gelo": 5,
+            "Rosa do deserto": 40,
+            "Pena do Kwakwa": 2
+        }
+    },
+    "Kwaklâmina do Vento": {
+        "level": 41,
+        "recipe": {
+            "Bico do Kwak de Vento": 5,
+            "Pena do Kwak de Vento": 5,
+            "Rosa do deserto": 40,
+            "Pena do Kwakwa": 2
+        }
+    },
+    "Kwaklâmina do Fogo": {
+        "level": 41,
+        "recipe": {
+            "Bico do Kwak de Fogo": 5,
+            "Pena do Kwak de Fogo": 5,
+            "Rosa do deserto": 40,
+            "Pena do Kwakwa": 2
+        }
+    },
+    "Faca de Bife": {
+        "level": 41,
+        "recipe": {
+            "Ebonite": 2,
+            "Asas de Scarafolha Azul": 5,
+            "Lamela de Cogum verde": 5,
+            "Boostoplasma": 4
+        }
+    },
+    "Kwakamina da Terra": {
+        "level": 41,
+        "recipe": {
+            "Bico do Kwak de Terra": 5,
+            "Pena do Kwak de Terra": 5,
+            "Rosa do deserto": 40,
+            "Pena do Kwakwa": 2
+        }
+    },
+    "Adagas Cruéis de Elorie Entuwan": {
+        "level": 40,
+        "recipe": {
+            "Tecido do Esquilóxido": 1,
+            "Espinho de Prespic": 5,
+            "Ebonite": 2
+        }
+    },
+    "Gultar": {
+        "level": 40,
+        "recipe": {
+            "Espinho de Prespic": 5,
+            "Lã de Ramã Strubiano": 5,
+            "Olho de Gwaimordidedo": 5
+        }
+    },
+    "Sabre Shodanwa": {
+        "level": 40,
+        "recipe": {
+            "Olho de Gwaimordidedo": 5,
+            "Avelã": 5,
+            "Ebonite": 2
+        }
+    },
+    "Rizoma dourada": {
+        "level": 40,
+        "recipe": {
+            "Pétala de Rosa Obscura": 4,
+            "Presa de Javali": 5,
+            "Espinho de Prespic": 5
+        }
+    },
+    "Cortador de Bombu": {
+        "level": 39,
+        "recipe": {
+            "Concentrado de bosquezinho": 1,
+            "Garra de Caranguejo": 4,
+            "Mucosa de Memexilhão": 1
+        }
+    },
+    "Adagas Pontiagudas": {
+        "level": 39,
+        "recipe": {
+            "Escalpo de Mililobo": 1,
+            "Ebonite": 1,
+            "Pétala de Rosa Obscura": 4
+        }
+    },
+    "Foice do Diretor Grunob": {
+        "level": 38,
+        "recipe": {
+            "Canino de Goblin": 2,
+            "Manual do Diretor Grunob": 4,
+            "Touca de Gobalista": 5
+        }
+    },
+    "Machado de Shodanwa": {
+        "level": 36,
+        "recipe": {
+            "Lamela de Cogum azul": 2,
+            "Lamela de Cogum marrom": 3,
+            "Concentrado de bosquezinho": 1
+        }
+    },
+    "A Garra": {
+        "level": 35,
+        "recipe": {
+            "Presa de Javali": 5,
+            "Capacete de Gwaimartelo": 5,
+            "Pata de Tofukaz": 1
+        }
+    },
+    "Martelo de Toh'Lo": {
+        "level": 35,
+        "recipe": {
+            "Folha de Rosa Obscura": 1,
+            "Luva de Gwaimandão": 4,
+            "Ebonite": 1
+        }
+    },
+    "O Scrounnchhh": {
+        "level": 35,
+        "recipe": {
+            "Tecido do Esquilóxido": 1,
+            "Concentrado de bosquezinho": 1,
+            "Lã de Ramã Strubiano": 5
+        }
+    },
+    "Machado Heuvante": {
+        "level": 35,
+        "recipe": {
+            "Concentrado de bosquezinho": 1,
+            "Pata de Tofukaz": 2,
+            "Pedra de granito": 2
+        }
+    },
+    "Espada quebrada do Cavaleiro Azarado": {
+        "level": 35,
+        "recipe": {
+            "Luva de Gwaimandão": 4,
+            "Lã de Paparneiro Negro": 5,
+            "Nolho morto": 1
+        }
+    },
+    "Adagas ancestrais": {
+        "level": 34,
+        "recipe": {
+            "Lã de Paparneiro Negro": 5,
+            "Sangue de Papatudo": 2,
+            "Pedra de granito": 2
+        }
+    },
+    "Pá de Katulu": {
+        "level": 34,
+        "recipe": {
+            "Lã de Ramã Strubiano": 4,
+            "Lã de Paparneiro Negro": 1,
+            "Couro de Papatudo Negro": 1
+        }
+    },
+    "Crina de Badoul": {
+        "level": 33,
+        "recipe": {
+            "Presa de Javali": 5,
+            "Estômago de Nojoso": 1,
+            "Lã de Paparneiro Negro": 6
+        }
+    },
+    "Facas de Mesa": {
+        "level": 33,
+        "recipe": {
+            "Lã de Ramã Strubiano": 4,
+            "Couro de Celerrato Strubiano": 6,
+            "Luva de Gwaimandão": 5
+        }
+    },
+    "Assassino de Carvalho": {
+        "level": 33,
+        "recipe": {
+            "Concentrado de bosquezinho": 1,
+            "Couro de Papatudo Real": 1,
+            "Pedra de granito": 2
+        }
+    },
+    "Rachador de cerejeira": {
+        "level": 32,
+        "recipe": {
+            "Concentrado de bosquezinho": 1,
+            "Capacete de Gwaimartelo": 5,
+            "Roscas de Milirrato Strubiano": 1
+        }
+    },
+    "Pá Garmico": {
+        "level": 31,
+        "recipe": {
+            "Couro de Celerrato Strubiano": 6,
+            "Chifre de Paparneiro": 1,
+            "Presa de Javali": 4
+        }
+    },
+    "Espada Real do Papatudo": {
+        "level": 30,
+        "recipe": {
+            "Couro de Papatudo Negro": 5,
+            "Couro de Papatudo Real": 2,
+            "Lã de Papatudo Real": 1
+        }
+    },
+    "Buquê de rosas demoníacas": {
+        "level": 30,
+        "recipe": {
+            "Pétala de Girassol Selvagem": 4,
+            "Sangue de Papatudo": 2,
+            "Pétala de Rosa Demoníaca": 4
+        }
+    },
+    "A Navalha Infernal": {
+        "level": 30,
+        "recipe": {
+            "Fluido glacial": 1,
+            "Ebonite": 1,
+            "Creme de bronzear": 4
+        }
+    },
+    "Martelo R'Único": {
+        "level": 30,
+        "recipe": {
+            "Nolho morto": 1,
+            "Pele Adoecida": 1,
+            "Pele de larva verde": 4
+        }
+    },
+    "Adagas de O'Bert": {
+        "level": 30,
+        "recipe": {
+            "Semente de Girassol": 1,
+            "Pele de larva laranja": 4,
+            "Presas de Rato": 3
+        }
+    },
+    "Facas Penn": {
+        "level": 30,
+        "recipe": {
+            "Pena de Piu Verde": 4,
+            "Escama viscosa": 1,
+            "Olho de Arakmutado": 4
+        }
+    },
+    "Bashers": {
+        "level": 29,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Esporma de Cogu Cogu": 1,
+            "Semente de Girassol": 1
+        }
+    },
+    "Pá do Smagador": {
+        "level": 29,
+        "recipe": {
+            "Creme de bronzear": 4,
+            "Flor de Dente-de-Leão Diabólico": 4,
+            "Concha Marinha": 4
+        }
+    },
+    "Lança de Fogo Incendiário": {
+        "level": 29,
+        "recipe": {
+            "Presas de Rato": 4,
+            "Concentrado de arbusto": 2,
+            "Pena de Piu Verde": 4
+        }
+    },
+    "Miche Elteló": {
+        "level": 28,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Olho de Gwaimordidedo": 4,
+            "Orelha de Gwaimadúzia": 3
+        }
+    },
+    "Lâmina do Chafer": {
+        "level": 27,
+        "recipe": {
+            "Crânio de Chafer": 1,
+            "Pena de Piu Violeta": 4,
+            "Pena de Piu Vermelho": 4
+        }
+    },
+    "Adagas silvestres": {
+        "level": 27,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Pele Adoecida": 1,
+            "Pena de Piu Verde": 4
+        }
+    },
+    "Agride": {
+        "level": 27,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Avelã": 4,
+            "Escama viscosa": 2
+        }
+    },
+    "Sargasse": {
+        "level": 27,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Intestino de Araknáusea": 4,
+            "Capacete de Gwaimartelo": 4
+        }
+    },
+    "Espada do Cavaleiro": {
+        "level": 26,
+        "recipe": {
+            "Bico do Tofu": 4,
+            "Concentrado de arbusto": 2,
+            "Semente de papoula": 4
+        }
+    },
+    "Espada Noza": {
+        "level": 26,
+        "recipe": {
+            "Pele de larva verde": 4,
+            "Semente de papoula": 4,
+            "Pétala de Girassol Selvagem": 4
+        }
+    },
+    "Martelo da Alvorada": {
+        "level": 26,
+        "recipe": {
+            "Espinho de Cogu Cogu": 4,
+            "Aluminita": 2,
+            "Pele de larva verde": 4
+        }
+    },
+    "Assassino de Bambu": {
+        "level": 26,
+        "recipe": {
+            "Aluminita": 2,
+            "Avelã": 5,
+            "Escalpo de Mililobo": 1
+        }
+    },
+    "Lâmina do Bwork": {
+        "level": 26,
+        "recipe": {
+            "Aluminita": 2,
+            "Sobrancelha de Moskito": 1,
+            "Olho de Arakmutado": 4
+        }
+    },
+    "Devoradora de Bordo": {
+        "level": 25,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Tecido do Esquilóxido": 1,
+            "Avelã": 4
+        }
+    },
+    "Rabos de gatinhos": {
+        "level": 25,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Esporma de Cogu Cogu": 1,
+            "Pelos de Arakne Doente": 4
+        }
+    },
+    "O Klebik": {
+        "level": 25,
+        "recipe": {
+            "Olho de Arakmutado": 4,
+            "Pele Adoecida": 1,
+            "Bico do Tofu": 4
+        }
+    },
+    "Cortadora de Thart": {
+        "level": 24,
+        "recipe": {
+            "Pena de Piu Verde": 4,
+            "Adubo": 1,
+            "Pena de Piu Violeta": 4
+        }
+    },
+    "Maça de Ha": {
+        "level": 24,
+        "recipe": {
+            "Aluminita": 2,
+            "Algodão Ancestral": 1,
+            "Asas de Moskito": 4
+        }
+    },
+    "Martelo de Tau": {
+        "level": 23,
+        "recipe": {
+            "Pena de Piu Vermelho": 4,
+            "Pena de Piu Rosa": 4,
+            "Semente de Girassol": 1
+        }
+    },
+    "Barabas": {
+        "level": 23,
+        "recipe": {
+            "Aluminita": 2,
+            "Fio de seda": 2,
+            "Semente de papoula": 4
+        }
+    },
+    "Cortadora Infernal": {
+        "level": 22,
+        "recipe": {
+            "Toalha de praia": 4,
+            "Sangue de Papatudo": 2,
+            "Pena de Piu Verde": 4
+        }
+    },
+    "Machado de Hure": {
+        "level": 22,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Tecido do Esquilóxido": 2,
+            "Pelos do Mililobo": 6
+        }
+    },
+    "Martelo do Chafer": {
+        "level": 21,
+        "recipe": {
+            "Osso de Chafer": 5,
+            "Aluminita": 2,
+            "Pena de Piu Amarelo": 4
+        }
+    },
+    "A Lâmina Triste": {
+        "level": 21,
+        "recipe": {
+            "Aluminita": 2,
+            "Pata de Arakne Mágica": 1,
+            "Flor de Dente-de-Leão Diabólico": 4
+        }
+    },
+    "Pá de Houze": {
+        "level": 21,
+        "recipe": {
+            "Semente de papoula": 4,
+            "Aluminita": 2,
+            "Bico do Tofu": 4
+        }
+    },
+    "A Cauda Infernal": {
+        "level": 21,
+        "recipe": {
+            "Intestino de Araknáusea": 4,
+            "Pena de Piu Rosa": 4,
+            "Pata de Arakne": 4
+        }
+    },
+    "Cortador de Nogueira": {
+        "level": 21,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Pele Adoecida": 1,
+            "Pata de Arakne": 6
+        }
+    },
+    "Espada do Cavaleiro de Gelo": {
+        "level": 20,
+        "recipe": {
+            "Concentrado de arbusto": 2,
+            "Asas de Moskito": 3
+        }
+    },
+    "Barba Cinza": {
+        "level": 20,
+        "recipe": {
+            "Pele Adoecida": 1,
+            "Asas de Moskito": 3
+        }
+    },
+    "Martelo do Papatudo": {
+        "level": 20,
+        "recipe": {
+            "Lã de Paparneiro Negro": 3,
+            "Lã do Chefe de Guerra Papatudo": 1
+        }
+    },
+    "Pá de esponja": {
+        "level": 20,
+        "recipe": {
+            "Pele de Mob Esponja": 2,
+            "Creme de bronzear": 1
+        }
+    },
+    "Ergot Mina": {
+        "level": 20,
+        "recipe": {
+            "Pétala de Girassol Selvagem": 3,
+            "Aluminita": 2
+        }
+    },
+    "Pá de raspagem": {
+        "level": 19,
+        "recipe": {
+            "Pata de Arakne Mágica": 1,
+            "Nadadeira de competição": 3
+        }
+    },
+    "Martelo de marfim": {
+        "level": 19,
+        "recipe": {
+            "Baba de Rosa Demoníaca": 1,
+            "Pena de Piu Vermelho": 3
+        }
+    },
+    "Korta-korta": {
+        "level": 18,
+        "recipe": {
+            "Pena de Piu Verde": 3,
+            "Pétala de Girassol Selvagem": 3
+        }
+    },
+    "Martelo Kispeta": {
+        "level": 18,
+        "recipe": {
+            "Concentrado de arbusto": 1,
+            "Intestino de Araknáusea": 3
+        }
+    },
+    "Pá de Crapulino": {
+        "level": 17,
+        "recipe": {
+            "Pena de Piu Rosa": 3,
+            "Bico do Tofu": 3
+        }
+    },
+    "Adagas de Croclage": {
+        "level": 17,
+        "recipe": {
+            "Concha Marinha": 3,
+            "Aluminita": 1
+        }
+    },
+    "Espada Sagrada": {
+        "level": 17,
+        "recipe": {
+            "Fio de seda": 1,
+            "Aluminita": 1
+        }
+    },
+    "Cortador de Teixo": {
+        "level": 17,
+        "recipe": {
+            "Espinho de Prespic": 3,
+            "Concentrado de arbusto": 1
+        }
+    },
+    "Espada de Ha": {
+        "level": 17,
+        "recipe": {
+            "Pata de Arakne Mágica": 1,
+            "Bico do Tofu": 3
+        }
+    },
+    "Gadanha usada do fazendeiro": {
+        "level": 17,
+        "recipe": {
+            "Pétala Mágica de Girassol Faminto": 2,
+            "Flor de Dente-de-Leão Diabólico": 3
+        }
+    },
+    "Cerberus": {
+        "level": 16,
+        "recipe": {
+            "Flor de Dente-de-Leão Diabólico": 3,
+            "Pena de Piu Rosa": 3
+        }
+    },
+    "Lâmina do Gobtrote": {
+        "level": 16,
+        "recipe": {
+            "Pele de larva laranja": 3,
+            "Língua de Pavoroso": 3
+        }
+    },
+    "Machado de Terophyle": {
+        "level": 15,
+        "recipe": {
+            "Água Ferrosa": 2,
+            "Semente de Girassol": 3
+        }
+    },
+    "Espada de sucata": {
+        "level": 15,
+        "recipe": {
+            "Pata de Arakne Mágica": 1,
+            "Espinho de Cogu Cogu": 3
+        }
+    },
+    "Pá dos Campos": {
+        "level": 15,
+        "recipe": {
+            "Língua de Pavoroso": 3,
+            "Tábua aglomerada": 2
+        }
+    },
+    "Aclou Mallet": {
+        "level": 15,
+        "recipe": {
+            "Água Ferrosa": 2,
+            "Creme de bronzear": 3
+        }
+    },
+    "Martelo de raspagem": {
+        "level": 15,
+        "recipe": {
+            "Sobrancelha de Moskito": 1,
+            "Pena de Piu Verde": 3
+        }
+    },
+    "Adagas de sucata": {
+        "level": 13,
+        "recipe": {
+            "Tábua aglomerada": 2,
+            "Pele de larva azul": 3
+        }
+    },
+    "A Cauda": {
+        "level": 13,
+        "recipe": {
+            "Escama viscosa": 1,
+            "Pétala de Girassol Selvagem": 3
+        }
+    },
+    "Adagas do Bandido": {
+        "level": 12,
+        "recipe": {
+            "Pétala de Girassol Selvagem": 3,
+            "Água Ferrosa": 2
+        }
+    },
+    "Machado Vôr'Om": {
+        "level": 12,
+        "recipe": {
+            "Água Ferrosa": 2,
+            "Relíquia de Incarnam": 5
+        }
+    },
+    "Farsadagas": {
+        "level": 12,
+        "recipe": {
+            "Baba de Rosa Demoníaca": 1,
+            "Pena de Piu Rosa": 3
+        }
+    },
+    "Cortador de Arakne": {
+        "level": 11,
+        "recipe": {
+            "Água Ferrosa": 2,
+            "Ovo Quimérico": 3
+        }
+    },
+    "Picareta de Uso Único": {
+        "level": 10,
+        "recipe": {
+            "Fragmento de pedra pontuda": 1,
+            "Madeira de castanheiro": 1,
+            "Ferrita": 1
+        }
+    },
+    "Devorador de Freixo": {
+        "level": 8,
+        "recipe": {
+            "Pele de Gwota": 5,
+            "Osso de Chafer": 5
+        }
+    },
+    "Martelo de Fenrigor": {
+        "level": 8,
+        "recipe": {
+            "Cabeça de martelo de jade": 1,
+            "Relíquia de Incarnam": 3
+        }
+    },
+    "Devoradora de castanheiro": {
+        "level": 8,
+        "recipe": {
+            "Tábua aglomerada": 1,
+            "Óleo de Gergelim": 1
+        }
+    },
+    "Espada de graveto": {
+        "level": 7,
+        "recipe": {
+            "Pena quimérica": 3,
+            "Madeira de freixo": 3
+        }
+    },
+    "Adagas de graveto": {
+        "level": 7,
+        "recipe": {
+            "Relíquia de Incarnam": 3,
+            "Rabo de Galmatuno": 3
+        }
+    },
+    "Pá de graveto": {
+        "level": 6,
+        "recipe": {
+            "Pele de Gwota": 3,
+            "Madeira de freixo": 3
+        }
+    },
+    "Picareta azarada": {
+        "level": 6,
+        "recipe": {
+            "Madeira de freixo": 10,
+            "Ferro": 5
+        }
+    },
+    "Martelo de graveto": {
+        "level": 6,
+        "recipe": {
+            "Osso de Chafer": 3,
+            "Ferro": 1
+        }
+    },
+    "Machadinha Hevlalav": {
+        "level": 5,
+        "recipe": {
+            "Ferrita": 2,
+            "Cinzas eternas": 3
+        }
+    },
+    "Martelo de forjador de coçador": {
+        "level": 2,
+        "recipe": {
+            "Pétala diáfana": 3,
+            "Urtiga": 3
+        }
+    },
+    "Talhadora de cabo": {
+        "level": 2,
+        "recipe": {
+            "Pétala diáfana": 3,
+            "Ferro": 1
+        }
+    },
+    "Machadinha de Lenhador": {
+        "level": 1,
+        "recipe": {
+            "Ferro": 1,
+            "Lã celeste": 2
+        }
+    },
+    "Martelo Martel": {
+        "level": 1,
+        "recipe": {
+            "Pétala diáfana": 3,
+            "Madeira de freixo": 3
+        }
+    },
+    "Mangual": {
+        "level": 1,
+        "recipe": {
+            "Minério Encantado": 1,
+            "Ferrita": 1
+        }
+    },
+    "Faca de caça": {
+        "level": 1,
+        "recipe": {
+            "Pó mágico": 3,
+            "Lã celeste": 3
+        }
+    },
+    "Machado de Hemal": {
+        "level": 1,
+        "recipe": {
+            "Ferro": 1,
+            "Madeira de freixo": 3
+        }
+    },
+    "Boonihime": {
+        "level": 1,
+        "recipe": {
+            "Ferrita": 1,
+            "Carne intangível": 2
+        }
+    }
+}

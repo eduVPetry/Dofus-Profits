@@ -1,0 +1,86 @@
+{
+    "Chave do Calabouço dos Bworks": {
+        "sell_price": 1000,
+        "time_updated": "2024-12-20T01:56:50.608066",
+        "craft_cost": 752,
+        "profit": 248,
+        "roi": 32.97872340425532
+    },
+    "Chave da Cripta do Kardorim": {
+        "sell_price": 39,
+        "time_updated": "2025-02-15T16:55:30.626352",
+        "craft_cost": 797,
+        "profit": -758,
+        "roi": -95.10664993726475
+    },
+    "Chave dos Campos": {
+        "sell_price": 100,
+        "time_updated": "2024-12-20T01:38:46.873520",
+        "craft_cost": 602,
+        "profit": -502,
+        "roi": -83.38870431893687
+    },
+    "Chave do Castelo Arenoso": {
+        "sell_price": 100,
+        "time_updated": "2024-12-20T01:40:47.272552",
+        "craft_cost": 1294,
+        "profit": -1194,
+        "roi": -92.27202472952087
+    },
+    "Chave do Pátio do Papatudo Real": {
+        "sell_price": 890,
+        "time_updated": "2024-12-20T01:40:56.873364",
+        "craft_cost": 1450,
+        "profit": -560,
+        "roi": -38.62068965517241
+    },
+    "Chave do esconderijo do Karoblatta": {
+        "sell_price": 690,
+        "time_updated": "2024-12-20T01:48:14.392951",
+        "craft_cost": 996,
+        "profit": -306,
+        "roi": -30.72289156626506
+    },
+    "Chave do Calaboço dos Skeletos": {
+        "sell_price": 2489,
+        "time_updated": "2024-12-20T01:48:19.945323",
+        "craft_cost": 1376,
+        "profit": 1113,
+        "roi": 80.88662790697674
+    },
+    "Chave do Calabouço dos Tofus": {
+        "sell_price": 500,
+        "time_updated": "2024-12-20T01:48:26.857306",
+        "craft_cost": 1322,
+        "profit": -822,
+        "roi": -62.178517397882
+    },
+    "Chave do Calabouço dos Scarafolhas": {
+        "sell_price": 499,
+        "time_updated": "2024-12-20T01:48:38.704416",
+        "craft_cost": 1190,
+        "profit": -691,
+        "roi": -58.0672268907563
+    },
+    "Chave da Casa Fantasma": {
+        "sell_price": 320,
+        "time_updated": "2024-12-20T01:48:43.273057",
+        "craft_cost": 1178,
+        "profit": -858,
+        "roi": -72.83531409168081
+    },
+    "Chave da Akademia dos Gobs": {
+        "sell_price": 2790,
+        "time_updated": "2024-12-20T01:48:55.088752",
+        "craft_cost": 1404,
+        "profit": 1386,
+        "roi": 98.71794871794872
+    },
+    "Cópia da chave do esconderijo dos Bandidos": {
+        "sell_price": 8000,
+        "time_updated": "2025-02-15T16:55:25.840746",
+        "craft_cost": 5573,
+        "profit": 2427,
+        "roi": 43.549255338237934
+    }
+}

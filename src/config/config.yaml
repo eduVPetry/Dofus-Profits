@@ -1,0 +1,62 @@
+servers:
+  - talkasha
+  - draco
+  - rafal
+
+cities:
+  - Bonta
+  - Brakmar
+
+default_city: Brakmar
+
+professions:
+  - alfaiate
+  - escultor
+  - fabricante
+  - ferreiro
+  - joalheiro
+  - sapateiro
+  - faz-tudo
+
+thresholds:
+  equipment_update_hours: 9
+  resource_update_hours: 2
+
+resource_blacklist:
+  - Âmbar
+  - Ágata
+  - Água-marinha
+  - Devastador de Ar menor
+  - Diamante
+  - Dublê
+  - Dublê menor
+  - Erudito menor
+  - Esmeralda
+  - Ferro
+  - Floco de neve
+  - Kola
+  - Kralamor
+  - Lã de Papamute
+  - Ouro
+  - Pedra do Smagador
+  - Pepita
+  - Rubi
+  - Safira
+  - Saqueador Ar menor
+  - Topázio
+
+equipment_blacklist:
+  - Amuleto
+  - Asas de madeira
+  - Astuto
+  - Corvocapa
+  - Devastador de Ar
+  - Dublê
+  - Equilibrista
+  - Jogador
+  - Koloss
+  - Observador
+  - Pá Dourada
+  - Pá de Dragovo
+  - Sortudo
+  - Vigoroso

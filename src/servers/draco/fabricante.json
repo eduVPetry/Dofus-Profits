@@ -1,0 +1,86 @@
+{
+    "Devastador Neutro menor": {
+        "sell_price": 0,
+        "craft_cost": 19141,
+        "profit": -19141,
+        "roi": -100.0
+    },
+    "Carapaça Neutra menor": {
+        "sell_price": 0,
+        "craft_cost": 18262,
+        "profit": -18262,
+        "roi": -100.0
+    },
+    "Carapaça de Terra menor": {
+        "sell_price": 0,
+        "craft_cost": 18592,
+        "profit": -18592,
+        "roi": -100.0
+    },
+    "Motivador menor": {
+        "sell_price": 0,
+        "craft_cost": 27091,
+        "profit": -27091,
+        "roi": -100.0
+    },
+    "Sólido menor": {
+        "sell_price": 0,
+        "craft_cost": 25231,
+        "profit": -25231,
+        "roi": -100.0
+    },
+    "Virador menor": {
+        "sell_price": 0,
+        "craft_cost": 109981,
+        "profit": -109981,
+        "roi": -100.0
+    },
+    "Devastador de Fogo menor": {
+        "sell_price": 0,
+        "craft_cost": 77831,
+        "profit": -77831,
+        "roi": -100.0
+    },
+    "Dublê menor": {
+        "sell_price": 0,
+        "craft_cost": 18199,
+        "profit": -18199,
+        "roi": -100.0
+    },
+    "Escudo do Báwbawo": {
+        "sell_price": 0,
+        "craft_cost": 14006,
+        "profit": -14006,
+        "roi": -100.0
+    },
+    "Escudo Ardala": {
+        "sell_price": 0,
+        "craft_cost": 17204,
+        "profit": -17204,
+        "roi": -100.0
+    },
+    "Escudo do Chefe Crocodyl": {
+        "sell_price": 0,
+        "craft_cost": 42073,
+        "profit": -42073,
+        "roi": -100.0
+    },
+    "Escudo Terradala": {
+        "sell_price": 0,
+        "craft_cost": 52180,
+        "profit": -52180,
+        "roi": -100.0
+    },
+    "Escudo de Sidimote": {
+        "sell_price": 0,
+        "craft_cost": 9364,
+        "profit": -9364,
+        "roi": -100.0
+    },
+    "Escudo Fogodala": {
+        "sell_price": 0,
+        "craft_cost": 68432,
+        "profit": -68432,
+        "roi": -100.0
+    }
+}

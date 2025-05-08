@@ -1,0 +1,557 @@
+{
+    "Leque de Corte": {
+        "sell_price": 33000,
+        "craft_cost": 23779,
+        "profit": 9221,
+        "time_updated": ""
+    },
+    "Rachador de Arvraknídeo": {
+        "sell_price": 80000,
+        "craft_cost": 61349,
+        "profit": 18651,
+        "time_updated": ""
+    },
+    "Espada de Borracha": {
+        "sell_price": 40500,
+        "craft_cost": 18799,
+        "profit": 21701,
+        "time_updated": "",
+        "roi": 115.43699132932603
+    },
+    "Estilo de Chakra": {
+        "sell_price": 30000,
+        "craft_cost": 29766,
+        "profit": 234,
+        "time_updated": "",
+        "roi": 0.7861318282604314
+    },
+    "Ares": {
+        "sell_price": 39000,
+        "craft_cost": 29561,
+        "profit": 9439,
+        "time_updated": ""
+    },
+    "Bardiche do Miliciano": {
+        "sell_price": 19000,
+        "craft_cost": 10693,
+        "profit": 8307,
+        "time_updated": "",
+        "roi": 77.68633685588703
+    },
+    "Kidormmer": {
+        "sell_price": 9480,
+        "craft_cost": 9194,
+        "profit": 286,
+        "time_updated": ""
+    },
+    "Sabre Fogodala": {
+        "sell_price": 54500,
+        "craft_cost": 15759,
+        "profit": 38741,
+        "time_updated": "",
+        "roi": 245.83412653087126
+    },
+    "Pá de Gicque": {
+        "sell_price": 18000,
+        "craft_cost": 16532,
+        "profit": 1468,
+        "time_updated": ""
+    },
+    "Lâmina do Chefe Crocodyl": {
+        "sell_price": 23000,
+        "craft_cost": 23845,
+        "profit": -845,
+        "time_updated": "",
+        "roi": -3.5437198574124555
+    },
+    "Martelo Prado": {
+        "sell_price": 22500,
+        "craft_cost": 3417,
+        "profit": 19083,
+        "time_updated": "",
+        "roi": 558.4723441615453
+    },
+    "Pá do Convento": {
+        "sell_price": 14000,
+        "craft_cost": 9885,
+        "profit": 4115,
+        "time_updated": "",
+        "roi": 41.62873039959535
+    },
+    "Garrettes": {
+        "sell_price": 29000,
+        "craft_cost": 31635,
+        "profit": -2635,
+        "time_updated": "",
+        "roi": -8.32938201359254
+    },
+    "Martelo dos Falistos": {
+        "sell_price": 55000,
+        "craft_cost": 21676,
+        "profit": 33324,
+        "time_updated": "",
+        "roi": 153.73685181767854
+    },
+    "Kaiser": {
+        "sell_price": 20000,
+        "craft_cost": 30724,
+        "profit": -10724,
+        "time_updated": "",
+        "roi": -34.90430933472204
+    },
+    "Martelo de Nitruhant": {
+        "sell_price": 45000,
+        "craft_cost": 27192,
+        "profit": 17808,
+        "time_updated": "",
+        "roi": 65.48984995586937
+    },
+    "Machadinha Inteligente": {
+        "sell_price": 15000,
+        "craft_cost": 31804,
+        "profit": -16804,
+        "time_updated": "",
+        "roi": -52.83612124261099
+    },
+    "Martelo do Smagador Legendário": {
+        "sell_price": 50000,
+        "craft_cost": 38254,
+        "profit": 11746,
+        "time_updated": "",
+        "roi": 30.70528572175459
+    },
+    "Martelo Errante": {
+        "sell_price": 60000,
+        "craft_cost": 23069,
+        "profit": 36931,
+        "time_updated": "",
+        "roi": 160.08929732541506
+    },
+    "Martelo Fantal": {
+        "sell_price": 50000,
+        "craft_cost": 31416,
+        "profit": 18584,
+        "time_updated": "",
+        "roi": 59.1545709192768
+    },
+    "Adagas Hischantes": {
+        "sell_price": 13000,
+        "craft_cost": 13196,
+        "profit": -196,
+        "time_updated": "",
+        "roi": -1.4852985753258563
+    },
+    "Lâminas Sangrentas de Ortimus Contrari": {
+        "sell_price": 20000,
+        "craft_cost": 13888,
+        "profit": 6112,
+        "time_updated": "",
+        "roi": 44.00921658986175
+    },
+    "Machado do Mantiscorp": {
+        "sell_price": 60000,
+        "craft_cost": 8351,
+        "profit": 51649,
+        "time_updated": "",
+        "roi": 618.4768291222608
+    },
+    "Machado Eerie": {
+        "sell_price": 70000,
+        "craft_cost": 53609,
+        "profit": 16391,
+        "time_updated": "",
+        "roi": 30.57509000354418
+    },
+    "Marreta Bolespinho": {
+        "sell_price": 69000,
+        "craft_cost": 10154,
+        "profit": 58846,
+        "time_updated": "",
+        "roi": 579.5351585582036
+    },
+    "Pá de Mairhe": {
+        "sell_price": 65000,
+        "craft_cost": 28812,
+        "profit": 36188,
+        "time_updated": "",
+        "roi": 125.60044425933638
+    },
+    "Pá de Viagem": {
+        "sell_price": 52000,
+        "craft_cost": 48157,
+        "profit": 3843,
+        "time_updated": "",
+        "roi": 7.980148265049733
+    },
+    "Picador de Gelo": {
+        "sell_price": 55000,
+        "craft_cost": 34025,
+        "profit": 20975,
+        "time_updated": ""
+    },
+    "Francisca Dora": {
+        "sell_price": 45000,
+        "craft_cost": 29699,
+        "profit": 15301,
+        "time_updated": "",
+        "roi": 51.52025320717869
+    },
+    "Pá Vaidaire": {
+        "sell_price": 45000,
+        "craft_cost": 46181,
+        "profit": -1181,
+        "time_updated": ""
+    },
+    "Machado de Sandanwa": {
+        "sell_price": 30000,
+        "craft_cost": 19343,
+        "profit": 10657,
+        "time_updated": "",
+        "roi": 55.094866359923486
+    },
+    "Machado Terradala": {
+        "sell_price": 34000,
+        "craft_cost": 26345,
+        "profit": 7655,
+        "time_updated": "",
+        "roi": 29.056747010817993
+    },
+    "Martelo Vermelho": {
+        "sell_price": 63000,
+        "craft_cost": 20605,
+        "profit": 42395,
+        "time_updated": "",
+        "roi": 205.7510313030818
+    },
+    "Pequena Adaga do Capitão Chafer": {
+        "sell_price": 75000,
+        "craft_cost": 29216,
+        "profit": 45784,
+        "time_updated": "",
+        "roi": 156.70865279299014
+    },
+    "Pá de Hebuse": {
+        "sell_price": 58000,
+        "craft_cost": 40349,
+        "profit": 17651,
+        "time_updated": "",
+        "roi": 43.74581774021661
+    },
+    "Sabre Yondanwa": {
+        "sell_price": 44000,
+        "craft_cost": 37838,
+        "profit": 6162,
+        "time_updated": "",
+        "roi": 16.285215920503198
+    },
+    "Adagas de Daguiero": {
+        "sell_price": 34000,
+        "craft_cost": 21413,
+        "profit": 12587,
+        "time_updated": "",
+        "roi": 58.78204828842292
+    },
+    "Adagas de Lutination": {
+        "sell_price": 39000,
+        "craft_cost": 26845,
+        "profit": 12155,
+        "time_updated": "",
+        "roi": 45.27845036319613
+    },
+    "Martelo de Terps": {
+        "sell_price": 80000,
+        "craft_cost": 37895,
+        "profit": 42105,
+        "time_updated": "",
+        "roi": 111.10964507190923
+    },
+    "Machado de Dame Oise": {
+        "sell_price": 34000,
+        "craft_cost": 31552,
+        "profit": 2448,
+        "time_updated": "",
+        "roi": 7.758620689655173
+    },
+    "Garra falsa de Ceangal": {
+        "sell_price": 70000,
+        "craft_cost": 31999,
+        "profit": 38001,
+        "time_updated": "",
+        "roi": 118.75683615112972
+    },
+    "Garra Rosa": {
+        "sell_price": 64000,
+        "craft_cost": 60387,
+        "profit": 3613,
+        "time_updated": "",
+        "roi": 5.983075827578784
+    },
+    "Martelo de Moon": {
+        "sell_price": 57000,
+        "craft_cost": 26758,
+        "profit": 30242,
+        "time_updated": "",
+        "roi": 113.02040511248973
+    },
+    "Ancimedo": {
+        "sell_price": 120000,
+        "craft_cost": 83620,
+        "profit": 36380,
+        "time_updated": ""
+    },
+    "Adagas Maydhyn China": {
+        "sell_price": 66500,
+        "craft_cost": 29348,
+        "profit": 37152,
+        "time_updated": "",
+        "roi": 126.59124982963064
+    },
+    "Nove Caudas": {
+        "sell_price": 64000,
+        "craft_cost": 16447,
+        "profit": 47553,
+        "time_updated": "",
+        "roi": 289.1287164832492
+    },
+    "Martelo Ican": {
+        "sell_price": 135000,
+        "craft_cost": 93776,
+        "profit": 41224,
+        "time_updated": ""
+    },
+    "Chave Diboka": {
+        "sell_price": 60000,
+        "craft_cost": 67822,
+        "profit": -7822,
+        "time_updated": "",
+        "roi": -11.533130842499483
+    },
+    "Adagas do Rato Negro": {
+        "sell_price": 190000,
+        "craft_cost": 141422,
+        "profit": 48578,
+        "time_updated": ""
+    },
+    "Martelo de Brinquedo": {
+        "sell_price": 90000,
+        "craft_cost": 107076,
+        "profit": -17076,
+        "time_updated": ""
+    },
+    "Adagas do aprendiz de matador de Paparneiros": {
+        "sell_price": 158000,
+        "craft_cost": 141490,
+        "profit": 16510,
+        "time_updated": ""
+    },
+    "Machado Isca": {
+        "sell_price": 93000,
+        "craft_cost": 74277,
+        "profit": 18723,
+        "time_updated": ""
+    },
+    "Espada do Rato Branco": {
+        "sell_price": 100000,
+        "craft_cost": 132328,
+        "profit": -32328,
+        "time_updated": ""
+    },
+    "Machado de Minotoro": {
+        "sell_price": 70000,
+        "craft_cost": 45464,
+        "profit": 24536,
+        "time_updated": ""
+    },
+    "Martelo Ridhe": {
+        "sell_price": 140000,
+        "craft_cost": 129065,
+        "profit": 10935,
+        "time_updated": ""
+    },
+    "Pá de Moh": {
+        "sell_price": 59000,
+        "craft_cost": 145025,
+        "profit": -86025,
+        "time_updated": ""
+    },
+    "Machado de Mentiras": {
+        "sell_price": 120000,
+        "craft_cost": 104961,
+        "profit": 15039,
+        "time_updated": ""
+    },
+    "Kwakamina da Terra": {
+        "sell_price": 0,
+        "craft_cost": 13256,
+        "profit": -13256,
+        "roi": -100.0
+    },
+    "Pá Gunça": {
+        "sell_price": 0,
+        "craft_cost": 7170,
+        "profit": -7170,
+        "roi": -100.0
+    },
+    "Machado de Pedra": {
+        "sell_price": 0,
+        "craft_cost": 21424,
+        "profit": -21424,
+        "roi": -100.0
+    },
+    "Espátula-Pá Cruel": {
+        "sell_price": 0,
+        "craft_cost": 4783,
+        "profit": -4783,
+        "roi": -100.0
+    },
+    "Corta-sebes Primitivo do Wobot": {
+        "sell_price": 0,
+        "craft_cost": 563,
+        "profit": -563,
+        "roi": -100.0
+    },
+    "Pá defensiva": {
+        "sell_price": 0,
+        "craft_cost": 47427,
+        "profit": -47427,
+        "roi": -100.0
+    },
+    "Espada Elegante": {
+        "sell_price": 0,
+        "craft_cost": 7748,
+        "profit": -7748,
+        "roi": -100.0
+    },
+    "Espada de Corte de Kralamor": {
+        "sell_price": 0,
+        "craft_cost": 24671,
+        "profit": -24671,
+        "roi": -100.0
+    },
+    "Adagas Ardala": {
+        "sell_price": 0,
+        "craft_cost": 73848,
+        "profit": -73848,
+        "roi": -100.0
+    },
+    "Bulgurdo das Clareiras": {
+        "sell_price": 0,
+        "craft_cost": 9075,
+        "profit": -9075,
+        "roi": -100.0
+    },
+    "Pá Woukuis": {
+        "sell_price": 0,
+        "craft_cost": 15194,
+        "profit": -15194,
+        "roi": -100.0
+    },
+    "Cortador Estrondoso": {
+        "sell_price": 0,
+        "craft_cost": 24590,
+        "profit": -24590,
+        "roi": -100.0
+    },
+    "Sabre Nidanwa": {
+        "sell_price": 0,
+        "craft_cost": 17903,
+        "profit": -17903,
+        "roi": -100.0
+    },
+    "Adagas Enganadoras": {
+        "sell_price": 0,
+        "craft_cost": 9419,
+        "profit": -9419,
+        "roi": -100.0
+    },
+    "Forquilha de Farle": {
+        "sell_price": 0,
+        "craft_cost": 45389,
+        "profit": -45389,
+        "roi": -100.0
+    },
+    "A Pá Pesada": {
+        "sell_price": 0,
+        "craft_cost": 59130,
+        "profit": -59130,
+        "roi": -100.0
+    },
+    "Enxada de Shika": {
+        "sell_price": 0,
+        "craft_cost": 44883,
+        "profit": -44883,
+        "roi": -100.0
+    },
+    "Lança de Aga Duh": {
+        "sell_price": 0,
+        "craft_cost": 29417,
+        "profit": -29417,
+        "roi": -100.0
+    },
+    "Picador de gelo": {
+        "sell_price": 0,
+        "craft_cost": 19529,
+        "profit": -19529,
+        "roi": -100.0
+    },
+    "Pá Helabete": {
+        "sell_price": 0,
+        "craft_cost": 27885,
+        "profit": -27885,
+        "roi": -100.0
+    },
+    "Machado de pesca": {
+        "sell_price": 0,
+        "craft_cost": 37714,
+        "profit": -37714,
+        "roi": -100.0
+    },
+    "Espada Caule": {
+        "sell_price": 0,
+        "craft_cost": 16709,
+        "profit": -16709,
+        "roi": -100.0
+    },
+    "Machado Yondanwa": {
+        "sell_price": 0,
+        "craft_cost": 18190,
+        "profit": -18190,
+        "roi": -100.0
+    },
+    "Bastarbustor": {
+        "sell_price": 0,
+        "craft_cost": 26158,
+        "profit": -26158,
+        "roi": -100.0
+    },
+    "Espada do Dark Vlad": {
+        "sell_price": 0,
+        "craft_cost": 87558,
+        "profit": -87558,
+        "roi": -100.0
+    },
+    "Pá Shattkitou": {
+        "sell_price": 0,
+        "craft_cost": 114745,
+        "profit": -114745,
+        "roi": -100.0
+    },
+    "Machado do Phrango": {
+        "sell_price": 0,
+        "craft_cost": 514038,
+        "profit": -514038,
+        "roi": -100.0
+    },
+    "Martelo de Dunb": {
+        "sell_price": 0,
+        "craft_cost": 89593,
+        "profit": -89593,
+        "roi": -100.0
+    },
+    "Leques de Shihan": {
+        "sell_price": 0,
+        "craft_cost": 266787,
+        "profit": -266787,
+        "roi": -100.0
+    }
+}
