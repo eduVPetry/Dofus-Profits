@@ -1572,16 +1572,6 @@
             "Pelo de Skonk": 4
         }
     },
-    "Bastão de Bambu Espiritual": {
-        "level": 110,
-        "recipe": {
-            "Galho de Bambu Espiritual": 1,
-            "Brotinho Explosivo de Damadríade": 1,
-            "Caule de Bambuto": 15,
-            "Néctar do Oriente": 6,
-            "Concentrado de matagal": 1
-        }
-    },
     "Cajado de Marie Aigue": {
         "level": 109,
         "recipe": {

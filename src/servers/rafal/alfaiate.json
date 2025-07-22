@@ -2,1185 +2,1185 @@
     "Capa do Elya Wood": {
         "sell_price": 123000,
         "time_updated": "2025-02-17T23:44:10.837018",
-        "craft_cost": 21161,
-        "profit": 101839,
-        "roi": 481.2579745758707
+        "craft_cost": 19417,
+        "profit": 103583,
+        "roi": 533.4655199052377
     },
     "A capa Sloque": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:14:49.355391",
-        "craft_cost": 290,
-        "profit": -290,
-        "roi": -100.0
+        "sell_price": 147,
+        "time_updated": "2025-06-03T18:17:25.333305",
+        "craft_cost": 760,
+        "profit": -613,
+        "roi": -80.65789473684211
     },
     "Chapéu Ardala": {
         "sell_price": 24999,
         "time_updated": "2025-02-17T23:44:49.537791",
-        "craft_cost": 13455,
-        "profit": 11544,
-        "roi": 85.79710144927536
+        "craft_cost": 22097,
+        "profit": 2902,
+        "roi": 13.133004480246187
     },
     "Chapéu do Chefe Crocodyl": {
         "sell_price": 28999,
         "time_updated": "2025-02-17T23:39:14.863819",
-        "craft_cost": 34430,
-        "profit": -5431,
-        "roi": -15.774034272436829
+        "craft_cost": 37838,
+        "profit": -8839,
+        "roi": -23.360114170939266
     },
     "Bola de Cristal": {
         "sell_price": 29999,
         "time_updated": "2025-02-17T23:41:34.449688",
-        "craft_cost": 36983,
-        "profit": -6984,
-        "roi": -18.884352269961873
+        "craft_cost": 31668,
+        "profit": -1669,
+        "roi": -5.270304408235443
     },
     "Capa de Farle": {
         "sell_price": 26999,
         "time_updated": "2025-02-17T23:40:14.069279",
-        "craft_cost": 31525,
-        "profit": -4526,
-        "roi": -14.356859635210151
+        "craft_cost": 120926,
+        "profit": -93927,
+        "roi": -77.67312240543804
     },
     "Chapéu de Palha de Farle": {
         "sell_price": 47999,
         "time_updated": "2025-02-17T23:39:44.434276",
-        "craft_cost": 52479,
-        "profit": -4480,
-        "roi": -8.536748032546353
+        "craft_cost": 156087,
+        "profit": -108088,
+        "roi": -69.24856009789413
     },
     "Capa de Shika": {
         "sell_price": 110000,
         "time_updated": "2025-02-24T22:49:39.462330",
-        "craft_cost": 32367,
-        "profit": 77633,
-        "roi": 239.85231871968364
+        "craft_cost": 126734,
+        "profit": -16734,
+        "roi": -13.204033645272776
     },
     "Chapéu de Shika": {
         "sell_price": 79000,
         "time_updated": "2025-02-17T23:45:36.048880",
-        "craft_cost": 66568,
-        "profit": 12432,
-        "roi": 18.67563994712174
+        "craft_cost": 51030,
+        "profit": 27970,
+        "roi": 54.81089555163629
     },
     "Capa do Wei Wobot": {
         "sell_price": 45000,
         "time_updated": "2025-02-17T23:43:28.734078",
-        "craft_cost": 35034,
-        "profit": 9966,
-        "roi": 28.446651823942457
+        "craft_cost": 29115,
+        "profit": 15885,
+        "roi": 54.55950540958269
     },
     "Capacete do Vovô Wabbit Branco": {
         "sell_price": 25000,
         "time_updated": "2025-02-17T23:43:45.511909",
-        "craft_cost": 33109,
-        "profit": -8109,
-        "roi": -24.491830016007732
+        "craft_cost": 29784,
+        "profit": -4784,
+        "roi": -16.062315337093743
     },
     "Chapenexo": {
         "sell_price": 17999,
         "time_updated": "2025-02-17T23:41:42.565262",
-        "craft_cost": 26686,
-        "profit": -8687,
-        "roi": -32.5526493292363
+        "craft_cost": 37858,
+        "profit": -19859,
+        "roi": -52.45654815362671
     },
     "Grazor": {
         "sell_price": 7900,
         "time_updated": "2025-02-17T23:39:52.444357",
-        "craft_cost": 27769,
-        "profit": -19869,
-        "roi": -71.55101011919767
+        "craft_cost": 35545,
+        "profit": -27645,
+        "roi": -77.7746518497679
     },
     "Capa de Riktus": {
         "sell_price": 49000,
         "time_updated": "2025-02-17T23:39:56.986325",
-        "craft_cost": 33330,
-        "profit": 15670,
-        "roi": 47.01470147014702
+        "craft_cost": 40359,
+        "profit": 8641,
+        "roi": 21.410342178943978
     },
     "Capa do Piu Rosa": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:23:25.743955",
-        "craft_cost": 447,
-        "profit": -446,
-        "roi": -99.77628635346755
+        "sell_price": 5,
+        "time_updated": "2025-06-03T18:17:21.374419",
+        "craft_cost": 1029,
+        "profit": -1024,
+        "roi": -99.51409135082605
     },
     "Sacola do Grande Coletor": {
-        "sell_price": 2000,
-        "time_updated": "2025-01-06T15:25:58.801095",
-        "craft_cost": 1190,
-        "profit": 810,
-        "roi": 68.0672268907563
+        "sell_price": 9000,
+        "time_updated": "2025-06-03T18:16:36.069710",
+        "craft_cost": 1640,
+        "profit": 7360,
+        "roi": 448.780487804878
     },
     "Chapéu do Papatudo": {
-        "sell_price": 132,
-        "time_updated": "2025-01-06T15:26:29.870042",
-        "craft_cost": 206,
-        "profit": -74,
-        "roi": -35.922330097087375
+        "sell_price": 79,
+        "time_updated": "2025-06-03T18:16:48.490736",
+        "craft_cost": 47,
+        "profit": 32,
+        "roi": 68.08510638297872
     },
     "Capa do Wei Wabbit": {
         "sell_price": 28000,
         "time_updated": "2025-02-17T23:42:21.398705",
-        "craft_cost": 37464,
-        "profit": -9464,
-        "roi": -25.261584454409565
+        "craft_cost": 21112,
+        "profit": 6888,
+        "roi": 32.62599469496021
     },
     "Coroa do Wei Wabbit": {
         "sell_price": 21000,
         "time_updated": "2025-02-17T23:42:08.421086",
-        "craft_cost": 14702,
-        "profit": 6298,
-        "roi": 42.83770915521698
+        "craft_cost": 21676,
+        "profit": -676,
+        "roi": -3.118656578704558
     },
     "Chapéu Terradala": {
         "sell_price": 9998,
         "time_updated": "2025-02-17T23:39:35.632737",
-        "craft_cost": 31658,
-        "profit": -21660,
-        "roi": -68.41872512477099
+        "craft_cost": 17717,
+        "profit": -7719,
+        "roi": -43.56832420838742
     },
     "Coroa do Wei Wobot": {
         "sell_price": 2999,
         "time_updated": "2025-02-17T23:43:41.068822",
-        "craft_cost": 12784,
-        "profit": -9785,
-        "roi": -76.5409887359199
+        "craft_cost": 17656,
+        "profit": -14657,
+        "roi": -83.01427276846398
     },
     "Capa do Scorbuto": {
         "sell_price": 6000,
         "time_updated": "2025-02-17T23:42:34.406159",
-        "craft_cost": 14064,
-        "profit": -8064,
-        "roi": -57.33788395904437
+        "craft_cost": 17542,
+        "profit": -11542,
+        "roi": -65.79637441568806
     },
     "Capa de Nelween": {
         "sell_price": 4999,
         "time_updated": "2025-02-17T23:45:39.942447",
-        "craft_cost": 13915,
-        "profit": -8916,
-        "roi": -64.07473948975925
+        "craft_cost": 21306,
+        "profit": -16307,
+        "roi": -76.53712569229324
     },
     "Capa de Ourobolados": {
         "sell_price": 9999,
         "time_updated": "2025-02-17T23:41:05.063465",
-        "craft_cost": 14474,
-        "profit": -4475,
-        "roi": -30.91750725438718
+        "craft_cost": 19540,
+        "profit": -9541,
+        "roi": -48.82804503582395
     },
     "Capa do deserto": {
         "sell_price": 19998,
         "time_updated": "2025-02-17T23:45:22.546533",
-        "craft_cost": 28888,
-        "profit": -8890,
-        "roi": -30.77402381611742
+        "craft_cost": 34335,
+        "profit": -14337,
+        "roi": -41.7562254259502
     },
     "Pequena mochila escolar do Chefe Crocodyl": {
         "sell_price": 17500,
         "time_updated": "2025-02-17T23:46:00.959441",
-        "craft_cost": 40036,
-        "profit": -22536,
-        "roi": -56.289339594365075
+        "craft_cost": 39694,
+        "profit": -22194,
+        "roi": -55.91273240288205
     },
     "Máscara de Riktus": {
         "sell_price": 88400,
         "time_updated": "2025-01-08T01:38:29.988505",
-        "craft_cost": 35153,
-        "profit": 53247,
-        "roi": 151.47213609080305
+        "craft_cost": 25640,
+        "profit": 62760,
+        "roi": 244.77379095163806
     },
     "Capa Fogodala": {
         "sell_price": 69999,
         "time_updated": "2025-02-08T09:22:28.953770",
-        "craft_cost": 27757,
-        "profit": 42242,
-        "roi": 152.18503440573548
+        "craft_cost": 14395,
+        "profit": 55604,
+        "roi": 386.2730114623133
     },
     "Chapéu do Capitão Pirata": {
         "sell_price": 20000,
         "time_updated": "2025-01-23T00:11:17.903229",
-        "craft_cost": 28083,
-        "profit": -8083,
-        "roi": -28.782537478189653
+        "craft_cost": 23147,
+        "profit": -3147,
+        "roi": -13.595714347431633
     },
     "Chapéu do Dragão-Porco": {
         "sell_price": 10000,
         "time_updated": "2025-01-23T00:14:00.378390",
-        "craft_cost": 15447,
-        "profit": -5447,
-        "roi": -35.26251051984204
+        "craft_cost": 29702,
+        "profit": -19702,
+        "roi": -66.3322335196283
     },
     "Capa do Kitsu": {
         "sell_price": 22900,
         "time_updated": "2025-02-17T23:44:14.953145",
-        "craft_cost": 11392,
-        "profit": 11508,
-        "roi": 101.0182584269663
+        "craft_cost": 20073,
+        "profit": 2827,
+        "roi": 14.083594878692772
     },
     "Máscara da Couvefield": {
         "sell_price": 48887,
         "time_updated": "2025-02-17T23:43:24.690880",
-        "craft_cost": 26216,
-        "profit": 22671,
-        "roi": 86.47772352761672
+        "craft_cost": 31268,
+        "profit": 17619,
+        "roi": 56.348343354227964
     },
     "Chapéu da Nefilosa": {
         "sell_price": 37999,
         "time_updated": "2025-02-17T23:41:25.880227",
-        "craft_cost": 54675,
-        "profit": -16676,
-        "roi": -30.500228623685413
+        "craft_cost": 39265,
+        "profit": -1266,
+        "roi": -3.2242455112695785
     },
     "Capa do Górgula": {
         "sell_price": 64984,
         "time_updated": "2025-01-23T00:13:46.014310",
-        "craft_cost": 24955,
-        "profit": 40029,
-        "roi": 160.40472851132037
+        "craft_cost": 40619,
+        "profit": 24365,
+        "roi": 59.98424382678057
     },
     "Capa do Dragão Porco": {
-        "sell_price": 29999,
-        "time_updated": "2025-03-05T20:38:18.049611",
-        "craft_cost": 106246,
-        "profit": -76247,
-        "roi": -71.76458407845942
+        "sell_price": 75000,
+        "time_updated": "2025-06-29T14:16:47.046536",
+        "craft_cost": 136191,
+        "profit": -61191,
+        "roi": -44.93028173667864
     },
     "Caparak": {
         "sell_price": 17000,
         "time_updated": "2025-01-23T00:14:26.987471",
-        "craft_cost": 37893,
-        "profit": -20893,
-        "roi": -55.13683266038582
+        "craft_cost": 48087,
+        "profit": -31087,
+        "roi": -64.64740990288436
     },
     "Capacete do Mestre Nabur": {
         "sell_price": 34999,
         "time_updated": "2025-01-23T00:13:22.557517",
-        "craft_cost": 57767,
-        "profit": -22768,
-        "roi": -39.41350598092337
+        "craft_cost": 35166,
+        "profit": -167,
+        "roi": -0.4748905192515498
     },
     "Máscara do Rato Negro": {
-        "sell_price": 105555,
-        "time_updated": "2025-03-05T20:45:34.209491",
-        "craft_cost": 58862,
-        "profit": 46693,
-        "roi": 79.32622065169379
+        "sell_price": 99999,
+        "time_updated": "2025-06-29T14:15:22.952388",
+        "craft_cost": 82192,
+        "profit": 17807,
+        "roi": 21.665125559665174
     },
     "Capa Preciosa": {
-        "sell_price": 99000,
-        "time_updated": "2025-03-05T20:39:31.441646",
-        "craft_cost": 75550,
-        "profit": 23450,
-        "roi": 31.039046988749174
+        "sell_price": 65000,
+        "time_updated": "2025-06-29T14:20:25.084810",
+        "craft_cost": 69380,
+        "profit": -4380,
+        "roi": -6.313058518304987
     },
     "Chapéu do Rato Branco": {
-        "sell_price": 135555,
-        "time_updated": "2025-03-05T20:45:29.977064",
-        "craft_cost": 76765,
-        "profit": 58790,
-        "roi": 76.58438090275516
+        "sell_price": 89987,
+        "time_updated": "2025-06-29T14:16:43.232184",
+        "craft_cost": 72442,
+        "profit": 17545,
+        "roi": 24.21937550040032
     },
     "Lullabye": {
         "sell_price": 39990,
         "time_updated": "2025-02-17T23:43:49.974802",
-        "craft_cost": 42433,
-        "profit": -2443,
-        "roi": -5.757311526406335
+        "craft_cost": 38161,
+        "profit": 1829,
+        "roi": 4.79285134037368
     },
     "Chaparbustor": {
-        "sell_price": 94999,
-        "time_updated": "2025-04-18T17:58:16.876209",
-        "craft_cost": 82453,
-        "profit": 12546,
-        "roi": 15.215941202867088
+        "sell_price": 60000,
+        "time_updated": "2025-06-29T14:15:43.323117",
+        "craft_cost": 32133,
+        "profit": 27867,
+        "roi": 86.72392867145925
     },
     "Caparbustor": {
-        "sell_price": 60000,
-        "time_updated": "2025-03-05T20:40:26.128598",
-        "craft_cost": 75630,
-        "profit": -15630,
-        "roi": -20.66640222134074
+        "sell_price": 85555,
+        "time_updated": "2025-06-29T14:14:29.859019",
+        "craft_cost": 71429,
+        "profit": 14126,
+        "roi": 19.776281342311947
     },
     "Capa do Rato Branco": {
-        "sell_price": 299999,
-        "time_updated": "2025-03-05T20:42:24.522779",
-        "craft_cost": 68156,
-        "profit": 231843,
-        "roi": 340.16520922589353
+        "sell_price": 59998,
+        "time_updated": "2025-06-29T14:18:48.665557",
+        "craft_cost": 63480,
+        "profit": -3482,
+        "roi": -5.485192186515438
     },
     "Capa de Moon": {
-        "sell_price": 87777,
-        "time_updated": "2025-03-05T20:42:51.513357",
-        "craft_cost": 88747,
-        "profit": -970,
-        "roi": -1.0929946927783474
+        "sell_price": 75000,
+        "time_updated": "2025-06-29T14:21:13.049580",
+        "craft_cost": 77121,
+        "profit": -2121,
+        "roi": -2.750223674485549
     },
     "Capa do Rato Negro": {
-        "sell_price": 49999,
-        "time_updated": "2025-03-05T20:42:06.062186",
-        "craft_cost": 74988,
-        "profit": -24989,
-        "roi": -33.32399850642769
+        "sell_price": 80000,
+        "time_updated": "2025-06-29T14:16:58.897397",
+        "craft_cost": 54094,
+        "profit": 25906,
+        "roi": 47.89070876622176
     },
     "Capacete de Mumminotor": {
-        "sell_price": 348888,
-        "time_updated": "2025-04-23T22:02:10.963597",
-        "craft_cost": 148519,
-        "profit": 200369,
-        "roi": 134.9113581427292
+        "sell_price": 169999,
+        "time_updated": "2025-06-29T14:13:57.258787",
+        "craft_cost": 153845,
+        "profit": 16154,
+        "roi": 10.500178751340636
     },
     "Mochila-Cenouwa": {
         "sell_price": 43999,
         "time_updated": "2025-02-17T23:46:18.491730",
-        "craft_cost": 33049,
-        "profit": 10950,
-        "roi": 33.13262125934219
+        "craft_cost": 32504,
+        "profit": 11495,
+        "roi": 35.36487816884076
     },
     "Kanistere": {
-        "sell_price": 111110,
-        "time_updated": "2025-04-23T21:55:18.877252",
-        "craft_cost": 60253,
-        "profit": 50857,
-        "roi": 84.40575573000514
+        "sell_price": 61000,
+        "time_updated": "2025-06-29T14:14:01.591315",
+        "craft_cost": 41727,
+        "profit": 19273,
+        "roi": 46.188319313633855
     },
     "Chapéu Fogodala": {
         "sell_price": 74999,
         "time_updated": "2025-02-08T09:22:33.344946",
-        "craft_cost": 53584,
-        "profit": 21415,
-        "roi": 39.96528814571514
+        "craft_cost": 18996,
+        "profit": 56003,
+        "roi": 294.8146978311223
     },
     "Capa do Milobandido": {
-        "sell_price": 120000,
-        "time_updated": "2025-01-23T00:10:32.344346",
-        "craft_cost": 46794,
-        "profit": 73206,
-        "roi": 156.44313373509425
+        "sell_price": 60450,
+        "time_updated": "2025-06-29T14:21:49.517123",
+        "craft_cost": 64373,
+        "profit": -3923,
+        "roi": -6.094169915958554
     },
     "Billalo": {
-        "sell_price": 49000,
-        "time_updated": "2025-01-23T00:12:00.369542",
-        "craft_cost": 46202,
-        "profit": 2798,
-        "roi": 6.056014891130254
+        "sell_price": 170000,
+        "time_updated": "2025-06-29T14:18:07.529857",
+        "craft_cost": 79851,
+        "profit": 90149,
+        "roi": 112.89651976806803
     },
     "Kabuto": {
-        "sell_price": 0,
-        "time_updated": "2025-03-05T20:34:18.255548",
-        "craft_cost": 80698,
-        "profit": -80698,
-        "roi": -100.0
+        "sell_price": 279998,
+        "time_updated": "2025-06-29T14:16:27.274574",
+        "craft_cost": 39449,
+        "profit": 240549,
+        "roi": 609.7721108266369
     },
     "Capimedo": {
         "sell_price": 0,
-        "time_updated": "2025-03-05T20:40:43.847748",
-        "craft_cost": 147488,
-        "profit": -147488,
+        "time_updated": "2025-06-29T14:21:41.343655",
+        "craft_cost": 64598,
+        "profit": -64598,
         "roi": -100.0
     },
     "Capa do Kaskador": {
         "sell_price": 0,
-        "time_updated": "2025-03-05T20:35:45.946670",
-        "craft_cost": 147488,
-        "profit": -147488,
+        "time_updated": "2025-06-29T14:18:35.942440",
+        "craft_cost": 8079089,
+        "profit": -8079089,
         "roi": -100.0
     },
     "Scaramouchapéu": {
-        "sell_price": 225555,
-        "time_updated": "2025-03-05T20:36:04.185926",
-        "craft_cost": 158505,
-        "profit": 67050,
-        "roi": 42.301504684394814
+        "sell_price": 119999,
+        "time_updated": "2025-06-29T14:20:36.804338",
+        "craft_cost": 91108,
+        "profit": 28891,
+        "roi": 31.710716951310534
     },
     "Melodramáscara": {
-        "sell_price": 110000,
-        "time_updated": "2025-03-05T20:44:44.602587",
-        "craft_cost": 76810,
-        "profit": 33190,
-        "roi": 43.21051946361151
+        "sell_price": 150000,
+        "time_updated": "2025-06-29T14:18:23.651223",
+        "craft_cost": 98492,
+        "profit": 51508,
+        "roi": 52.29663322909475
     },
     "Chapéu do Mineiro Sombrio": {
-        "sell_price": 175000,
-        "time_updated": "2025-03-05T20:38:13.021558",
-        "craft_cost": 48320,
-        "profit": 126680,
-        "roi": 262.16887417218544
+        "sell_price": 139999,
+        "time_updated": "2025-06-29T14:19:24.530791",
+        "craft_cost": 116472,
+        "profit": 23527,
+        "roi": 20.199704650044644
     },
     "Chapéu do Milobandido": {
-        "sell_price": 150000,
-        "time_updated": "2025-03-05T20:34:42.074327",
-        "craft_cost": 55471,
-        "profit": 94529,
-        "roi": 170.411566404067
+        "sell_price": 60000,
+        "time_updated": "2025-06-29T14:18:03.628299",
+        "craft_cost": 67391,
+        "profit": -7391,
+        "roi": -10.96733985250256
     },
     "Capa da Nojosa": {
-        "sell_price": 124000,
-        "time_updated": "2025-03-05T20:37:59.525182",
-        "craft_cost": 169085,
-        "profit": -45085,
-        "roi": -26.66410385309164
+        "sell_price": 209999,
+        "time_updated": "2025-06-29T14:14:37.814466",
+        "craft_cost": 102089,
+        "profit": 107910,
+        "roi": 105.70188756869007
     },
     "Chapimedo": {
         "sell_price": 0,
-        "time_updated": "2025-03-05T20:38:27.055218",
-        "craft_cost": 0,
-        "profit": 0,
-        "roi": 0
+        "time_updated": "2025-06-29T14:14:53.774387",
+        "craft_cost": 18000,
+        "profit": -18000,
+        "roi": -100.0
     },
     "Capuz da Nojosa": {
-        "sell_price": 80000,
-        "time_updated": "2025-03-05T20:38:31.870903",
-        "craft_cost": 56807,
-        "profit": 23193,
-        "roi": 40.8277148942912
+        "sell_price": 42000,
+        "time_updated": "2025-06-29T14:15:18.412895",
+        "craft_cost": 67051,
+        "profit": -25051,
+        "roi": -37.36111318250287
     },
     "Capacete do Berserkofre": {
-        "sell_price": 90000,
-        "time_updated": "2025-03-05T20:34:04.508475",
-        "craft_cost": 68484,
-        "profit": 21516,
-        "roi": 31.417557385666726
+        "sell_price": 59999,
+        "time_updated": "2025-06-29T14:16:39.092342",
+        "craft_cost": 49962,
+        "profit": 10037,
+        "roi": 20.089267843561107
     },
     "Capa Houte": {
-        "sell_price": 48999,
-        "time_updated": "2025-03-05T20:38:49.828692",
-        "craft_cost": 77991,
-        "profit": -28992,
-        "roi": -37.173520021540945
+        "sell_price": 85000,
+        "time_updated": "2025-06-29T14:21:05.224125",
+        "craft_cost": 52182,
+        "profit": 32818,
+        "roi": 62.891418496799666
     },
     "Chapéu do Gaddie": {
-        "sell_price": 119000,
-        "time_updated": "2025-03-05T20:45:06.956527",
-        "craft_cost": 96217,
-        "profit": 22783,
-        "roi": 23.678767785318602
+        "sell_price": 149999,
+        "time_updated": "2025-06-29T14:17:38.919341",
+        "craft_cost": 66011,
+        "profit": 83988,
+        "roi": 127.2333398978958
     },
     "Capacete de Corvoc": {
-        "sell_price": 220000,
-        "time_updated": "2025-03-05T20:34:56.234431",
-        "craft_cost": 80631,
-        "profit": 139369,
-        "roi": 172.8479120933636
+        "sell_price": 60000,
+        "time_updated": "2025-06-29T14:13:53.342439",
+        "craft_cost": 76510,
+        "profit": -16510,
+        "roi": -21.578878577963664
     },
     "Arakapacete Peludo": {
-        "sell_price": 0,
-        "time_updated": "2025-03-05T20:44:35.318644",
-        "craft_cost": 109383,
-        "profit": -109383,
-        "roi": -100.0
+        "sell_price": 170000,
+        "time_updated": "2025-06-29T14:21:33.095931",
+        "craft_cost": 111575,
+        "profit": 58425,
+        "roi": 52.36388079766973
     },
     "Capa do Minotoror": {
-        "sell_price": 79999,
-        "time_updated": "2025-04-23T22:02:24.272263",
-        "craft_cost": 106353,
-        "profit": -26354,
-        "roi": -24.779742931558115
+        "sell_price": 122222,
+        "time_updated": "2025-06-29T14:20:21.001266",
+        "craft_cost": 126084,
+        "profit": -3862,
+        "roi": -3.063037340185908
     },
     "Palishat": {
-        "sell_price": 88999,
-        "time_updated": "2025-04-23T22:01:53.121968",
-        "craft_cost": 91958,
-        "profit": -2959,
-        "roi": -3.217773331303421
-    },
-    "Corvocapa": {
-        "sell_price": 179999,
-        "time_updated": "2025-04-23T21:52:42.810999",
-        "craft_cost": 181435,
-        "profit": -1436,
-        "roi": -0.7914680188497258
-    },
-    "Chapéu do Draguendrop": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T21:58:20.396476",
-        "craft_cost": 90484,
-        "profit": -90484,
+        "time_updated": "2025-06-29T14:17:55.464298",
+        "craft_cost": 95563,
+        "profit": -95563,
         "roi": -100.0
     },
+    "Corvocapa": {
+        "sell_price": 98000,
+        "time_updated": "2025-06-29T14:20:32.968568",
+        "craft_cost": 126106,
+        "profit": -28106,
+        "roi": -22.28759932120597
+    },
+    "Chapéu do Draguendrop": {
+        "sell_price": 64999,
+        "time_updated": "2025-06-29T14:19:20.581147",
+        "craft_cost": 73280,
+        "profit": -8281,
+        "roi": -11.300491266375547
+    },
     "Chapéu da Dragosa": {
-        "sell_price": 199998,
-        "time_updated": "2025-04-23T21:52:47.389857",
-        "craft_cost": 54840,
-        "profit": 145158,
-        "roi": 264.69365426695845
+        "sell_price": 127998,
+        "time_updated": "2025-06-29T14:15:01.682523",
+        "craft_cost": 71925,
+        "profit": 56073,
+        "roi": 77.96037539103233
     },
     "Capa do Arqueiro Violeta": {
-        "sell_price": 300000,
-        "time_updated": "2025-04-23T22:02:19.546258",
-        "craft_cost": 222764,
-        "profit": 77236,
-        "roi": 34.671670467400475
+        "sell_price": 200000,
+        "time_updated": "2025-06-29T14:21:20.493463",
+        "craft_cost": 161873,
+        "profit": 38127,
+        "roi": 23.5536500837076
     },
     "Poderosa capa fulgurante": {
-        "sell_price": 130000,
-        "time_updated": "2025-04-23T22:04:13.410737",
-        "craft_cost": 106800,
-        "profit": 23200,
-        "roi": 21.722846441947567
+        "sell_price": 104899,
+        "time_updated": "2025-06-29T14:18:11.454247",
+        "craft_cost": 334487,
+        "profit": -229588,
+        "roi": -68.638840971398
     },
     "MinotoHorno": {
-        "sell_price": 188888,
-        "time_updated": "2025-04-23T21:57:28.012024",
-        "craft_cost": 105196,
-        "profit": 83692,
-        "roi": 79.55815810487091
+        "sell_price": 99999,
+        "time_updated": "2025-06-29T14:15:58.916788",
+        "craft_cost": 142115,
+        "profit": -42116,
+        "roi": -29.635154628293986
     },
     "Chapéu de Bimd'Oule": {
-        "sell_price": 115000,
-        "time_updated": "2025-04-23T22:01:13.809883",
-        "craft_cost": 54008,
-        "profit": 60992,
-        "roi": 112.93141756776774
+        "sell_price": 80000,
+        "time_updated": "2025-06-29T14:17:02.981436",
+        "craft_cost": 90925,
+        "profit": -10925,
+        "roi": -12.015397305471543
     },
     "Capacete do Arqueiro Violeta": {
-        "sell_price": 300000,
-        "time_updated": "2025-04-23T21:58:29.268667",
-        "craft_cost": 184515,
-        "profit": 115485,
-        "roi": 62.58840744654906
+        "sell_price": 400000,
+        "time_updated": "2025-06-29T14:15:10.347414",
+        "craft_cost": 217590,
+        "profit": 182410,
+        "roi": 83.83197757249873
     },
     "Krutch": {
-        "sell_price": 295000,
-        "time_updated": "2025-04-23T22:03:13.044190",
-        "craft_cost": 119645,
-        "profit": 175355,
-        "roi": 146.56274812988423
+        "sell_price": 389998,
+        "time_updated": "2025-06-29T14:16:23.396435",
+        "craft_cost": 313329,
+        "profit": 76669,
+        "roi": 24.46916819062391
     },
     "Capa Mumminotor": {
-        "sell_price": 250000,
-        "time_updated": "2025-04-23T21:53:54.768715",
-        "craft_cost": 95599,
-        "profit": 154401,
-        "roi": 161.50901160053976
+        "sell_price": 175000,
+        "time_updated": "2025-06-29T14:19:32.436397",
+        "craft_cost": 122668,
+        "profit": 52332,
+        "roi": 42.66149280986076
     },
     "Arvrapacete Ancestral": {
-        "sell_price": 111111,
-        "time_updated": "2025-04-23T22:00:25.493533",
-        "craft_cost": 118242,
-        "profit": -7131,
-        "roi": -6.0308519815294055
+        "sell_price": 110000,
+        "time_updated": "2025-06-29T14:16:54.888393",
+        "craft_cost": 110143,
+        "profit": -143,
+        "roi": -0.1298312194147608
     },
     "Arvracapa Ancestral": {
-        "sell_price": 115000,
-        "time_updated": "2025-04-23T22:03:26.132787",
-        "craft_cost": 98635,
-        "profit": 16365,
-        "roi": 16.591473614842602
+        "sell_price": 130000,
+        "time_updated": "2025-06-29T14:20:57.424270",
+        "craft_cost": 63199,
+        "profit": 66801,
+        "roi": 105.69945726989351
     },
     "Capistilo": {
-        "sell_price": 105000,
-        "time_updated": "2025-04-23T21:59:08.495620",
-        "craft_cost": 86206,
-        "profit": 18794,
-        "roi": 21.801266733174025
+        "sell_price": 89000,
+        "time_updated": "2025-06-29T14:15:51.202454",
+        "craft_cost": 89821,
+        "profit": -821,
+        "roi": -0.9140401465136215
     },
     "Capa das Ecaflipulgas": {
-        "sell_price": 259000,
-        "time_updated": "2025-04-23T21:53:50.924553",
-        "craft_cost": 134755,
-        "profit": 124245,
-        "roi": 92.20066045786798
+        "sell_price": 180000,
+        "time_updated": "2025-06-29T14:19:40.232550",
+        "craft_cost": 170994,
+        "profit": 9006,
+        "roi": 5.266851468472578
     },
     "Motchapéu": {
-        "sell_price": 344444,
-        "time_updated": "2025-04-23T21:53:26.032346",
-        "craft_cost": 83880,
-        "profit": 260564,
-        "roi": 310.6390081068193
+        "sell_price": 100000,
+        "time_updated": "2025-06-29T14:17:15.236851",
+        "craft_cost": 134844,
+        "profit": -34844,
+        "roi": -25.840230191925485
     },
     "Koloss": {
-        "sell_price": 50000,
-        "time_updated": "2025-04-23T21:52:22.955689",
-        "craft_cost": 367055,
-        "profit": -317055,
-        "roi": -86.37806323303047
+        "sell_price": 189999,
+        "time_updated": "2025-06-29T14:13:49.140522",
+        "craft_cost": 307807,
+        "profit": -117808,
+        "roi": -38.27333361489505
     },
     "Solomonk": {
-        "sell_price": 349999,
-        "time_updated": "2025-04-23T21:55:50.754521",
-        "craft_cost": 88945,
-        "profit": 261054,
-        "roi": 293.500477823374
+        "sell_price": 319000,
+        "time_updated": "2025-07-01T01:16:10.927415",
+        "craft_cost": 96845,
+        "profit": 222155,
+        "roi": 229.39232794671898
     },
     "Escalpo do Repulgnante": {
-        "sell_price": 350000,
-        "time_updated": "2025-04-23T21:59:35.293387",
-        "craft_cost": 110592,
-        "profit": 239408,
-        "roi": 216.47858796296296
+        "sell_price": 99000,
+        "time_updated": "2025-06-29T14:17:23.487354",
+        "craft_cost": 123449,
+        "profit": -24449,
+        "roi": -19.804939691694546
     },
     "Rabo de Rakooper": {
         "sell_price": 3999,
         "time_updated": "2025-01-07T17:49:08.314815",
-        "craft_cost": 7646,
-        "profit": -3647,
-        "roi": -47.69814281977504
+        "craft_cost": 9255,
+        "profit": -5256,
+        "roi": -56.79092382495948
     },
     "Máscara Kanibola": {
         "sell_price": 18000,
         "time_updated": "2025-04-23T23:46:11.608216",
-        "craft_cost": 6051,
-        "profit": 11949,
-        "roi": 197.47149231531978
+        "craft_cost": 10372,
+        "profit": 7628,
+        "roi": 73.54415734670266
     },
     "Makroute Sombra": {
         "sell_price": 17499,
         "time_updated": "2025-01-07T17:49:21.131389",
-        "craft_cost": 26779,
-        "profit": -9280,
-        "roi": -34.654019940998545
+        "craft_cost": 31100,
+        "profit": -13601,
+        "roi": -43.733118971061096
     },
     "Chaperu": {
         "sell_price": 3900,
         "time_updated": "2025-02-17T02:34:06.392095",
-        "craft_cost": 4648,
-        "profit": -748,
-        "roi": -16.092943201376936
+        "craft_cost": 7308,
+        "profit": -3408,
+        "roi": -46.63382594417077
     },
     "Caperu": {
         "sell_price": 28500,
         "time_updated": "2025-01-07T17:49:29.427331",
-        "craft_cost": 12957,
-        "profit": 15543,
-        "roi": 119.95832368603844
+        "craft_cost": 7666,
+        "profit": 20834,
+        "roi": 271.77145838768587
     },
     "Capa dos Rebeldes": {
         "sell_price": 19000,
         "time_updated": "2025-01-07T17:49:04.161532",
-        "craft_cost": 7699,
-        "profit": 11301,
-        "roi": 146.78529679179115
+        "craft_cost": 9603,
+        "profit": 9397,
+        "roi": 97.85483703009476
     },
     "Capa de Kilorf": {
         "sell_price": 13999,
         "time_updated": "2025-01-07T17:49:25.199122",
-        "craft_cost": 10457,
-        "profit": 3542,
-        "roi": 33.87204743234197
+        "craft_cost": 14778,
+        "profit": -779,
+        "roi": -5.271349303018
     },
     "Scaracapa Negra": {
         "sell_price": 549,
         "time_updated": "2025-01-05T18:05:08.668843",
-        "craft_cost": 9955,
-        "profit": -9406,
-        "roi": -94.48518332496234
+        "craft_cost": 12923,
+        "profit": -12374,
+        "roi": -95.7517604271454
     },
     "Farrapo": {
         "sell_price": 4000,
         "time_updated": "2025-01-05T18:05:13.420237",
-        "craft_cost": 7617,
-        "profit": -3617,
-        "roi": -47.48588683208612
+        "craft_cost": 4293,
+        "profit": -293,
+        "roi": -6.8250640577684605
     },
     "Manto de Jules Yanos": {
         "sell_price": 13332,
         "time_updated": "2025-01-05T18:05:18.024562",
-        "craft_cost": 6773,
-        "profit": 6559,
-        "roi": 96.8403956887642
+        "craft_cost": 9144,
+        "profit": 4188,
+        "roi": 45.800524934383205
     },
     "Kanipiu": {
         "sell_price": 12999,
         "time_updated": "2025-01-07T18:08:11.583063",
-        "craft_cost": 16062,
-        "profit": -3063,
-        "roi": -19.06985431453119
+        "craft_cost": 14114,
+        "profit": -1115,
+        "roi": -7.899957489017996
     },
     "Capakofre": {
         "sell_price": 1500,
         "time_updated": "2025-01-07T18:08:07.077442",
-        "craft_cost": 5165,
-        "profit": -3665,
-        "roi": -70.95837366892546
+        "craft_cost": 8813,
+        "profit": -7313,
+        "roi": -82.97968909565415
     },
     "Krokop": {
-        "sell_price": 150967,
-        "time_updated": "2025-04-23T21:53:34.651830",
-        "craft_cost": 104880,
-        "profit": 46087,
-        "roi": 43.94260106788711
+        "sell_price": 74990,
+        "time_updated": "2025-06-29T14:19:28.442533",
+        "craft_cost": 95933,
+        "profit": -20943,
+        "roi": -21.830861121824608
     },
     "Capa do Lobiwabbit": {
-        "sell_price": 249999,
-        "time_updated": "2025-04-23T21:53:17.606314",
-        "craft_cost": 144670,
-        "profit": 105329,
-        "roi": 72.80638694960946
+        "sell_price": 94999,
+        "time_updated": "2025-06-29T14:15:47.156637",
+        "craft_cost": 119436,
+        "profit": -24437,
+        "roi": -20.46033021869453
     },
     "Pequena Sacola em Lã de Paparneiro": {
-        "sell_price": 10,
-        "time_updated": "2025-01-06T15:14:09.447984",
-        "craft_cost": 154,
-        "profit": -144,
-        "roi": -93.50649350649351
+        "sell_price": 400,
+        "time_updated": "2025-06-03T18:15:26.934070",
+        "craft_cost": 366,
+        "profit": 34,
+        "roi": 9.289617486338798
     },
     "Capacete Pesado": {
         "sell_price": 0,
-        "time_updated": "2025-01-06T15:14:18.016859",
-        "craft_cost": 1072,
-        "profit": -1072,
+        "time_updated": "2025-06-03T18:16:23.818927",
+        "craft_cost": 506,
+        "profit": -506,
         "roi": -100.0
     },
     "Asas de Madeira Pesadas": {
         "sell_price": 0,
-        "time_updated": "2025-01-06T15:14:26.708558",
-        "craft_cost": 402,
-        "profit": -402,
+        "time_updated": "2025-06-03T18:17:38.896876",
+        "craft_cost": 795,
+        "profit": -795,
         "roi": -100.0
     },
     "Tabahdo": {
         "sell_price": 0,
-        "time_updated": "2025-01-06T15:14:31.352224",
-        "craft_cost": 64,
-        "profit": -64,
+        "time_updated": "2025-06-03T18:19:06.545073",
+        "craft_cost": 23,
+        "profit": -23,
         "roi": -100.0
     },
     "Capa Brakmariana": {
-        "sell_price": 19000,
-        "time_updated": "2025-01-14T18:51:32.670141",
-        "craft_cost": 14364,
-        "profit": 4636,
-        "roi": 32.27513227513227
+        "sell_price": 19979,
+        "time_updated": "2025-06-03T18:18:37.181056",
+        "craft_cost": 12251,
+        "profit": 7728,
+        "roi": 63.08056485184883
     },
     "Capa Bontariana": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:14:45.056164",
-        "craft_cost": 250,
-        "profit": -250,
-        "roi": -100.0
+        "sell_price": 39990,
+        "time_updated": "2025-06-03T18:16:56.615196",
+        "craft_cost": 32351,
+        "profit": 7639,
+        "roi": 23.61287131773361
     },
     "O Flud": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:14:53.861339",
-        "craft_cost": 134,
-        "profit": -133,
-        "roi": -99.25373134328358
+        "sell_price": 35,
+        "time_updated": "2025-06-03T18:15:59.712842",
+        "craft_cost": 296,
+        "profit": -261,
+        "roi": -88.17567567567568
     },
     "Peidorreiro": {
-        "sell_price": 2,
-        "time_updated": "2025-01-06T15:14:58.551104",
-        "craft_cost": 222,
-        "profit": -220,
-        "roi": -99.09909909909909
+        "sell_price": 0,
+        "time_updated": "2025-06-03T18:17:52.124831",
+        "craft_cost": 132,
+        "profit": -132,
+        "roi": -100.0
     },
     "Aplainador": {
-        "sell_price": 50,
-        "time_updated": "2025-01-06T15:15:02.874484",
-        "craft_cost": 807,
-        "profit": -757,
-        "roi": -93.80421313506815
+        "sell_price": 500,
+        "time_updated": "2025-06-03T18:14:37.438710",
+        "craft_cost": 1458,
+        "profit": -958,
+        "roi": -65.70644718792867
     },
     "Bandana de Komintot": {
-        "sell_price": 5,
-        "time_updated": "2025-01-06T15:15:07.194531",
-        "craft_cost": 162,
-        "profit": -157,
-        "roi": -96.91358024691358
+        "sell_price": 298,
+        "time_updated": "2025-06-03T18:17:29.969707",
+        "craft_cost": 384,
+        "profit": -86,
+        "roi": -22.395833333333332
     },
     "Faixa de vitalidade": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:15:11.933533",
-        "craft_cost": 213,
-        "profit": -212,
-        "roi": -99.53051643192488
+        "sell_price": 100,
+        "time_updated": "2025-06-03T18:14:25.173740",
+        "craft_cost": 270,
+        "profit": -170,
+        "roi": -62.96296296296296
     },
     "Faixa Pandawushu": {
-        "sell_price": 2,
-        "time_updated": "2025-01-06T15:15:20.822348",
-        "craft_cost": 240,
-        "profit": -238,
-        "roi": -99.16666666666667
+        "sell_price": 300,
+        "time_updated": "2025-06-03T18:15:18.608583",
+        "craft_cost": 417,
+        "profit": -117,
+        "roi": -28.057553956834532
     },
     "Sacola de Pequeno Cultivador": {
-        "sell_price": 89,
-        "time_updated": "2025-01-06T15:15:25.057619",
-        "craft_cost": 1137,
-        "profit": -1048,
-        "roi": -92.17238346525946
+        "sell_price": 3199,
+        "time_updated": "2025-06-03T18:15:06.724184",
+        "craft_cost": 1950,
+        "profit": 1249,
+        "roi": 64.05128205128206
     },
     "Capa azulada": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:15:29.401349",
-        "craft_cost": 939,
-        "profit": -938,
-        "roi": -99.89350372736955
+        "sell_price": 0,
+        "time_updated": "2025-06-03T18:19:02.259416",
+        "craft_cost": 1386,
+        "profit": -1386,
+        "roi": -100.0
     },
     "Capa do Piu Azul": {
-        "sell_price": 2,
-        "time_updated": "2025-01-06T15:15:33.930358",
-        "craft_cost": 189,
-        "profit": -187,
-        "roi": -98.94179894179894
+        "sell_price": 50,
+        "time_updated": "2025-06-03T18:18:53.985351",
+        "craft_cost": 126,
+        "profit": -76,
+        "roi": -60.317460317460316
     },
     "Chapéu do Piu Amarelo": {
-        "sell_price": 10,
-        "time_updated": "2025-01-06T15:15:38.413797",
-        "craft_cost": 174,
-        "profit": -164,
-        "roi": -94.25287356321839
+        "sell_price": 279,
+        "time_updated": "2025-06-03T18:18:41.610650",
+        "craft_cost": 201,
+        "profit": 78,
+        "roi": 38.80597014925373
     },
     "Capa do Piu Vermelho": {
-        "sell_price": 15,
-        "time_updated": "2025-01-06T15:15:46.956769",
-        "craft_cost": 297,
-        "profit": -282,
-        "roi": -94.94949494949495
+        "sell_price": 25,
+        "time_updated": "2025-06-03T18:18:16.619870",
+        "craft_cost": 282,
+        "profit": -257,
+        "roi": -91.13475177304964
     },
     "Chapespectro": {
-        "sell_price": 2,
-        "time_updated": "2025-01-06T15:15:51.459491",
-        "craft_cost": 236,
-        "profit": -234,
-        "roi": -99.15254237288136
+        "sell_price": 3,
+        "time_updated": "2025-06-03T18:16:39.993482",
+        "craft_cost": 270,
+        "profit": -267,
+        "roi": -98.88888888888889
     },
     "Capsiquê": {
-        "sell_price": 30,
-        "time_updated": "2025-01-06T15:15:55.953190",
-        "craft_cost": 1120,
-        "profit": -1090,
-        "roi": -97.32142857142857
+        "sell_price": 40,
+        "time_updated": "2025-06-03T18:19:18.915045",
+        "craft_cost": 1377,
+        "profit": -1337,
+        "roi": -97.0951343500363
     },
     "Chapéu do Piu Verde": {
-        "sell_price": 22,
-        "time_updated": "2025-01-06T15:16:00.141147",
-        "craft_cost": 210,
-        "profit": -188,
-        "roi": -89.52380952380952
+        "sell_price": 20,
+        "time_updated": "2025-06-03T18:16:43.955948",
+        "craft_cost": 519,
+        "profit": -499,
+        "roi": -96.14643545279384
     },
     "Capa do Aventureiro": {
-        "sell_price": 200,
-        "time_updated": "2025-01-06T15:16:04.877307",
-        "craft_cost": 76,
-        "profit": 124,
-        "roi": 163.1578947368421
+        "sell_price": 149,
+        "time_updated": "2025-06-03T18:18:45.464325",
+        "craft_cost": 254,
+        "profit": -105,
+        "roi": -41.338582677165356
     },
     "Chapéu do aventureiro": {
-        "sell_price": 25,
-        "time_updated": "2025-01-06T15:16:12.830866",
-        "craft_cost": 146,
-        "profit": -121,
-        "roi": -82.87671232876713
+        "sell_price": 36,
+        "time_updated": "2025-06-03T18:16:52.627202",
+        "craft_cost": 862,
+        "profit": -826,
+        "roi": -95.82366589327147
     },
     "Capa do Piu Amarelo": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:16:17.381342",
-        "craft_cost": 240,
-        "profit": -239,
-        "roi": -99.58333333333333
+        "sell_price": 139,
+        "time_updated": "2025-06-03T18:19:48.862940",
+        "craft_cost": 72,
+        "profit": 67,
+        "roi": 93.05555555555556
     },
     "Chapéu do Piu Rosa": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:16:21.531586",
-        "craft_cost": 198,
-        "profit": -197,
-        "roi": -99.4949494949495
+        "sell_price": 2,
+        "time_updated": "2025-06-03T18:19:44.458849",
+        "craft_cost": 96,
+        "profit": -94,
+        "roi": -97.91666666666667
     },
     "Chapéu do Piu Violeta": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:16:26.042041",
-        "craft_cost": 180,
-        "profit": -179,
-        "roi": -99.44444444444444
+        "sell_price": 0,
+        "time_updated": "2025-06-03T18:14:45.735593",
+        "craft_cost": 30,
+        "profit": -30,
+        "roi": -100.0
     },
     "Chapéu do Nozoiado": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:16:34.750898",
-        "craft_cost": 37490,
-        "profit": -37490,
-        "roi": -100.0
+        "sell_price": 68888,
+        "time_updated": "2025-06-03T18:19:23.135181",
+        "craft_cost": 13592,
+        "profit": 55296,
+        "roi": 406.82754561506766
     },
     "Chapéu Barking": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:16:39.271087",
-        "craft_cost": 282,
-        "profit": -281,
-        "roi": -99.64539007092199
+        "sell_price": 699,
+        "time_updated": "2025-06-03T18:18:49.926729",
+        "craft_cost": 276,
+        "profit": 423,
+        "roi": 153.2608695652174
     },
     "Arakapacete": {
-        "sell_price": 100,
-        "time_updated": "2025-01-06T15:16:43.639749",
-        "craft_cost": 1548,
-        "profit": -1448,
-        "roi": -93.54005167958657
+        "sell_price": 699,
+        "time_updated": "2025-06-03T18:18:33.227139",
+        "craft_cost": 1302,
+        "profit": -603,
+        "roi": -46.31336405529954
     },
     "Mochila do pequeno aventureiro": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:16:52.440930",
-        "craft_cost": 2876,
-        "profit": -2876,
-        "roi": -100.0
+        "sell_price": 10999,
+        "time_updated": "2025-06-03T18:17:56.145434",
+        "craft_cost": 3619,
+        "profit": 7380,
+        "roi": 203.92373583862945
     },
     "Faixa de Aprendiz Pandawushuka": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:17:01.477779",
-        "craft_cost": 2870,
-        "profit": -2870,
-        "roi": -100.0
+        "sell_price": 9000,
+        "time_updated": "2025-06-03T18:15:43.112467",
+        "craft_cost": 2400,
+        "profit": 6600,
+        "roi": 275.0
     },
     "Capa do Piu Verde": {
-        "sell_price": 2,
-        "time_updated": "2025-01-06T15:17:05.915907",
-        "craft_cost": 132,
-        "profit": -130,
-        "roi": -98.48484848484848
+        "sell_price": 50,
+        "time_updated": "2025-06-03T18:15:10.566655",
+        "craft_cost": 162,
+        "profit": -112,
+        "roi": -69.1358024691358
     },
     "Chapéu do Piu Azul": {
-        "sell_price": 2,
-        "time_updated": "2025-01-06T15:23:21.690909",
-        "craft_cost": 171,
-        "profit": -169,
-        "roi": -98.83040935672514
+        "sell_price": 5,
+        "time_updated": "2025-06-03T18:16:32.025973",
+        "craft_cost": 279,
+        "profit": -274,
+        "roi": -98.2078853046595
     },
     "Capa Pandawushu": {
-        "sell_price": 249,
-        "time_updated": "2025-01-06T15:23:34.141174",
-        "craft_cost": 169,
-        "profit": 80,
-        "roi": 47.337278106508876
+        "sell_price": 99,
+        "time_updated": "2025-06-03T18:19:40.398965",
+        "craft_cost": 396,
+        "profit": -297,
+        "roi": -75.0
     },
     "Capa do Cogu Cogu": {
-        "sell_price": 1100,
-        "time_updated": "2025-01-06T15:23:38.718887",
-        "craft_cost": 288,
-        "profit": 812,
-        "roi": 281.94444444444446
+        "sell_price": 140,
+        "time_updated": "2025-06-03T18:19:11.046874",
+        "craft_cost": 477,
+        "profit": -337,
+        "roi": -70.64989517819707
     },
     "Chapéu do Piu Vermelho": {
-        "sell_price": 6,
-        "time_updated": "2025-01-06T15:23:43.547850",
-        "craft_cost": 249,
-        "profit": -243,
-        "roi": -97.59036144578313
+        "sell_price": 100,
+        "time_updated": "2025-06-03T18:19:53.482449",
+        "craft_cost": 486,
+        "profit": -386,
+        "roi": -79.42386831275721
     },
     "Capa do Kardorim": {
-        "sell_price": 22,
-        "time_updated": "2025-01-06T15:23:47.832693",
-        "craft_cost": 402,
-        "profit": -380,
-        "roi": -94.5273631840796
+        "sell_price": 440,
+        "time_updated": "2025-06-03T18:16:11.886806",
+        "craft_cost": 2748,
+        "profit": -2308,
+        "roi": -83.98835516739447
     },
     "Capacete do Kardorim": {
-        "sell_price": 200,
-        "time_updated": "2025-01-06T15:23:52.114221",
-        "craft_cost": 1047,
-        "profit": -847,
-        "roi": -80.89780324737345
+        "sell_price": 400,
+        "time_updated": "2025-06-03T18:18:12.062719",
+        "craft_cost": 3591,
+        "profit": -3191,
+        "roi": -88.86104149262044
     },
     "Chapeumelo": {
-        "sell_price": 80,
-        "time_updated": "2025-01-06T15:24:00.792155",
-        "craft_cost": 867,
-        "profit": -787,
-        "roi": -90.77277970011534
+        "sell_price": 4999,
+        "time_updated": "2025-06-03T18:16:15.823604",
+        "craft_cost": 1677,
+        "profit": 3322,
+        "roi": 198.09183064997018
     },
     "Capa do Piu Violeta": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:24:05.002101",
-        "craft_cost": 258,
-        "profit": -257,
-        "roi": -99.6124031007752
+        "sell_price": 15,
+        "time_updated": "2025-06-03T18:14:58.601302",
+        "craft_cost": 159,
+        "profit": -144,
+        "roi": -90.56603773584905
     },
     "Manto Violeta": {
-        "sell_price": 1,
-        "time_updated": "2025-01-06T15:24:14.004962",
-        "craft_cost": 280,
-        "profit": -279,
-        "roi": -99.64285714285714
+        "sell_price": 0,
+        "time_updated": "2025-06-03T18:19:57.466859",
+        "craft_cost": 862,
+        "profit": -862,
+        "roi": -100.0
     },
     "Chapéu campestre": {
-        "sell_price": 20,
-        "time_updated": "2025-01-06T15:24:18.574803",
-        "craft_cost": 210,
-        "profit": -190,
-        "roi": -90.47619047619048
+        "sell_price": 35,
+        "time_updated": "2025-06-03T18:14:41.745883",
+        "craft_cost": 640,
+        "profit": -605,
+        "roi": -94.53125
     },
     "Capa Sulcorp": {
-        "sell_price": 150,
-        "time_updated": "2025-01-06T15:24:22.994107",
-        "craft_cost": 200,
-        "profit": -50,
-        "roi": -25.0
+        "sell_price": 950,
+        "time_updated": "2025-06-03T18:14:50.322321",
+        "craft_cost": 1168,
+        "profit": -218,
+        "roi": -18.664383561643834
     },
     "Capa Ellini": {
-        "sell_price": 49,
-        "time_updated": "2025-01-06T15:24:31.663267",
-        "craft_cost": 172,
-        "profit": -123,
-        "roi": -71.51162790697674
+        "sell_price": 139,
+        "time_updated": "2025-06-03T18:15:14.435168",
+        "craft_cost": 101,
+        "profit": 38,
+        "roi": 37.62376237623762
     },
     "Capa Ulais": {
-        "sell_price": 190,
-        "time_updated": "2025-01-06T15:24:40.312116",
-        "craft_cost": 547,
-        "profit": -357,
-        "roi": -65.26508226691043
+        "sell_price": 2598,
+        "time_updated": "2025-06-03T18:14:20.973182",
+        "craft_cost": 1303,
+        "profit": 1295,
+        "roi": 99.38603223330774
     },
     "Sacola de Coletor": {
-        "sell_price": 675,
-        "time_updated": "2025-01-06T15:24:44.462063",
-        "craft_cost": 3432,
-        "profit": -2757,
-        "roi": -80.33216783216783
+        "sell_price": 9980,
+        "time_updated": "2025-06-03T18:16:03.846655",
+        "craft_cost": 5800,
+        "profit": 4180,
+        "roi": 72.06896551724138
     },
     "Moskabuto": {
-        "sell_price": 900,
-        "time_updated": "2025-01-06T15:24:48.601124",
-        "craft_cost": 2296,
-        "profit": -1396,
-        "roi": -60.801393728223
+        "sell_price": 899,
+        "time_updated": "2025-06-03T18:20:10.188974",
+        "craft_cost": 1860,
+        "profit": -961,
+        "roi": -51.666666666666664
     },
     "Mochila do Moskitinho": {
-        "sell_price": 200,
-        "time_updated": "2025-01-06T15:24:53.370567",
-        "craft_cost": 2336,
-        "profit": -2136,
-        "roi": -91.43835616438356
+        "sell_price": 9000,
+        "time_updated": "2025-06-03T18:15:22.706589",
+        "craft_cost": 1699,
+        "profit": 7301,
+        "roi": 429.72336668628606
     },
     "Capa de rubor": {
-        "sell_price": 149,
-        "time_updated": "2025-01-06T15:24:57.543711",
-        "craft_cost": 272,
-        "profit": -123,
-        "roi": -45.220588235294116
+        "sell_price": 229,
+        "time_updated": "2025-06-03T18:17:09.510265",
+        "craft_cost": 293,
+        "profit": -64,
+        "roi": -21.843003412969285
     },
     "Korko Klako": {
-        "sell_price": 3000,
-        "time_updated": "2025-01-06T15:25:06.445909",
-        "craft_cost": 1445,
-        "profit": 1555,
-        "roi": 107.61245674740485
+        "sell_price": 9000,
+        "time_updated": "2025-06-03T18:18:28.838927",
+        "craft_cost": 2367,
+        "profit": 6633,
+        "roi": 280.22813688212926
     },
     "Capa Bilidade": {
-        "sell_price": 5,
-        "time_updated": "2025-01-06T15:25:10.724626",
-        "craft_cost": 385,
-        "profit": -380,
-        "roi": -98.7012987012987
+        "sell_price": 1999,
+        "time_updated": "2025-06-03T18:19:31.666544",
+        "craft_cost": 997,
+        "profit": 1002,
+        "roi": 100.50150451354062
     },
     "Sacola do Fazendeiro": {
-        "sell_price": 100,
-        "time_updated": "2025-01-06T15:25:15.347972",
-        "craft_cost": 470,
-        "profit": -370,
-        "roi": -78.72340425531915
+        "sell_price": 137,
+        "time_updated": "2025-06-03T18:17:43.068856",
+        "craft_cost": 6239,
+        "profit": -6102,
+        "roi": -97.80413527808943
     },
     "Capa sombria": {
-        "sell_price": 749,
-        "time_updated": "2025-01-06T15:25:19.879971",
-        "craft_cost": 1397,
-        "profit": -648,
-        "roi": -46.38511095204009
+        "sell_price": 6000,
+        "time_updated": "2025-06-03T18:16:27.935474",
+        "craft_cost": 1499,
+        "profit": 4501,
+        "roi": 300.266844563042
     },
     "Capa do Papai Nowel": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:25:28.613088",
-        "craft_cost": 10204,
-        "profit": -10204,
-        "roi": -100.0
+        "sell_price": 24999,
+        "time_updated": "2025-06-03T18:19:35.601670",
+        "craft_cost": 4237,
+        "profit": 20762,
+        "roi": 490.0165211234364
     },
     "Sombreiro do Fazendeiro": {
-        "sell_price": 97,
-        "time_updated": "2025-01-06T15:25:32.752224",
-        "craft_cost": 560,
-        "profit": -463,
-        "roi": -82.67857142857143
+        "sell_price": 187,
+        "time_updated": "2025-06-03T18:16:08.084182",
+        "craft_cost": 6907,
+        "profit": -6720,
+        "roi": -97.29260170841175
     },
     "Chapéu do Homem Urso": {
-        "sell_price": 450,
-        "time_updated": "2025-01-06T15:25:36.787916",
-        "craft_cost": 1436,
-        "profit": -986,
-        "roi": -68.66295264623956
+        "sell_price": 982,
+        "time_updated": "2025-06-03T18:18:25.224055",
+        "craft_cost": 1140,
+        "profit": -158,
+        "roi": -13.859649122807017
     },
     "Capa do Homem Urso": {
-        "sell_price": 200,
-        "time_updated": "2025-01-06T15:25:41.233991",
-        "craft_cost": 1990,
-        "profit": -1790,
-        "roi": -89.94974874371859
+        "sell_price": 1000,
+        "time_updated": "2025-06-03T18:15:30.738471",
+        "craft_cost": 739,
+        "profit": 261,
+        "roi": 35.317997293640055
     },
     "Sacola Atrevida": {
-        "sell_price": 799,
-        "time_updated": "2025-01-06T15:25:46.083855",
-        "craft_cost": 2598,
-        "profit": -1799,
-        "roi": -69.24557351809084
+        "sell_price": 4197,
+        "time_updated": "2025-06-03T18:17:00.673688",
+        "craft_cost": 1803,
+        "profit": 2394,
+        "roi": 132.77870216306155
     },
     "Sacola de Staca Noviste": {
-        "sell_price": 6000,
-        "time_updated": "2025-01-06T15:25:54.055915",
-        "craft_cost": 2824,
-        "profit": 3176,
-        "roi": 112.46458923512748
+        "sell_price": 12999,
+        "time_updated": "2025-06-03T18:14:33.421186",
+        "craft_cost": 4020,
+        "profit": 8979,
+        "roi": 223.3582089552239
     },
     "Chapéu invisível": {
-        "sell_price": 64000,
-        "time_updated": "2025-01-06T15:26:02.969083",
-        "craft_cost": 7534,
-        "profit": 56466,
-        "roi": 749.4823466949828
+        "sell_price": 19999,
+        "time_updated": "2025-06-03T18:18:07.984161",
+        "craft_cost": 1954,
+        "profit": 18045,
+        "roi": 923.4902763561925
     },
     "Capa invisível": {
-        "sell_price": 64000,
-        "time_updated": "2025-01-06T15:26:07.611521",
-        "craft_cost": 7240,
-        "profit": 56760,
-        "roi": 783.9779005524862
+        "sell_price": 24499,
+        "time_updated": "2025-06-03T18:17:13.332223",
+        "craft_cost": 9430,
+        "profit": 15069,
+        "roi": 159.7985153764581
     },
     "Capa Gobbling": {
-        "sell_price": 64,
-        "time_updated": "2025-01-06T15:26:12.652186",
-        "craft_cost": 135,
-        "profit": -71,
-        "roi": -52.592592592592595
+        "sell_price": 96,
+        "time_updated": "2025-06-03T18:14:16.382904",
+        "craft_cost": 78,
+        "profit": 18,
+        "roi": 23.076923076923077
     },
     "Capa de Esponja": {
-        "sell_price": 172,
-        "time_updated": "2025-01-06T15:26:21.258989",
-        "craft_cost": 1436,
-        "profit": -1264,
-        "roi": -88.02228412256268
+        "sell_price": 240,
+        "time_updated": "2025-06-03T18:15:39.103112",
+        "craft_cost": 2340,
+        "profit": -2100,
+        "roi": -89.74358974358974
     },
     "Chapéu de esponja": {
-        "sell_price": 694,
-        "time_updated": "2025-01-06T15:26:25.183066",
-        "craft_cost": 1500,
-        "profit": -806,
-        "roi": -53.733333333333334
+        "sell_price": 388,
+        "time_updated": "2025-06-03T18:18:03.899978",
+        "craft_cost": 1236,
+        "profit": -848,
+        "roi": -68.6084142394822
     },
     "Touca Suja": {
-        "sell_price": 199,
-        "time_updated": "2025-01-06T15:26:33.722369",
-        "craft_cost": 1287,
-        "profit": -1088,
-        "roi": -84.53768453768454
+        "sell_price": 999,
+        "time_updated": "2025-06-03T18:18:20.672244",
+        "craft_cost": 1833,
+        "profit": -834,
+        "roi": -45.49918166939444
     },
     "Asas de madeira": {
-        "sell_price": 0,
-        "time_updated": "2025-01-12T17:30:02.531610",
-        "craft_cost": 2698,
-        "profit": -2698,
-        "roi": -100.0
+        "sell_price": 7376,
+        "time_updated": "2025-06-03T18:14:07.700557",
+        "craft_cost": 4704,
+        "profit": 2672,
+        "roi": 56.802721088435376
     },
     "Capacete": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:26:51.303142",
-        "craft_cost": 940,
-        "profit": -940,
-        "roi": -100.0
+        "sell_price": 2895,
+        "time_updated": "2025-06-03T18:19:14.923772",
+        "craft_cost": 306,
+        "profit": 2589,
+        "roi": 846.0784313725491
     },
     "Abóbowa": {
-        "sell_price": 0,
-        "time_updated": "2025-01-06T15:27:00.759953",
-        "craft_cost": 10847,
-        "profit": -10847,
-        "roi": -100.0
+        "sell_price": 389,
+        "time_updated": "2025-06-03T18:17:05.153803",
+        "craft_cost": 1627,
+        "profit": -1238,
+        "roi": -76.09096496619546
     },
     "Capa do Bowis": {
-        "sell_price": 2800,
-        "time_updated": "2025-01-06T15:27:04.877477",
-        "craft_cost": 2756,
-        "profit": 44,
-        "roi": 1.5965166908563135
+        "sell_price": 0,
+        "time_updated": "2025-06-03T18:20:05.828769",
+        "craft_cost": 4935,
+        "profit": -4935,
+        "roi": -100.0
     },
     "Kaskofu": {
         "sell_price": 750,
@@ -1206,9 +1206,9 @@
     "Capa de Banana": {
         "sell_price": 4900,
         "time_updated": "2025-01-06T23:46:06.521627",
-        "craft_cost": 3132,
-        "profit": 1768,
-        "roi": 56.44955300127714
+        "craft_cost": 4071,
+        "profit": 829,
+        "roi": 20.363547040039304
     },
     "Capa Papante Real": {
         "sell_price": 4488,
@@ -1246,18 +1246,18 @@
         "roi": -2.41397021058038
     },
     "Capacete melhorado": {
-        "sell_price": 7500,
-        "time_updated": "2025-01-06T23:46:36.441129",
-        "craft_cost": 4176,
-        "profit": 3324,
-        "roi": 79.59770114942529
+        "sell_price": 10290,
+        "time_updated": "2025-06-06T12:47:58.698068",
+        "craft_cost": 4715,
+        "profit": 5575,
+        "roi": 118.23966065747614
     },
     "Asas de madeira melhoradas": {
-        "sell_price": 16000,
-        "time_updated": "2025-01-06T23:46:40.923393",
-        "craft_cost": 3972,
-        "profit": 12028,
-        "roi": 302.8197381671702
+        "sell_price": 8700,
+        "time_updated": "2025-06-06T12:47:50.548871",
+        "craft_cost": 4498,
+        "profit": 4202,
+        "roi": 93.41929746554024
     },
     "Houde": {
         "sell_price": 1400,
@@ -1423,86 +1423,86 @@
     "Capuz da Sorte": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:24:49.929806",
-        "craft_cost": 9460,
-        "profit": -9460,
+        "craft_cost": 11360,
+        "profit": -11360,
         "roi": -100.0
     },
     "Escafandro Ógino": {
         "sell_price": 49999,
         "time_updated": "2025-01-07T16:24:54.249947",
-        "craft_cost": 12928,
-        "profit": 37071,
-        "roi": 286.7496905940594
+        "craft_cost": 14828,
+        "profit": 35171,
+        "roi": 237.1931480981926
     },
     "Chapéu de Robbie Capuz": {
         "sell_price": 33899,
         "time_updated": "2025-01-07T16:24:58.083408",
-        "craft_cost": 10504,
-        "profit": 23395,
-        "roi": 222.72467631378524
+        "craft_cost": 12404,
+        "profit": 21495,
+        "roi": 173.2908739116414
     },
     "Capacete Hicc": {
         "sell_price": 20000,
         "time_updated": "2025-01-07T16:25:06.408512",
-        "craft_cost": 16638,
-        "profit": 3362,
-        "roi": 20.206755619665824
+        "craft_cost": 18538,
+        "profit": 1462,
+        "roi": 7.886503398424857
     },
     "Gorro Fresco": {
         "sell_price": 30000,
         "time_updated": "2025-01-07T16:25:11.020057",
-        "craft_cost": 12008,
-        "profit": 17992,
-        "roi": 149.83344437041973
+        "craft_cost": 13308,
+        "profit": 16692,
+        "roi": 125.4283137962128
     },
     "Capa Raiante": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:25:18.914990",
-        "craft_cost": 11040,
-        "profit": -11040,
+        "craft_cost": 12940,
+        "profit": -12940,
         "roi": -100.0
     },
     "Chapéu Ricott": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:25:27.162447",
-        "craft_cost": 10134,
-        "profit": -10134,
+        "craft_cost": 12034,
+        "profit": -12034,
         "roi": -100.0
     },
     "Chapéu Wisholdoo": {
         "sell_price": 39997,
         "time_updated": "2025-01-07T16:25:35.907093",
-        "craft_cost": 9758,
-        "profit": 30239,
-        "roi": 309.8893215822915
+        "craft_cost": 11658,
+        "profit": 28339,
+        "roi": 243.08629267455825
     },
     "Chapeleiro de Lírio": {
         "sell_price": 49000,
         "time_updated": "2025-01-07T16:25:44.636123",
-        "craft_cost": 13978,
-        "profit": 35022,
-        "roi": 250.55086564601515
+        "craft_cost": 15878,
+        "profit": 33122,
+        "roi": 208.6030986270311
     },
     "Chapéu Tsokey": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:25:53.852975",
-        "craft_cost": 9560,
-        "profit": -9560,
+        "craft_cost": 11460,
+        "profit": -11460,
         "roi": -100.0
     },
     "Chapéu Ukando": {
         "sell_price": 40000,
         "time_updated": "2025-01-07T16:25:58.076681",
-        "craft_cost": 10024,
-        "profit": 29976,
-        "roi": 299.0422984836393
+        "craft_cost": 11924,
+        "profit": 28076,
+        "roi": 235.4579000335458
     },
     "Chapéu Ariutokinabot": {
         "sell_price": 39997,
         "time_updated": "2025-01-07T16:26:06.800368",
-        "craft_cost": 12038,
-        "profit": 27959,
-        "roi": 232.25618873567038
+        "craft_cost": 13938,
+        "profit": 26059,
+        "roi": 186.96369636963698
     },
     "Arvramanto": {
         "sell_price": 13000,
@@ -1514,16 +1514,16 @@
     "Cebocapa": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:26:20.496565",
-        "craft_cost": 79417,
-        "profit": -79417,
+        "craft_cost": 37972,
+        "profit": -37972,
         "roi": -100.0
     },
     "Elmérico": {
         "sell_price": 39999,
         "time_updated": "2025-01-07T16:26:24.681122",
-        "craft_cost": 9930,
-        "profit": 30069,
-        "roi": 302.80966767371604
+        "craft_cost": 11830,
+        "profit": 28169,
+        "roi": 238.1149619611158
     },
     "Capacete de Noz": {
         "sell_price": 380,
@@ -1535,64 +1535,64 @@
     "Máscara krósmica": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:26:38.195202",
-        "craft_cost": 9439,
-        "profit": -9439,
+        "craft_cost": 11108,
+        "profit": -11108,
         "roi": -100.0
     },
     "Stcapuz": {
         "sell_price": 34000,
         "time_updated": "2025-01-07T16:26:42.978517",
-        "craft_cost": 11606,
-        "profit": 22394,
-        "roi": 192.9519214199552
+        "craft_cost": 13506,
+        "profit": 20494,
+        "roi": 151.73996742188658
     },
     "Chapéu do Diretor Grunob": {
         "sell_price": 7000,
         "time_updated": "2025-02-17T02:33:44.392103",
-        "craft_cost": 4193,
-        "profit": 2807,
-        "roi": 66.9449081803005
+        "craft_cost": 2022,
+        "profit": 4978,
+        "roi": 246.19188921859546
     },
     "Chapéu fundamental": {
         "sell_price": 54000,
         "time_updated": "2025-01-07T16:26:51.452223",
-        "craft_cost": 9248,
-        "profit": 44752,
-        "roi": 483.9100346020761
+        "craft_cost": 11148,
+        "profit": 42852,
+        "roi": 384.3918191603875
     },
     "Vegagorro": {
         "sell_price": 20500,
         "time_updated": "2025-01-07T16:26:55.945108",
-        "craft_cost": 15680,
-        "profit": 4820,
-        "roi": 30.739795918367346
+        "craft_cost": 4550,
+        "profit": 15950,
+        "roi": 350.54945054945057
     },
     "Máscara Arpone": {
         "sell_price": 29999,
         "time_updated": "2025-01-07T16:27:04.468156",
-        "craft_cost": 11768,
-        "profit": 18231,
-        "roi": 154.9201223657376
+        "craft_cost": 13668,
+        "profit": 16331,
+        "roi": 119.48346502780217
     },
     "Capacete Hoodwink": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:27:13.711984",
-        "craft_cost": 9304,
-        "profit": -9304,
+        "craft_cost": 11204,
+        "profit": -11204,
         "roi": -100.0
     },
     "Mochila do aventureiro": {
         "sell_price": 195,
         "time_updated": "2025-01-07T16:27:18.002175",
-        "craft_cost": 774,
-        "profit": -579,
-        "roi": -74.8062015503876
+        "craft_cost": 561,
+        "profit": -366,
+        "roi": -65.24064171122994
     },
     "Adivinhapéu": {
         "sell_price": 0,
         "time_updated": "2025-01-07T16:27:26.997886",
-        "craft_cost": 10070,
-        "profit": -10070,
+        "craft_cost": 11970,
+        "profit": -11970,
         "roi": -100.0
     },
     "Scaracapa Verde": {
@@ -1633,8 +1633,8 @@
     "Capa do Corvoc": {
         "sell_price": 0,
         "time_updated": "2025-01-07T17:38:27.635944",
-        "craft_cost": 1634,
-        "profit": -1634,
+        "craft_cost": 1955,
+        "profit": -1955,
         "roi": -100.0
     },
     "Arvrapacete": {
@@ -1647,149 +1647,149 @@
     "Mochila de viagem do perfeito vulkanianinho": {
         "sell_price": 0,
         "time_updated": "2025-01-07T17:48:59.765701",
-        "craft_cost": 6123,
-        "profit": -6123,
+        "craft_cost": 8494,
+        "profit": -8494,
         "roi": -100.0
     },
     "Capa fulgurante": {
         "sell_price": 27999,
         "time_updated": "2025-01-07T18:08:02.643130",
-        "craft_cost": 70309,
-        "profit": -42310,
-        "roi": -60.177217710392696
+        "craft_cost": 43931,
+        "profit": -15932,
+        "roi": -36.26596253215269
     },
     "Mochila do grande aventureiro": {
         "sell_price": 22000,
         "time_updated": "2025-02-17T23:43:32.775278",
-        "craft_cost": 8151,
-        "profit": 13849,
-        "roi": 169.9055330634278
+        "craft_cost": 5255,
+        "profit": 16745,
+        "roi": 318.6489058039962
     },
     "Chapéu do Koalak": {
         "sell_price": 0,
         "time_updated": "2025-02-20T14:17:50.601759",
-        "craft_cost": 16950,
-        "profit": -16950,
+        "craft_cost": 22878,
+        "profit": -22878,
         "roi": -100.0
     },
     "Gelacapa": {
         "sell_price": 1800,
         "time_updated": "2025-02-17T23:44:23.433397",
-        "craft_cost": 14019,
-        "profit": -12219,
-        "roi": -87.16028247378557
+        "craft_cost": 18779,
+        "profit": -16979,
+        "roi": -90.41482507055754
     },
     "Gelapéu": {
         "sell_price": 2999,
         "time_updated": "2025-02-17T23:39:48.494825",
-        "craft_cost": 11032,
-        "profit": -8033,
-        "roi": -72.81544597534445
+        "craft_cost": 19674,
+        "profit": -16675,
+        "roi": -84.75653146284436
     },
     "Carachapeú": {
         "sell_price": 16999,
         "time_updated": "2025-02-17T23:42:59.585712",
-        "craft_cost": 13904,
-        "profit": 3095,
-        "roi": 22.259781357882623
+        "craft_cost": 15292,
+        "profit": 1707,
+        "roi": 11.162699450693173
     },
     "Caracapa": {
         "sell_price": 53000,
         "time_updated": "2025-02-17T23:39:40.128971",
-        "craft_cost": 11121,
-        "profit": 41879,
-        "roi": 376.5758474957288
+        "craft_cost": 19763,
+        "profit": 33237,
+        "roi": 168.17790821231594
     },
     "Capa da Mopete": {
         "sell_price": 65000,
         "time_updated": "2025-02-17T23:42:55.720245",
-        "craft_cost": 50819,
-        "profit": 14181,
-        "roi": 27.904917452134043
+        "craft_cost": 62811,
+        "profit": 2189,
+        "roi": 3.485058349652131
     },
     "Capa Phero": {
         "sell_price": 35000,
         "time_updated": "2025-02-17T23:39:06.473467",
-        "craft_cost": 38524,
-        "profit": -3524,
-        "roi": -9.147544387914028
+        "craft_cost": 48107,
+        "profit": -13107,
+        "roi": -27.245515205687322
     },
     "Chapéu do Kitsu": {
         "sell_price": 34000,
         "time_updated": "2025-02-17T23:40:26.546145",
-        "craft_cost": 7145,
-        "profit": 26855,
-        "roi": 375.8572428271519
+        "craft_cost": 14709,
+        "profit": 19291,
+        "roi": 131.15099598885035
     },
     "Capa do Koalak": {
         "sell_price": 25000,
         "time_updated": "2025-02-20T14:17:55.619683",
-        "craft_cost": 15316,
-        "profit": 9684,
-        "roi": 63.22799686602246
+        "craft_cost": 22628,
+        "profit": 2372,
+        "roi": 10.482587944140004
     },
     "Chapéu do Milobo": {
         "sell_price": 39000,
         "time_updated": "2025-02-17T23:40:30.896704",
-        "craft_cost": 23216,
-        "profit": 15784,
-        "roi": 67.98759476223294
+        "craft_cost": 35208,
+        "profit": 3792,
+        "roi": 10.770279481935924
     },
     "Smagocapa": {
         "sell_price": 22000,
         "time_updated": "2025-02-17T23:41:46.980179",
-        "craft_cost": 14116,
-        "profit": 7884,
-        "roi": 55.85151601020119
+        "craft_cost": 22758,
+        "profit": -758,
+        "roi": -3.330696897794182
     },
     "Manto Flutuante": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:44:40.482557",
-        "craft_cost": 21890,
-        "profit": -21890,
+        "craft_cost": 30708,
+        "profit": -30708,
         "roi": -100.0
     },
     "Capa do Milobo": {
         "sell_price": 10000,
         "time_updated": "2025-02-17T23:41:59.950977",
-        "craft_cost": 9502,
-        "profit": 498,
-        "roi": 5.2410018943380345
+        "craft_cost": 14266,
+        "profit": -4266,
+        "roi": -29.90326650778074
     },
     "Capa Ardala": {
         "sell_price": 55000,
         "time_updated": "2025-02-17T23:40:56.837691",
-        "craft_cost": 53799,
-        "profit": 1201,
-        "roi": 2.2323835015520737
+        "craft_cost": 58818,
+        "profit": -3818,
+        "roi": -6.4912101737563335
     },
     "Peruca de Iop": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:43:12.688639",
-        "craft_cost": 41421,
-        "profit": -41421,
+        "craft_cost": 29769,
+        "profit": -29769,
         "roi": -100.0
     },
     "Dora Bora": {
-        "sell_price": 230000,
-        "time_updated": "2025-04-23T21:57:49.911976",
-        "craft_cost": 203711,
-        "profit": 26289,
-        "roi": 12.905046855594446
+        "sell_price": 198000,
+        "time_updated": "2025-07-11T14:16:14.821482",
+        "craft_cost": 133468,
+        "profit": 64532,
+        "roi": 48.350166332004676
     },
     "Korko Kusto": {
         "sell_price": 7999,
         "time_updated": "2025-02-17T23:39:10.430878",
-        "craft_cost": 21527,
-        "profit": -13528,
-        "roi": -62.84201235657547
+        "craft_cost": 22937,
+        "profit": -14938,
+        "roi": -65.12621528534682
     },
     "Chapéu do Barbrossa": {
         "sell_price": 3499,
         "time_updated": "2025-02-17T23:42:12.834272",
-        "craft_cost": 10539,
-        "profit": -7040,
-        "roi": -66.79950659455356
+        "craft_cost": 11994,
+        "profit": -8495,
+        "roi": -70.82708020677005
     },
     "Coroa do Rei Geléias": {
         "sell_price": 5000,
@@ -1801,765 +1801,765 @@
     "Manto Orporal": {
         "sell_price": 40000,
         "time_updated": "2025-02-17T23:40:52.704602",
-        "craft_cost": 12948,
-        "profit": 27052,
-        "roi": 208.92801977139325
+        "craft_cost": 20348,
+        "profit": 19652,
+        "roi": 96.57951641438962
     },
     "Capacete do Smagador Legendário": {
         "sell_price": 12999,
         "time_updated": "2025-02-17T23:43:03.948274",
-        "craft_cost": 37256,
-        "profit": -24257,
-        "roi": -65.108975735452
+        "craft_cost": 35582,
+        "profit": -22583,
+        "roi": -63.46748355910292
     },
     "Manto de Bangin": {
         "sell_price": 18999,
         "time_updated": "2025-02-17T23:39:02.589692",
-        "craft_cost": 57748,
-        "profit": -38749,
-        "roi": -67.10015931287664
+        "craft_cost": 21368,
+        "profit": -2369,
+        "roi": -11.086671658554849
     },
     "Manto de Suspensão": {
         "sell_price": 65000,
         "time_updated": "2025-02-17T23:42:26.040944",
-        "craft_cost": 11448,
-        "profit": 53552,
-        "roi": 467.78476589797344
+        "craft_cost": 18848,
+        "profit": 46152,
+        "roi": 244.8641765704584
     },
     "Capanteão": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:40:22.229165",
-        "craft_cost": 15928,
-        "profit": -15928,
+        "craft_cost": 23328,
+        "profit": -23328,
         "roi": -100.0
     },
     "Capa primordial": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:40:05.503688",
-        "craft_cost": 28188,
-        "profit": -28188,
+        "craft_cost": 35588,
+        "profit": -35588,
         "roi": -100.0
     },
     "Cash'n Cape": {
         "sell_price": 20000,
         "time_updated": "2025-02-17T23:40:09.686539",
-        "craft_cost": 11108,
-        "profit": 8892,
-        "roi": 80.05041411595246
+        "craft_cost": 19928,
+        "profit": 72,
+        "roi": 0.36130068245684466
     },
     "F-Chap(é)u": {
         "sell_price": 31899,
         "time_updated": "2025-02-17T23:45:31.434794",
-        "craft_cost": 17668,
-        "profit": 14231,
-        "roi": 80.54675118858954
+        "craft_cost": 31928,
+        "profit": -29,
+        "roi": -0.09082936607366575
     },
     "Cap Capa": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:44:06.610783",
-        "craft_cost": 20048,
-        "profit": -20048,
+        "craft_cost": 26728,
+        "profit": -26728,
         "roi": -100.0
     },
     "Capa Sulitis": {
         "sell_price": 73997,
         "time_updated": "2025-02-17T23:40:34.975848",
-        "craft_cost": 15228,
-        "profit": 58769,
-        "roi": 385.92723929603363
+        "craft_cost": 20488,
+        "profit": 53509,
+        "roi": 261.1723935962515
     },
     "Capa Otbellied": {
         "sell_price": 87871,
         "time_updated": "2025-02-17T23:41:21.848481",
-        "craft_cost": 26128,
-        "profit": 61743,
-        "roi": 236.30970606246171
+        "craft_cost": 27128,
+        "profit": 60743,
+        "roi": 223.91256266588027
     },
     "Capa Ytal": {
         "sell_price": 74000,
         "time_updated": "2025-02-17T23:45:06.088266",
-        "craft_cost": 30988,
-        "profit": 43012,
-        "roi": 138.8021169484962
+        "craft_cost": 117188,
+        "profit": -43188,
+        "roi": -36.85360275796157
     },
     "Capa Anama": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:39:31.484049",
-        "craft_cost": 16968,
-        "profit": -16968,
+        "craft_cost": 24368,
+        "profit": -24368,
         "roi": -100.0
     },
     "Capa Weira": {
         "sell_price": 19999,
         "time_updated": "2025-02-17T23:44:18.996879",
-        "craft_cost": 15008,
-        "profit": 4991,
-        "roi": 33.25559701492537
+        "craft_cost": 22408,
+        "profit": -2409,
+        "roi": -10.750624776865406
     },
     "Capa Hulco": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:44:31.996974",
-        "craft_cost": 13768,
-        "profit": -13768,
+        "craft_cost": 20768,
+        "profit": -20768,
         "roi": -100.0
     },
     "Capa Dóssia": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:46:14.317653",
-        "craft_cost": 23348,
-        "profit": -23348,
+        "craft_cost": 20128,
+        "profit": -20128,
         "roi": -100.0
     },
     "Capa Harnaum": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:40:48.322541",
-        "craft_cost": 22648,
-        "profit": -22648,
+        "craft_cost": 19948,
+        "profit": -19948,
         "roi": -100.0
     },
     "Capa Ortal": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:41:55.450215",
-        "craft_cost": 11108,
-        "profit": -11108,
+        "craft_cost": 18508,
+        "profit": -18508,
         "roi": -100.0
     },
     "Capelada": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:42:43.285287",
-        "craft_cost": 47888,
-        "profit": -47888,
+        "craft_cost": 51328,
+        "profit": -51328,
         "roi": -100.0
     },
     "Saco Cheio": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:45:14.407480",
-        "craft_cost": 11218,
-        "profit": -11218,
+        "craft_cost": 18558,
+        "profit": -18558,
         "roi": -100.0
     },
     "Chapéu de Redolph": {
         "sell_price": 349999,
         "time_updated": "2025-02-17T23:43:54.244672",
-        "craft_cost": 257925,
-        "profit": 92074,
-        "roi": 35.697974217311234
+        "craft_cost": 227945,
+        "profit": 122054,
+        "roi": 53.54537278729518
     },
     "Bolsa do Redolph": {
         "sell_price": 0,
         "time_updated": "2025-02-17T23:45:52.154684",
-        "craft_cost": 257272,
-        "profit": -257272,
+        "craft_cost": 242236,
+        "profit": -242236,
         "roi": -100.0
     },
     "Chapéu de Daigoro": {
         "sell_price": 22000,
         "time_updated": "2025-02-17T23:46:05.716674",
-        "craft_cost": 45720,
-        "profit": -23720,
-        "roi": -51.881014873140856
+        "craft_cost": 60069,
+        "profit": -38069,
+        "roi": -63.37545156403469
     },
     "Smagocapa Legendária": {
         "sell_price": 34997,
         "time_updated": "2025-02-17T23:41:17.477886",
-        "craft_cost": 51114,
-        "profit": -16117,
-        "roi": -31.531478655554253
+        "craft_cost": 45345,
+        "profit": -10348,
+        "roi": -22.820597640313153
     },
     "Chapéu do Tronkoso": {
         "sell_price": 69999,
         "time_updated": "2025-02-17T23:40:39.626098",
-        "craft_cost": 27371,
-        "profit": 42628,
-        "roi": 155.74147820686127
+        "craft_cost": 30356,
+        "profit": 39643,
+        "roi": 130.59362234813545
     },
     "Chapéu do Papakool": {
         "sell_price": 18900,
         "time_updated": "2025-02-17T23:44:45.228328",
-        "craft_cost": 19433,
-        "profit": -533,
-        "roi": -2.742757165646066
+        "craft_cost": 26448,
+        "profit": -7548,
+        "roi": -28.53901996370236
     },
     "Capa do Capitão Pirata": {
         "sell_price": 19000,
         "time_updated": "2025-01-08T01:38:34.933471",
-        "craft_cost": 27694,
-        "profit": -8694,
-        "roi": -31.393081533906262
+        "craft_cost": 35343,
+        "profit": -16343,
+        "roi": -46.24112271171095
     },
     "Caracapa Minotoris": {
-        "sell_price": 345000,
-        "time_updated": "2025-04-23T21:53:38.722285",
-        "craft_cost": 128160,
-        "profit": 216840,
-        "roi": 169.1947565543071
+        "sell_price": 388888,
+        "time_updated": "2025-06-29T14:17:30.941669",
+        "craft_cost": 112067,
+        "profit": 276821,
+        "roi": 247.01383993503887
     },
     "Holoone": {
-        "sell_price": 205000,
-        "time_updated": "2025-04-23T21:57:40.982187",
-        "craft_cost": 128234,
-        "profit": 76766,
-        "roi": 59.86399862750908
+        "sell_price": 78000,
+        "time_updated": "2025-06-29T14:21:09.249959",
+        "craft_cost": 100071,
+        "profit": -22071,
+        "roi": -22.05534070809725
     },
     "Krakapacete": {
-        "sell_price": 89000,
-        "time_updated": "2025-04-23T21:55:04.991591",
-        "craft_cost": 130713,
-        "profit": -41713,
-        "roi": -31.911898586980637
+        "sell_price": 200000,
+        "time_updated": "2025-06-29T14:19:44.273758",
+        "craft_cost": 128768,
+        "profit": 71232,
+        "roi": 55.31809145129225
     },
     "Chapéu de Fraktal": {
-        "sell_price": 499999,
-        "time_updated": "2025-04-23T21:55:55.147583",
-        "craft_cost": 256619,
-        "profit": 243380,
-        "roi": 94.84098995008164
+        "sell_price": 449998,
+        "time_updated": "2025-06-29T14:20:29.136831",
+        "craft_cost": 270124,
+        "profit": 179874,
+        "roi": 66.58941819312612
     },
     "Capa Papamutante": {
-        "sell_price": 277777,
-        "time_updated": "2025-04-23T22:00:21.097547",
-        "craft_cost": 486502,
-        "profit": -208725,
-        "roi": -42.90321519747093
+        "sell_price": 519999,
+        "time_updated": "2025-06-29T14:20:01.009937",
+        "craft_cost": 399439,
+        "profit": 120560,
+        "roi": 30.182330718833164
     },
     "Capa de Dragovo": {
-        "sell_price": 189000,
-        "time_updated": "2025-04-23T21:58:46.226893",
-        "craft_cost": 214982,
-        "profit": -25982,
-        "roi": -12.085662985738342
+        "sell_price": 130000,
+        "time_updated": "2025-06-29T14:18:19.606376",
+        "craft_cost": 135356,
+        "profit": -5356,
+        "roi": -3.9569727237802534
     },
     "Chapéu do Papamute Real": {
-        "sell_price": 114000,
-        "time_updated": "2025-04-23T21:56:22.111149",
-        "craft_cost": 170046,
-        "profit": -56046,
-        "roi": -32.959316890723684
+        "sell_price": 108000,
+        "time_updated": "2025-06-29T14:19:16.806736",
+        "craft_cost": 248195,
+        "profit": -140195,
+        "roi": -56.485827675819415
     },
     "Ortiz": {
-        "sell_price": 399999,
-        "time_updated": "2025-04-23T22:02:50.317611",
-        "craft_cost": 133024,
-        "profit": 266975,
-        "roi": 200.6968667308155
+        "sell_price": 169999,
+        "time_updated": "2025-06-29T14:20:09.231890",
+        "craft_cost": 176006,
+        "profit": -6007,
+        "roi": -3.412951831187573
     },
     "Capa Xelomorfa": {
-        "sell_price": 248000,
-        "time_updated": "2025-04-23T21:53:47.006109",
-        "craft_cost": 231956,
-        "profit": 16044,
-        "roi": 6.916829053786063
+        "sell_price": 469696,
+        "time_updated": "2025-06-29T14:18:15.714641",
+        "craft_cost": 278582,
+        "profit": 191114,
+        "roi": 68.60242226705243
     },
     "Máscara do Arvorador Sombrio": {
-        "sell_price": 250000,
-        "time_updated": "2025-04-23T21:59:39.874956",
-        "craft_cost": 131610,
-        "profit": 118390,
-        "roi": 89.95517057974318
+        "sell_price": 348934,
+        "time_updated": "2025-06-29T14:20:13.218710",
+        "craft_cost": 219669,
+        "profit": 129265,
+        "roi": 58.84535369123545
     },
     "Kwarapaça": {
-        "sell_price": 399999,
-        "time_updated": "2025-04-23T21:57:24.085573",
-        "craft_cost": 116119,
-        "profit": 283880,
-        "roi": 244.4733420026008
+        "sell_price": 165000,
+        "time_updated": "2025-06-29T14:20:16.913077",
+        "craft_cost": 204855,
+        "profit": -39855,
+        "roi": -19.455224427033755
     },
     "Capa do Ali Grothor": {
-        "sell_price": 1000000,
-        "time_updated": "2025-04-23T21:56:39.772117",
-        "craft_cost": 747047,
-        "profit": 252953,
-        "roi": 33.86038629430277
+        "sell_price": 1049999,
+        "time_updated": "2025-06-29T14:17:34.888060",
+        "craft_cost": 261073,
+        "profit": 788926,
+        "roi": 302.1859786343283
     },
     "Corvocapa Mastralis": {
-        "sell_price": 669888,
-        "time_updated": "2025-04-23T21:59:30.233395",
-        "craft_cost": 446600,
-        "profit": 223288,
-        "roi": 49.99731303179579
+        "sell_price": 530000,
+        "time_updated": "2025-07-11T14:16:10.729120",
+        "craft_cost": 439792,
+        "profit": 90208,
+        "roi": 20.511514534143412
     },
     "Sacofre do Koalak": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T21:59:21.532640",
-        "craft_cost": 174763,
-        "profit": -174763,
+        "time_updated": "2025-06-29T14:18:27.332439",
+        "craft_cost": 160450,
+        "profit": -160450,
         "roi": -100.0
     },
     "Capacete do Eskimute": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T21:56:57.657675",
-        "craft_cost": 119748,
-        "profit": -119748,
-        "roi": -100.0
+        "sell_price": 194999,
+        "time_updated": "2025-06-29T14:19:08.710828",
+        "craft_cost": 137693,
+        "profit": 57306,
+        "roi": 41.61867342566434
     },
     "Coroa do Tofu Real": {
-        "sell_price": 500000,
-        "time_updated": "2025-04-23T21:54:56.190433",
-        "craft_cost": 155476,
-        "profit": 344524,
-        "roi": 221.59304329928736
+        "sell_price": 139000,
+        "time_updated": "2025-06-29T14:17:27.350488",
+        "craft_cost": 141812,
+        "profit": -2812,
+        "roi": -1.9829069472259047
     },
     "Chapote Kebradu": {
-        "sell_price": 200000,
-        "time_updated": "2025-04-23T21:57:45.574578",
-        "craft_cost": 137500,
-        "profit": 62500,
-        "roi": 45.45454545454545
+        "sell_price": 339990,
+        "time_updated": "2025-06-29T14:15:27.121111",
+        "craft_cost": 186721,
+        "profit": 153269,
+        "roi": 82.08450040434658
     },
     "Kwapoçaete": {
-        "sell_price": 350000,
-        "time_updated": "2025-04-23T22:02:54.694409",
-        "craft_cost": 145553,
-        "profit": 204447,
-        "roi": 140.4622371232472
+        "sell_price": 245000,
+        "time_updated": "2025-06-29T14:14:41.565384",
+        "craft_cost": 196125,
+        "profit": 48875,
+        "roi": 24.920331421287443
     },
     "Chapéu da Garota Zoth": {
-        "sell_price": 199999,
-        "time_updated": "2025-04-23T22:03:34.811774",
-        "craft_cost": 203909,
-        "profit": -3910,
-        "roi": -1.917522031886773
+        "sell_price": 245000,
+        "time_updated": "2025-06-29T14:15:06.011623",
+        "craft_cost": 194171,
+        "profit": 50829,
+        "roi": 26.177441533493674
     },
     "Chapéu do Discípulo Zoth": {
-        "sell_price": 190000,
-        "time_updated": "2025-04-23T21:54:33.794904",
-        "craft_cost": 86178,
-        "profit": 103822,
-        "roi": 120.47390285223607
+        "sell_price": 108888,
+        "time_updated": "2025-06-29T14:21:53.299313",
+        "craft_cost": 82524,
+        "profit": 26364,
+        "roi": 31.947069943289225
     },
     "Cropacete": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T22:02:46.223614",
-        "craft_cost": 168812,
-        "profit": -168812,
+        "time_updated": "2025-06-29T14:16:15.109303",
+        "craft_cost": 1074707,
+        "profit": -1074707,
         "roi": -100.0
     },
     "Caparavento": {
-        "sell_price": 110000,
-        "time_updated": "2025-04-23T22:00:11.438519",
-        "craft_cost": 124951,
-        "profit": -14951,
-        "roi": -11.965490472265127
+        "sell_price": 325000,
+        "time_updated": "2025-06-29T14:19:36.412644",
+        "craft_cost": 151546,
+        "profit": 173454,
+        "roi": 114.45633668984995
     },
     "Sombreiro de El Piko": {
-        "sell_price": 450500,
-        "time_updated": "2025-04-23T21:53:30.380802",
-        "craft_cost": 281673,
-        "profit": 168827,
-        "roi": 59.937232180578185
+        "sell_price": 475999,
+        "time_updated": "2025-06-29T14:16:31.238702",
+        "craft_cost": 270895,
+        "profit": 205104,
+        "roi": 75.71346831798299
     },
     "Capterra": {
-        "sell_price": 230000,
-        "time_updated": "2025-04-23T22:02:37.146503",
-        "craft_cost": 223391,
-        "profit": 6609,
-        "roi": 2.958489822777104
+        "sell_price": 499999,
+        "time_updated": "2025-06-29T14:14:57.875767",
+        "craft_cost": 387956,
+        "profit": 112043,
+        "roi": 28.8803369454268
     },
     "Dorrol Beque": {
-        "sell_price": 345000,
-        "time_updated": "2025-04-23T21:59:04.378494",
-        "craft_cost": 243204,
-        "profit": 101796,
-        "roi": 41.85621947007451
+        "sell_price": 395999,
+        "time_updated": "2025-06-29T14:18:40.120424",
+        "craft_cost": 273393,
+        "profit": 122606,
+        "roi": 44.846064090887474
     },
     "Capa cerimonial do Senhor dos Ratos": {
-        "sell_price": 210000,
-        "time_updated": "2025-04-23T21:58:03.889365",
-        "craft_cost": 91667,
-        "profit": 118333,
-        "roi": 129.09007603608714
+        "sell_price": 0,
+        "time_updated": "2025-06-29T14:14:26.007955",
+        "craft_cost": 61755,
+        "profit": -61755,
+        "roi": -100.0
     },
     "Capa de Guindastruz": {
-        "sell_price": 730000,
-        "time_updated": "2025-04-23T22:05:05.959320",
-        "craft_cost": 136728,
-        "profit": 593272,
-        "roi": 433.90673453864605
+        "sell_price": 190000,
+        "time_updated": "2025-06-29T14:17:59.601660",
+        "craft_cost": 137152,
+        "profit": 52848,
+        "roi": 38.53243117125525
     },
     "Mochila Crocante": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T21:58:42.197258",
-        "craft_cost": 111660,
-        "profit": -111660,
+        "time_updated": "2025-06-29T14:17:47.198641",
+        "craft_cost": 1061966,
+        "profit": -1061966,
         "roi": -100.0
     },
     "Chapéu do Frivali": {
-        "sell_price": 449999,
-        "time_updated": "2025-04-23T21:54:42.974762",
-        "craft_cost": 113687,
-        "profit": 336312,
-        "roi": 295.8227413864382
+        "sell_price": 185000,
+        "time_updated": "2025-06-29T14:19:12.417904",
+        "craft_cost": 131477,
+        "profit": 53523,
+        "roi": 40.70902134974178
     },
     "Capa Arixosa": {
-        "sell_price": 328000,
-        "time_updated": "2025-04-23T22:02:59.427094",
-        "craft_cost": 75066,
-        "profit": 252934,
-        "roi": 336.94881837316495
+        "sell_price": 73000,
+        "time_updated": "2025-06-29T14:21:01.244406",
+        "craft_cost": 57186,
+        "profit": 15814,
+        "roi": 27.653621515755603
     },
     "Cacpacete": {
-        "sell_price": 195000,
-        "time_updated": "2025-04-23T22:01:01.110617",
-        "craft_cost": 144654,
-        "profit": 50346,
-        "roi": 34.80442988095732
+        "sell_price": 350000,
+        "time_updated": "2025-06-29T14:21:16.974828",
+        "craft_cost": 266906,
+        "profit": 83094,
+        "roi": 31.13230875289428
     },
     "Capacete do Ali Grothor": {
-        "sell_price": 1300000,
-        "time_updated": "2025-04-23T22:04:35.728595",
-        "craft_cost": 761060,
-        "profit": 538940,
-        "roi": 70.81439045541744
+        "sell_price": 649998,
+        "time_updated": "2025-06-29T14:19:48.355657",
+        "craft_cost": 328907,
+        "profit": 321091,
+        "roi": 97.62364437363753
     },
     "Cospe-Fogo Fogofox": {
-        "sell_price": 170000,
-        "time_updated": "2025-04-23T22:04:44.534817",
-        "craft_cost": 99026,
-        "profit": 70974,
-        "roi": 71.67208611879708
+        "sell_price": 139000,
+        "time_updated": "2025-06-29T14:15:14.490421",
+        "craft_cost": 136148,
+        "profit": 2852,
+        "roi": 2.0947792108587713
     },
     "Chapéu cerimonial do Senhor dos Ratos": {
-        "sell_price": 70000,
-        "time_updated": "2025-04-23T21:58:16.426983",
-        "craft_cost": 79414,
-        "profit": -9414,
-        "roi": -11.85433298914549
+        "sell_price": 80000,
+        "time_updated": "2025-06-29T14:20:45.231621",
+        "craft_cost": 57787,
+        "profit": 22213,
+        "roi": 38.439441396853965
     },
     "Chapéu Truz": {
-        "sell_price": 654323,
-        "time_updated": "2025-04-23T22:02:32.498089",
-        "craft_cost": 351553,
-        "profit": 302770,
-        "roi": 86.12357169473735
+        "sell_price": 369999,
+        "time_updated": "2025-06-29T14:14:13.925340",
+        "craft_cost": 254048,
+        "profit": 115951,
+        "roi": 45.6413748582945
     },
     "Bandana Kaliptus": {
-        "sell_price": 349999,
-        "time_updated": "2025-04-23T21:54:47.235379",
-        "craft_cost": 531924,
-        "profit": -181925,
-        "roi": -34.20131447349621
+        "sell_price": 434999,
+        "time_updated": "2025-06-29T14:21:28.530669",
+        "craft_cost": 269820,
+        "profit": 165179,
+        "roi": 61.21821955377659
     },
     "Máscara do Sargento Zoth": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T21:59:44.414932",
-        "craft_cost": 191641,
-        "profit": -191641,
-        "roi": -100.0
+        "sell_price": 169999,
+        "time_updated": "2025-06-29T14:14:18.113283",
+        "craft_cost": 101260,
+        "profit": 68739,
+        "roi": 67.88366581078412
     },
     "Máscara da Panterrosa": {
-        "sell_price": 650000,
-        "time_updated": "2025-04-23T22:01:48.544640",
-        "craft_cost": 420397,
-        "profit": 229603,
-        "roi": 54.61575605915361
+        "sell_price": 498999,
+        "time_updated": "2025-06-29T14:20:48.915564",
+        "craft_cost": 288391,
+        "profit": 210608,
+        "roi": 73.02863126796606
     },
     "Máscara do Arvorador Claro": {
-        "sell_price": 340000,
-        "time_updated": "2025-04-23T22:00:39.290619",
-        "craft_cost": 195533,
-        "profit": 144467,
-        "roi": 73.8836922667785
+        "sell_price": 170000,
+        "time_updated": "2025-06-29T14:15:55.261873",
+        "craft_cost": 226905,
+        "profit": -56905,
+        "roi": -25.07877746193341
     },
     "Capacete do Guerreiro Zoth": {
-        "sell_price": 343999,
-        "time_updated": "2025-04-23T22:04:57.794723",
-        "craft_cost": 268317,
-        "profit": 75682,
-        "roi": 28.206188948147155
+        "sell_price": 200000,
+        "time_updated": "2025-06-29T14:16:19.277591",
+        "craft_cost": 264919,
+        "profit": -64919,
+        "roi": -24.505226125721446
     },
     "Coroa do Pingwin Real": {
-        "sell_price": 398000,
-        "time_updated": "2025-04-23T22:03:17.102921",
-        "craft_cost": 206992,
-        "profit": 191008,
-        "roi": 92.27796243333076
+        "sell_price": 299999,
+        "time_updated": "2025-06-29T14:15:35.476581",
+        "craft_cost": 270786,
+        "profit": 29213,
+        "roi": 10.788223911132777
     },
     "Chapéu Medusoide": {
-        "sell_price": 410000,
-        "time_updated": "2025-04-23T21:53:00.671382",
-        "craft_cost": 285813,
-        "profit": 124187,
-        "roi": 43.450437873714634
+        "sell_price": 150000,
+        "time_updated": "2025-06-29T14:17:06.930522",
+        "craft_cost": 197080,
+        "profit": -47080,
+        "roi": -23.888776131520196
     },
     "Capa do Mulobo": {
-        "sell_price": 105000,
-        "time_updated": "2025-04-23T22:00:02.367861",
-        "craft_cost": 57350,
-        "profit": 47650,
-        "roi": 83.08631211857018
+        "sell_price": 70999,
+        "time_updated": "2025-06-29T14:16:06.991217",
+        "craft_cost": 86045,
+        "profit": -15046,
+        "roi": -17.486199081875764
     },
     "Saco dos Fogofox": {
-        "sell_price": 210000,
-        "time_updated": "2025-04-23T22:01:26.811134",
-        "craft_cost": 316334,
-        "profit": -106334,
-        "roi": -33.614470780883494
+        "sell_price": 49999,
+        "time_updated": "2025-06-29T14:14:33.981334",
+        "craft_cost": 118298,
+        "profit": -68299,
+        "roi": -57.734703883413076
     },
     "Chapéu do Mulobo": {
-        "sell_price": 280000,
-        "time_updated": "2025-04-23T22:03:47.986077",
-        "craft_cost": 100845,
-        "profit": 179155,
-        "roi": 177.65382517725223
+        "sell_price": 99000,
+        "time_updated": "2025-06-29T14:18:56.942508",
+        "craft_cost": 113080,
+        "profit": -14080,
+        "roi": -12.45136186770428
     },
     "Capa do Pingwin Real": {
-        "sell_price": 219666,
-        "time_updated": "2025-04-23T21:52:52.064871",
-        "craft_cost": 94647,
-        "profit": 125019,
-        "roi": 132.08976512726235
+        "sell_price": 170000,
+        "time_updated": "2025-06-29T14:17:19.325712",
+        "craft_cost": 253875,
+        "profit": -83875,
+        "roi": -33.03791235844412
     },
     "Capa usada do Carvalho Mole": {
-        "sell_price": 280000,
-        "time_updated": "2025-04-23T21:53:08.870571",
-        "craft_cost": 135193,
-        "profit": 144807,
-        "roi": 107.11131493494486
+        "sell_price": 0,
+        "time_updated": "2025-06-29T14:19:56.735864",
+        "craft_cost": 117187,
+        "profit": -117187,
+        "roi": -100.0
     },
     "Chapéu do Carvalho Mole": {
-        "sell_price": 276999,
-        "time_updated": "2025-04-23T21:56:03.692635",
-        "craft_cost": 350771,
-        "profit": -73772,
-        "roi": -21.03138514871526
+        "sell_price": 140000,
+        "time_updated": "2025-06-29T14:14:09.748691",
+        "craft_cost": 187655,
+        "profit": -47655,
+        "roi": -25.39500679438331
     },
     "Peruka": {
-        "sell_price": 270000,
-        "time_updated": "2025-04-23T21:59:25.854177",
-        "craft_cost": 136044,
-        "profit": 133956,
-        "roi": 98.46520243450648
+        "sell_price": 95000,
+        "time_updated": "2025-06-29T14:21:24.683208",
+        "craft_cost": 139532,
+        "profit": -44532,
+        "roi": -31.91525958203136
     },
     "Capa do Papatroz": {
-        "sell_price": 200000,
-        "time_updated": "2025-04-23T21:55:32.682381",
-        "craft_cost": 100831,
-        "profit": 99169,
-        "roi": 98.35169739465046
+        "sell_price": 100000,
+        "time_updated": "2025-06-29T14:16:34.947257",
+        "craft_cost": 228718,
+        "profit": -128718,
+        "roi": -56.27803670896038
     },
     "Capa de Hell Mina": {
-        "sell_price": 200000,
-        "time_updated": "2025-04-23T21:58:50.834219",
-        "craft_cost": 330791,
-        "profit": -130791,
-        "roi": -39.5388629073947
+        "sell_price": 219000,
+        "time_updated": "2025-06-29T14:20:41.243510",
+        "craft_cost": 245622,
+        "profit": -26622,
+        "roi": -10.838605662359235
     },
     "Capa Tenfuture": {
-        "sell_price": 140000,
-        "time_updated": "2025-04-23T21:54:12.136386",
-        "craft_cost": 134653,
-        "profit": 5347,
-        "roi": 3.9709475466569626
+        "sell_price": 125000,
+        "time_updated": "2025-06-29T14:18:52.998778",
+        "craft_cost": 157845,
+        "profit": -32845,
+        "roi": -20.80838797554563
     },
     "Kracklin Kepi": {
-        "sell_price": 125638,
-        "time_updated": "2025-04-23T21:58:33.842058",
-        "craft_cost": 349724,
-        "profit": -224086,
-        "roi": -64.07509922110006
+        "sell_price": 119999,
+        "time_updated": "2025-06-29T14:16:51.031055",
+        "craft_cost": 194935,
+        "profit": -74936,
+        "roi": -38.44153179264883
     },
     "Capa do Perfuror": {
-        "sell_price": 315000,
-        "time_updated": "2025-04-23T22:02:14.874609",
-        "craft_cost": 340322,
-        "profit": -25322,
-        "roi": -7.440600372588314
+        "sell_price": 299955,
+        "time_updated": "2025-06-29T14:17:10.970070",
+        "craft_cost": 286656,
+        "profit": 13299,
+        "roi": 4.6393586738111185
     },
     "Máscara do Pesadelo de Nataw": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T21:56:53.331751",
-        "craft_cost": 780286,
-        "profit": -780286,
+        "time_updated": "2025-07-19T19:02:38.257054",
+        "craft_cost": 1080266,
+        "profit": -1080266,
         "roi": -100.0
     },
     "Capa do Pesadelo de Nataw": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T22:04:04.848425",
-        "craft_cost": 587059,
-        "profit": -587059,
+        "time_updated": "2025-07-19T18:55:32.729644",
+        "craft_cost": 964856,
+        "profit": -964856,
         "roi": -100.0
     },
     "Chapéu Ruskie": {
-        "sell_price": 400000,
-        "time_updated": "2025-04-23T22:00:06.872955",
-        "craft_cost": 579188,
-        "profit": -179188,
-        "roi": -30.937795672562277
+        "sell_price": 374999,
+        "time_updated": "2025-07-19T19:01:50.671499",
+        "craft_cost": 385910,
+        "profit": -10911,
+        "roi": -2.8273431629136327
     },
     "Boné Ko": {
-        "sell_price": 850000,
-        "time_updated": "2025-04-23T22:01:35.408930",
-        "craft_cost": 724775,
-        "profit": 125225,
-        "roi": 17.27777586147425
+        "sell_price": 789999,
+        "time_updated": "2025-07-19T19:00:42.709664",
+        "craft_cost": 297147,
+        "profit": 492852,
+        "roi": 165.8613413562984
     },
     "Capa de Ogilol": {
-        "sell_price": 899999,
-        "time_updated": "2025-04-23T22:00:56.663124",
-        "craft_cost": 691091,
-        "profit": 208908,
-        "roi": 30.228725305350526
+        "sell_price": 970000,
+        "time_updated": "2025-07-19T19:00:38.961984",
+        "craft_cost": 279753,
+        "profit": 690247,
+        "roi": 246.73444073879458
     },
     "Capa Soberana do Rei Nojoso": {
-        "sell_price": 1395000,
-        "time_updated": "2025-04-23T21:55:23.461558",
-        "craft_cost": 1151688,
-        "profit": 243312,
-        "roi": 21.126555108675266
+        "sell_price": 900000,
+        "time_updated": "2025-07-19T19:00:02.547117",
+        "craft_cost": 837404,
+        "profit": 62596,
+        "roi": 7.4750060902503455
     },
     "Chablopumelo": {
-        "sell_price": 199999,
-        "time_updated": "2025-04-23T22:04:31.350896",
-        "craft_cost": 66514,
-        "profit": 133485,
-        "roi": 200.6870733980816
+        "sell_price": 100000,
+        "time_updated": "2025-07-19T18:59:14.869305",
+        "craft_cost": 122131,
+        "profit": -22131,
+        "roi": -18.12070645454471
     },
     "Capa Terradala": {
         "sell_price": 70000,
         "time_updated": "2025-02-17T23:45:43.776072",
-        "craft_cost": 45209,
-        "profit": 24791,
-        "roi": 54.83642637527926
+        "craft_cost": 49546,
+        "profit": 20454,
+        "roi": 41.282848262220966
     },
     "Chapéu Akwadala": {
         "sell_price": 34000,
         "time_updated": "2025-02-08T09:22:49.754225",
-        "craft_cost": 21717,
-        "profit": 12283,
-        "roi": 56.55937744624027
+        "craft_cost": 6416,
+        "profit": 27584,
+        "roi": 429.92518703241893
     },
     "Capa Akwadala": {
         "sell_price": 24000,
         "time_updated": "2025-02-08T09:22:53.853165",
-        "craft_cost": 28326,
-        "profit": -4326,
-        "roi": -15.272188095742427
+        "craft_cost": 45639,
+        "profit": -21639,
+        "roi": -47.41339643725761
     },
     "Capa da Berna": {
-        "sell_price": 500000,
-        "time_updated": "2025-04-23T21:56:44.148449",
-        "craft_cost": 245140,
-        "profit": 254860,
-        "roi": 103.96508117810231
+        "sell_price": 349998,
+        "time_updated": "2025-07-19T18:57:29.745452",
+        "craft_cost": 233157,
+        "profit": 116841,
+        "roi": 50.11258508215494
     },
     "Capacete do Bitufo Aéreo": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T21:57:06.545280",
-        "craft_cost": 360544,
-        "profit": -360544,
-        "roi": -100.0
+        "sell_price": 348999,
+        "time_updated": "2025-07-19T18:58:42.774694",
+        "craft_cost": 279120,
+        "profit": 69879,
+        "roi": 25.035468615649183
     },
     "Barba de Zatoishwan": {
-        "sell_price": 555555,
-        "time_updated": "2025-04-23T22:00:16.257065",
-        "craft_cost": 1120508,
-        "profit": -564953,
-        "roi": -50.4193633601902
+        "sell_price": 990000,
+        "time_updated": "2025-07-19T18:58:54.675305",
+        "craft_cost": 512617,
+        "profit": 477383,
+        "roi": 93.12664230799993
     },
     "Saco Mortuário de Jiangshi-Nobi": {
-        "sell_price": 799999,
-        "time_updated": "2025-04-23T21:55:10.051881",
-        "craft_cost": 700898,
-        "profit": 99101,
-        "roi": 14.139147208295643
+        "sell_price": 559999,
+        "time_updated": "2025-07-19T19:02:14.058705",
+        "craft_cost": 468904,
+        "profit": 91095,
+        "roi": 19.427217511473565
     },
     "Chapéu de Grozilla": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T21:57:58.822900",
-        "craft_cost": 12800,
-        "profit": -12800,
+        "time_updated": "2025-07-19T19:01:27.570142",
+        "craft_cost": 194139,
+        "profit": -194139,
         "roi": -100.0
     },
     "Chapéu do Ben, o Ripata": {
-        "sell_price": 555555,
-        "time_updated": "2025-04-23T21:52:55.976089",
-        "craft_cost": 606030,
-        "profit": -50475,
-        "roi": -8.32879560417801
+        "sell_price": 310000,
+        "time_updated": "2025-07-19T18:57:37.528423",
+        "craft_cost": 335272,
+        "profit": -25272,
+        "roi": -7.537760385597366
     },
     "Faixa de Assassispírito": {
-        "sell_price": 549999,
-        "time_updated": "2025-04-23T21:56:12.692940",
-        "craft_cost": 1673779,
-        "profit": -1123780,
-        "roi": -67.14028554546329
+        "sell_price": 1600000,
+        "time_updated": "2025-07-19T19:00:14.557662",
+        "craft_cost": 902149,
+        "profit": 697851,
+        "roi": 77.3542951330656
     },
     "Máscara do Arpirata": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T21:54:25.458620",
-        "craft_cost": 469183,
-        "profit": -469183,
-        "roi": -100.0
+        "sell_price": 399999,
+        "time_updated": "2025-07-19T19:02:26.077181",
+        "craft_cost": 273122,
+        "profit": 126877,
+        "roi": 46.454331763827156
     },
     "Máscara da Vespa Negra": {
-        "sell_price": 785000,
-        "time_updated": "2025-04-23T21:53:22.031148",
-        "craft_cost": 557878,
-        "profit": 227122,
-        "roi": 40.711768522867004
+        "sell_price": 689998,
+        "time_updated": "2025-07-19T18:56:37.170212",
+        "craft_cost": 448290,
+        "profit": 241708,
+        "roi": 53.91777643935845
     },
     "Fantomáscara": {
-        "sell_price": 700000,
-        "time_updated": "2025-04-23T22:01:39.383327",
-        "craft_cost": 369231,
-        "profit": 330769,
-        "roi": 89.58321484382405
+        "sell_price": 450000,
+        "time_updated": "2025-07-19T19:01:39.132828",
+        "craft_cost": 295541,
+        "profit": 154459,
+        "roi": 52.26313777107068
     },
     "Chapéu do Mestre Zoth": {
-        "sell_price": 439000,
-        "time_updated": "2025-04-23T21:57:36.560188",
-        "craft_cost": 125156,
-        "profit": 313844,
-        "roi": 250.76224871360543
+        "sell_price": 249999,
+        "time_updated": "2025-07-19T19:02:46.402884",
+        "craft_cost": 193390,
+        "profit": 56609,
+        "roi": 29.271937535549924
     },
     "Capa do Minotot": {
-        "sell_price": 590000,
-        "time_updated": "2025-04-23T22:04:53.275959",
-        "craft_cost": 371930,
-        "profit": 218070,
-        "roi": 58.632000645282716
+        "sell_price": 500000,
+        "time_updated": "2025-07-19T18:58:22.370087",
+        "craft_cost": 253538,
+        "profit": 246462,
+        "roi": 97.20909686122002
     },
     "Chapéu do Minotot": {
-        "sell_price": 440000,
-        "time_updated": "2025-04-23T21:57:19.776756",
-        "craft_cost": 567359,
-        "profit": -127359,
-        "roi": -22.44769184942867
+        "sell_price": 329000,
+        "time_updated": "2025-07-19T19:03:10.653396",
+        "craft_cost": 252613,
+        "profit": 76387,
+        "roi": 30.23874464101214
     },
     "Jester Chapéu": {
-        "sell_price": 385555,
-        "time_updated": "2025-04-23T21:59:48.997355",
-        "craft_cost": 816895,
-        "profit": -431340,
-        "roi": -52.8023797428066
+        "sell_price": 659999,
+        "time_updated": "2025-07-19T19:03:30.164800",
+        "craft_cost": 496823,
+        "profit": 163176,
+        "roi": 32.84389007755277
     },
     "Recipiente de Aspirassino": {
-        "sell_price": 595000,
-        "time_updated": "2025-04-23T22:03:08.309787",
-        "craft_cost": 1385623,
-        "profit": -790623,
-        "roi": -57.059026878162385
+        "sell_price": 839999,
+        "time_updated": "2025-07-19T18:56:00.670928",
+        "craft_cost": 715988,
+        "profit": 124011,
+        "roi": 17.320262350765656
     },
     "Chapéu do Orfelino": {
-        "sell_price": 1069000,
-        "time_updated": "2025-04-23T22:03:39.211789",
-        "craft_cost": 566287,
-        "profit": 502713,
-        "roi": 88.77353709338198
+        "sell_price": 489999,
+        "time_updated": "2025-07-19T18:58:38.907567",
+        "craft_cost": 375093,
+        "profit": 114906,
+        "roi": 30.634002767313707
     },
     "Capacete do Meta Max": {
-        "sell_price": 477777,
-        "time_updated": "2025-04-23T21:57:10.821997",
-        "craft_cost": 750196,
-        "profit": -272419,
-        "roi": -36.31304352462556
+        "sell_price": 300000,
+        "time_updated": "2025-07-19T18:59:26.611134",
+        "craft_cost": 480572,
+        "profit": -180572,
+        "roi": -37.57439051796609
     },
     "Capa do Kaniblu": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T21:56:07.842875",
-        "craft_cost": 512049,
-        "profit": -512049,
-        "roi": -100.0
+        "sell_price": 374998,
+        "time_updated": "2025-07-19T18:56:05.046295",
+        "craft_cost": 354702,
+        "profit": 20296,
+        "roi": 5.721986343465782
     },
     "Máscara do Kanibola Phora": {
         "sell_price": 750,
@@ -2571,379 +2571,764 @@
     "Capacete do Smagador": {
         "sell_price": 35000,
         "time_updated": "2025-02-17T23:39:22.953420",
-        "craft_cost": 6105,
-        "profit": 28895,
-        "roi": 473.3005733005733
+        "craft_cost": 9353,
+        "profit": 25647,
+        "roi": 274.2114829466481
     },
     "Capacete do Scorbuto": {
         "sell_price": 9999,
         "time_updated": "2025-02-17T23:45:56.789003",
-        "craft_cost": 15039,
-        "profit": -5040,
-        "roi": -33.51286654697786
+        "craft_cost": 15107,
+        "profit": -5108,
+        "roi": -33.81214006751837
     },
     "Dragocapacete Argila": {
         "sell_price": 9000,
         "time_updated": "2025-02-17T23:42:51.462002",
-        "craft_cost": 3239,
-        "profit": 5761,
-        "roi": 177.8635381290522
+        "craft_cost": 3251,
+        "profit": 5749,
+        "roi": 176.83789603199017
     },
     "Dragocapacete Ardósia": {
         "sell_price": 13333,
         "time_updated": "2025-02-17T23:44:57.867500",
-        "craft_cost": 7304,
-        "profit": 6029,
-        "roi": 82.54381161007667
+        "craft_cost": 14012,
+        "profit": -679,
+        "roi": -4.845846417356552
     },
     "Dragocapacete Carvão": {
         "sell_price": 14444,
         "time_updated": "2025-02-17T23:44:53.597631",
-        "craft_cost": 6012,
-        "profit": 8432,
-        "roi": 140.25282767797736
+        "craft_cost": 4206,
+        "profit": 10238,
+        "roi": 243.41417023300048
     },
     "Dragocapacete Calcário": {
         "sell_price": 13332,
         "time_updated": "2025-02-17T23:43:16.384276",
-        "craft_cost": 17080,
-        "profit": -3748,
-        "roi": -21.943793911007027
+        "craft_cost": 32919,
+        "profit": -19587,
+        "roi": -59.500592363073
     },
     "Manto Peludo": {
         "sell_price": 15000,
         "time_updated": "2025-02-17T23:42:16.851192",
-        "craft_cost": 14275,
-        "profit": 725,
-        "roi": 5.078809106830122
+        "craft_cost": 18963,
+        "profit": -3963,
+        "roi": -20.89859199493751
     },
     "Manto de Bola dos Desejos": {
         "sell_price": 22989,
         "time_updated": "2025-02-17T23:45:01.988435",
-        "craft_cost": 11715,
-        "profit": 11274,
-        "roi": 96.23559539052496
+        "craft_cost": 16415,
+        "profit": 6574,
+        "roi": 40.048735912275355
     },
     "Mochila do Tronkoso": {
         "sell_price": 44999,
         "time_updated": "2025-02-17T23:43:58.731477",
-        "craft_cost": 17661,
-        "profit": 27338,
-        "roi": 154.79304682634051
+        "craft_cost": 29320,
+        "profit": 15679,
+        "roi": 53.47544338335607
     },
     "Octovius": {
         "sell_price": 23000,
         "time_updated": "2025-02-17T23:39:18.866741",
-        "craft_cost": 32292,
-        "profit": -9292,
-        "roi": -28.774928774928775
+        "craft_cost": 39292,
+        "profit": -16292,
+        "roi": -41.463911228748856
     },
     "Capa do Papakool": {
         "sell_price": 49999,
         "time_updated": "2025-02-17T23:42:30.131932",
-        "craft_cost": 17092,
-        "profit": 32907,
-        "roi": 192.52866838286917
+        "craft_cost": 18128,
+        "profit": 31871,
+        "roi": 175.81090026478375
     },
     "Capa Tivate": {
-        "sell_price": 1000000,
-        "time_updated": "2025-04-23T22:00:35.154481",
-        "craft_cost": 865175,
-        "profit": 134825,
-        "roi": 15.583552460484873
+        "sell_price": 500000,
+        "time_updated": "2025-07-19T19:03:14.413752",
+        "craft_cost": 404620,
+        "profit": 95380,
+        "roi": 23.572734911769068
     },
     "Bloporoa Real": {
-        "sell_price": 80000,
-        "time_updated": "2025-04-23T21:58:59.959830",
-        "craft_cost": 569405,
-        "profit": -489405,
-        "roi": -85.95024630974439
+        "sell_price": 200000,
+        "time_updated": "2025-07-19T18:58:30.398634",
+        "craft_cost": 475069,
+        "profit": -275069,
+        "roi": -57.900852297245244
     },
     "Capa dos Lobichanos": {
-        "sell_price": 550000,
-        "time_updated": "2025-04-23T22:03:52.220485",
-        "craft_cost": 380480,
-        "profit": 169520,
-        "roi": 44.554247266610595
+        "sell_price": 449000,
+        "time_updated": "2025-07-19T19:00:50.519899",
+        "craft_cost": 781198,
+        "profit": -332198,
+        "roi": -42.52417440904867
     },
     "Katar Strofe": {
-        "sell_price": 739999,
-        "time_updated": "2025-04-23T22:02:28.356059",
-        "craft_cost": 527336,
-        "profit": 212663,
-        "roi": 40.327798595203056
+        "sell_price": 498999,
+        "time_updated": "2025-07-19T19:03:02.515565",
+        "craft_cost": 301285,
+        "profit": 197714,
+        "roi": 65.62357900326933
     },
     "Capa do Espadachim Celeste": {
-        "sell_price": 890000,
-        "time_updated": "2025-05-02T17:23:36.429396",
-        "craft_cost": 1036468,
-        "profit": -146468,
-        "roi": -14.131454130759463
+        "sell_price": 549999,
+        "time_updated": "2025-07-19T18:59:54.584131",
+        "craft_cost": 496048,
+        "profit": 53951,
+        "roi": 10.876165209818405
     },
     "Capa do Obsidemônio": {
-        "sell_price": 590000,
-        "time_updated": "2025-04-23T22:04:09.099612",
-        "craft_cost": 957589,
-        "profit": -367589,
-        "roi": -38.386928003558936
+        "sell_price": 765555,
+        "time_updated": "2025-07-19T18:55:40.967502",
+        "craft_cost": 574376,
+        "profit": 191179,
+        "roi": 33.284642812373775
     },
     "Chapéu do Tynril": {
-        "sell_price": 588000,
-        "time_updated": "2025-04-23T21:54:38.305906",
-        "craft_cost": 525915,
-        "profit": 62085,
-        "roi": 11.805139613815921
+        "sell_price": 270000,
+        "time_updated": "2025-07-19T18:56:25.530394",
+        "craft_cost": 274917,
+        "profit": -4917,
+        "roi": -1.788539813834721
     },
     "Capacete do Obsidemônio": {
-        "sell_price": 749999,
-        "time_updated": "2025-04-23T22:00:51.737214",
-        "craft_cost": 190767,
-        "profit": 559232,
-        "roi": 293.14923440637006
+        "sell_price": 222222,
+        "time_updated": "2025-07-19T18:58:14.535383",
+        "craft_cost": 204787,
+        "profit": 17435,
+        "roi": 8.51372401568459
     },
     "Sulik": {
-        "sell_price": 399999,
-        "time_updated": "2025-04-23T21:59:12.901661",
-        "craft_cost": 1029234,
-        "profit": -629235,
-        "roi": -61.136243070089016
+        "sell_price": 699999,
+        "time_updated": "2025-07-19T18:56:45.701317",
+        "craft_cost": 849211,
+        "profit": -149212,
+        "roi": -17.570662650389597
     },
     "Capuz soberano do Rei Nojoso": {
-        "sell_price": 1350000,
-        "time_updated": "2025-04-23T22:03:03.858175",
-        "craft_cost": 1192359,
-        "profit": 157641,
-        "roi": 13.220934299149837
+        "sell_price": 814999,
+        "time_updated": "2025-07-19T18:55:36.823450",
+        "craft_cost": 809706,
+        "profit": 5293,
+        "roi": 0.6536940568552042
     },
     "Chapéu Pós-Apocalíptico": {
-        "sell_price": 1199000,
-        "time_updated": "2025-04-23T21:53:13.048999",
-        "craft_cost": 209288,
-        "profit": 989712,
-        "roi": 472.89476701960933
+        "sell_price": 300000,
+        "time_updated": "2025-07-19T19:01:54.448578",
+        "craft_cost": 291979,
+        "profit": 8021,
+        "roi": 2.7471153747358543
     },
     "Máscara de Kaonashi": {
-        "sell_price": 750000,
-        "time_updated": "2025-04-23T22:00:43.816007",
-        "craft_cost": 1345415,
-        "profit": -595415,
-        "roi": -44.25511830922058
+        "sell_price": 797777,
+        "time_updated": "2025-07-19T18:59:42.725881",
+        "craft_cost": 564605,
+        "profit": 233172,
+        "roi": 41.29825276077966
     },
     "Quacapacete Rosa": {
-        "sell_price": 1255555,
-        "time_updated": "2025-04-23T21:54:08.074618",
-        "craft_cost": 1459048,
-        "profit": -203493,
-        "roi": -13.946970901574177
+        "sell_price": 999999,
+        "time_updated": "2025-07-19T19:00:31.153350",
+        "craft_cost": 1236459,
+        "profit": -236460,
+        "roi": -19.12396609996773
     },
     "Capa Bamboleante Vermelhinha": {
-        "sell_price": 800000,
-        "time_updated": "2025-04-23T21:54:21.127544",
-        "craft_cost": 610366,
-        "profit": 189634,
-        "roi": 31.068899643820266
+        "sell_price": 460000,
+        "time_updated": "2025-07-19T18:55:52.533563",
+        "craft_cost": 412865,
+        "profit": 47135,
+        "roi": 11.41656473665726
     },
     "Capetênia": {
-        "sell_price": 900000,
-        "time_updated": "2025-04-23T21:55:27.961412",
-        "craft_cost": 1423923,
-        "profit": -523923,
-        "roi": -36.79433508693939
+        "sell_price": 850000,
+        "time_updated": "2025-07-19T19:00:10.365211",
+        "craft_cost": 696492,
+        "profit": 153508,
+        "roi": 22.040167008379136
     },
     "Ciclopacete": {
-        "sell_price": 1000000,
-        "time_updated": "2025-04-23T22:01:31.169017",
-        "craft_cost": 887676,
-        "profit": 112324,
-        "roi": 12.653715995475826
+        "sell_price": 740000,
+        "time_updated": "2025-07-19T19:01:31.590124",
+        "craft_cost": 664371,
+        "profit": 75629,
+        "roi": 11.383549251848741
     },
     "Máscara de Punchinello": {
-        "sell_price": 1150000,
-        "time_updated": "2025-04-23T22:02:06.445117",
-        "craft_cost": 685533,
-        "profit": 464467,
-        "roi": 67.75268294888795
+        "sell_price": 445000,
+        "time_updated": "2025-07-19T18:59:58.422177",
+        "craft_cost": 438836,
+        "profit": 6164,
+        "roi": 1.4046249624005323
     },
     "Chapéu de Secentah": {
-        "sell_price": 650000,
-        "time_updated": "2025-04-23T22:03:21.393643",
-        "craft_cost": 1109598,
-        "profit": -459598,
-        "roi": -41.420226063853754
+        "sell_price": 720000,
+        "time_updated": "2025-07-19T19:01:43.130926",
+        "craft_cost": 940032,
+        "profit": -220032,
+        "roi": -23.40686274509804
     },
     "Chapéu Popu Ry": {
-        "sell_price": 890000,
-        "time_updated": "2025-04-23T21:56:35.226422",
-        "craft_cost": 744033,
-        "profit": 145967,
-        "roi": 19.618350261345935
+        "sell_price": 350000,
+        "time_updated": "2025-07-19T19:03:06.673557",
+        "craft_cost": 373917,
+        "profit": -23917,
+        "roi": -6.396339294549325
     },
     "Chapéu Tiche": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T22:02:01.947489",
-        "craft_cost": 968244,
-        "profit": -968244,
-        "roi": -100.0
+        "sell_price": 649998,
+        "time_updated": "2025-07-19T18:58:06.256380",
+        "craft_cost": 487471,
+        "profit": 162527,
+        "roi": 33.34085514830626
     },
     "Chapéu de Tengu Gelifox": {
-        "sell_price": 1500000,
-        "time_updated": "2025-05-02T17:23:31.573618",
-        "craft_cost": 1207661,
-        "profit": 292339,
-        "roi": 24.207041545599303
+        "sell_price": 733333,
+        "time_updated": "2025-07-19T19:03:18.452599",
+        "craft_cost": 1136246,
+        "profit": -402913,
+        "roi": -35.460014820734244
     },
     "Manta Preposter": {
-        "sell_price": 1200000,
-        "time_updated": "2025-04-23T21:53:59.204286",
-        "craft_cost": 789310,
-        "profit": 410690,
-        "roi": 52.031521202062564
+        "sell_price": 635999,
+        "time_updated": "2025-07-19T18:56:09.388949",
+        "craft_cost": 823969,
+        "profit": -187970,
+        "roi": -22.81275145060069
     },
     "Chapéu do Dermoan": {
-        "sell_price": 1655555,
-        "time_updated": "2025-04-23T22:03:56.847762",
-        "craft_cost": 1650226,
-        "profit": 5329,
-        "roi": 0.32292546596647975
+        "sell_price": 888888,
+        "time_updated": "2025-07-19T19:02:42.403035",
+        "craft_cost": 1289544,
+        "profit": -400656,
+        "roi": -31.06958738903054
     },
     "Capa de Tengu Gelifox": {
-        "sell_price": 700000,
-        "time_updated": "2025-04-23T21:59:53.396569",
-        "craft_cost": 910180,
-        "profit": -210180,
-        "roi": -23.09213562152541
+        "sell_price": 749999,
+        "time_updated": "2025-07-19T18:55:44.883730",
+        "craft_cost": 1130495,
+        "profit": -380496,
+        "roi": -33.657468630997926
     },
     "Ugahlureta": {
-        "sell_price": 720000,
-        "time_updated": "2025-04-23T21:54:16.528645",
-        "craft_cost": 986612,
-        "profit": -266612,
-        "roi": -27.022983705853974
+        "sell_price": 450000,
+        "time_updated": "2025-07-19T18:56:33.187664",
+        "craft_cost": 601393,
+        "profit": -151393,
+        "roi": -25.17372167617515
     },
     "Máscara Vodu Jav": {
-        "sell_price": 330000,
-        "time_updated": "2025-04-23T21:53:42.895047",
-        "craft_cost": 252396,
-        "profit": 77604,
-        "roi": 30.74692150430276
+        "sell_price": 300000,
+        "time_updated": "2025-07-19T18:56:21.413283",
+        "craft_cost": 271678,
+        "profit": 28322,
+        "roi": 10.424841172270114
     },
     "Capa do Kwentro": {
-        "sell_price": 1000000,
-        "time_updated": "2025-04-23T21:54:51.693512",
-        "craft_cost": 1351055,
-        "profit": -351055,
-        "roi": -25.983768240375113
+        "sell_price": 615000,
+        "time_updated": "2025-07-19T19:00:54.866613",
+        "craft_cost": 902826,
+        "profit": -287826,
+        "roi": -31.8805617029195
     },
     "Chapéu de Crocodyl Dandy": {
-        "sell_price": 888888,
-        "time_updated": "2025-04-23T22:04:48.839061",
-        "craft_cost": 525594,
-        "profit": 363294,
-        "roi": 69.12065206223815
+        "sell_price": 249999,
+        "time_updated": "2025-07-19T19:00:58.684814",
+        "craft_cost": 420194,
+        "profit": -170195,
+        "roi": -40.50391009866871
     },
     "Ragoat": {
-        "sell_price": 777777,
-        "time_updated": "2025-04-23T22:04:22.772872",
-        "craft_cost": 1751775,
-        "profit": -973998,
-        "roi": -55.60063364301922
+        "sell_price": 288700,
+        "time_updated": "2025-07-19T18:59:11.112410",
+        "craft_cost": 926927,
+        "profit": -638227,
+        "roi": -68.85407372964646
     },
     "Capa Entomortis": {
-        "sell_price": 1240000,
-        "time_updated": "2025-04-23T22:01:05.576516",
-        "craft_cost": 841697,
-        "profit": 398303,
-        "roi": 47.321423267517886
+        "sell_price": 689996,
+        "time_updated": "2025-07-19T18:57:57.974340",
+        "craft_cost": 492160,
+        "profit": 197836,
+        "roi": 40.19749674902471
     },
     "Capa do Dermoan": {
-        "sell_price": 999999,
-        "time_updated": "2025-04-24T23:48:49.328176",
-        "craft_cost": 1351675,
-        "profit": -351676,
-        "roi": -26.017792738639095
+        "sell_price": 988888,
+        "time_updated": "2025-07-19T18:58:10.463048",
+        "craft_cost": 1071794,
+        "profit": -82906,
+        "roi": -7.73525509566204
     },
     "Túnica Bruta de Lee": {
-        "sell_price": 1000000,
-        "time_updated": "2025-04-23T21:55:46.781970",
-        "craft_cost": 1092181,
-        "profit": -92181,
-        "roi": -8.440084564737896
+        "sell_price": 1099999,
+        "time_updated": "2025-07-19T19:01:35.188413",
+        "craft_cost": 856402,
+        "profit": 243597,
+        "roi": 28.444235300711583
     },
     "Cogu Ombrero": {
-        "sell_price": 804999,
-        "time_updated": "2025-04-23T22:01:22.347304",
-        "craft_cost": 1428645,
-        "profit": -623646,
-        "roi": -43.652971871948594
+        "sell_price": 598999,
+        "time_updated": "2025-07-19T18:57:41.513406",
+        "craft_cost": 588522,
+        "profit": 10477,
+        "roi": 1.7802223196414069
     },
     "Chapéu da Travessura": {
-        "sell_price": 1499999,
-        "time_updated": "2025-04-23T21:54:03.515566",
-        "craft_cost": 780014,
-        "profit": 719985,
-        "roi": 92.30411249028863
+        "sell_price": 452000,
+        "time_updated": "2025-07-19T18:59:38.517716",
+        "craft_cost": 414753,
+        "profit": 37247,
+        "roi": 8.980525758704578
     },
     "Capa Chee": {
-        "sell_price": 780000,
-        "time_updated": "2025-04-23T21:58:08.343289",
-        "craft_cost": 1525736,
-        "profit": -745736,
-        "roi": -48.87713208576058
+        "sell_price": 350000,
+        "time_updated": "2025-07-19T18:59:07.298320",
+        "craft_cost": 858566,
+        "profit": -508566,
+        "roi": -59.23435123217085
     },
     "Capa de Ogivol": {
-        "sell_price": 1599999,
-        "time_updated": "2025-04-23T22:04:17.943081",
-        "craft_cost": 1433750,
-        "profit": 166249,
-        "roi": 11.59539668700959
+        "sell_price": 419999,
+        "time_updated": "2025-07-19T19:03:22.161136",
+        "craft_cost": 629103,
+        "profit": -209104,
+        "roi": -33.238436313290514
     },
     "Máscara Vodu Sarbak": {
-        "sell_price": 448888,
-        "time_updated": "2025-04-23T22:04:40.385611",
-        "craft_cost": 325759,
-        "profit": 123129,
-        "roi": 37.79757428037291
+        "sell_price": 398000,
+        "time_updated": "2025-07-19T19:00:46.695542",
+        "craft_cost": 681845,
+        "profit": -283845,
+        "roi": -41.62896259413797
     },
     "Máscara Vodu Tam": {
-        "sell_price": 299990,
-        "time_updated": "2025-04-23T21:54:29.390656",
-        "craft_cost": 88273,
-        "profit": 211717,
-        "roi": 239.84344023653892
+        "sell_price": 150000,
+        "time_updated": "2025-07-19T18:57:17.756492",
+        "craft_cost": 165584,
+        "profit": -15584,
+        "roi": -9.411537346603536
     },
     "Máscara Vodu Arko": {
-        "sell_price": 349997,
-        "time_updated": "2025-04-23T22:04:26.870962",
-        "craft_cost": 161000,
-        "profit": 188997,
-        "roi": 117.38944099378882
+        "sell_price": 198999,
+        "time_updated": "2025-07-19T18:57:49.546597",
+        "craft_cost": 161516,
+        "profit": 37483,
+        "roi": 23.20698878129721
     },
     "Máscara Vodu Eth": {
-        "sell_price": 465000,
-        "time_updated": "2025-04-23T22:03:30.544155",
-        "craft_cost": 200076,
-        "profit": 264924,
-        "roi": 132.4116835602471
+        "sell_price": 611110,
+        "time_updated": "2025-07-19T19:01:10.788926",
+        "craft_cost": 291486,
+        "profit": 319624,
+        "roi": 109.65329381170966
     },
     "Capacete do Bwork de Bronze": {
-        "sell_price": 89999,
-        "time_updated": "2025-04-23T21:57:15.149430",
-        "craft_cost": 83796,
-        "profit": 6203,
-        "roi": 7.4025013127118235
+        "sell_price": 159999,
+        "time_updated": "2025-06-29T14:20:05.395425",
+        "craft_cost": 124209,
+        "profit": 35790,
+        "roi": 28.814337125329082
     },
     "Peruca do Phrango": {
-        "sell_price": 0,
-        "time_updated": "2025-04-23T21:55:42.112251",
-        "craft_cost": 629321,
-        "profit": -629321,
-        "roi": -100.0
+        "sell_price": 899998,
+        "time_updated": "2025-06-29T14:15:31.329277",
+        "craft_cost": 467122,
+        "profit": 432876,
+        "roi": 92.66872465865448
     },
     "Capacete de Dragovo": {
+        "sell_price": 300000,
+        "time_updated": "2025-06-29T14:15:39.542210",
+        "craft_cost": 268855,
+        "profit": 31145,
+        "roi": 11.584311245838835
+    },
+    "Chapéu de Nondome": {
+        "sell_price": 2899999,
+        "time_updated": "2025-07-19T18:57:05.122722",
+        "craft_cost": 2405830,
+        "profit": 494169,
+        "roi": 20.540478753694153
+    },
+    "Capa do Nileza": {
+        "sell_price": 499999,
+        "time_updated": "2025-07-19T18:56:57.668165",
+        "craft_cost": 464686,
+        "profit": 35313,
+        "roi": 7.599325135683021
+    },
+    "Capa da Noite Mortífera": {
+        "sell_price": 790000,
+        "time_updated": "2025-07-19T18:58:50.391198",
+        "craft_cost": 1359642,
+        "profit": -569642,
+        "roi": -41.896469806022466
+    },
+    "Pandawa": {
+        "sell_price": 395999,
+        "time_updated": "2025-06-03T18:15:51.751748",
+        "craft_cost": 292,
+        "profit": 395707,
+        "roi": 135516.09589041097
+    },
+    "Makroute": {
+        "sell_price": 198,
+        "time_updated": "2025-06-03T18:19:27.369925",
+        "craft_cost": 243,
+        "profit": -45,
+        "roi": -18.51851851851852
+    },
+    "Binóculo Vidente": {
         "sell_price": 0,
-        "time_updated": "2025-04-23T21:56:26.398239",
-        "craft_cost": 166941,
-        "profit": -166941,
+        "time_updated": "2025-07-19T18:56:53.569330",
+        "craft_cost": 1119483,
+        "profit": -1119483,
         "roi": -100.0
+    },
+    "Véu de tinta": {
+        "sell_price": 9200000,
+        "time_updated": "2025-07-19T18:56:29.317747",
+        "craft_cost": 9739367,
+        "profit": -539367,
+        "roi": -5.538008784349127
+    },
+    "Guizos de Barberilo": {
+        "sell_price": 819000,
+        "time_updated": "2025-07-19T18:58:46.550749",
+        "craft_cost": 1660476,
+        "profit": -841476,
+        "roi": -50.67679388319976
+    },
+    "Capacete Batouta": {
+        "sell_price": 840000,
+        "time_updated": "2025-07-19T19:02:06.142854",
+        "craft_cost": 813727,
+        "profit": 26273,
+        "roi": 3.2287241298371567
+    },
+    "Chapéu da Geada": {
+        "sell_price": 400000,
+        "time_updated": "2025-07-19T19:02:18.361966",
+        "craft_cost": 568693,
+        "profit": -168693,
+        "roi": -29.663280539763985
+    },
+    "Chapéu da Boreal": {
+        "sell_price": 698989,
+        "time_updated": "2025-07-19T19:02:50.550654",
+        "craft_cost": 1152453,
+        "profit": -453464,
+        "roi": -39.347721772601574
+    },
+    "Capa de Lethaline": {
+        "sell_price": 2100000,
+        "time_updated": "2025-07-19T19:01:19.074608",
+        "craft_cost": 848245,
+        "profit": 1251755,
+        "roi": 147.56998272904644
+    },
+    "Capa de Granizo": {
+        "sell_price": 1499994,
+        "time_updated": "2025-07-19T18:59:18.267581",
+        "craft_cost": 2103837,
+        "profit": -603843,
+        "roi": -28.70198594282732
+    },
+    "Capa do Professor Xa": {
+        "sell_price": 890000,
+        "time_updated": "2025-07-19T18:59:46.784884",
+        "craft_cost": 725540,
+        "profit": 164460,
+        "roi": 22.667254734404718
+    },
+    "Capa do Hel Munster": {
+        "sell_price": 649999,
+        "time_updated": "2025-07-19T19:00:26.844236",
+        "craft_cost": 777444,
+        "profit": -127445,
+        "roi": -16.39282057614439
+    },
+    "Chapéu de Kolosso": {
+        "sell_price": 1100000,
+        "time_updated": "2025-07-19T18:59:22.429502",
+        "craft_cost": 852518,
+        "profit": 247482,
+        "roi": 29.029533687265253
+    },
+    "Capa da Fuji Gelifox": {
+        "sell_price": 1077777,
+        "time_updated": "2025-07-19T19:02:22.172530",
+        "craft_cost": 1359904,
+        "profit": -282127,
+        "roi": -20.746096783302352
+    },
+    "Chapéu de Ogivol": {
+        "sell_price": 800000,
+        "time_updated": "2025-07-19T18:59:50.485057",
+        "craft_cost": 727259,
+        "profit": 72741,
+        "roi": 10.002076289189958
+    },
+    "Chapoar": {
+        "sell_price": 1298998,
+        "time_updated": "2025-07-19T19:02:10.138917",
+        "craft_cost": 888625,
+        "profit": 410373,
+        "roi": 46.180672387114925
+    },
+    "Toca de Dormir do Sonâmbulo": {
+        "sell_price": 1450000,
+        "time_updated": "2025-07-19T18:58:18.320888",
+        "craft_cost": 948617,
+        "profit": 501383,
+        "roi": 52.85410234056526
+    },
+    "Chapéu da Fuji Gelifox": {
+        "sell_price": 799999,
+        "time_updated": "2025-07-19T19:02:54.489223",
+        "craft_cost": 967074,
+        "profit": -167075,
+        "roi": -17.276340797084814
+    },
+    "Chapéu do Glurseleste": {
+        "sell_price": 1049999,
+        "time_updated": "2025-07-19T18:57:09.364963",
+        "craft_cost": 821637,
+        "profit": 228362,
+        "roi": 27.793538995931293
+    },
+    "Coroa de Allister": {
+        "sell_price": 1640899,
+        "time_updated": "2025-07-19T18:57:01.527255",
+        "craft_cost": 797545,
+        "profit": 843354,
+        "roi": 105.74375113629952
+    },
+    "Pikocapacete": {
+        "sell_price": 1499999,
+        "time_updated": "2025-07-19T18:57:25.720627",
+        "craft_cost": 949599,
+        "profit": 550400,
+        "roi": 57.961307878378136
+    },
+    "Chapéu Corta-fogo": {
+        "sell_price": 0,
+        "time_updated": "2025-07-19T18:59:34.980696",
+        "craft_cost": 1106565,
+        "profit": -1106565,
+        "roi": -100.0
+    },
+    "Capa do Nevark": {
+        "sell_price": 998999,
+        "time_updated": "2025-07-19T18:57:21.626806",
+        "craft_cost": 516525,
+        "profit": 482474,
+        "roi": 93.40767629833987
+    },
+    "Capacete da Missiz Frizz": {
+        "sell_price": 550000,
+        "time_updated": "2025-07-19T18:57:33.636016",
+        "craft_cost": 477738,
+        "profit": 72262,
+        "roi": 15.125863967279136
+    },
+    "Capa de Armyna": {
+        "sell_price": 988888,
+        "time_updated": "2025-07-19T18:57:53.924944",
+        "craft_cost": 882041,
+        "profit": 106847,
+        "roi": 12.11360923131691
+    },
+    "Chapéu de Danathor": {
+        "sell_price": 1700000,
+        "time_updated": "2025-07-19T18:57:45.596359",
+        "craft_cost": 1511786,
+        "profit": 188214,
+        "roi": 12.449777944762022
+    },
+    "Capa acolchoada": {
+        "sell_price": 1899999,
+        "time_updated": "2025-07-19T18:56:13.339858",
+        "craft_cost": 1293557,
+        "profit": 606442,
+        "roi": 46.88173772010047
+    },
+    "Máscara do Klim": {
+        "sell_price": 399999,
+        "time_updated": "2025-07-19T18:56:17.568699",
+        "craft_cost": 211693,
+        "profit": 188306,
+        "roi": 88.95239804811685
+    },
+    "Capuz do Sylargh": {
+        "sell_price": 845000,
+        "time_updated": "2025-07-19T19:01:46.792499",
+        "craft_cost": 646907,
+        "profit": 198093,
+        "roi": 30.62155765821053
+    },
+    "Capa Picultor": {
+        "sell_price": 1443999,
+        "time_updated": "2025-07-19T19:01:58.219653",
+        "craft_cost": 1023551,
+        "profit": 420448,
+        "roi": 41.077386471216386
+    },
+    "O Kim": {
+        "sell_price": 1650000,
+        "time_updated": "2025-07-19T18:55:20.422715",
+        "craft_cost": 1213038,
+        "profit": 436962,
+        "roi": 36.022119669787756
+    },
+    "Capa de Sculpa": {
+        "sell_price": 1999998,
+        "time_updated": "2025-07-19T19:01:06.760184",
+        "craft_cost": 1481147,
+        "profit": 518851,
+        "roi": 35.03035147760485
+    },
+    "Capa Reski": {
+        "sell_price": 1429999,
+        "time_updated": "2025-07-19T18:55:56.657835",
+        "craft_cost": 1191892,
+        "profit": 238107,
+        "roi": 19.977229480523402
+    },
+    "Elmo Sinocobre": {
+        "sell_price": 3200000,
+        "time_updated": "2025-07-19T18:59:02.989126",
+        "craft_cost": 2373343,
+        "profit": 826657,
+        "roi": 34.830911503309885
+    },
+    "Chapéu de Hel Munster": {
+        "sell_price": 1900000,
+        "time_updated": "2025-07-19T18:58:34.795646",
+        "craft_cost": 1280091,
+        "profit": 619909,
+        "roi": 48.42694777168186
+    },
+    "Capacete de Oshimo": {
+        "sell_price": 988888,
+        "time_updated": "2025-07-19T18:58:59.083152",
+        "craft_cost": 353606,
+        "profit": 635282,
+        "roi": 179.65815059699213
+    },
+    "Chapéu de Armyna": {
+        "sell_price": 999999,
+        "time_updated": "2025-07-19T18:58:02.081993",
+        "craft_cost": 1511808,
+        "profit": -511809,
+        "roi": -33.85410052070104
+    },
+    "Capa do Kanibot": {
+        "sell_price": 2499997,
+        "time_updated": "2025-07-19T19:02:29.987687",
+        "craft_cost": 1383191,
+        "profit": 1116806,
+        "roi": 80.74127145130355
+    },
+    "Capa do Sylargh": {
+        "sell_price": 999999,
+        "time_updated": "2025-07-19T19:02:58.833805",
+        "craft_cost": 604463,
+        "profit": 395536,
+        "roi": 65.43593238957554
+    },
+    "Capa de Theodorant Ax": {
+        "sell_price": 1999998,
+        "time_updated": "2025-07-19T19:01:15.151934",
+        "craft_cost": 1766607,
+        "profit": 233391,
+        "roi": 13.21125751228202
+    },
+    "Capa Chirrion": {
+        "sell_price": 1899996,
+        "time_updated": "2025-07-19T18:58:26.481227",
+        "craft_cost": 553905,
+        "profit": 1346091,
+        "roi": 243.0183876296477
+    },
+    "Chapéu do Conde Razof": {
+        "sell_price": 2999999,
+        "time_updated": "2025-07-19T19:00:06.448058",
+        "craft_cost": 2296106,
+        "profit": 703893,
+        "roi": 30.655945326565934
+    },
+    "Capa Tiveiro": {
+        "sell_price": 1885000,
+        "time_updated": "2025-07-19T18:55:24.248520",
+        "craft_cost": 802973,
+        "profit": 1082027,
+        "roi": 134.75260064784246
+    },
+    "Chapéu do Kanibot": {
+        "sell_price": 2500000,
+        "time_updated": "2025-07-19T19:02:02.254681",
+        "craft_cost": 1608249,
+        "profit": 891751,
+        "roi": 55.44856548954795
+    },
+    "Capa do Klim": {
+        "sell_price": 1230000,
+        "time_updated": "2025-07-19T18:57:13.423532",
+        "craft_cost": 1060767,
+        "profit": 169233,
+        "roi": 15.953833405450961
+    },
+    "Capa do Glurseleste": {
+        "sell_price": 500000,
+        "time_updated": "2025-07-19T19:03:26.271288",
+        "craft_cost": 422649,
+        "profit": 77351,
+        "roi": 18.301474746184187
+    },
+    "Chapéu Vicioso": {
+        "sell_price": 2000000,
+        "time_updated": "2025-07-19T19:01:02.743874",
+        "craft_cost": 1607568,
+        "profit": 392432,
+        "roi": 24.411533446796653
+    },
+    "Capa Glacial": {
+        "sell_price": 3200000,
+        "time_updated": "2025-07-19T19:00:34.947127",
+        "craft_cost": 2737425,
+        "profit": 462575,
+        "roi": 16.898179858808916
+    },
+    "Carapaça de Torkelônia": {
+        "sell_price": 8500000,
+        "time_updated": "2025-06-20T20:30:40.744898",
+        "craft_cost": 7781909,
+        "profit": 718091,
+        "roi": 9.227697214141157
+    },
+    "Chapéu Fedor": {
+        "sell_price": 0,
+        "time_updated": "2025-07-19T19:00:22.816882",
+        "craft_cost": 1316383,
+        "profit": -1316383,
+        "roi": -100.0
+    },
+    "Faixa Óptica": {
+        "sell_price": 1199998,
+        "time_updated": "2025-07-19T18:55:48.918602",
+        "craft_cost": 1430725,
+        "profit": -230727,
+        "roi": -16.12657918188331
+    },
+    "Máscara do Glurseleste": {
+        "sell_price": 473999,
+        "time_updated": "2025-07-19T18:56:41.276553",
+        "craft_cost": 449703,
+        "profit": 24296,
+        "roi": 5.402676877850492
     }
 }

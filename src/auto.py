@@ -221,7 +221,7 @@ def search_store():
                                y_upper_offset=15,
                                duration=uniform(0.33, 0.75))
     click_mouse()
-    sleep(uniform(0.33, 0.75))
+    sleep(uniform(0.6, 0.75))
 
 def fetch_price(item_name, city, is_resource) -> int:
     search_store()

@@ -90,27 +90,6 @@
             "Seixo incandescente": 3
         }
     },
-    "Bolsas Al": {
-        "level": 200,
-        "recipe": {
-            "Faixa de Coletor": 1,
-            "Runa Al": 15
-        }
-    },
-    "Bolsas Gapeme": {
-        "level": 200,
-        "recipe": {
-            "Faixa de Coletor": 1,
-            "Runa Ga Pm": 3
-        }
-    },
-    "Bolsas Pod": {
-        "level": 200,
-        "recipe": {
-            "Faixa de Coletor": 1,
-            "Runa Ra Pod": 23
-        }
-    },
     "Botas do Cicloide": {
         "level": 200,
         "recipe": {
