@@ -119,7 +119,8 @@ def option1(server: str,
 
     # Build equipments data structure
     for equipment_name in equipment_names:
-        equipments[equipment_name] = {}
+        if equipment_name not in equipments:
+            equipments[equipment_name] = {}
 
     # Update equipment prices
     print(f'Vá para o mercado de equipamentos de {city}.')
@@ -152,6 +153,7 @@ def option1(server: str,
     # Automatically extract equipments that are not blacklisted
     counter, total = 1, len(equipments_not_blacklisted)
     for equipment_name in equipments_not_blacklisted:
+        last_update_str = equipments[equipment_name].get('time_updated', '')
         print(f'[{counter}/{total}] Preço de venda de [{equipment_name}]: ', end='', flush=True)
         counter += 1
         last_update_str = equipments[equipment_name].get('time_updated', '')

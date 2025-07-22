@@ -26,11 +26,6 @@ resource_blacklist:
   - Âmbar
   - Ágata
   - Água-marinha
-  - Devastador de Ar menor
-  - Diamante
-  - Dublê
-  - Dublê menor
-  - Erudito menor
   - Esmeralda
   - Ferro
   - Floco de neve
@@ -42,21 +37,17 @@ resource_blacklist:
   - Pepita
   - Rubi
   - Safira
-  - Saqueador Ar menor
   - Topázio
 
 equipment_blacklist:
   - Amuleto
   - Asas de madeira
   - Astuto
-  - Corvocapa
-  - Devastador de Ar
-  - Dublê
-  - Equilibrista
+  - Fugitivo
   - Jogador
   - Koloss
   - Observador
-  - Pá Dourada
+  - O Kim
   - Pá de Dragovo
+  - Pá do Professor Xa
   - Sortudo
-  - Vigoroso
