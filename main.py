@@ -1,4 +1,4 @@
-from src.auto import fetch_price
+from src.auto import fetch_equipment_price, fetch_resource_price
 from src.config import load_config
 from src.data_manager import load_data, dump_data
 from src.logic import (
@@ -162,7 +162,7 @@ def option1(server: str,
             print(f"{price:,}".replace(",", "."))
         else:
             copy(equipment_name)
-            price = fetch_price(equipment_name, city, is_resource=False)
+            price = fetch_equipment_price(equipment_name, city)
             if price == -1:
                 price = 0
             print(f"{price:,}".replace(",", "."))
@@ -219,7 +219,7 @@ def option1(server: str,
                 price = resources[resource]['price']
             else:
                 copy(resource)
-                price = fetch_price(resource, city, is_resource=True)
+                price = fetch_resource_price(resource, city)
                 if price == -1:
                     price = 0
                     price_not_found_resources.append(resource)
@@ -465,7 +465,7 @@ def option4(server: str,
         print(f'[{counter}/{total}] Preço de venda de [{equipment_name}]: ', end='', flush=True)
         counter += 1
         copy(equipment_name)
-        price = fetch_price(equipment_name, city, is_resource=False)
+        price = fetch_equipment_price(equipment_name, city)
         if price == -1:
             price = 0
         print(f"{price:,}".replace(",", "."))
@@ -521,7 +521,7 @@ def option5(server: str,
         print(f'[{counter}/{total}] Preço de compra de [{resource}]: ', end='', flush=True)
         counter += 1
         copy(resource)
-        price = fetch_price(resource, city, is_resource=True)
+        price = fetch_resource_price(resource, city)
         if price == -1:
             price = 0
             price_not_found_resources.append(resource)
