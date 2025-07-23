@@ -166,46 +166,46 @@ def open_store(store_data, duration):
     double_click_with_hold()
 
 
-def is_bugged_store(item_name, city, is_resource) -> bool:
-    """Detects when the store is bugged and reopens it."""
-    # Define the region to capture (x1, y1, width, height)
-    region = (609, 333, 263, 33)
+# def is_bugged_store(item_name, city, is_resource) -> bool:
+#     """Detects when the store is bugged and reopens it."""
+#     # Define the region to capture (x1, y1, width, height)
+#     region = (609, 333, 263, 33)
 
-    # Capture the screen
-    screenshot = capture_screen(region)
-    # imwrite(f"debug_images/debug_{item_name}.png", screenshot)
+#     # Capture the screen
+#     screenshot = capture_screen(region)
+#     # imwrite(f"debug_images/debug_{item_name}.png", screenshot)
 
-    # Preprocess the image
-    processed_image = preprocess_image(screenshot)
-    # imwrite(f"debug_images/debug_processed_{item_name}.png", processed_image)
+#     # Preprocess the image
+#     processed_image = preprocess_image(screenshot)
+#     # imwrite(f"debug_images/debug_processed_{item_name}.png", processed_image)
 
-    extracted_name = extract_text(processed_image).rstrip(".")
+#     extracted_name = extract_text(processed_image).rstrip(".")
 
-    # Item was not detected or it is not for sale
-    if not extracted_name:
-        return False
+#     # Item was not detected or it is not for sale
+#     if not extracted_name:
+#         return False
 
-    # Check if the store is bugged, if true, reopen the store
-    if not item_name.startswith(extracted_name):
-        close_store()
+#     # Check if the store is bugged, if true, reopen the store
+#     if not item_name.startswith(extracted_name):
+#         close_store()
 
-        store_type = 'resource' if is_resource else 'equipment'
-        store_data = STORES[city][store_type]
+#         store_type = 'resource' if is_resource else 'equipment'
+#         store_data = STORES[city][store_type]
 
-        open_store(store_data, duration=uniform(0.33, 0.75))
-        return True
+#         open_store(store_data, duration=uniform(0.33, 0.75))
+#         return True
 
-    return False
+#     return False
 
 def search_store():
     """Perform the search actions using pynput."""
 
     # Move to the search box and click
-    move_mouse_with_randomness(414, 261,
+    move_mouse_with_randomness(580, 250,
                                x_lower_offset=80,
                                x_upper_offset=80,
-                               y_lower_offset=0,
-                               y_upper_offset=1,
+                               y_lower_offset=5,
+                               y_upper_offset=5,
                                duration=uniform(0.4, 0.75))
     sleep(uniform(0.33, 0.5))
     click_mouse()
@@ -214,51 +214,58 @@ def search_store():
     sleep(uniform(0.5, 0.75))
 
     # Move to the item in the store and click
-    move_mouse_with_randomness(889, 307,
-                               x_lower_offset=284,
-                               x_upper_offset=284,
+    move_mouse_with_randomness(940, 305,
+                               x_lower_offset=200,
+                               x_upper_offset=200,
                                y_lower_offset=15,
                                y_upper_offset=15,
                                duration=uniform(0.33, 0.75))
     click_mouse()
     sleep(uniform(0.6, 0.75))
 
-def fetch_price(item_name, city, is_resource) -> int:
+def fetch_equipment_price(equipment_name, city) -> int:
     search_store()
-    if is_bugged_store(item_name, city, is_resource):
-        search_store()
+    # if is_bugged_store(item_name, city, is_resource):
+    #     search_store()
 
-    # Define the entire region to capture (x1, y1, width, height)
-    full_region = (913, 335, 153, 96)  # Captures the entire column containing all three prices
+    # Define the region to capture (x1, y1, width, height)
+    region = (190, 335, 125, 35)
 
     # Capture the screen once
-    full_screenshot = capture_screen(full_region)
-    # imwrite(f"debug_images/debug_prices_{item_name}.png", full_screenshot)  # Save the full region
+    screenshot = capture_screen(region)
 
-    # Split the image into three subregions (manually define y-coordinates for each price)
-    price1_region = full_screenshot[0:32, :]  # Top region (height = 32px)
-    if is_resource:
-        price2_region = full_screenshot[32:64, :]  # Middle region
-        price3_region = full_screenshot[64:96, :]  # Bottom region
+    # Preprocess the image
+    processed_image = preprocess_image(screenshot)
+    imwrite(f"debug_images/debug_prices_{equipment_name}.png", processed_image)
 
-    # Preprocess the images
-    processed_image1 = preprocess_image(price1_region)
-    if is_resource:
-        processed_image2 = preprocess_image(price2_region)
-        processed_image3 = preprocess_image(price3_region)
+    # Extract numbers from the region
+    price = extract_numbers(processed_image)
 
-    # Save preprocessed images for debugging
-    # imwrite(f"debug_images/debug_prices_{item_name}_1.png", processed_image1)
-    # if is_resource:
-        # imwrite(f"debug_images/debug_prices_{item_name}_2.png", processed_image2)
-        # imwrite(f"debug_images/debug_prices_{item_name}_3.png", processed_image3)
+    return price if price > 0 else -1
 
-    # Extract numbers from each region
-    prices = [extract_numbers(processed_image1)]
+def fetch_resource_price(resource_name, city) -> int:
+    search_store()
+    # if is_bugged_store(item_name, city, is_resource):
+    #     search_store()
 
-    if is_resource:
-        prices.append(extract_numbers(processed_image2) / 10)
-        prices.append(extract_numbers(processed_image3) / 100)
+    # Define the region to capture (x1, y1, width, height)
+    region = (190, 320, 125, 140)  # Captures the entire column containing all three prices
+
+    # Capture the screen once
+    screenshot = capture_screen(region)
+    imwrite(f"debug_images/debug_prices_{resource_name}.png", screenshot)  # Save the full region
+
+    # Split the screenshot into three subregions (manually define y-coordinates for each price) (height = 35px)
+    height = 35
+    subregions = [screenshot[i:i+height, :] for i in range(0, 4*height, height)]
+
+    # Preprocess the images and save them for debugging
+    processed_images = list(map(preprocess_image, subregions))
+    for i in range(len(processed_images)):
+        imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
+
+    # Extract prices from each region and calculate unitary price
+    prices = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
 
     # Filter out non-positive values and perform rounding
     valid_prices = list(map(round, filter(lambda price: price > 0, prices)))
@@ -266,9 +273,7 @@ def fetch_price(item_name, city, is_resource) -> int:
     if not valid_prices:
         return -1
 
-    min_price = min(valid_prices)
+    # if min_price == 1:
+    #     return -1
 
-    if min_price == 1:
-        return -1
-
-    return min_price
+    return min(valid_prices) 

@@ -141,16 +141,16 @@
     "Varinha Mágica Peluda": {
         "sell_price": 65000,
         "time_updated": "2025-03-15T01:36:01.719526",
-        "craft_cost": 34073,
-        "profit": 30927,
-        "roi": 90.76688286913392
+        "craft_cost": 34568,
+        "profit": 30432,
+        "roi": 88.03517704235131
     },
     "Arco Selvagem": {
         "sell_price": 79999,
         "time_updated": "2025-06-11T03:02:41.510610",
-        "craft_cost": 40645,
-        "profit": 39354,
-        "roi": 96.82371755443474
+        "craft_cost": 41140,
+        "profit": 38859,
+        "roi": 94.4555177442878
     },
     "Bastão da Vovó Bombom": {
         "sell_price": 110000,
@@ -176,9 +176,9 @@
     "Arclequim": {
         "sell_price": 115000,
         "time_updated": "2025-06-11T03:04:50.031780",
-        "craft_cost": 76120,
-        "profit": 38880,
-        "roi": 51.077246452969
+        "craft_cost": 77605,
+        "profit": 37395,
+        "roi": 48.186328200502544
     },
     "Varinha do Limbo": {
         "sell_price": 92974,
@@ -211,16 +211,16 @@
     "Varinha Mágica Jaro Kilih": {
         "sell_price": 69696,
         "time_updated": "2025-06-11T03:01:23.095816",
-        "craft_cost": 61835,
-        "profit": 7861,
-        "roi": 12.712864882348185
+        "craft_cost": 63320,
+        "profit": 6376,
+        "roi": 10.069488313329122
     },
     "Raiz Torquia": {
         "sell_price": 96999,
         "time_updated": "2025-06-11T03:00:54.413578",
-        "craft_cost": 65923,
-        "profit": 31076,
-        "roi": 47.13984497064757
+        "craft_cost": 67408,
+        "profit": 29591,
+        "roi": 43.8983503441728
     },
     "Raiz Vermelha Chileepaperz": {
         "sell_price": 19870,
@@ -232,9 +232,9 @@
     "Cajado Pregado": {
         "sell_price": 65000,
         "time_updated": "2025-06-11T03:02:25.327162",
-        "craft_cost": 58365,
-        "profit": 6635,
-        "roi": 11.368114452154545
+        "craft_cost": 59850,
+        "profit": 5150,
+        "roi": 8.60484544695071
     },
     "Arco do Arqueiro Violeta": {
         "sell_price": 220000,
@@ -246,9 +246,9 @@
     "Arco de Arquiteto": {
         "sell_price": 89500,
         "time_updated": "2025-06-11T03:02:33.391515",
-        "craft_cost": 44170,
-        "profit": 45330,
-        "roi": 102.62621688929137
+        "craft_cost": 45655,
+        "profit": 43845,
+        "roi": 96.035483517687
     },
     "Varinha Mágica de Creizy-Stufh": {
         "sell_price": 139973,
@@ -260,9 +260,9 @@
     "Bastão do Caribe": {
         "sell_price": 100000,
         "time_updated": "2025-06-11T03:01:14.904678",
-        "craft_cost": 78485,
-        "profit": 21515,
-        "roi": 27.412881442313818
+        "craft_cost": 79970,
+        "profit": 20030,
+        "roi": 25.04689258471927
     },
     "Cajado de Marie Aigue": {
         "sell_price": 0,
@@ -302,9 +302,9 @@
     "Arco do Dragovo": {
         "sell_price": 170000,
         "time_updated": "2025-06-11T03:05:06.595642",
-        "craft_cost": 81757,
-        "profit": 88243,
-        "roi": 107.93326565309393
+        "craft_cost": 83242,
+        "profit": 86758,
+        "roi": 104.22382931693136
     },
     "Caule de Rotaflor": {
         "sell_price": 229999,
@@ -323,16 +323,16 @@
     "A Raiz Hagogue": {
         "sell_price": 199998,
         "time_updated": "2025-06-11T03:04:58.092955",
-        "craft_cost": 146015,
-        "profit": 53983,
-        "roi": 36.97085915830565
+        "craft_cost": 147500,
+        "profit": 52498,
+        "roi": 35.59186440677966
     },
     "Cajado de Sangroku": {
         "sell_price": 288887,
         "time_updated": "2025-06-11T03:05:22.965515",
-        "craft_cost": 167152,
-        "profit": 121735,
-        "roi": 72.82892217861587
+        "craft_cost": 168637,
+        "profit": 120250,
+        "roi": 71.30700854498123
     },
     "Varinha Mágica de Liriel": {
         "sell_price": 8887,
@@ -407,9 +407,9 @@
     "Arco de Bew": {
         "sell_price": 110000,
         "time_updated": "2025-06-11T03:05:31.253432",
-        "craft_cost": 63801,
-        "profit": 46199,
-        "roi": 72.41109073525493
+        "craft_cost": 65286,
+        "profit": 44714,
+        "roi": 68.48941580124375
     },
     "Krarkol": {
         "sell_price": 195000,
@@ -449,9 +449,9 @@
     "Varinha Mágica Estelar": {
         "sell_price": 299999,
         "time_updated": "2025-06-11T03:03:02.223592",
-        "craft_cost": 246879,
-        "profit": 53120,
-        "roi": 21.51661340170691
+        "craft_cost": 248364,
+        "profit": 51635,
+        "roi": 20.790050087774397
     },
     "Bastão Strondo": {
         "sell_price": 349997,
@@ -477,16 +477,16 @@
     "Varinha Gyver": {
         "sell_price": 110000,
         "time_updated": "2025-06-11T03:04:45.839189",
-        "craft_cost": 138367,
-        "profit": -28367,
-        "roi": -20.50127559316889
+        "craft_cost": 139852,
+        "profit": -29852,
+        "roi": -21.34542230357807
     },
     "Arco de Chetlion": {
         "sell_price": 250000,
         "time_updated": "2025-06-11T03:04:08.113882",
-        "craft_cost": 227145,
-        "profit": 22855,
-        "roi": 10.061854762376456
+        "craft_cost": 228630,
+        "profit": 21370,
+        "roi": 9.346979836416919
     },
     "Arco Musical": {
         "sell_price": 222994,
@@ -505,9 +505,9 @@
     "Bastão do Xamagwin": {
         "sell_price": 149000,
         "time_updated": "2025-06-11T03:02:45.795507",
-        "craft_cost": 111160,
-        "profit": 37840,
-        "roi": 34.04102195034185
+        "craft_cost": 112645,
+        "profit": 36355,
+        "roi": 32.27395800967642
     },
     "Galho do Arvorador Claro": {
         "sell_price": 289000,
@@ -526,9 +526,9 @@
     "Taquara": {
         "sell_price": 80000,
         "time_updated": "2025-06-11T03:04:16.134825",
-        "craft_cost": 134195,
-        "profit": -54195,
-        "roi": -40.3852602555982
+        "craft_cost": 135680,
+        "profit": -55680,
+        "roi": -41.0377358490566
     },
     "Varinha do Grande Glucid": {
         "sell_price": 397500,
@@ -547,8 +547,8 @@
     "Varinha Mágica Iots": {
         "sell_price": 0,
         "time_updated": "2025-06-11T03:04:04.094746",
-        "craft_cost": 128581,
-        "profit": -128581,
+        "craft_cost": 130066,
+        "profit": -130066,
         "roi": -100.0
     },
     "Bastonáutico": {
@@ -568,9 +568,9 @@
     "Arco Angelical": {
         "sell_price": 199999,
         "time_updated": "2025-06-11T03:04:53.877272",
-        "craft_cost": 131556,
-        "profit": 68443,
-        "roi": 52.025753291374016
+        "craft_cost": 134526,
+        "profit": 65473,
+        "roi": 48.66940219734475
     },
     "Bastão de Hanshi": {
         "sell_price": 99999,
@@ -582,9 +582,9 @@
     "Raiz do Bem": {
         "sell_price": 140000,
         "time_updated": "2025-06-11T03:00:46.328061",
-        "craft_cost": 88224,
-        "profit": 51776,
-        "roi": 58.68697859992746
+        "craft_cost": 91194,
+        "profit": 48806,
+        "roi": 53.51887185560454
     },
     "Raiz de Floramor": {
         "sell_price": 224974,
@@ -617,9 +617,9 @@
     "Varinha de Frigostina": {
         "sell_price": 127000,
         "time_updated": "2025-06-25T14:11:22.498336",
-        "craft_cost": 206230,
-        "profit": -79230,
-        "roi": -38.4182708626291
+        "craft_cost": 209200,
+        "profit": -82200,
+        "roi": -39.29254302103251
     },
     "Bastão de Zatoishwan": {
         "sell_price": 899999,
@@ -645,9 +645,9 @@
     "Cajado Unchewa": {
         "sell_price": 520000,
         "time_updated": "2025-07-10T22:20:48.538459",
-        "craft_cost": 568967,
-        "profit": -48967,
-        "roi": -8.606298783584988
+        "craft_cost": 573422,
+        "profit": -53422,
+        "roi": -9.316349913327358
     },
     "Arco Arctangent": {
         "sell_price": 200000,
