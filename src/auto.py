@@ -1,6 +1,7 @@
 from cv2 import cvtColor, imwrite, resize, threshold, COLOR_BGR2GRAY, INTER_CUBIC, THRESH_BINARY, THRESH_OTSU
 from pytesseract import image_to_string
 from numpy import array
+from os import makedirs
 from random import randint, uniform, random
 from re import sub
 from time import sleep
@@ -86,6 +87,11 @@ def press_ctrl_v():
         keyboard.press('v')
         keyboard.release('v')
 
+def press_esc():
+    """Simulate ESC using the keyboard."""
+    keyboard.press(Key.esc)
+    keyboard.release(Key.esc)
+
 def move_mouse_with_randomness(x, y, x_lower_offset, x_upper_offset, y_lower_offset, y_upper_offset, duration):
     """Move the mouse to a position with added human-like randomness."""
     target_x = x + randint(-x_lower_offset, x_upper_offset)
@@ -169,11 +175,11 @@ def search_store():
     """Perform the search actions using pynput."""
 
     # Move to the search box and click
-    move_mouse_with_randomness(580, 250,
-                               x_lower_offset=80,
-                               x_upper_offset=80,
-                               y_lower_offset=5,
-                               y_upper_offset=5,
+    move_mouse_with_randomness(687, 260,
+                               x_lower_offset=75,
+                               x_upper_offset=75,
+                               y_lower_offset=7,
+                               y_upper_offset=7,
                                duration=uniform(0.4, 0.75))
     sleep(uniform(0.33, 0.5))
     click_mouse()
@@ -182,11 +188,11 @@ def search_store():
     sleep(uniform(0.5, 0.75))
 
     # Move to the item in the store and click
-    move_mouse_with_randomness(940, 305,
-                               x_lower_offset=200,
-                               x_upper_offset=200,
-                               y_lower_offset=15,
-                               y_upper_offset=15,
+    move_mouse_with_randomness(1070, 320,
+                               x_lower_offset=215,
+                               x_upper_offset=215,
+                               y_lower_offset=25,
+                               y_upper_offset=25,
                                duration=uniform(0.33, 0.75))
     click_mouse()
     sleep(uniform(0.6, 0.75))
@@ -195,17 +201,23 @@ def fetch_equipment_price(equipment_name, city) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region = (190, 335, 125, 35)
+    region = (320, 340, 115, 30)
 
     # Capture the screen once
     screenshot = capture_screen(region)
 
     # Preprocess the image
     processed_image = preprocess_image(screenshot)
+
+    # Debug image
+    # makedirs("debug_images", exist_ok=True)
     # imwrite(f"debug_images/debug_prices_{equipment_name}.png", processed_image)
 
     # Extract numbers from the region
     price = extract_numbers(processed_image)
+
+    press_esc()  # Close item window
+    open_store(STORES[city]['equipment'], uniform(0.33, 0.5))
 
     return price if price > 0 else -1
 
@@ -213,31 +225,41 @@ def fetch_resource_price(resource_name, city) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region = (190, 320, 125, 140)  # Captures the entire column containing all three prices
+    region = (320, 320, 116, 144)  # Captures the entire column containing all four prices
 
     # Capture the screen once
     screenshot = capture_screen(region)
-    # imwrite(f"debug_images/debug_prices_{resource_name}.png", screenshot)  # Save the full region
 
-    # Split the screenshot into three subregions (manually define y-coordinates for each price) (height = 35px)
-    height = 35
+    # Debug image
+    makedirs("debug_images", exist_ok=True)
+    imwrite(f"debug_images/debug_prices_{resource_name}.png", screenshot)  # Save the full region
+
+    # Split the screenshot into four subregions (manually define y-coordinates for each price)
+    height = 36
     subregions = [screenshot[i:i+height, :] for i in range(0, 4*height, height)]
 
     # Preprocess the images and save them for debugging
     processed_images = list(map(preprocess_image, subregions))
-    # for i in range(len(processed_images)):
-    #     imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
+
+    # Debug processed images
+    for i in range(len(processed_images)):
+        imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
     prices = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
+    print("Prices: ", prices)
 
     # Filter out non-positive values and perform rounding
     valid_prices = list(map(round, filter(lambda price: price > 0, prices)))
+    print("Valid prices: ", valid_prices)
 
     if not valid_prices:
         return -1
 
     # if min_price == 1:
     #     return -1
+
+    press_esc()  # Close item window
+    open_store(STORES[city]['resource'], uniform(0.33, 0.5))
 
     return min(valid_prices) 
