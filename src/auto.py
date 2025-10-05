@@ -207,23 +207,23 @@ def fetch_equipment_price(equipment_name, city) -> int:
     screenshot = capture_screen(region)
 
     # Debug image
-    makedirs("debug_images", exist_ok=True)
-    imwrite(f"debug_images/debug_prices_{equipment_name}.png", screenshot)
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_prices_{equipment_name}.png", screenshot)
 
     # Preprocess the image
     processed_image = preprocess_image(screenshot)
 
     # Debug processed image
-    makedirs("debug_images", exist_ok=True)
-    imwrite(f"debug_images/debug_processed_prices_{equipment_name}.png", processed_image)
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_processed_prices_{equipment_name}.png", processed_image)
 
     # Extract numbers from the region
     price = extract_numbers(processed_image)
 
-    press_esc()  # Close item window
-    open_store(STORES[city]['equipment'], uniform(0.33, 0.5))
+    # press_esc()  # Close item window
+    # open_store(STORES[city]['equipment'], uniform(0.33, 0.5))
 
-    return price if price > 0 else -1
+    return price if price > 9 else -1
 
 def fetch_resource_price(resource_name, city) -> int:
     search_store()
@@ -235,8 +235,8 @@ def fetch_resource_price(resource_name, city) -> int:
     screenshot = capture_screen(region)
 
     # Debug image
-    makedirs("debug_images", exist_ok=True)
-    imwrite(f"debug_images/debug_prices_{resource_name}.png", screenshot)  # Save the full region
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_prices_{resource_name}.png", screenshot)  # Save the full region
 
     # Split the screenshot into four subregions (manually define y-coordinates for each price)
     height = 36
@@ -246,24 +246,19 @@ def fetch_resource_price(resource_name, city) -> int:
     processed_images = list(map(preprocess_image, subregions))
 
     # Debug processed images
-    for i in range(len(processed_images)):
-        imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
+    # for i in range(len(processed_images)):
+    #     imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
     prices = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
-    print("Prices: ", prices)
 
     # Filter out non-positive values and perform rounding
-    valid_prices = list(map(round, filter(lambda price: price > 0, prices)))
-    print("Valid prices: ", valid_prices)
+    valid_prices = list(map(round, filter(lambda price: price > 9, prices)))
 
     if not valid_prices:
         return -1
 
-    # if min_price == 1:
-    #     return -1
-
-    press_esc()  # Close item window
-    open_store(STORES[city]['resource'], uniform(0.33, 0.5))
+    # press_esc()  # Close item window
+    # open_store(STORES[city]['resource'], uniform(0.33, 0.5))
 
     return min(valid_prices) 
