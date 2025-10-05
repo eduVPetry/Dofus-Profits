@@ -1,4 +1,4 @@
-from cv2 import cvtColor, imwrite, resize, threshold, COLOR_BGR2GRAY, INTER_CUBIC, THRESH_BINARY, THRESH_OTSU
+from cv2 import bilateralFilter, bitwise_not, copyMakeBorder, cvtColor, imwrite, resize, BORDER_CONSTANT, COLOR_BGR2GRAY, INTER_LINEAR
 from pytesseract import image_to_string
 from numpy import array
 from os import makedirs
@@ -17,42 +17,42 @@ def capture_screen(region=None):
     # Convert RGB to BGR for OpenCV compatibility
     return screenshot_np[:, :, ::-1]
 
-def preprocess_image(image):
-    """Preprocess the image for better OCR results."""
-    # Upscale the image by a factor (e.g., 2x)
-    upscale_factor = 2  # Adjust this factor as needed
-    height, width = image.shape[:2]
-    upscaled_image = resize(image, (width * upscale_factor, height * upscale_factor), interpolation=INTER_CUBIC)
+def preprocess_image(img, upscale=2):
+    # Upscale gently (linear avoids overshoot artifacts from cubic)
+    h, w = img.shape[:2]
+    img = resize(img, (w*upscale, h*upscale), interpolation=INTER_LINEAR)
 
-    # Convert to grayscale
-    gray = cvtColor(upscaled_image, COLOR_BGR2GRAY)
+    # Grayscale + light denoise (don’t thicken strokes)
+    gray = cvtColor(img, COLOR_BGR2GRAY)
+    gray = bilateralFilter(gray, d=5, sigmaColor=25, sigmaSpace=25)
 
-    # Binarize the image
-    _, thresh = threshold(gray, 0, 255, THRESH_BINARY + THRESH_OTSU)
+    # Ensure black text on white helps Tesseract; if your digits are white-on-dark,
+    # invert to make digits dark:
+    mean = gray.mean()
+    # heuristic: if background is darker than text, invert
+    if mean < 128:  
+        gray = bitwise_not(gray)
 
-    return thresh
+    # Add padding so '1' tails aren’t clipped
+    gray = copyMakeBorder(gray, 8, 8, 8, 8, BORDER_CONSTANT, value=255)
+    return gray
 
-def extract_numbers(image) -> int:
-    """Use Tesseract to extract numbers from the image and remove dots."""
-    custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
-    text = image_to_string(image, config=custom_config)
-    cleaned_text = sub(r'\.', '', text)  # Remove all dots
-    try:
-        return int(cleaned_text)  # Convert to integer
-    except ValueError:
-        return 0  # Handle cases where conversion to integer fails
+def extract_numbers(img) -> int:
+    # Tenta PSM 7 (linha única), cai para PSM 6 se vier vazio.
+    cfgs = [
+        r'--oem 3 --psm 7 -c user_defined_dpi=300 -c tessedit_char_whitelist=0123456789.,',
+        r'--oem 3 --psm 6 -c user_defined_dpi=300 -c tessedit_char_whitelist=0123456789.,',
+    ]
+    text = ""
+    for cfg in cfgs:
+        text = image_to_string(img, config=cfg)
+        if text.strip():
+            break
 
-def extract_text(image) -> str:
-    """Use Tesseract to extract text from the image."""
-    custom_config = (
-        r'--oem 3 '
-        r'--psm 7 '
-        r'-l por '
-        # remove or modify whitelist if needed
-        # r'-c tessedit_char_whitelist="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789- /áéíóúãõâêôç"'
-    )
-    text = image_to_string(image, config=custom_config)
-    return text.strip()
+    # Mantém apenas dígitos e separadores, depois remove todos separadores
+    s = sub(r'[^0-9\.,]', '', text)  # remove tudo que não é dígito/ponto/vírgula
+    s = s.replace('.', '').replace(',', '')  # remove milhar (ponto e vírgula)
+    return int(s) if s.isdigit() else 0
 
 
 # Initialize mouse and keyboard controllers
@@ -206,12 +206,16 @@ def fetch_equipment_price(equipment_name, city) -> int:
     # Capture the screen once
     screenshot = capture_screen(region)
 
+    # Debug image
+    makedirs("debug_images", exist_ok=True)
+    imwrite(f"debug_images/debug_prices_{equipment_name}.png", screenshot)
+
     # Preprocess the image
     processed_image = preprocess_image(screenshot)
 
-    # Debug image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_{equipment_name}.png", processed_image)
+    # Debug processed image
+    makedirs("debug_images", exist_ok=True)
+    imwrite(f"debug_images/debug_processed_prices_{equipment_name}.png", processed_image)
 
     # Extract numbers from the region
     price = extract_numbers(processed_image)
