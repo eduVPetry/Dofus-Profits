@@ -85,9 +85,9 @@
     "Viajante": {
         "sell_price": 1189999,
         "time_updated": "2025-05-09T15:52:19.000887",
-        "craft_cost": 722509,
-        "profit": 467490,
-        "roi": 64.70369227234539
+        "craft_cost": 717559,
+        "profit": 472440,
+        "roi": 65.83988215603176
     },
     "Doritoscudo": {
         "sell_price": 13999,
@@ -134,9 +134,9 @@
     "Escudo de Mota": {
         "sell_price": 119999,
         "time_updated": "2025-06-11T03:43:38.121761",
-        "craft_cost": 124802,
-        "profit": -4803,
-        "roi": -3.848496017692024
+        "craft_cost": 121832,
+        "profit": -1833,
+        "roi": -1.5045308293387616
     },
     "Ftalmo": {
         "sell_price": 75000,
@@ -736,9 +736,9 @@
     "Agitador": {
         "sell_price": 899999,
         "time_updated": "2025-05-09T15:55:48.240277",
-        "craft_cost": 797590,
-        "profit": 102409,
-        "roi": 12.839804912298298
+        "craft_cost": 792640,
+        "profit": 107359,
+        "roi": 13.544484255147356
     },
     "Vigoroso": {
         "sell_price": 299442,
@@ -785,16 +785,16 @@
     "Turbulento": {
         "sell_price": 1098887,
         "time_updated": "2025-05-09T15:54:29.022874",
-        "craft_cost": 805239,
-        "profit": 293648,
-        "roi": 36.46718551883354
+        "craft_cost": 800289,
+        "profit": 298598,
+        "roi": 37.3112713032417
     },
     "Nômade": {
         "sell_price": 796799,
         "time_updated": "2025-05-24T17:39:14.730469",
-        "craft_cost": 744920,
-        "profit": 51879,
-        "roi": 6.964372013102078
+        "craft_cost": 739970,
+        "profit": 56829,
+        "roi": 7.679905942132789
     },
     "Devastador de Ar": {
         "sell_price": 179887,
@@ -834,9 +834,9 @@
     "Sortudo maior": {
         "sell_price": 1133333,
         "time_updated": "2025-04-03T17:16:08.331815",
-        "craft_cost": 908890,
-        "profit": 224443,
-        "roi": 24.694187415418806
+        "craft_cost": 907900,
+        "profit": 225433,
+        "roi": 24.830157506333297
     },
     "Implicante maior": {
         "sell_price": 947898,
@@ -855,9 +855,9 @@
     "Púlpito de Virgílio": {
         "sell_price": 34999,
         "time_updated": "2025-06-11T03:43:58.409967",
-        "craft_cost": 89347,
-        "profit": -54348,
-        "roi": -60.828007655545235
+        "craft_cost": 86377,
+        "profit": -51378,
+        "roi": -59.481111870058
     },
     "Motivador": {
         "sell_price": 350000,
@@ -883,9 +883,9 @@
     "Motivador maior": {
         "sell_price": 1879999,
         "time_updated": "2025-02-14T13:40:44.331249",
-        "craft_cost": 955302,
-        "profit": 924697,
-        "roi": 96.79630106500353
+        "craft_cost": 954312,
+        "profit": 925687,
+        "roi": 97.000456873643
     },
     "Escudo Pandawa": {
         "sell_price": 0,
@@ -932,9 +932,9 @@
     "Raivoso maior": {
         "sell_price": 1340000,
         "time_updated": "2025-02-20T22:54:05.493786",
-        "craft_cost": 947237,
-        "profit": 392763,
-        "roi": 41.464068654412785
+        "craft_cost": 946247,
+        "profit": 393753,
+        "roi": 41.6120738031402
     },
     "Desvairado maior": {
         "sell_price": 1750000,
@@ -981,16 +981,16 @@
     "Erudito maior": {
         "sell_price": 0,
         "time_updated": "2025-02-22T19:22:13.706429",
-        "craft_cost": 948594,
-        "profit": -948594,
+        "craft_cost": 947604,
+        "profit": -947604,
         "roi": -100.0
     },
     "Miraculado maior": {
         "sell_price": 1179999,
         "time_updated": "2025-02-22T19:22:18.174505",
-        "craft_cost": 993620,
-        "profit": 186379,
-        "roi": 18.757573317767356
+        "craft_cost": 992630,
+        "profit": 187369,
+        "roi": 18.87601623968649
     },
     "Escudo dos Diabretes": {
         "sell_price": 100000,
@@ -1009,9 +1009,9 @@
     "Vigoroso maior": {
         "sell_price": 1249999,
         "time_updated": "2025-03-05T03:04:37.556932",
-        "craft_cost": 719460,
-        "profit": 530539,
-        "roi": 73.74127818085786
+        "craft_cost": 718470,
+        "profit": 531529,
+        "roi": 73.98068116970785
     },
     "Equilibrista maior": {
         "sell_price": 0,
@@ -1023,9 +1023,9 @@
     "Dublê maior": {
         "sell_price": 1449554,
         "time_updated": "2025-03-05T03:04:51.450400",
-        "craft_cost": 705460,
-        "profit": 744094,
-        "roi": 105.47642672865932
+        "craft_cost": 704470,
+        "profit": 745084,
+        "roi": 105.76518517467032
     },
     "Quadrante de Água": {
         "sell_price": 1189999,
@@ -1044,9 +1044,9 @@
     "Temporizador maior": {
         "sell_price": 999897,
         "time_updated": "2025-04-03T17:16:16.296164",
-        "craft_cost": 708310,
-        "profit": 291587,
-        "roi": 41.166579604975226
+        "craft_cost": 707320,
+        "profit": 292577,
+        "roi": 41.3641633207035
     },
     "Quadrante de Ar": {
         "sell_price": 700000,
@@ -1072,9 +1072,9 @@
     "Escudo de Cueca": {
         "sell_price": 88999,
         "time_updated": "2025-06-11T03:43:54.424790",
-        "craft_cost": 199629,
-        "profit": -110630,
-        "roi": -55.41780001903531
+        "craft_cost": 196659,
+        "profit": -107660,
+        "roi": -54.74450698925551
     },
     "Muralha Neutra": {
         "sell_price": 500000,
@@ -1548,9 +1548,9 @@
     "Frasco de Otomai": {
         "sell_price": 1450000,
         "time_updated": "2025-05-24T17:15:08.814191",
-        "craft_cost": 1423317,
-        "profit": 26683,
-        "roi": 1.874705353761671
+        "craft_cost": 1418977,
+        "profit": 31023,
+        "roi": 2.1862933648677885
     },
     "Quadrante de Fogo": {
         "sell_price": 400000,
@@ -1565,5 +1565,12 @@
         "craft_cost": 1136758,
         "profit": 63241,
         "roi": 5.563277320238784
+    },
+    "Escudo Possuído": {
+        "sell_price": 3999000,
+        "time_updated": "2025-10-06T18:55:45.650131",
+        "craft_cost": 3228630,
+        "profit": 770370,
+        "roi": 23.860584830098215
     }
 }
