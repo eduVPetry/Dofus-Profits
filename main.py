@@ -151,6 +151,7 @@ def option1(server: str,
         print()
 
     # Automatically extract equipments that are not blacklisted
+    price_not_found_equipments = []
     counter, total = 1, len(equipments_not_blacklisted)
     for equipment_name in equipments_not_blacklisted:
         last_update_str = equipments[equipment_name].get('time_updated', '')
@@ -165,10 +166,23 @@ def option1(server: str,
             price = fetch_equipment_price(equipment_name, city)
             if price == -1:
                 price = 0
+                price_not_found_equipments.append(equipment_name)
             print(f"{price:,}".replace(",", "."))
             equipments[equipment_name]['sell_price'] = price
             equipments[equipment_name]['time_updated'] = datetime.now().isoformat()
     if equipments_not_blacklisted:
+        print()
+
+    if price_not_found_equipments and get_bool_input('O preço de alguns equipamentos não foi encontrado. Deseja atualizá-los manualmente? [S/N] '):
+        counter, total = 1, len(price_not_found_equipments)
+        for equipment_name in price_not_found_equipments:
+            print(f'[{counter}/{total}] Preço de compra de [{equipment_name}]: ', end='', flush=True)
+            counter += 1
+            copy(equipment_name)
+            equipments[equipment_name] = {
+                'sell_price': get_non_negative_integer_input(end=''),
+                'time_updated': datetime.now().isoformat()
+            }
         print()
 
     # Ask if user wants to extract resource prices
