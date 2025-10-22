@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
+HEADERS = {"accept": "application/json"}
+PARAMS = {
+    "sort[level]": "desc",
+    "filter[min_level]": 1,
+    "filter[max_level]": 200,
+}
+
+CATEGORIES = {
+    "equipments": f"{BASE}/equipment/all",
+    "resources": f"{BASE}/resources/all",
+    "consumables": f"{BASE}/consumables/all",
+}
+
+PROFESSION_TO_ITEM_TYPE: Dict[str, List[str]] = {
+    "alfaiate": ["Capa", "Chapéu", "Túnica de Coletor"],
+    "escultor": ["Arco", "Bastão", "Estandarte de Coletor", "Varinha"],
+    "fabricante": ["Couraças de Coletor", "Escudo", "Prismaradita", "Troféu"],
+    "faz-tudo": ["Baús de Coletor", "Chave", "Item de criação"],
+    "ferreiro": [
+        "Adaga", "Adagas de Coletor", "Espada", "Gadanha", "Lança",
+        "Machado", "Martelo", "Pá", "Picareta",
+    ],
+    "joalheiro": ["Amuleto", "Anel", "Ferros de Coletor"],
+    "sapateiro": ["Alforjes de Coletor", "Botas", "Cinto"],
+}
+ITEM_TYPE_TO_PROFESSION = {
+    item_type: prof
+    for prof, types in PROFESSION_TO_ITEM_TYPE.items()
+    for item_type in types
+}
+
+
+def make_session() -> requests.Session:
+    """Create a requests session with retry/backoff."""
+    session = requests.Session()
+    session.headers.update(HEADERS)
+
+    retry = Retry(
+        total=5,
+        backoff_factor=0.5,
+        status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=frozenset(["GET"]),
+        raise_on_status=False,
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session
+
+
+def fetch_json(session: requests.Session, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    r = session.get(url, params=params, timeout=30)
+    r.raise_for_status()
+    return r.json()
+
+
+def build_id_name_map(*collections: Dict[str, Any]) -> Dict[int, str]:
+    """Map ankama_id -> name across multiple item collections."""
+    id_to_name: Dict[int, str] = {}
+    for coll in collections:
+        for item in coll.get("items", []):
+            # Some endpoints may have missing fields; guard accordingly.
+            ankama_id = item.get("ankama_id")
+            name = item.get("name")
+            if ankama_id is not None and name:
+                id_to_name[ankama_id] = name
+    return id_to_name
+
+
+def build_recipes(equipments: Dict[str, Any], id_to_name: Dict[int, str]) -> Dict[str, Any]:
+    """Build recipes per profession from equipment list."""
+    recipes: Dict[str, Dict[str, Any]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE.keys()}
+
+    for item in equipments.get("items", []):
+        recipe = item.get("recipe")
+        if not recipe:
+            continue
+
+        # Determine profession by the equipment's type
+        item_type = (item.get("type") or {}).get("name")
+        profession = ITEM_TYPE_TO_PROFESSION.get(item_type)
+        if not profession:
+            continue
+
+        # Translate recipe component IDs -> names
+        recipe_dict: Dict[str, int] = {}
+        for component in recipe:
+            rid = component.get("item_ankama_id")
+            qty = component.get("quantity", 0)
+            rname = id_to_name.get(rid)
+            if rname:  # skip if we couldn't resolve the name
+                recipe_dict[rname] = qty
+
+        eq_name = item.get("name")
+        level = item.get("level")
+        if eq_name and recipe_dict:
+            recipes[profession][eq_name] = {"level": level, "recipe": recipe_dict}
+
+    return recipes
+
+
+def main() -> None:
+    session = make_session()
+
+    # Fetch all categories
+    data = {}
+    for key, url in CATEGORIES.items():
+        data[key] = fetch_json(session, url, PARAMS)
+
+    # Build a global ID -> name map from all categories
+    id_to_name = build_id_name_map(
+        data["equipments"], data["resources"], data["consumables"]
+    )
+
+    # Build recipes and write to files
+    recipes = build_recipes(data["equipments"], id_to_name)
+
+    outdir = Path("recipes")
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    for profession, payload in recipes.items():
+        (outdir / f"{profession}.json").write_text(
+            json.dumps(payload, indent=4, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+    print("✅ Wrote recipe files to ./recipes")
+
+
+if __name__ == "__main__":
+    main()
