@@ -9,7 +9,7 @@ def get_resource_path(relative_path: str) -> str:
     Get the absolute path to a resource.
     Works for both development and PyInstaller executables.
     """
-    if hasattr(sys, '_MEIPASS'):
+    if hasattr(sys, "_MEIPASS"):
         # PyInstaller's temporary folder
         base_path = sys._MEIPASS
     else:
@@ -25,19 +25,20 @@ def load_data(filename: str) -> Dict[str, Any]:
     """
     path = get_resource_path(filename)
     try:
-        with open(path, 'r', encoding='utf-8') as file:
+        with open(path, "r", encoding="utf-8") as file:
             data = json.load(file)
     except FileNotFoundError:
         # Create an empty JSON file if it doesn't exist
-        with open(path, 'w+', encoding='utf-8') as file:
-            file.write('{}')
+        with open(path, "w+", encoding="utf-8") as file:
+            file.write("{}")
         data = {}
     return data
+
 
 def dump_data(data: dict, filename: str) -> None:
     """
     Save the given data to a JSON file.
     """
     path = get_resource_path(filename)
-    with open(path, 'w', encoding='utf-8') as file:
+    with open(path, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4, ensure_ascii=False)

@@ -1,9 +1,26 @@
 from cv2 import (
-    boundingRect, findNonZero, resize, cvtColor, split, inRange, bitwise_or, bitwise_and, subtract,
-    max as cv_max, threshold, morphologyEx, getStructuringElement,
-    copyMakeBorder, countNonZero, imwrite,
-    BORDER_CONSTANT, MORPH_CLOSE,
-    COLOR_BGR2HSV, INTER_LINEAR, THRESH_BINARY, THRESH_OTSU
+    boundingRect,
+    findNonZero,
+    resize,
+    cvtColor,
+    split,
+    inRange,
+    bitwise_or,
+    bitwise_and,
+    subtract,
+    max as cv_max,
+    threshold,
+    morphologyEx,
+    getStructuringElement,
+    copyMakeBorder,
+    countNonZero,
+    imwrite,
+    BORDER_CONSTANT,
+    MORPH_CLOSE,
+    COLOR_BGR2HSV,
+    INTER_LINEAR,
+    THRESH_BINARY,
+    THRESH_OTSU,
 )
 from pytesseract import image_to_string
 import numpy as np
@@ -22,6 +39,7 @@ def capture_screen(region=None):
     screenshot_np = np.array(_screenshot)
     # Convert RGB to BGR for OpenCV compatibility
     return screenshot_np[:, :, ::-1]
+
 
 def preprocess_image(img, upscale=2):
     """
@@ -42,22 +60,22 @@ def preprocess_image(img, upscale=2):
     _, white_mask = threshold(white_score, 180, 255, THRESH_BINARY)
 
     # Red text: two hue bands + R-channel dominance (avoids orange leaks)
-    red_h1 = inRange(hsv, (0,   80, 120), (10,  255, 255))
+    red_h1 = inRange(hsv, (0, 80, 120), (10, 255, 255))
     red_h2 = inRange(hsv, (170, 80, 120), (180, 255, 255))
-    red_h  = bitwise_or(red_h1, red_h2)
-    r_dom  = inRange(subtract(R, cv_max(G, B)), 20, 255)
+    red_h = bitwise_or(red_h1, red_h2)
+    r_dom = inRange(subtract(R, cv_max(G, B)), 20, 255)
     red_mask = bitwise_and(red_h, r_dom)
 
     # Combine + light cleanup (keep strokes sharp)
     mask = bitwise_or(white_mask, red_mask)
-    k = getStructuringElement(0, (3, 3))            # MORPH_RECT == 0
+    k = getStructuringElement(0, (3, 3))  # MORPH_RECT == 0
     mask = morphologyEx(mask, MORPH_CLOSE, k, iterations=1)
 
     # Fallback: if too sparse (pale reds etc.), use fused luminance + Otsu
     if countNonZero(mask) < 20:
-        lumin   = ((R.astype(np.uint16) * 2 + G + B) // 4).astype(np.uint8)
+        lumin = ((R.astype(np.uint16) * 2 + G + B) // 4).astype(np.uint8)
         redness = np.clip(subtract(R, cv_max(G, B)), 0, 255).astype(np.uint8)
-        fused   = np.maximum(lumin, redness)
+        fused = np.maximum(lumin, redness)
         _, mask = threshold(fused, 0, 255, THRESH_BINARY | THRESH_OTSU)
 
     # Black digits on white for Tesseract
@@ -65,28 +83,35 @@ def preprocess_image(img, upscale=2):
     bin_img = copyMakeBorder(bin_img, 8, 8, 8, 8, BORDER_CONSTANT, value=255)
     return bin_img
 
+
 def tight_crop(bin_img):
-    nz = findNonZero(255 - bin_img)          # black pixels
+    nz = findNonZero(255 - bin_img)  # black pixels
     if nz is None:
         return bin_img
     x, y, w, h = boundingRect(nz)
-    cropped = bin_img[y:y+h, x:x+w]
+    cropped = bin_img[y : y + h, x : x + w]
     return copyMakeBorder(cropped, 4, 4, 4, 4, BORDER_CONSTANT, value=255)
+
 
 OCR_CFGS = [
     # Try single word first; LSTM only; no auto-invert; no dictionaries
-    ('--oem 1 --psm 8 -c user_defined_dpi=300 '
-     '-c tessedit_do_invert=0 '
-     '-c tessedit_char_whitelist=0123456789., '
-     '-c classify_bln_numeric_mode=1 '
-     '-c load_system_dawg=0 -c load_freq_dawg=0'),
+    (
+        "--oem 1 --psm 8 -c user_defined_dpi=300 "
+        "-c tessedit_do_invert=0 "
+        "-c tessedit_char_whitelist=0123456789., "
+        "-c classify_bln_numeric_mode=1 "
+        "-c load_system_dawg=0 -c load_freq_dawg=0"
+    ),
     # Fallback to single line
-    ('--oem 1 --psm 7 -c user_defined_dpi=300 '
-     '-c tessedit_do_invert=0 '
-     '-c tessedit_char_whitelist=0123456789., '
-     '-c classify_bln_numeric_mode=1 '
-     '-c load_system_dawg=0 -c load_freq_dawg=0'),
+    (
+        "--oem 1 --psm 7 -c user_defined_dpi=300 "
+        "-c tessedit_do_invert=0 "
+        "-c tessedit_char_whitelist=0123456789., "
+        "-c classify_bln_numeric_mode=1 "
+        "-c load_system_dawg=0 -c load_freq_dawg=0"
+    ),
 ]
+
 
 def extract_numbers(img) -> int:
     img = tight_crop(img)
@@ -95,8 +120,8 @@ def extract_numbers(img) -> int:
         text = image_to_string(img, config=cfg)
         if text.strip():
             break
-    s = sub(r'[^0-9\.,]', '', text)
-    s = s.replace('.', '').replace(',', '')
+    s = sub(r"[^0-9\.,]", "", text)
+    s = s.replace(".", "").replace(",", "")
     return int(s) if s.isdigit() else 0
 
 
@@ -104,9 +129,11 @@ def extract_numbers(img) -> int:
 mouse = MouseController()
 keyboard = KeyboardController()
 
+
 def click_mouse():
     """Perform a left click with the mouse."""
     mouse.click(Button.left)
+
 
 def double_click_with_hold(hold_duration=0.05, interval=0.1):
     """Perform a double-click with a hold duration."""
@@ -120,18 +147,23 @@ def double_click_with_hold(hold_duration=0.05, interval=0.1):
     sleep(hold_duration)
     mouse.release(Button.left)
 
+
 def press_ctrl_v():
     """Simulate Ctrl+V (paste) using the keyboard."""
     with keyboard.pressed(Key.ctrl):
-        keyboard.press('v')
-        keyboard.release('v')
+        keyboard.press("v")
+        keyboard.release("v")
+
 
 def press_esc():
     """Simulate ESC using the keyboard."""
     keyboard.press(Key.esc)
     keyboard.release(Key.esc)
 
-def move_mouse_with_randomness(x, y, x_lower_offset, x_upper_offset, y_lower_offset, y_upper_offset, duration):
+
+def move_mouse_with_randomness(
+    x, y, x_lower_offset, x_upper_offset, y_lower_offset, y_upper_offset, duration
+):
     """Move the mouse to a position with added human-like randomness."""
     target_x = x + randint(-x_lower_offset, x_upper_offset)
     target_y = y + randint(-y_lower_offset, y_upper_offset)
@@ -144,7 +176,7 @@ def move_mouse_with_randomness(x, y, x_lower_offset, x_upper_offset, y_lower_off
         intermediate_y = start_y + (target_y - start_y) * (i / steps)
         mouse.position = (int(intermediate_x), int(intermediate_y))
         sleep(duration / steps)  # Small delay for smoothness
-    
+
     # Introduce slight over-correction to mimic human imprecision
     if random() > 0.8:  # 20% chance to add a correction movement
         correction_x = target_x + randint(-2, 2)
@@ -156,70 +188,76 @@ def move_mouse_with_randomness(x, y, x_lower_offset, x_upper_offset, y_lower_off
 
 
 STORES = {
-    'Bonta': {
-        'resource': {
-            'x_center': 1475,
-            'y_center': 447,
-            'x_lower_offset': 53,
-            'x_upper_offset': 53,
-            'y_lower_offset': 55,
-            'y_upper_offset': 55
+    "Bonta": {
+        "resource": {
+            "x_center": 1475,
+            "y_center": 447,
+            "x_lower_offset": 53,
+            "x_upper_offset": 53,
+            "y_lower_offset": 55,
+            "y_upper_offset": 55,
         },
-        'equipment': {
-            'x_center': 605,
-            'y_center': 301,
-            'x_lower_offset': 88,
-            'x_upper_offset': 88,
-            'y_lower_offset': 54,
-            'y_upper_offset': 27
-        }
+        "equipment": {
+            "x_center": 605,
+            "y_center": 301,
+            "x_lower_offset": 88,
+            "x_upper_offset": 88,
+            "y_lower_offset": 54,
+            "y_upper_offset": 27,
+        },
     },
-    'Brakmar': {
-        'resource': {
-            'x_center': 1229,
-            'y_center': 240,
-            'x_lower_offset': 30,
-            'x_upper_offset': 30,
-            'y_lower_offset': 60,
-            'y_upper_offset': 60
+    "Brakmar": {
+        "resource": {
+            "x_center": 1229,
+            "y_center": 240,
+            "x_lower_offset": 30,
+            "x_upper_offset": 30,
+            "y_lower_offset": 60,
+            "y_upper_offset": 60,
         },
-        'equipment': {
-            'x_center': 1140,
-            'y_center': 612,
-            'x_lower_offset': 35,
-            'x_upper_offset': 35,
-            'y_lower_offset': 75,
-            'y_upper_offset': 75
-        }
-    }
+        "equipment": {
+            "x_center": 1140,
+            "y_center": 612,
+            "x_lower_offset": 35,
+            "x_upper_offset": 35,
+            "y_lower_offset": 75,
+            "y_upper_offset": 75,
+        },
+    },
 }
+
 
 def close_store():
     keyboard.press(Key.esc)
     keyboard.release(Key.esc)
 
+
 def open_store(store_data, duration):
     move_mouse_with_randomness(
-        store_data['x_center'],
-        store_data['y_center'],
-        store_data['x_lower_offset'],
-        store_data['x_upper_offset'],
-        store_data['y_lower_offset'],
-        store_data['y_upper_offset'],
-        duration
+        store_data["x_center"],
+        store_data["y_center"],
+        store_data["x_lower_offset"],
+        store_data["x_upper_offset"],
+        store_data["y_lower_offset"],
+        store_data["y_upper_offset"],
+        duration,
     )
     double_click_with_hold()
+
 
 def search_store():
     """Perform the search actions using pynput."""
 
     # Move to the search box and click
-    move_mouse_with_randomness(687, 260,
-                               x_lower_offset=75,
-                               x_upper_offset=75,
-                               y_lower_offset=7,
-                               y_upper_offset=7,
-                               duration=uniform(0.4, 0.75))
+    move_mouse_with_randomness(
+        687,
+        260,
+        x_lower_offset=75,
+        x_upper_offset=75,
+        y_lower_offset=7,
+        y_upper_offset=7,
+        duration=uniform(0.4, 0.75),
+    )
     sleep(uniform(0.33, 0.5))
     click_mouse()
     sleep(uniform(0.5, 0.75))
@@ -227,14 +265,18 @@ def search_store():
     sleep(uniform(0.5, 0.75))
 
     # Move to the item in the store and click
-    move_mouse_with_randomness(1070, 320,
-                               x_lower_offset=215,
-                               x_upper_offset=215,
-                               y_lower_offset=25,
-                               y_upper_offset=25,
-                               duration=uniform(0.33, 0.75))
+    move_mouse_with_randomness(
+        1070,
+        320,
+        x_lower_offset=215,
+        x_upper_offset=215,
+        y_lower_offset=25,
+        y_upper_offset=25,
+        duration=uniform(0.33, 0.75),
+    )
     click_mouse()
     sleep(uniform(0.6, 0.75))
+
 
 def fetch_equipment_price(equipment_name, city) -> int:
     search_store()
@@ -285,11 +327,17 @@ def fetch_equipment_price(equipment_name, city) -> int:
 
     return price if price > 9 else -1
 
+
 def fetch_resource_price(resource_name, city) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region = (320, 320, 116, 144)  # Captures the entire column containing all four prices
+    region = (
+        320,
+        320,
+        116,
+        144,
+    )  # Captures the entire column containing all four prices
 
     # Capture the screen once
     screenshot = capture_screen(region)
@@ -300,7 +348,7 @@ def fetch_resource_price(resource_name, city) -> int:
 
     # Split the screenshot into four subregions (manually define y-coordinates for each price)
     height = 36
-    subregions = [screenshot[i:i+height, :] for i in range(0, 4*height, height)]
+    subregions = [screenshot[i : i + height, :] for i in range(0, 4 * height, height)]
 
     # Preprocess the images and save them for debugging
     processed_images = list(map(preprocess_image, subregions))
@@ -310,7 +358,10 @@ def fetch_resource_price(resource_name, city) -> int:
     #     imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
-    prices = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
+    prices = [
+        extract_numbers(processed_images[i]) / 10**i
+        for i in range(len(processed_images))
+    ]
 
     # Filter out non-positive values and perform rounding
     valid_prices = list(map(round, filter(lambda price: price > 9, prices)))
@@ -321,4 +372,4 @@ def fetch_resource_price(resource_name, city) -> int:
     press_esc()  # Close item window
     # open_store(STORES[city]['resource'], uniform(0.33, 0.5))
 
-    return min(valid_prices) 
+    return min(valid_prices)

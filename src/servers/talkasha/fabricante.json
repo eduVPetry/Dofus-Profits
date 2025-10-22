@@ -19,17 +19,17 @@
     },
     "Escudo dos Diabretes": {
         "sell_price": 390000,
-        "craft_cost": 77794,
-        "profit": 312206,
+        "craft_cost": 69298,
+        "profit": 320702,
         "time_updated": "",
-        "roi": 401.3240095637196
+        "roi": 462.78680481399175
     },
     "Escudo do Sadida": {
         "sell_price": 350000,
-        "craft_cost": 135410,
-        "profit": 214590,
+        "craft_cost": 186159,
+        "profit": 163841,
         "time_updated": "",
-        "roi": 158.47426334834947
+        "roi": 88.01132365343604
     },
     "Ultram": {
         "sell_price": 625000,
@@ -65,31 +65,31 @@
     },
     "Observador": {
         "sell_price": 74000,
-        "craft_cost": 127873,
-        "profit": -53873,
+        "craft_cost": 139473,
+        "profit": -65473,
         "time_updated": "",
-        "roi": -42.13008219092381
+        "roi": -46.94313594745937
     },
     "Devastador de Ar menor": {
         "sell_price": 120000,
-        "craft_cost": 16348,
-        "profit": 103652,
+        "craft_cost": 17508,
+        "profit": 102492,
         "time_updated": "",
-        "roi": 634.0347443112307
+        "roi": 585.4009595613434
     },
     "Dublê menor": {
         "sell_price": 80000,
-        "craft_cost": 14543,
-        "profit": 65457,
+        "craft_cost": 15683,
+        "profit": 64317,
         "time_updated": "",
-        "roi": 450.0928281647528
+        "roi": 410.1064847286871
     },
     "Miraculado menor": {
         "sell_price": 59997,
-        "craft_cost": 25108,
-        "profit": 34889,
+        "craft_cost": 26268,
+        "profit": 33729,
         "time_updated": "",
-        "roi": 138.95571132706706
+        "roi": 128.40338053905893
     },
     "Destruidor de Ar menor": {
         "sell_price": 19999,
@@ -99,71 +99,71 @@
     },
     "Raivoso menor": {
         "sell_price": 46999,
-        "craft_cost": 14898,
-        "profit": 32101,
+        "craft_cost": 16058,
+        "profit": 30941,
         "time_updated": "",
-        "roi": 215.4718754195194
+        "roi": 192.68277494083947
     },
     "Devastador de Terra menor": {
         "sell_price": 30000,
-        "craft_cost": 16933,
-        "profit": 13067,
+        "craft_cost": 18093,
+        "profit": 11907,
         "time_updated": "",
-        "roi": 77.16884190633674
+        "roi": 65.809981760902
     },
     "Vigoroso menor": {
         "sell_price": 54999,
-        "craft_cost": 31183,
-        "profit": 23816,
+        "craft_cost": 32343,
+        "profit": 22656,
         "time_updated": "",
-        "roi": 76.37494788827246
+        "roi": 70.04916056024487
     },
     "Devastador Neutro menor": {
         "sell_price": 0,
-        "craft_cost": 19148,
-        "profit": -19148,
+        "craft_cost": 20308,
+        "profit": -20308,
         "roi": -100.0
     },
     "Carapaça Neutra menor": {
         "sell_price": 0,
-        "craft_cost": 19983,
-        "profit": -19983,
+        "craft_cost": 21143,
+        "profit": -21143,
         "roi": -100.0
     },
     "Carapaça de Terra menor": {
         "sell_price": 0,
-        "craft_cost": 15483,
-        "profit": -15483,
+        "craft_cost": 16643,
+        "profit": -16643,
         "roi": -100.0
     },
     "Motivador menor": {
         "sell_price": 0,
-        "craft_cost": 24563,
-        "profit": -24563,
+        "craft_cost": 25723,
+        "profit": -25723,
         "roi": -100.0
     },
     "Sólido menor": {
         "sell_price": 0,
-        "craft_cost": 18138,
-        "profit": -18138,
+        "craft_cost": 19298,
+        "profit": -19298,
         "roi": -100.0
     },
     "Virador menor": {
         "sell_price": 0,
-        "craft_cost": 41698,
-        "profit": -41698,
+        "craft_cost": 42858,
+        "profit": -42858,
         "roi": -100.0
     },
     "Devastador de Fogo menor": {
         "sell_price": 0,
-        "craft_cost": 43573,
-        "profit": -43573,
+        "craft_cost": 44733,
+        "profit": -44733,
         "roi": -100.0
     },
     "Curandeiro menor": {
         "sell_price": 0,
-        "craft_cost": 16688,
-        "profit": -16688,
+        "craft_cost": 17848,
+        "profit": -17848,
         "roi": -100.0
     },
     "Escudo do Chefe Crocodyl": {
@@ -198,44 +198,44 @@
     },
     "Taça de Dragokart": {
         "sell_price": 0,
-        "craft_cost": 89846,
-        "profit": -89846,
+        "craft_cost": 89521,
+        "profit": -89521,
         "roi": -100.0
     },
     "Escudo de Cueca": {
         "sell_price": 0,
-        "craft_cost": 80436,
-        "profit": -80436,
+        "craft_cost": 95106,
+        "profit": -95106,
         "roi": -100.0
     },
     "Aríete do Papamute Real": {
         "sell_price": 0,
-        "craft_cost": 64281,
-        "profit": -64281,
+        "craft_cost": 52641,
+        "profit": -52641,
         "roi": -100.0
     },
     "Escudo do Papabolista Brakmariano": {
         "sell_price": 0,
-        "craft_cost": 108335,
-        "profit": -108335,
+        "craft_cost": 98135,
+        "profit": -98135,
         "roi": -100.0
     },
     "Escudo Ventilador": {
         "sell_price": 0,
-        "craft_cost": 79942,
-        "profit": -79942,
+        "craft_cost": 77981,
+        "profit": -77981,
         "roi": -100.0
     },
     "Escudo Pandawa": {
         "sell_price": 0,
-        "craft_cost": 123184,
-        "profit": -123184,
+        "craft_cost": 120578,
+        "profit": -120578,
         "roi": -100.0
     },
     "Escudo Taberna": {
         "sell_price": 0,
-        "craft_cost": 124351,
-        "profit": -124351,
+        "craft_cost": 174173,
+        "profit": -174173,
         "roi": -100.0
     }
 }

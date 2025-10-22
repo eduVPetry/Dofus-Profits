@@ -1,8 +1,8 @@
-colorama
-pyperclip
-PyYAML
 numpy
 opencv-python
-pytesseract
-pynput
 pyautogui
+pynput
+pyperclip
+pytesseract
+PyYAML
+rich
