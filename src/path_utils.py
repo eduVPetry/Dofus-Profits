@@ -4,7 +4,7 @@ import sys
 
 def get_resource_path(relative_path):
     """Get the absolute path to a resource, works for both development and PyInstaller executables."""
-    if hasattr(sys, '_MEIPASS'):
+    if hasattr(sys, "_MEIPASS"):
         # PyInstaller temporary folder
         base_path = sys._MEIPASS
     else:
@@ -15,7 +15,7 @@ def get_resource_path(relative_path):
 
 def get_base_dir():
     """Returns the base directory of the project."""
-    if hasattr(sys, '_MEIPASS'):
+    if hasattr(sys, "_MEIPASS"):
         # PyInstaller's base directory
         return sys._MEIPASS
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

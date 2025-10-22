@@ -2,30 +2,30 @@
     "Colar vermelho do Daigoro": {
         "sell_price": 0,
         "time_updated": "2025-02-18T00:48:39.957945",
-        "craft_cost": 50566,
-        "profit": -50566,
+        "craft_cost": 50966,
+        "profit": -50966,
         "roi": -100.0
     },
     "Aliança de Farle": {
         "sell_price": 37500,
         "time_updated": "2025-02-18T00:50:09.564728",
-        "craft_cost": 35578,
-        "profit": 1922,
-        "roi": 5.402214851874754
+        "craft_cost": 23335,
+        "profit": 14165,
+        "roi": 60.702806942361256
     },
     "Anel de Riktus": {
         "sell_price": 10000,
         "time_updated": "2025-02-18T00:48:43.632067",
-        "craft_cost": 33755,
-        "profit": -23755,
-        "roi": -70.37475929491927
+        "craft_cost": 32325,
+        "profit": -22325,
+        "roi": -69.06419180201082
     },
     "Anel Ugle": {
         "sell_price": 40000,
         "time_updated": "2025-02-18T00:51:36.044610",
-        "craft_cost": 23875,
-        "profit": 16125,
-        "roi": 67.53926701570681
+        "craft_cost": 34046,
+        "profit": 5954,
+        "roi": 17.488104329436645
     },
     "Amuleto do Smagador Legendário": {
         "sell_price": 40000,
@@ -37,37 +37,37 @@
     "Aliança Fogodala": {
         "sell_price": 50000,
         "time_updated": "2025-02-18T00:48:09.935338",
-        "craft_cost": 76045,
-        "profit": -26045,
-        "roi": -34.24945755802485
+        "craft_cost": 108776,
+        "profit": -58776,
+        "roi": -54.03397808340075
     },
     "Amublop Cereja Real": {
         "sell_price": 19999,
         "time_updated": "2025-02-18T00:51:07.268951",
-        "craft_cost": 17033,
-        "profit": 2966,
-        "roi": 17.41325661950332
+        "craft_cost": 16858,
+        "profit": 3141,
+        "roi": 18.632103452366827
     },
     "Amublop Coco Real": {
         "sell_price": 12900,
         "time_updated": "2025-02-18T00:50:34.408868",
-        "craft_cost": 15215,
-        "profit": -2315,
-        "roi": -15.21524811041735
+        "craft_cost": 14231,
+        "profit": -1331,
+        "roi": -9.35282130560045
     },
     "Amublop Maçã Real": {
         "sell_price": 21999,
         "time_updated": "2025-02-18T00:49:53.622299",
-        "craft_cost": 16008,
-        "profit": 5991,
-        "roi": 37.42503748125937
+        "craft_cost": 17730,
+        "profit": 4269,
+        "roi": 24.077834179357023
     },
     "Amublop Índigo Real": {
         "sell_price": 32000,
         "time_updated": "2025-02-18T00:51:52.460980",
-        "craft_cost": 20855,
-        "profit": 11145,
-        "roi": 53.440421961160396
+        "craft_cost": 20982,
+        "profit": 11018,
+        "roi": 52.51167667524545
     },
     "Anel de Ourobolados": {
         "sell_price": 24000,
@@ -79,44 +79,44 @@
     "Blopanel Cereja Real": {
         "sell_price": 22000,
         "time_updated": "2025-02-18T00:52:22.303510",
-        "craft_cost": 9683,
-        "profit": 12317,
-        "roi": 127.20231333264483
+        "craft_cost": 8860,
+        "profit": 13140,
+        "roi": 148.30699774266367
     },
     "Blopanel Coco Real": {
         "sell_price": 7998,
         "time_updated": "2025-02-18T00:50:01.590781",
-        "craft_cost": 8072,
-        "profit": -74,
-        "roi": -0.9167492566897919
+        "craft_cost": 6440,
+        "profit": 1558,
+        "roi": 24.19254658385093
     },
     "Blopanel Maçã Real": {
         "sell_price": 7950,
         "time_updated": "2025-02-18T00:51:48.301221",
-        "craft_cost": 8559,
-        "profit": -609,
-        "roi": -7.1153172099544335
+        "craft_cost": 9633,
+        "profit": -1683,
+        "roi": -17.4711927748365
     },
     "Blopanel Índigo Real": {
         "sell_price": 10000,
         "time_updated": "2025-02-18T00:50:50.682378",
-        "craft_cost": 13815,
-        "profit": -3815,
-        "roi": -27.614911328266377
+        "craft_cost": 13294,
+        "profit": -3294,
+        "roi": -24.778095381375056
     },
     "Bracelete mágico de Farle": {
         "sell_price": 44000,
         "time_updated": "2025-02-18T00:49:16.504396",
-        "craft_cost": 107627,
-        "profit": -63627,
-        "roi": -59.11806516952066
+        "craft_cost": 21147,
+        "profit": 22853,
+        "roi": 108.06733815671254
     },
     "Amuleto Terradala": {
         "sell_price": 34599,
         "time_updated": "2025-02-18T00:52:10.223183",
-        "craft_cost": 10674,
-        "profit": 23925,
-        "roi": 224.14277684092187
+        "craft_cost": 11586,
+        "profit": 23013,
+        "roi": 198.62765406525116
     },
     "Aliança Terradala": {
         "sell_price": 20000,
@@ -128,16 +128,16 @@
     "Orelhas de Shika": {
         "sell_price": 30000,
         "time_updated": "2025-02-18T00:52:01.344025",
-        "craft_cost": 139887,
-        "profit": -109887,
-        "roi": -78.55411868150722
+        "craft_cost": 31227,
+        "profit": -1227,
+        "roi": -3.9292919588817368
     },
     "Orelhas de Farle": {
         "sell_price": 42900,
         "time_updated": "2025-02-18T00:51:23.362265",
-        "craft_cost": 48194,
-        "profit": -5294,
-        "roi": -10.984769888367847
+        "craft_cost": 47474,
+        "profit": -4574,
+        "roi": -9.634747440704386
     },
     "Bracelete mágico de Shika": {
         "sell_price": 48000,
@@ -156,9 +156,9 @@
     "Bracelete do Chefe Crocodyl": {
         "sell_price": 27999,
         "time_updated": "2025-02-18T00:52:18.365416",
-        "craft_cost": 43718,
-        "profit": -15719,
-        "roi": -35.95544169449655
+        "craft_cost": 43682,
+        "profit": -15683,
+        "roi": -35.90266013460922
     },
     "Amuleto Ardala": {
         "sell_price": 32000,
@@ -177,9 +177,9 @@
     "Amuletofedor O'Bal": {
         "sell_price": 49000,
         "time_updated": "2025-02-18T00:47:57.363552",
-        "craft_cost": 142678,
-        "profit": -93678,
-        "roi": -65.6569337949789
+        "craft_cost": 45388,
+        "profit": 3612,
+        "roi": 7.958050586057989
     },
     "Amuletárgico": {
         "sell_price": 0,
@@ -198,16 +198,16 @@
     "Blopanel Arco-Íris Real": {
         "sell_price": 20000,
         "time_updated": "2025-02-18T00:51:40.380868",
-        "craft_cost": 30549,
-        "profit": -10549,
-        "roi": -34.5314085567449
+        "craft_cost": 31065,
+        "profit": -11065,
+        "roi": -35.618863672943824
     },
     "Amublop Arco-Íris Real": {
         "sell_price": 63000,
         "time_updated": "2025-02-18T00:48:22.469515",
-        "craft_cost": 39633,
-        "profit": 23367,
-        "roi": 58.95844372114147
+        "craft_cost": 40434,
+        "profit": 22566,
+        "roi": 55.80946728001187
     },
     "Anel do Piu Rosa": {
         "sell_price": 4,
@@ -275,93 +275,93 @@
     "Aliança dos Florestais": {
         "sell_price": 79999,
         "time_updated": "2025-02-18T00:49:03.799698",
-        "craft_cost": 40013,
-        "profit": 39986,
-        "roi": 99.93252193037263
+        "craft_cost": 43837,
+        "profit": 36162,
+        "roi": 82.49195884754887
     },
     "Amuleto Fogodala": {
         "sell_price": 44999,
         "time_updated": "2025-02-08T09:29:53.094108",
-        "craft_cost": 45940,
-        "profit": -941,
-        "roi": -2.0483239007400957
+        "craft_cost": 52471,
+        "profit": -7472,
+        "roi": -14.240246993577404
     },
     "Amuleto dos Oito Olhos": {
         "sell_price": 46999,
         "time_updated": "2025-01-10T01:59:37.877080",
-        "craft_cost": 41829,
-        "profit": 5170,
-        "roi": 12.359846039828827
+        "craft_cost": 36602,
+        "profit": 10397,
+        "roi": 28.405551609201684
     },
     "Anel tecido": {
         "sell_price": 20000,
         "time_updated": "2025-01-10T01:59:42.436219",
-        "craft_cost": 34156,
-        "profit": -14156,
-        "roi": -41.44513409064293
+        "craft_cost": 23908,
+        "profit": -3908,
+        "roi": -16.34599297306341
     },
     "Aliança do Capitão Pirata": {
         "sell_price": 45000,
         "time_updated": "2025-01-26T09:30:32.504111",
-        "craft_cost": 32935,
-        "profit": 12065,
-        "roi": 36.632761499924094
+        "craft_cost": 23278,
+        "profit": 21722,
+        "roi": 93.31557693959962
     },
     "A folha do inverno": {
         "sell_price": 9999,
         "time_updated": "2025-01-26T09:32:05.861412",
-        "craft_cost": 38684,
-        "profit": -28685,
-        "roi": -74.15210422913866
+        "craft_cost": 32044,
+        "profit": -22045,
+        "roi": -68.79603045812009
     },
     "Amuleto do Górgula": {
         "sell_price": 62000,
         "time_updated": "2025-01-26T09:32:34.877176",
-        "craft_cost": 66880,
-        "profit": -4880,
-        "roi": -7.29665071770335
+        "craft_cost": 73376,
+        "profit": -11376,
+        "roi": -15.503706934147406
     },
     "Luva do Górgula": {
         "sell_price": 44999,
         "time_updated": "2025-01-26T09:33:37.208562",
-        "craft_cost": 64101,
-        "profit": -19102,
-        "roi": -29.799847116269635
+        "craft_cost": 49942,
+        "profit": -4943,
+        "roi": -9.89748107805054
     },
     "Luva do Rato Negro": {
         "sell_price": 55000,
         "time_updated": "2025-01-26T09:32:09.977868",
-        "craft_cost": 18806,
-        "profit": 36194,
-        "roi": 192.45985323832818
+        "craft_cost": 22532,
+        "profit": 32468,
+        "roi": 144.09728386295046
     },
     "Colar do Dragão-Porco": {
-        "sell_price": 77000,
-        "time_updated": "2025-07-12T22:32:59.296052",
-        "craft_cost": 61863,
-        "profit": 15137,
-        "roi": 24.468583806152303
+        "sell_price": 79998,
+        "time_updated": "2025-10-17T18:45:31.265455",
+        "craft_cost": 51278,
+        "profit": 28720,
+        "roi": 56.00842466554858
     },
     "Luva do Rato Branco": {
-        "sell_price": 103000,
-        "time_updated": "2025-07-12T22:32:06.975475",
-        "craft_cost": 142123,
-        "profit": -39123,
-        "roi": -27.527564152178044
+        "sell_price": 100000,
+        "time_updated": "2025-10-17T18:46:33.461736",
+        "craft_cost": 171121,
+        "profit": -71121,
+        "roi": -41.56181882995074
     },
     "Colar do Rato Branco": {
-        "sell_price": 131888,
-        "time_updated": "2025-07-12T22:33:03.223521",
-        "craft_cost": 74337,
-        "profit": 57551,
-        "roi": 77.41905107819794
+        "sell_price": 70000,
+        "time_updated": "2025-10-17T18:48:34.808157",
+        "craft_cost": 64333,
+        "profit": 5667,
+        "roi": 8.808853931885658
     },
     "Amuleto de Moon": {
-        "sell_price": 150000,
-        "time_updated": "2025-07-12T22:30:47.548756",
-        "craft_cost": 81316,
-        "profit": 68684,
-        "roi": 84.4655418367849
+        "sell_price": 123100,
+        "time_updated": "2025-10-17T18:48:31.257617",
+        "craft_cost": 99289,
+        "profit": 23811,
+        "roi": 23.981508525617137
     },
     "Amuleto da Bobola": {
         "sell_price": 129999,
@@ -373,135 +373,135 @@
     "Amufafah": {
         "sell_price": 70000,
         "time_updated": "2025-02-18T00:48:13.885136",
-        "craft_cost": 45206,
-        "profit": 24794,
-        "roi": 54.8467017652524
+        "craft_cost": 22190,
+        "profit": 47810,
+        "roi": 215.45741324921136
     },
     "Pequena Resina": {
         "sell_price": 9998,
         "time_updated": "2025-01-26T09:33:45.525518",
-        "craft_cost": 19530,
-        "profit": -9532,
-        "roi": -48.80696364567332
+        "craft_cost": 26146,
+        "profit": -16148,
+        "roi": -61.76088120553813
     },
     "Anel do Dragão-Porco": {
-        "sell_price": 70000,
-        "time_updated": "2025-07-12T22:31:39.677236",
-        "craft_cost": 66688,
-        "profit": 3312,
-        "roi": 4.9664107485604605
+        "sell_price": 150000,
+        "time_updated": "2025-10-17T18:46:07.610807",
+        "craft_cost": 70988,
+        "profit": 79012,
+        "roi": 111.30331887079507
     },
     "Anel Ancestral": {
-        "sell_price": 139000,
-        "time_updated": "2025-07-12T22:34:42.700849",
-        "craft_cost": 121175,
-        "profit": 17825,
-        "roi": 14.71012997730555
+        "sell_price": 137000,
+        "time_updated": "2025-10-17T18:47:17.273915",
+        "craft_cost": 109027,
+        "profit": 27973,
+        "roi": 25.656947361662706
     },
     "Amularbustor": {
-        "sell_price": 97999,
-        "time_updated": "2025-07-12T22:33:59.877389",
-        "craft_cost": 88808,
-        "profit": 9191,
-        "roi": 10.349292856499414
+        "sell_price": 79999,
+        "time_updated": "2025-10-17T18:46:51.864495",
+        "craft_cost": 73132,
+        "profit": 6867,
+        "roi": 9.389870371383251
     },
     "Colar do Rato Negro": {
-        "sell_price": 95000,
-        "time_updated": "2025-07-12T22:35:18.804454",
-        "craft_cost": 69738,
-        "profit": 25262,
-        "roi": 36.22415325934211
+        "sell_price": 90000,
+        "time_updated": "2025-10-17T18:46:55.679460",
+        "craft_cost": 72254,
+        "profit": 17746,
+        "roi": 24.56057796108174
     },
     "Aliarbustor": {
-        "sell_price": 90000,
-        "time_updated": "2025-07-12T22:32:27.479582",
-        "craft_cost": 78791,
-        "profit": 11209,
-        "roi": 14.226244114175477
+        "sell_price": 99998,
+        "time_updated": "2025-10-17T18:46:59.469655",
+        "craft_cost": 88229,
+        "profit": 11769,
+        "roi": 13.339151526142198
     },
     "Torque Ancestral": {
-        "sell_price": 129000,
-        "time_updated": "2025-07-12T22:31:43.640540",
-        "craft_cost": 147885,
-        "profit": -18885,
-        "roi": -12.770057815194239
+        "sell_price": 134000,
+        "time_updated": "2025-10-17T18:47:43.901260",
+        "craft_cost": 127279,
+        "profit": 6721,
+        "roi": 5.280525459816623
     },
     "Anel do Rato Brakmariano": {
-        "sell_price": 49000,
-        "time_updated": "2025-07-12T22:32:51.424613",
-        "craft_cost": 40123,
-        "profit": 8877,
-        "roi": 22.124467263165766
+        "sell_price": 39899,
+        "time_updated": "2025-10-17T18:47:47.887462",
+        "craft_cost": 45560,
+        "profit": -5661,
+        "roi": -12.425373134328359
     },
     "Anel do Rato Bontariano": {
-        "sell_price": 0,
-        "time_updated": "2025-07-12T22:31:51.209224",
-        "craft_cost": 47982,
-        "profit": -47982,
-        "roi": -100.0
+        "sell_price": 48998,
+        "time_updated": "2025-10-17T18:45:19.823883",
+        "craft_cost": 48877,
+        "profit": 121,
+        "roi": 0.24756020214006588
     },
     "Pingente do Muminotor": {
-        "sell_price": 185000,
-        "time_updated": "2025-07-12T22:31:07.306765",
-        "craft_cost": 148918,
-        "profit": 36082,
-        "roi": 24.22944170617387
+        "sell_price": 299888,
+        "time_updated": "2025-10-17T18:46:26.407331",
+        "craft_cost": 165175,
+        "profit": 134713,
+        "roi": 81.55774178901166
     },
     "Colar do Minotoror": {
-        "sell_price": 209999,
-        "time_updated": "2025-07-12T22:31:54.930221",
-        "craft_cost": 163628,
-        "profit": 46371,
-        "roi": 28.33928178551348
+        "sell_price": 129999,
+        "time_updated": "2025-10-17T18:46:14.839639",
+        "craft_cost": 154110,
+        "profit": -24111,
+        "roi": -15.645318279151256
     },
     "Aliança do Muminotor": {
-        "sell_price": 85000,
-        "time_updated": "2025-07-12T22:32:43.851046",
-        "craft_cost": 119893,
-        "profit": -34893,
-        "roi": -29.10345057676428
+        "sell_price": 170000,
+        "time_updated": "2025-10-17T18:48:02.355648",
+        "craft_cost": 93635,
+        "profit": 76365,
+        "roi": 81.55604207828269
     },
     "Anel do Minotoror": {
-        "sell_price": 148998,
-        "time_updated": "2025-07-12T22:35:22.768445",
-        "craft_cost": 114042,
-        "profit": 34956,
-        "roi": 30.65186510233072
+        "sell_price": 150000,
+        "time_updated": "2025-10-17T18:48:24.330856",
+        "craft_cost": 86897,
+        "profit": 63103,
+        "roi": 72.6181571285545
     },
     "Colar das Ecaflipulgas": {
-        "sell_price": 199999,
-        "time_updated": "2025-07-12T22:33:10.744077",
-        "craft_cost": 148659,
-        "profit": 51340,
-        "roi": 34.53541326122199
+        "sell_price": 225950,
+        "time_updated": "2025-10-17T18:47:36.139525",
+        "craft_cost": 185319,
+        "profit": 40631,
+        "roi": 21.924897069377668
     },
     "Anel das Ecaflipulgas": {
-        "sell_price": 250000,
-        "time_updated": "2025-07-12T22:31:31.756456",
-        "craft_cost": 149675,
-        "profit": 100325,
-        "roi": 67.02856188408218
+        "sell_price": 275000,
+        "time_updated": "2025-10-17T18:48:13.308487",
+        "craft_cost": 204741,
+        "profit": 70259,
+        "roi": 34.316038311818346
     },
     "Krakanel": {
-        "sell_price": 55000,
-        "time_updated": "2025-07-12T22:31:03.352363",
-        "craft_cost": 91726,
-        "profit": -36726,
-        "roi": -40.03881124217779
+        "sell_price": 95000,
+        "time_updated": "2025-10-17T18:48:20.520470",
+        "craft_cost": 74129,
+        "profit": 20871,
+        "roi": 28.15497308745565
     },
     "Amuleto do Wabbit Céfalo": {
-        "sell_price": 299999,
-        "time_updated": "2025-07-12T22:32:02.869677",
-        "craft_cost": 332934,
-        "profit": -32935,
-        "roi": -9.892351036541777
+        "sell_price": 280000,
+        "time_updated": "2025-10-17T18:48:46.079449",
+        "craft_cost": 274282,
+        "profit": 5718,
+        "roi": 2.0847157305255175
     },
     "Anel Xelomorfo": {
-        "sell_price": 698999,
-        "time_updated": "2025-07-12T22:35:06.997263",
-        "craft_cost": 259232,
-        "profit": 439767,
-        "roi": 169.64225095667203
+        "sell_price": 320000,
+        "time_updated": "2025-10-17T18:45:00.908205",
+        "craft_cost": 256572,
+        "profit": 63428,
+        "roi": 24.72132578769312
     },
     "Pudim das Estrelas": {
         "sell_price": 12999,
@@ -511,95 +511,95 @@
         "roi": -50.59105249154282
     },
     "Aliança de Elya Wood": {
-        "sell_price": 148000,
-        "time_updated": "2025-07-12T22:35:14.792556",
-        "craft_cost": 101696,
-        "profit": 46304,
-        "roi": 45.53178099433606
+        "sell_price": 84998,
+        "time_updated": "2025-10-17T18:45:46.266928",
+        "craft_cost": 89035,
+        "profit": -4037,
+        "roi": -4.534171954849216
     },
     "Amuleto Renovado": {
-        "sell_price": 99999,
-        "time_updated": "2025-07-12T22:30:39.817711",
-        "craft_cost": 111618,
-        "profit": -11619,
-        "roi": -10.409611353007579
+        "sell_price": 120000,
+        "time_updated": "2025-10-17T18:45:23.790210",
+        "craft_cost": 56587,
+        "profit": 63413,
+        "roi": 112.0628412886352
     },
     "Anel de Fraktal": {
-        "sell_price": 260000,
-        "time_updated": "2025-07-12T22:31:35.361517",
-        "craft_cost": 260763,
-        "profit": -763,
-        "roi": -0.29260286160229787
+        "sell_price": 389999,
+        "time_updated": "2025-10-17T18:46:04.240511",
+        "craft_cost": 259070,
+        "profit": 130929,
+        "roi": 50.53807851159918
     },
     "Ouassulet": {
-        "sell_price": 96999,
-        "time_updated": "2025-07-12T22:33:27.575340",
-        "craft_cost": 77768,
-        "profit": 19231,
-        "roi": 24.72868017693653
+        "sell_price": 80000,
+        "time_updated": "2025-10-17T18:45:12.257773",
+        "craft_cost": 68787,
+        "profit": 11213,
+        "roi": 16.301045255644237
     },
     "Anel Papamutesco": {
-        "sell_price": 90000,
-        "time_updated": "2025-07-12T22:31:23.948836",
-        "craft_cost": 89201,
-        "profit": 799,
-        "roi": 0.8957298684992321
+        "sell_price": 149998,
+        "time_updated": "2025-10-17T18:47:09.989734",
+        "craft_cost": 124595,
+        "profit": 25403,
+        "roi": 20.388458605883063
     },
     "Anel do Wabbit Céfalo": {
-        "sell_price": 180000,
-        "time_updated": "2025-07-12T22:35:10.849179",
-        "craft_cost": 187201,
-        "profit": -7201,
-        "roi": -3.8466674857506105
+        "sell_price": 177000,
+        "time_updated": "2025-10-17T18:45:15.769944",
+        "craft_cost": 173727,
+        "profit": 3273,
+        "roi": 1.8839903987290403
     },
     "A folha da primavera": {
-        "sell_price": 0,
-        "time_updated": "2025-07-12T22:32:23.720064",
-        "craft_cost": 156680,
-        "profit": -156680,
-        "roi": -100.0
+        "sell_price": 154000,
+        "time_updated": "2025-10-17T18:49:02.361813",
+        "craft_cost": 144829,
+        "profit": 9171,
+        "roi": 6.332295327593231
     },
     "Amuleto do Dragovo": {
-        "sell_price": 249999,
-        "time_updated": "2025-07-12T22:34:19.236733",
-        "craft_cost": 160824,
-        "profit": 89175,
-        "roi": 55.44881360990897
+        "sell_price": 235000,
+        "time_updated": "2025-10-17T18:48:16.863542",
+        "craft_cost": 162505,
+        "profit": 72495,
+        "roi": 44.61093504815236
     },
     "Medalha AyKido": {
-        "sell_price": 139998,
-        "time_updated": "2025-07-12T22:34:59.007516",
-        "craft_cost": 120273,
-        "profit": 19725,
-        "roi": 16.400189568731136
+        "sell_price": 120000,
+        "time_updated": "2025-10-17T18:45:53.366680",
+        "craft_cost": 168609,
+        "profit": -48609,
+        "roi": -28.82942191697952
     },
     "Bracelete Motivo": {
-        "sell_price": 99999,
-        "time_updated": "2025-07-12T22:34:51.038559",
-        "craft_cost": 109935,
-        "profit": -9936,
-        "roi": -9.038067949242734
+        "sell_price": 127999,
+        "time_updated": "2025-10-17T18:46:18.507312",
+        "craft_cost": 104424,
+        "profit": 23575,
+        "roi": 22.576227687121733
     },
     "Insígnia de Papamaik": {
-        "sell_price": 296000,
-        "time_updated": "2025-07-12T22:31:20.198353",
-        "craft_cost": 226422,
-        "profit": 69578,
-        "roi": 30.72934608827764
+        "sell_price": 239999,
+        "time_updated": "2025-10-17T18:44:42.465368",
+        "craft_cost": 166554,
+        "profit": 73445,
+        "roi": 44.096809443183595
     },
     "Amuleto do Kaskador": {
-        "sell_price": 0,
-        "time_updated": "2025-07-12T22:33:23.604649",
-        "craft_cost": 8039856,
-        "profit": -8039856,
-        "roi": -100.0
+        "sell_price": 380000,
+        "time_updated": "2025-10-17T18:46:36.987325",
+        "craft_cost": 252540,
+        "profit": 127460,
+        "roi": 50.471212481191095
     },
     "Plantamuleto": {
-        "sell_price": 99999,
-        "time_updated": "2025-07-12T22:30:55.293319",
-        "craft_cost": 67068,
-        "profit": 32931,
-        "roi": 49.100912506709605
+        "sell_price": 62000,
+        "time_updated": "2025-10-17T18:48:27.833393",
+        "craft_cost": 56418,
+        "profit": 5582,
+        "roi": 9.894005459250593
     },
     "Anel do Audacioso": {
         "sell_price": 4,
@@ -798,53 +798,53 @@
         "roi": 38.24884792626728
     },
     "Quebra-Ovos": {
-        "sell_price": 90000,
-        "time_updated": "2025-07-12T22:31:11.439532",
-        "craft_cost": 141040,
-        "profit": -51040,
-        "roi": -36.18831537152581
+        "sell_price": 190000,
+        "time_updated": "2025-10-17T18:48:09.627210",
+        "craft_cost": 135622,
+        "profit": 54378,
+        "roi": 40.095264780050435
     },
     "Anel do Mulobo": {
-        "sell_price": 74000,
-        "time_updated": "2025-07-12T22:34:11.254653",
-        "craft_cost": 77203,
-        "profit": -3203,
-        "roi": -4.1488025076745725
+        "sell_price": 134999,
+        "time_updated": "2025-10-17T18:46:40.510083",
+        "craft_cost": 85992,
+        "profit": 49007,
+        "roi": 56.99018513350079
     },
     "Anel do Dragovo": {
-        "sell_price": 79999,
-        "time_updated": "2025-07-12T22:33:51.792996",
-        "craft_cost": 82861,
-        "profit": -2862,
-        "roi": -3.453977142443369
+        "sell_price": 99999,
+        "time_updated": "2025-10-17T18:48:42.184604",
+        "craft_cost": 69916,
+        "profit": 30083,
+        "roi": 43.02734710223697
     },
     "Anel Mastic": {
-        "sell_price": 149999,
-        "time_updated": "2025-07-12T22:32:31.437358",
-        "craft_cost": 115250,
-        "profit": 34749,
-        "roi": 30.150976138828632
+        "sell_price": 184999,
+        "time_updated": "2025-10-17T18:47:28.551603",
+        "craft_cost": 113593,
+        "profit": 71406,
+        "roi": 62.86126785981531
     },
     "Amuleto Ementar": {
-        "sell_price": 179997,
-        "time_updated": "2025-07-12T22:32:47.701553",
-        "craft_cost": 99999,
-        "profit": 79998,
-        "roi": 79.99879998799987
+        "sell_price": 349998,
+        "time_updated": "2025-10-17T18:45:04.996476",
+        "craft_cost": 904856,
+        "profit": -554858,
+        "roi": -61.320033242858536
     },
     "Amuleto do Papamute Real": {
-        "sell_price": 100000,
-        "time_updated": "2025-07-12T22:33:39.574135",
-        "craft_cost": 102791,
-        "profit": -2791,
-        "roi": -2.7152182584078375
+        "sell_price": 140000,
+        "time_updated": "2025-10-17T18:46:22.305115",
+        "craft_cost": 103834,
+        "profit": 36166,
+        "roi": 34.83059498815417
     },
     "Anel cortante": {
-        "sell_price": 339123,
-        "time_updated": "2025-07-12T22:30:51.434622",
-        "craft_cost": 320278,
-        "profit": 18845,
-        "roi": 5.8839508177271
+        "sell_price": 680000,
+        "time_updated": "2025-10-17T18:45:49.588074",
+        "craft_cost": 419259,
+        "profit": 260741,
+        "roi": 62.190913015582254
     },
     "Lou Ptiote": {
         "sell_price": 1000,
@@ -856,16 +856,16 @@
     "Ferida do Sacrier": {
         "sell_price": 1500,
         "time_updated": "2025-01-24T15:09:27.576523",
-        "craft_cost": 3300,
-        "profit": -1800,
-        "roi": -54.54545454545455
+        "craft_cost": 3714,
+        "profit": -2214,
+        "roi": -59.61227786752827
     },
     "Amuleto do Moskito": {
         "sell_price": 900,
         "time_updated": "2025-01-24T15:08:38.877132",
-        "craft_cost": 2495,
-        "profit": -1595,
-        "roi": -63.92785571142284
+        "craft_cost": 2909,
+        "profit": -2009,
+        "roi": -69.06153317291165
     },
     "Anel Campestre": {
         "sell_price": 1,
@@ -947,9 +947,9 @@
     "Entendimento": {
         "sell_price": 5997,
         "time_updated": "2025-01-24T14:59:51.166948",
-        "craft_cost": 3713,
-        "profit": 2284,
-        "roi": 61.51360086183679
+        "craft_cost": 4265,
+        "profit": 1732,
+        "roi": 40.609613130128956
     },
     "Amuleto de Caranguejo": {
         "sell_price": 1500,
@@ -961,9 +961,9 @@
     "Bracelete do Gluende": {
         "sell_price": 1,
         "time_updated": "2025-01-24T14:51:44.606967",
-        "craft_cost": 12224,
-        "profit": -12223,
-        "roi": -99.99181937172774
+        "craft_cost": 150024,
+        "profit": -150023,
+        "roi": -99.99933343998293
     },
     "Anel do Tofu": {
         "sell_price": 649,
@@ -1087,9 +1087,9 @@
     "Ambamuleto Moskito": {
         "sell_price": 6999,
         "time_updated": "2025-01-24T14:57:27.121334",
-        "craft_cost": 4664,
-        "profit": 2335,
-        "roi": 50.06432246998285
+        "craft_cost": 5354,
+        "profit": 1645,
+        "roi": 30.724691819200597
     },
     "Lardanel": {
         "sell_price": 999,
@@ -1150,9 +1150,9 @@
     "Amuleto de Lektor": {
         "sell_price": 1,
         "time_updated": "2025-01-24T15:04:48.326655",
-        "craft_cost": 4698,
-        "profit": -4697,
-        "roi": -99.97871434653044
+        "craft_cost": 4782,
+        "profit": -4781,
+        "roi": -99.97908824759514
     },
     "Anel Solar": {
         "sell_price": 5490,
@@ -1283,9 +1283,9 @@
     "Anel de Lektor": {
         "sell_price": 1,
         "time_updated": "2025-01-24T14:52:03.601776",
-        "craft_cost": 3420,
-        "profit": -3419,
-        "roi": -99.97076023391813
+        "craft_cost": 3728,
+        "profit": -3727,
+        "roi": -99.97317596566523
     },
     "Kwakamuleto de Gelo": {
         "sell_price": 1000,
@@ -1395,23 +1395,23 @@
     "Amublop Maçã": {
         "sell_price": 6500,
         "time_updated": "2025-01-09T01:43:13.377154",
-        "craft_cost": 11786,
-        "profit": -5286,
-        "roi": -44.84982182250127
+        "craft_cost": 11408,
+        "profit": -4908,
+        "roi": -43.02244039270687
     },
     "Amublop Coco": {
         "sell_price": 7999,
         "time_updated": "2025-01-09T01:43:21.739864",
-        "craft_cost": 6618,
-        "profit": 1381,
-        "roi": 20.867331520096705
+        "craft_cost": 6240,
+        "profit": 1759,
+        "roi": 28.189102564102566
     },
     "Amublop Índigo": {
         "sell_price": 7900,
         "time_updated": "2025-01-09T01:43:29.831316",
-        "craft_cost": 11560,
-        "profit": -3660,
-        "roi": -31.66089965397924
+        "craft_cost": 11182,
+        "profit": -3282,
+        "roi": -29.350742264353425
     },
     "Anel de Logram": {
         "sell_price": 10998,
@@ -1423,23 +1423,23 @@
     "Dados da Sorte": {
         "sell_price": 79000,
         "time_updated": "2025-01-09T01:43:38.651199",
-        "craft_cost": 39551,
-        "profit": 39449,
-        "roi": 99.7421051300852
+        "craft_cost": 31703,
+        "profit": 47297,
+        "roi": 149.18777402769453
     },
     "Blopanel Cereja": {
         "sell_price": 13000,
         "time_updated": "2025-01-09T01:43:43.421316",
-        "craft_cost": 10952,
-        "profit": 2048,
-        "roi": 18.699780861943022
+        "craft_cost": 10574,
+        "profit": 2426,
+        "roi": 22.943067902402117
     },
     "Blopanel Maçã": {
         "sell_price": 6999,
         "time_updated": "2025-01-09T01:43:48.394571",
-        "craft_cost": 15645,
-        "profit": -8646,
-        "roi": -55.26366251198466
+        "craft_cost": 15267,
+        "profit": -8268,
+        "roi": -54.156022794262135
     },
     "Sarçamuleto": {
         "sell_price": 15000,
@@ -1451,9 +1451,9 @@
     "Blopanel Coco": {
         "sell_price": 4442,
         "time_updated": "2025-01-09T01:44:01.414305",
-        "craft_cost": 11288,
-        "profit": -6846,
-        "roi": -60.648476257973066
+        "craft_cost": 10910,
+        "profit": -6468,
+        "roi": -59.28505957836847
     },
     "Anel Nozokomial": {
         "sell_price": 8999,
@@ -1465,16 +1465,16 @@
     "Blopanel Índigo": {
         "sell_price": 7998,
         "time_updated": "2025-01-09T01:44:10.140732",
-        "craft_cost": 12215,
-        "profit": -4217,
-        "roi": -34.52312730249693
+        "craft_cost": 11837,
+        "profit": -3839,
+        "roi": -32.43220410577004
     },
     "Amublop Cereja": {
         "sell_price": 9800,
         "time_updated": "2025-01-09T01:44:15.098525",
-        "craft_cost": 4640,
-        "profit": 5160,
-        "roi": 111.20689655172414
+        "craft_cost": 4262,
+        "profit": 5538,
+        "roi": 129.9389957766307
     },
     "Turkoanel": {
         "sell_price": 13400,
@@ -1493,9 +1493,9 @@
     "Anel do Kitsu": {
         "sell_price": 19999,
         "time_updated": "2025-01-09T02:00:01.075251",
-        "craft_cost": 6966,
-        "profit": 13033,
-        "roi": 187.09445879988516
+        "craft_cost": 7046,
+        "profit": 12953,
+        "roi": 183.83479988646042
     },
     "Amulirou": {
         "sell_price": 6000,
@@ -1528,8 +1528,8 @@
     "Pingente curativo": {
         "sell_price": 0,
         "time_updated": "2025-02-18T00:49:41.506244",
-        "craft_cost": 391960,
-        "profit": -391960,
+        "craft_cost": 391757,
+        "profit": -391757,
         "roi": -100.0
     },
     "Torque das 1001 Garras": {
@@ -1542,8 +1542,8 @@
     "Amuleto do Koalak": {
         "sell_price": 0,
         "time_updated": "2025-02-20T14:19:00.159277",
-        "craft_cost": 17444,
-        "profit": -17444,
+        "craft_cost": 16544,
+        "profit": -16544,
         "roi": -100.0
     },
     "Gelanel": {
@@ -1570,44 +1570,44 @@
     "Anel Pinokio": {
         "sell_price": 4000,
         "time_updated": "2025-02-18T00:48:26.647933",
-        "craft_cost": 16263,
-        "profit": -12263,
-        "roi": -75.40429195105455
+        "craft_cost": 15951,
+        "profit": -11951,
+        "roi": -74.92320230706538
     },
     "Amuleto de Papel": {
         "sell_price": 12998,
         "time_updated": "2025-02-18T00:48:47.516355",
-        "craft_cost": 21007,
-        "profit": -8009,
-        "roi": -38.125386775836624
+        "craft_cost": 22705,
+        "profit": -9707,
+        "roi": -42.752697643690816
     },
     "Amuleto Turquesa": {
         "sell_price": 12900,
         "time_updated": "2025-02-18T00:49:57.411749",
-        "craft_cost": 18020,
-        "profit": -5120,
-        "roi": -28.412874583795784
+        "craft_cost": 17846,
+        "profit": -4946,
+        "roi": -27.7148940939146
     },
     "Gobbamu": {
         "sell_price": 27999,
         "time_updated": "2025-02-18T00:48:17.817347",
-        "craft_cost": 66199,
-        "profit": -38200,
-        "roi": -57.70479916615054
+        "craft_cost": 66426,
+        "profit": -38427,
+        "roi": -57.84933610333303
     },
     "Anel de Fioutioure": {
         "sell_price": 12500,
         "time_updated": "2025-02-18T00:50:42.772017",
-        "craft_cost": 22672,
-        "profit": -10172,
-        "roi": -44.86591390261115
+        "craft_cost": 22878,
+        "profit": -10378,
+        "roi": -45.36235684937495
     },
     "Anel de Ano Nimos": {
         "sell_price": 24950,
         "time_updated": "2025-02-18T00:52:26.342422",
-        "craft_cost": 33249,
-        "profit": -8299,
-        "roi": -24.96014917741887
+        "craft_cost": 33214,
+        "profit": -8264,
+        "roi": -24.881074245799965
     },
     "Smaganel Legendário": {
         "sell_price": 9999,
@@ -1624,158 +1624,158 @@
         "roi": -41.49631770940877
     },
     "Colar de Peidolas": {
-        "sell_price": 98999,
-        "time_updated": "2025-07-12T22:34:07.556557",
-        "craft_cost": 155285,
-        "profit": -56286,
-        "roi": -36.24690085970957
+        "sell_price": 200000,
+        "time_updated": "2025-10-17T18:44:46.359348",
+        "craft_cost": 148508,
+        "profit": 51492,
+        "roi": 34.67287957551108
     },
     "Anel de El Piko": {
-        "sell_price": 455554,
-        "time_updated": "2025-07-12T22:33:31.231206",
-        "craft_cost": 220675,
-        "profit": 234879,
-        "roi": 106.4366149314603
+        "sell_price": 328999,
+        "time_updated": "2025-10-17T18:47:58.671647",
+        "craft_cost": 162166,
+        "profit": 166833,
+        "roi": 102.87791522267307
     },
     "Anel Truz": {
-        "sell_price": 235000,
-        "time_updated": "2025-07-12T22:34:03.720539",
-        "craft_cost": 145757,
-        "profit": 89243,
-        "roi": 61.227248091000774
+        "sell_price": 189990,
+        "time_updated": "2025-10-17T18:45:42.845916",
+        "craft_cost": 573511,
+        "profit": -383521,
+        "roi": -66.87247498304305
     },
     "Amuleto do Papakool": {
         "sell_price": 39000,
         "time_updated": "2025-02-18T00:49:49.446595",
-        "craft_cost": 20052,
-        "profit": 18948,
-        "roi": 94.49431478156792
+        "craft_cost": 20158,
+        "profit": 18842,
+        "roi": 93.47157456096835
     },
     "Cabresto de Redolph": {
         "sell_price": 0,
         "time_updated": "2025-02-18T00:48:59.498962",
-        "craft_cost": 230426,
-        "profit": -230426,
+        "craft_cost": 506076,
+        "profit": -506076,
         "roi": -100.0
     },
     "Anel Cerimonial do Senhor dos Ratos": {
-        "sell_price": 247000,
-        "time_updated": "2025-07-12T22:32:55.257354",
-        "craft_cost": 151086,
-        "profit": 95914,
-        "roi": 63.48304938908966
+        "sell_price": 180000,
+        "time_updated": "2025-10-17T18:47:06.585000",
+        "craft_cost": 128582,
+        "profit": 51418,
+        "roi": 39.98848983528021
     },
     "Amuleto de Guindastruz": {
-        "sell_price": 60000,
-        "time_updated": "2025-07-12T22:33:06.830601",
-        "craft_cost": 103045,
-        "profit": -43045,
-        "roi": -41.773011790965114
+        "sell_price": 141000,
+        "time_updated": "2025-10-17T18:48:38.355357",
+        "craft_cost": 65805,
+        "profit": 75195,
+        "roi": 114.26943241395031
     },
     "Lágrima de Nagate": {
-        "sell_price": 345000,
-        "time_updated": "2025-07-12T22:35:02.947866",
-        "craft_cost": 152269,
-        "profit": 192731,
-        "roi": 126.5727101379795
+        "sell_price": 119996,
+        "time_updated": "2025-10-17T18:46:30.122207",
+        "craft_cost": 144826,
+        "profit": -24830,
+        "roi": -17.144711584936406
     },
     "Luva do Capitão Skarlat": {
-        "sell_price": 539699,
-        "time_updated": "2025-07-12T22:30:35.823174",
-        "craft_cost": 176175,
-        "profit": 363524,
-        "roi": 206.34255711650349
+        "sell_price": 230000,
+        "time_updated": "2025-10-17T18:46:44.315234",
+        "craft_cost": 181464,
+        "profit": 48536,
+        "roi": 26.746902966979675
     },
     "Amuleto de El Piko": {
-        "sell_price": 199998,
-        "time_updated": "2025-07-12T22:32:15.098423",
-        "craft_cost": 169191,
-        "profit": 30807,
-        "roi": 18.208415341241555
+        "sell_price": 249000,
+        "time_updated": "2025-10-17T18:47:03.252797",
+        "craft_cost": 148148,
+        "profit": 100852,
+        "roi": 68.07516807516808
     },
     "Amuleto do Ali Grothor": {
-        "sell_price": 799998,
-        "time_updated": "2025-07-12T22:31:58.833955",
-        "craft_cost": 483722,
-        "profit": 316276,
-        "roi": 65.38383617036231
+        "sell_price": 899999,
+        "time_updated": "2025-10-17T18:45:57.128103",
+        "craft_cost": 541660,
+        "profit": 358339,
+        "roi": 66.1557065317727
     },
     "Colar cerimonal do Senhor dos Ratos": {
-        "sell_price": 90000,
-        "time_updated": "2025-07-12T22:34:55.153239",
-        "craft_cost": 165395,
-        "profit": -75395,
-        "roi": -45.584812116448504
+        "sell_price": 199999,
+        "time_updated": "2025-10-17T18:47:51.363547",
+        "craft_cost": 171126,
+        "profit": 28873,
+        "roi": 16.872363054123863
     },
     "Talismã de Elya Wood": {
-        "sell_price": 159999,
-        "time_updated": "2025-07-12T22:35:34.939811",
-        "craft_cost": 170915,
-        "profit": -10916,
-        "roi": -6.3868004563672
+        "sell_price": 169998,
+        "time_updated": "2025-10-17T18:44:49.934184",
+        "craft_cost": 135489,
+        "profit": 34509,
+        "roi": 25.469964351349557
     },
     "Aguanel": {
-        "sell_price": 364999,
-        "time_updated": "2025-07-12T22:34:46.759416",
-        "craft_cost": 191458,
-        "profit": 173541,
-        "roi": 90.64181178117394
+        "sell_price": 180000,
+        "time_updated": "2025-10-17T18:46:11.258639",
+        "craft_cost": 178270,
+        "profit": 1730,
+        "roi": 0.9704380995119762
     },
     "Aliança dos Fogofox": {
-        "sell_price": 208000,
-        "time_updated": "2025-07-12T22:34:22.893358",
-        "craft_cost": 241304,
-        "profit": -33304,
-        "roi": -13.801677551967643
+        "sell_price": 250000,
+        "time_updated": "2025-10-17T18:45:27.503740",
+        "craft_cost": 227505,
+        "profit": 22495,
+        "roi": 9.887694775938991
     },
     "Talismã Dolin": {
-        "sell_price": 59998,
-        "time_updated": "2025-07-12T22:32:39.701726",
-        "craft_cost": 84633,
-        "profit": -24635,
-        "roi": -29.108031146243192
+        "sell_price": 118900,
+        "time_updated": "2025-10-17T18:47:24.732911",
+        "craft_cost": 78049,
+        "profit": 40851,
+        "roi": 52.34019654319722
     },
     "Talismã do Carvalho Mole": {
-        "sell_price": 145000,
-        "time_updated": "2025-07-12T22:34:30.946701",
-        "craft_cost": 269065,
-        "profit": -124065,
-        "roi": -46.109676100570496
+        "sell_price": 265000,
+        "time_updated": "2025-10-17T18:48:06.124735",
+        "craft_cost": 275025,
+        "profit": -10025,
+        "roi": -3.6451231706208524
     },
     "Anel do Carvalho Mole": {
-        "sell_price": 98888,
-        "time_updated": "2025-07-12T22:33:43.374145",
-        "craft_cost": 117658,
-        "profit": -18770,
-        "roi": -15.95301636947764
+        "sell_price": 164399,
+        "time_updated": "2025-10-17T18:45:38.786260",
+        "craft_cost": 538219,
+        "profit": -373820,
+        "roi": -69.45499880160307
     },
     "Anel do Pingwin Real": {
-        "sell_price": 80000,
-        "time_updated": "2025-07-12T22:35:26.780673",
-        "craft_cost": 214542,
-        "profit": -134542,
-        "roi": -62.71126399492873
+        "sell_price": 184999,
+        "time_updated": "2025-10-17T18:44:53.649275",
+        "craft_cost": 166008,
+        "profit": 18991,
+        "roi": 11.439810129632306
     },
     "Anel Wanda": {
-        "sell_price": 265000,
-        "time_updated": "2025-07-12T22:30:59.220317",
-        "craft_cost": 225830,
-        "profit": 39170,
-        "roi": 17.344905459859188
+        "sell_price": 145000,
+        "time_updated": "2025-10-17T18:47:40.155822",
+        "craft_cost": 147578,
+        "profit": -2578,
+        "roi": -1.7468728401252218
     },
     "Um Moolet": {
-        "sell_price": 240000,
-        "time_updated": "2025-07-12T22:33:47.596792",
-        "craft_cost": 220571,
-        "profit": 19429,
-        "roi": 8.808501570922742
+        "sell_price": 250000,
+        "time_updated": "2025-10-17T18:47:54.873263",
+        "craft_cost": 240046,
+        "profit": 9954,
+        "roi": 4.1467052148338235
     },
     "Anel de Frigostina": {
-        "sell_price": 221999,
-        "time_updated": "2025-07-12T22:33:15.291165",
-        "craft_cost": 221329,
-        "profit": 670,
-        "roi": 0.3027167700572451
+        "sell_price": 200000,
+        "time_updated": "2025-10-17T18:45:08.745459",
+        "craft_cost": 245449,
+        "profit": -45449,
+        "roi": -18.51667759901242
     },
     "Anel de Força": {
         "sell_price": 19,
@@ -2095,9 +2095,9 @@
     "Mos Kitanel": {
         "sell_price": 900,
         "time_updated": "2025-01-24T14:50:58.246056",
-        "craft_cost": 6097,
-        "profit": -5197,
-        "roi": -85.23864195505986
+        "craft_cost": 6649,
+        "profit": -5749,
+        "roi": -86.46412994435254
     },
     "A Reineta": {
         "sell_price": 500,
@@ -2193,9 +2193,9 @@
     "Amuleto de Shika": {
         "sell_price": 1000,
         "time_updated": "2025-01-24T15:06:59.651919",
-        "craft_cost": 2907,
-        "profit": -1907,
-        "roi": -65.60027519779842
+        "craft_cost": 3459,
+        "profit": -2459,
+        "roi": -71.08991037872218
     },
     "Kabala": {
         "sell_price": 2000,
@@ -2494,9 +2494,9 @@
     "Aliança do Kanibola Phora": {
         "sell_price": 1299,
         "time_updated": "2025-01-24T14:48:30.331667",
-        "craft_cost": 3111,
-        "profit": -1812,
-        "roi": -58.24493731918997
+        "craft_cost": 3216,
+        "profit": -1917,
+        "roi": -59.60820895522388
     },
     "Amuleto do Kam Assutra": {
         "sell_price": 10999,
@@ -2702,242 +2702,242 @@
         "roi": -17.43878226340172
     },
     "Anel Notwithstand": {
-        "sell_price": 340000,
-        "time_updated": "2025-07-12T22:31:27.877751",
-        "craft_cost": 175785,
-        "profit": 164215,
-        "roi": 93.4180959695082
+        "sell_price": 124999,
+        "time_updated": "2025-10-17T18:48:49.884174",
+        "craft_cost": 103684,
+        "profit": 21315,
+        "roi": 20.55765595463138
     },
     "Aliança de Hell Mina": {
-        "sell_price": 239999,
-        "time_updated": "2025-07-12T22:32:10.906837",
-        "craft_cost": 245188,
-        "profit": -5189,
-        "roi": -2.1163352203207335
+        "sell_price": 155555,
+        "time_updated": "2025-10-17T18:47:13.712059",
+        "craft_cost": 286219,
+        "profit": -130664,
+        "roi": -45.65175617272089
     },
     "Anel Polido de Malter": {
-        "sell_price": 0,
-        "time_updated": "2025-07-12T22:34:38.904425",
-        "craft_cost": 417314,
-        "profit": -417314,
-        "roi": -100.0
+        "sell_price": 439999,
+        "time_updated": "2025-10-17T18:47:21.088088",
+        "craft_cost": 338550,
+        "profit": 101449,
+        "roi": 29.96573622803131
     },
     "Amuleto de Frigostina": {
-        "sell_price": 298999,
-        "time_updated": "2025-07-12T22:33:35.334153",
-        "craft_cost": 226988,
-        "profit": 72011,
-        "roi": 31.724584559536186
+        "sell_price": 280000,
+        "time_updated": "2025-10-17T18:47:32.374311",
+        "craft_cost": 174572,
+        "profit": 105428,
+        "roi": 60.39227367504525
     },
     "Anel do Náufrago": {
-        "sell_price": 237000,
-        "time_updated": "2025-07-12T22:33:55.746043",
-        "craft_cost": 289404,
-        "profit": -52404,
-        "roi": -18.107558983289795
+        "sell_price": 350000,
+        "time_updated": "2025-10-17T18:46:00.754398",
+        "craft_cost": 259663,
+        "profit": 90337,
+        "roi": 34.79009331325603
     },
     "Bracelete de Minotot": {
-        "sell_price": 302554,
-        "time_updated": "2025-07-12T22:30:43.628696",
-        "craft_cost": 215309,
-        "profit": 87245,
-        "roi": 40.52083284953253
+        "sell_price": 390999,
+        "time_updated": "2025-10-18T09:39:46.809819",
+        "craft_cost": 189814,
+        "profit": 201185,
+        "roi": 105.99060132550812
     },
     "Novanel": {
         "sell_price": 0,
         "time_updated": "2025-06-29T00:50:59.235085",
-        "craft_cost": 92208,
-        "profit": -92208,
+        "craft_cost": 106670,
+        "profit": -106670,
         "roi": -100.0
     },
     "Amuleto de Azar do Pesadelo de Nataw": {
         "sell_price": 0,
         "time_updated": "2025-06-29T00:55:38.341299",
-        "craft_cost": 1080043,
-        "profit": -1080043,
+        "craft_cost": 1258261,
+        "profit": -1258261,
         "roi": -100.0
     },
     "Anel original": {
         "sell_price": 178878,
         "time_updated": "2025-06-29T00:48:41.425208",
-        "craft_cost": 92588,
-        "profit": 86290,
-        "roi": 93.19782261200156
+        "craft_cost": 106670,
+        "profit": 72208,
+        "roi": 67.69288459735633
     },
     "Steamanel Mestre": {
         "sell_price": 19000,
         "time_updated": "2025-06-29T00:48:08.692347",
-        "craft_cost": 95288,
-        "profit": -76288,
-        "roi": -80.06044832507766
+        "craft_cost": 108304,
+        "profit": -89304,
+        "roi": -82.45678829960113
     },
     "Anel Elkebi": {
         "sell_price": 0,
         "time_updated": "2025-06-29T00:50:21.265233",
-        "craft_cost": 119688,
-        "profit": -119688,
+        "craft_cost": 108850,
+        "profit": -108850,
         "roi": -100.0
     },
     "Anelosso": {
         "sell_price": 79997,
         "time_updated": "2025-06-29T00:50:42.345179",
-        "craft_cost": 122688,
-        "profit": -42691,
-        "roi": -34.796394105372976
+        "craft_cost": 106230,
+        "profit": -26233,
+        "roi": -24.694530735197212
     },
     "Anel Lemb": {
         "sell_price": 189999,
         "time_updated": "2025-06-29T00:51:34.407288",
-        "craft_cost": 110268,
-        "profit": 79731,
-        "roi": 72.30656219392752
+        "craft_cost": 120690,
+        "profit": 69309,
+        "roi": 57.427293064876956
     },
     "Anel Subma": {
         "sell_price": 0,
         "time_updated": "2025-06-29T00:48:25.086632",
-        "craft_cost": 108688,
-        "profit": -108688,
+        "craft_cost": 158070,
+        "profit": -158070,
         "roi": -100.0
     },
     "Bracelete Mithik": {
         "sell_price": 77997,
         "time_updated": "2025-06-29T00:51:50.924151",
-        "craft_cost": 92253,
-        "profit": -14256,
-        "roi": -15.453155994926995
+        "craft_cost": 105329,
+        "profit": -27332,
+        "roi": -25.94916879491878
     },
     "Anel Relva": {
         "sell_price": 65000,
         "time_updated": "2025-06-29T00:55:54.112620",
-        "craft_cost": 98708,
-        "profit": -33708,
-        "roi": -34.14920776431495
+        "craft_cost": 107270,
+        "profit": -42270,
+        "roi": -39.405239116248715
     },
     "Anel Neinwonwon": {
         "sell_price": 88887,
         "time_updated": "2025-06-29T00:49:37.352707",
-        "craft_cost": 92608,
-        "profit": -3721,
-        "roi": -4.018011402902557
+        "craft_cost": 106950,
+        "profit": -18063,
+        "roi": -16.88920056100982
     },
     "Memo Anel": {
         "sell_price": 294999,
         "time_updated": "2025-06-29T00:53:52.628908",
-        "craft_cost": 120708,
-        "profit": 174291,
-        "roi": 144.39059548662888
+        "craft_cost": 214050,
+        "profit": 80949,
+        "roi": 37.81779957953749
     },
     "Anel de Honra": {
         "sell_price": 0,
         "time_updated": "2025-06-29T00:53:02.658859",
-        "craft_cost": 96288,
-        "profit": -96288,
+        "craft_cost": 109730,
+        "profit": -109730,
         "roi": -100.0
     },
     "Mandranel": {
         "sell_price": 399999,
         "time_updated": "2025-06-29T00:49:41.135190",
-        "craft_cost": 501357,
-        "profit": -101358,
-        "roi": -20.21673178992215
+        "craft_cost": 502288,
+        "profit": -102289,
+        "roi": -20.364611537603924
     },
     "Anel Orelha": {
         "sell_price": 79998,
         "time_updated": "2025-06-29T00:53:19.602036",
-        "craft_cost": 92688,
-        "profit": -12690,
-        "roi": -13.691092698083894
+        "craft_cost": 106770,
+        "profit": -26772,
+        "roi": -25.0744591177297
     },
     "Anel Blaber": {
         "sell_price": 112497,
         "time_updated": "2025-06-29T00:52:38.671372",
-        "craft_cost": 182448,
-        "profit": -69951,
-        "roi": -38.3402394106814
+        "craft_cost": 150010,
+        "profit": -37513,
+        "roi": -25.006999533364443
     },
     "Anel Chee": {
         "sell_price": 139000,
         "time_updated": "2025-06-29T00:54:20.603704",
-        "craft_cost": 98668,
-        "profit": 40332,
-        "roi": 40.87647464223456
+        "craft_cost": 109170,
+        "profit": 29830,
+        "roi": 27.324356508198225
     },
     "Anel de Will Killson": {
         "sell_price": 800000,
         "time_updated": "2025-06-29T00:50:25.636759",
-        "craft_cost": 487462,
-        "profit": 312538,
-        "roi": 64.11535668421334
+        "craft_cost": 483073,
+        "profit": 316927,
+        "roi": 65.6064404344685
     },
     "Luvantologias": {
         "sell_price": 149000,
         "time_updated": "2025-06-29T00:53:40.268603",
-        "craft_cost": 94908,
-        "profit": 54092,
-        "roi": 56.99414169511527
+        "craft_cost": 107430,
+        "profit": 41570,
+        "roi": 38.694964162710605
     },
     "Anel Leão": {
         "sell_price": 239998,
         "time_updated": "2025-06-29T00:52:18.706472",
-        "craft_cost": 93688,
-        "profit": 146310,
-        "roi": 156.16727862693193
+        "craft_cost": 110670,
+        "profit": 129328,
+        "roi": 116.85913074907383
     },
     "Styxanel": {
         "sell_price": 939999,
         "time_updated": "2025-06-29T00:52:10.797073",
-        "craft_cost": 483962,
-        "profit": 456037,
-        "roi": 94.22991887792843
+        "craft_cost": 487798,
+        "profit": 452201,
+        "roi": 92.70251210542068
     },
     "Infernanel": {
         "sell_price": 869999,
         "time_updated": "2025-06-29T00:52:34.440609",
-        "craft_cost": 572162,
-        "profit": 297837,
-        "roi": 52.054662840244546
+        "craft_cost": 519823,
+        "profit": 350176,
+        "roi": 67.364468290168
     },
     "Anel Bellious": {
         "sell_price": 149000,
         "time_updated": "2025-06-29T00:52:14.688050",
-        "craft_cost": 98588,
-        "profit": 50412,
-        "roi": 51.134012253012536
+        "craft_cost": 109670,
+        "profit": 39330,
+        "roi": 35.86213185009574
     },
     "Amuleto de Grozilla": {
-        "sell_price": 0,
-        "time_updated": "2025-07-03T18:50:31.115031",
-        "craft_cost": 186402,
-        "profit": -186402,
-        "roi": -100.0
+        "sell_price": 1111111,
+        "time_updated": "2025-10-08T17:45:51.211784",
+        "craft_cost": 1427983,
+        "profit": -316872,
+        "roi": -22.19018013519769
     },
     "Colar do Tanukui San": {
-        "sell_price": 350000,
-        "time_updated": "2025-07-03T18:50:39.372109",
-        "craft_cost": 259214,
-        "profit": 90786,
-        "roi": 35.02357125772528
+        "sell_price": 310000,
+        "time_updated": "2025-10-08T17:47:26.346759",
+        "craft_cost": 273055,
+        "profit": 36945,
+        "roi": 13.530241160205819
     },
     "Amuleto do Papatroz": {
-        "sell_price": 250000,
-        "time_updated": "2025-07-03T18:47:25.438640",
-        "craft_cost": 204616,
-        "profit": 45384,
-        "roi": 22.180083668921295
+        "sell_price": 330000,
+        "time_updated": "2025-10-08T17:47:51.998076",
+        "craft_cost": 159980,
+        "profit": 170020,
+        "roi": 106.27578447305913
     },
     "Anel da Berna": {
-        "sell_price": 180000,
-        "time_updated": "2025-07-03T13:10:03.026624",
-        "craft_cost": 217617,
-        "profit": -37617,
-        "roi": -17.285873805814802
+        "sell_price": 340000,
+        "time_updated": "2025-10-08T17:49:46.368519",
+        "craft_cost": 212884,
+        "profit": 127116,
+        "roi": 59.71139211965202
     },
     "Talismã Dalyfbotes": {
-        "sell_price": 248888,
-        "time_updated": "2025-07-03T18:48:45.659601",
-        "craft_cost": 316517,
-        "profit": -67629,
-        "roi": -21.36662485743262
+        "sell_price": 489000,
+        "time_updated": "2025-10-08T17:51:10.896765",
+        "craft_cost": 245051,
+        "profit": 243949,
+        "roi": 99.55029769313326
     },
     "Aliança Ardala": {
         "sell_price": 36500,
@@ -2947,1277 +2947,1291 @@
         "roi": 14.516989301289493
     },
     "Gancho de Ben, o Ripata": {
-        "sell_price": 88888,
-        "time_updated": "2025-07-03T18:49:09.762158",
-        "craft_cost": 177821,
-        "profit": -88933,
-        "roi": -50.012653173697146
+        "sell_price": 179999,
+        "time_updated": "2025-10-08T17:48:53.795957",
+        "craft_cost": 111678,
+        "profit": 68321,
+        "roi": 61.176776088397
     },
     "Amuleto da Berna": {
-        "sell_price": 340000,
-        "time_updated": "2025-07-03T13:09:58.684508",
-        "craft_cost": 243526,
-        "profit": 96474,
-        "roi": 39.61548253574567
+        "sell_price": 230000,
+        "time_updated": "2025-10-08T17:47:19.252807",
+        "craft_cost": 280436,
+        "profit": -50436,
+        "roi": -17.984852158781326
     },
     "Amuleto do Orfelino": {
-        "sell_price": 849999,
-        "time_updated": "2025-07-03T18:47:48.748372",
-        "craft_cost": 432788,
-        "profit": 417211,
-        "roi": 96.40077821011673
+        "sell_price": 430000,
+        "time_updated": "2025-10-08T17:50:08.806824",
+        "craft_cost": 490560,
+        "profit": -60560,
+        "roi": -12.345075016307893
     },
     "Colar do Minotot": {
-        "sell_price": 195000,
-        "time_updated": "2025-07-03T18:47:45.063171",
-        "craft_cost": 230005,
-        "profit": -35005,
-        "roi": -15.219234364470337
+        "sell_price": 344444,
+        "time_updated": "2025-10-08T17:49:12.503096",
+        "craft_cost": 260924,
+        "profit": 83520,
+        "roi": 32.00932072174273
     },
     "Selo soberano do Rei Nojoso": {
-        "sell_price": 844443,
-        "time_updated": "2025-07-03T18:51:35.594713",
-        "craft_cost": 877431,
-        "profit": -32988,
-        "roi": -3.759611866916031
+        "sell_price": 1200000,
+        "time_updated": "2025-10-08T17:50:52.534206",
+        "craft_cost": 1102130,
+        "profit": 97870,
+        "roi": 8.880077667788736
     },
     "Anel Polido": {
         "sell_price": 12999,
         "time_updated": "2025-02-18T00:48:51.432877",
-        "craft_cost": 42827,
-        "profit": -29828,
-        "roi": -69.6476521820347
+        "craft_cost": 42792,
+        "profit": -29793,
+        "roi": -69.6228266965788
     },
     "Anel Obscuro": {
         "sell_price": 5499,
         "time_updated": "2025-02-18T00:49:08.208072",
-        "craft_cost": 18162,
-        "profit": -12663,
-        "roi": -69.7224975222993
+        "craft_cost": 17937,
+        "profit": -12438,
+        "roi": -69.34269944806825
     },
     "O Domínio das Bonecas": {
         "sell_price": 20000,
         "time_updated": "2025-02-18T00:51:19.197453",
-        "craft_cost": 35813,
-        "profit": -15813,
-        "roi": -44.154357356267276
+        "craft_cost": 36239,
+        "profit": -16239,
+        "roi": -44.810839151190706
     },
     "Anel do Papakool": {
         "sell_price": 5000,
         "time_updated": "2025-02-18T00:49:12.357968",
-        "craft_cost": 29345,
-        "profit": -24345,
-        "roi": -82.96132220139717
+        "craft_cost": 21146,
+        "profit": -16146,
+        "roi": -76.35486616854251
     },
     "Zothuleto": {
-        "sell_price": 249999,
-        "time_updated": "2025-07-11T14:16:02.014922",
-        "craft_cost": 230627,
-        "profit": 19372,
-        "roi": 8.399710354815351
+        "sell_price": 329995,
+        "time_updated": "2025-10-08T17:49:42.701418",
+        "craft_cost": 237966,
+        "profit": 92029,
+        "roi": 38.67317179765177
     },
     "Anel do Koalak": {
         "sell_price": 9400,
         "time_updated": "2025-02-20T14:19:05.458653",
-        "craft_cost": 6947,
-        "profit": 2453,
-        "roi": 35.31020584424932
+        "craft_cost": 6047,
+        "profit": 3353,
+        "roi": 55.448982966760376
     },
     "Colar Iê-iê-iê": {
-        "sell_price": 499999,
-        "time_updated": "2025-07-03T18:47:41.206756",
-        "craft_cost": 368791,
-        "profit": 131208,
-        "roi": 35.577874731216326
+        "sell_price": 348500,
+        "time_updated": "2025-10-08T17:46:49.224468",
+        "craft_cost": 348984,
+        "profit": -484,
+        "roi": -0.1386883066272379
     },
     "Anel dos Lobichanos": {
-        "sell_price": 1599999,
-        "time_updated": "2025-07-09T14:42:27.153657",
-        "craft_cost": 949094,
-        "profit": 650905,
-        "roi": 68.58172109401177
+        "sell_price": 747000,
+        "time_updated": "2025-10-08T17:50:48.771286",
+        "craft_cost": 1005006,
+        "profit": -258006,
+        "roi": -25.672085539787822
     },
     "Anel do Obsidemônio": {
-        "sell_price": 500000,
-        "time_updated": "2025-07-03T18:50:55.566511",
-        "craft_cost": 535623,
-        "profit": -35623,
-        "roi": -6.6507599561631965
+        "sell_price": 422222,
+        "time_updated": "2025-10-08T17:48:42.502944",
+        "craft_cost": 560999,
+        "profit": -138777,
+        "roi": -24.73747725040508
     },
     "Anel do Kaniblu": {
-        "sell_price": 647000,
-        "time_updated": "2025-07-03T18:51:07.168382",
-        "craft_cost": 457834,
-        "profit": 189166,
-        "roi": 41.317595460363364
+        "sell_price": 449999,
+        "time_updated": "2025-10-08T17:49:26.919874",
+        "craft_cost": 469387,
+        "profit": -19388,
+        "roi": -4.130493601228837
     },
     "Amuleto do Obsidemônio": {
-        "sell_price": 350000,
-        "time_updated": "2025-07-03T18:50:18.810248",
-        "craft_cost": 487772,
-        "profit": -137772,
-        "roi": -28.245163724035
+        "sell_price": 500000,
+        "time_updated": "2025-10-08T17:49:16.050002",
+        "craft_cost": 454592,
+        "profit": 45408,
+        "roi": 9.988737153315501
     },
     "Anel de Kumihu": {
-        "sell_price": 640000,
-        "time_updated": "2025-07-03T18:47:33.011772",
-        "craft_cost": 553154,
-        "profit": 86846,
-        "roi": 15.700148602378361
+        "sell_price": 499999,
+        "time_updated": "2025-10-08T17:50:34.562073",
+        "craft_cost": 535785,
+        "profit": -35786,
+        "roi": -6.679171682671221
     },
     "Colarinho do Ush": {
-        "sell_price": 389999,
-        "time_updated": "2025-07-03T18:49:21.572320",
-        "craft_cost": 533225,
-        "profit": -143226,
-        "roi": -26.860331004735336
+        "sell_price": 1150000,
+        "time_updated": "2025-10-08T17:46:12.742749",
+        "craft_cost": 556924,
+        "profit": 593076,
+        "roi": 106.49137045629206
     },
     "Anel Notewell": {
-        "sell_price": 790000,
-        "time_updated": "2025-07-03T18:47:52.510272",
-        "craft_cost": 687858,
-        "profit": 102142,
-        "roi": 14.849285753745686
+        "sell_price": 599999,
+        "time_updated": "2025-10-08T17:51:03.063905",
+        "craft_cost": 711839,
+        "profit": -111840,
+        "roi": -15.711417890843295
     },
     "Aliança Hestral": {
-        "sell_price": 838999,
-        "time_updated": "2025-07-03T18:51:27.381660",
-        "craft_cost": 743432,
-        "profit": 95567,
-        "roi": 12.854840792432933
+        "sell_price": 739999,
+        "time_updated": "2025-10-08T17:49:38.665964",
+        "craft_cost": 1018212,
+        "profit": -278213,
+        "roi": -27.32368111945253
     },
     "Anel dos Profetas": {
-        "sell_price": 399974,
-        "time_updated": "2025-07-03T18:50:43.498275",
-        "craft_cost": 306559,
-        "profit": 93415,
-        "roi": 30.472111404329997
+        "sell_price": 200000,
+        "time_updated": "2025-10-08T17:46:05.500489",
+        "craft_cost": 241909,
+        "profit": -41909,
+        "roi": -17.324283098189817
     },
     "Vermanel": {
-        "sell_price": 499900,
-        "time_updated": "2025-07-03T18:51:39.467023",
-        "craft_cost": 757087,
-        "profit": -257187,
-        "roi": -33.9706004726009
+        "sell_price": 909999,
+        "time_updated": "2025-10-08T17:47:11.732459",
+        "craft_cost": 655969,
+        "profit": 254030,
+        "roi": 38.725915401490006
     },
     "Mastincolar": {
-        "sell_price": 750000,
-        "time_updated": "2025-07-03T18:51:18.971193",
-        "craft_cost": 797531,
-        "profit": -47531,
-        "roi": -5.959768335023968
+        "sell_price": 999999,
+        "time_updated": "2025-10-08T17:48:17.325890",
+        "craft_cost": 710901,
+        "profit": 289098,
+        "roi": 40.66642190684779
     },
     "Anel de XLII": {
-        "sell_price": 1500000,
-        "time_updated": "2025-07-03T18:50:22.830720",
-        "craft_cost": 1653379,
-        "profit": -153379,
-        "roi": -9.276699413746032
+        "sell_price": 600000,
+        "time_updated": "2025-10-08T17:47:55.629536",
+        "craft_cost": 1668259,
+        "profit": -1068259,
+        "roi": -64.03436157095511
     },
     "Aliança de Guten Tak": {
-        "sell_price": 599999,
-        "time_updated": "2025-07-03T18:47:17.403022",
-        "craft_cost": 663713,
-        "profit": -63714,
-        "roi": -9.599631165880433
+        "sell_price": 555555,
+        "time_updated": "2025-10-08T17:46:23.560539",
+        "craft_cost": 709506,
+        "profit": -153951,
+        "roi": -21.698336589119755
     },
     "Amuleto de Cetera": {
-        "sell_price": 649973,
-        "time_updated": "2025-07-03T18:48:13.244595",
-        "craft_cost": 666488,
-        "profit": -16515,
-        "roi": -2.477914080973701
+        "sell_price": 750001,
+        "time_updated": "2025-10-08T17:49:04.987013",
+        "craft_cost": 708838,
+        "profit": 41163,
+        "roi": 5.807109663985283
     },
     "Anel de Nariz": {
-        "sell_price": 599974,
-        "time_updated": "2025-07-03T18:53:12.319250",
-        "craft_cost": 303802,
-        "profit": 296172,
-        "roi": 97.48849579660437
+        "sell_price": 229999,
+        "time_updated": "2025-10-08T17:45:58.295376",
+        "craft_cost": 520384,
+        "profit": -290385,
+        "roi": -55.80206155454434
     },
     "Anel de Guten Tak": {
-        "sell_price": 499999,
-        "time_updated": "2025-07-03T18:48:09.316789",
-        "craft_cost": 915203,
-        "profit": -415204,
-        "roi": -45.3674212169322
+        "sell_price": 760000,
+        "time_updated": "2025-10-08T17:50:59.368829",
+        "craft_cost": 1000278,
+        "profit": -240278,
+        "roi": -24.021122128048404
     },
     "Anel do Kwentro": {
-        "sell_price": 389999,
-        "time_updated": "2025-07-03T18:51:11.092637",
-        "craft_cost": 485917,
-        "profit": -95918,
-        "roi": -19.739585155489518
+        "sell_price": 300000,
+        "time_updated": "2025-10-08T17:45:47.365429",
+        "craft_cost": 429306,
+        "profit": -129306,
+        "roi": -30.119774706153652
     },
     "Amuleto de Guten Tak": {
-        "sell_price": 788144,
-        "time_updated": "2025-07-03T18:48:20.892528",
-        "craft_cost": 996163,
-        "profit": -208019,
-        "roi": -20.88202432734402
+        "sell_price": 900000,
+        "time_updated": "2025-10-08T17:50:30.903421",
+        "craft_cost": 1196786,
+        "profit": -296786,
+        "roi": -24.798585544951226
     },
     "Amuleto Entomortis": {
-        "sell_price": 199000,
-        "time_updated": "2025-07-03T18:50:59.302451",
-        "craft_cost": 251191,
-        "profit": -52191,
-        "roi": -20.777416388326014
+        "sell_price": 330000,
+        "time_updated": "2025-10-08T17:46:19.872357",
+        "craft_cost": 193287,
+        "profit": 136713,
+        "roi": 70.73057163699576
     },
     "Bracelete Espesso": {
-        "sell_price": 398000,
-        "time_updated": "2025-07-03T18:46:57.929929",
-        "craft_cost": 659190,
-        "profit": -261190,
-        "roi": -39.62287049257422
+        "sell_price": 1199999,
+        "time_updated": "2025-10-08T17:46:30.168211",
+        "craft_cost": 810943,
+        "profit": 389056,
+        "roi": 47.97575168661669
     },
     "Anel Cabeludo": {
-        "sell_price": 619999,
-        "time_updated": "2025-07-03T18:47:21.266332",
-        "craft_cost": 902742,
-        "profit": -282743,
-        "roi": -31.320465869539692
+        "sell_price": 1149999,
+        "time_updated": "2025-10-08T17:47:29.622969",
+        "craft_cost": 828098,
+        "profit": 321901,
+        "roi": 38.8723315356395
     },
     "Ugahmuleto": {
-        "sell_price": 666666,
-        "time_updated": "2025-07-03T18:48:17.180275",
-        "craft_cost": 543344,
-        "profit": 123322,
-        "roi": 22.696855031066875
+        "sell_price": 467000,
+        "time_updated": "2025-10-08T17:50:00.894655",
+        "craft_cost": 569306,
+        "profit": -102306,
+        "roi": -17.970300681882854
     },
     "Amuleto do K.O.": {
-        "sell_price": 998999,
-        "time_updated": "2025-07-03T18:49:33.549702",
-        "craft_cost": 1557458,
-        "profit": -558459,
-        "roi": -35.857082502385296
+        "sell_price": 2500000,
+        "time_updated": "2025-10-08T17:47:15.730631",
+        "craft_cost": 1659507,
+        "profit": 840493,
+        "roi": 50.647150027086354
     },
     "Amuleto do Kwentro": {
-        "sell_price": 430000,
-        "time_updated": "2025-07-03T18:53:36.590276",
-        "craft_cost": 455675,
-        "profit": -25675,
-        "roi": -5.63449827179459
+        "sell_price": 575000,
+        "time_updated": "2025-10-08T17:48:06.673338",
+        "craft_cost": 328829,
+        "profit": 246171,
+        "roi": 74.86292267409505
     },
     "Anel da Boreal": {
-        "sell_price": 888888,
-        "time_updated": "2025-07-03T18:49:45.907876",
-        "craft_cost": 761139,
-        "profit": 127749,
-        "roi": 16.783925143764804
+        "sell_price": 749998,
+        "time_updated": "2025-10-08T17:47:44.926320",
+        "craft_cost": 827574,
+        "profit": -77576,
+        "roi": -9.373904931764411
     },
     "Anel Colette": {
-        "sell_price": 689998,
-        "time_updated": "2025-07-03T18:53:28.408054",
-        "craft_cost": 789646,
-        "profit": -99648,
-        "roi": -12.619325621860936
+        "sell_price": 890000,
+        "time_updated": "2025-10-08T17:50:27.134205",
+        "craft_cost": 821146,
+        "profit": 68854,
+        "roi": 8.385110564990878
     },
     "Aliança Enfeitiçada": {
-        "sell_price": 600000,
-        "time_updated": "2025-07-03T18:52:43.883560",
-        "craft_cost": 622265,
-        "profit": -22265,
-        "roi": -3.5780575799699483
+        "sell_price": 499999,
+        "time_updated": "2025-10-08T17:49:08.776536",
+        "craft_cost": 539618,
+        "profit": -39619,
+        "roi": -7.342045669343869
     },
     "Aliança Boletada": {
-        "sell_price": 599999,
-        "time_updated": "2025-07-03T18:50:10.166673",
-        "craft_cost": 1141841,
-        "profit": -541842,
-        "roi": -47.45336697491157
+        "sell_price": 850000,
+        "time_updated": "2025-10-08T17:48:13.350615",
+        "craft_cost": 1178498,
+        "profit": -328498,
+        "roi": -27.874294228755584
     },
     "Raiz de Petoot": {
-        "sell_price": 888888,
-        "time_updated": "2025-07-03T18:52:10.978911",
-        "craft_cost": 647357,
-        "profit": 241531,
-        "roi": 37.310324905732074
+        "sell_price": 489000,
+        "time_updated": "2025-10-08T17:48:35.340526",
+        "craft_cost": 465347,
+        "profit": 23653,
+        "roi": 5.0828736405306145
     },
     "Amuleto Eroclite": {
-        "sell_price": 479998,
-        "time_updated": "2025-07-03T18:49:53.753143",
-        "craft_cost": 565393,
-        "profit": -85395,
-        "roi": -15.103653564865501
+        "sell_price": 430000,
+        "time_updated": "2025-10-08T17:49:01.584400",
+        "craft_cost": 577025,
+        "profit": -147025,
+        "roi": -25.479831896364974
     },
     "Amuleto Memori": {
-        "sell_price": 650000,
-        "time_updated": "2025-07-03T18:52:35.904808",
-        "craft_cost": 576297,
-        "profit": 73703,
-        "roi": 12.789065360395767
+        "sell_price": 699999,
+        "time_updated": "2025-10-08T17:51:07.145442",
+        "craft_cost": 615731,
+        "profit": 84268,
+        "roi": 13.685846579106785
     },
     "Luvas Enig": {
         "sell_price": 199999,
         "time_updated": "2025-06-29T00:56:35.576885",
-        "craft_cost": 110778,
-        "profit": 89221,
-        "roi": 80.54035999927784
+        "craft_cost": 104820,
+        "profit": 95179,
+        "roi": 90.80232780003816
     },
     "Plimclik": {
-        "sell_price": 200000,
-        "time_updated": "2025-07-12T22:34:15.219845",
-        "craft_cost": 92244,
-        "profit": 107756,
-        "roi": 116.81626989289276
+        "sell_price": 349000,
+        "time_updated": "2025-10-17T18:45:35.226433",
+        "craft_cost": 0,
+        "profit": 349000,
+        "roi": 0
     },
     "Anel de Kolosso": {
-        "sell_price": 969969,
-        "time_updated": "2025-07-03T18:52:23.615106",
-        "craft_cost": 1194643,
-        "profit": -224674,
-        "roi": -18.80678997826129
+        "sell_price": 1000001,
+        "time_updated": "2025-10-08T17:50:41.311733",
+        "craft_cost": 1207850,
+        "profit": -207849,
+        "roi": -17.208179823653598
     },
     "Faixa Principal": {
-        "sell_price": 0,
-        "time_updated": "2025-07-03T18:52:52.287749",
-        "craft_cost": 12248048,
-        "profit": -12248048,
-        "roi": -100.0
+        "sell_price": 8000000,
+        "time_updated": "2025-10-08T17:46:09.038510",
+        "craft_cost": 1351236,
+        "profit": 6648764,
+        "roi": 492.0505374338754
     },
     "Amunito": {
-        "sell_price": 524999,
-        "time_updated": "2025-07-03T18:53:32.575326",
-        "craft_cost": 639601,
-        "profit": -114602,
-        "roi": -17.917733086721253
+        "sell_price": 680000,
+        "time_updated": "2025-10-08T17:50:12.549069",
+        "craft_cost": 538779,
+        "profit": 141221,
+        "roi": 26.211303707085836
     },
     "Amuleto de Otomai": {
-        "sell_price": 1000000,
-        "time_updated": "2025-07-03T18:52:56.220356",
-        "craft_cost": 1456385,
-        "profit": -456385,
-        "roi": -31.336837443395805
+        "sell_price": 1740000,
+        "time_updated": "2025-10-08T17:48:50.233664",
+        "craft_cost": 1733485,
+        "profit": 6515,
+        "roi": 0.3758324992716983
     },
     "Anel de Nondome": {
-        "sell_price": 2499999,
-        "time_updated": "2025-07-23T20:01:44.372322",
-        "craft_cost": 2661391,
-        "profit": -161392,
-        "roi": -6.064197256246827
+        "sell_price": 2950000,
+        "time_updated": "2025-10-08T17:45:54.773133",
+        "craft_cost": 1802696,
+        "profit": 1147304,
+        "roi": 63.6437868614564
     },
     "Anel Tomia": {
-        "sell_price": 1600000,
-        "time_updated": "2025-07-03T18:49:37.667100",
-        "craft_cost": 904886,
-        "profit": 695114,
-        "roi": 76.81785329864756
+        "sell_price": 950000,
+        "time_updated": "2025-10-08T17:45:43.351626",
+        "craft_cost": 996215,
+        "profit": -46215,
+        "roi": -4.639058837700697
     },
     "Anel da Geada": {
-        "sell_price": 2000000,
-        "time_updated": "2025-07-03T18:49:13.602495",
-        "craft_cost": 1346259,
-        "profit": 653741,
-        "roi": 48.559823926896684
+        "sell_price": 1400000,
+        "time_updated": "2025-10-08T17:49:57.535265",
+        "craft_cost": 1387651,
+        "profit": 12349,
+        "roi": 0.8899211689394524
     },
     "Amuleto de Hel Munster": {
-        "sell_price": 1111111,
-        "time_updated": "2025-07-03T18:50:06.423941",
-        "craft_cost": 735472,
-        "profit": 375639,
-        "roi": 51.074548045336876
+        "sell_price": 1950000,
+        "time_updated": "2025-10-08T17:49:19.877764",
+        "craft_cost": 587043,
+        "profit": 1362957,
+        "roi": 232.17328202533716
     },
     "Amuleto do Professor Xa": {
-        "sell_price": 1050000,
-        "time_updated": "2025-07-03T18:51:31.602107",
-        "craft_cost": 1908182,
-        "profit": -858182,
-        "roi": -44.97380228929945
+        "sell_price": 1900000,
+        "time_updated": "2025-10-08T17:48:31.480485",
+        "craft_cost": 1094128,
+        "profit": 805872,
+        "roi": 73.65427079829782
     },
     "Pikoanel": {
-        "sell_price": 1240000,
-        "time_updated": "2025-10-06T19:23:39.833467",
-        "craft_cost": 878896,
-        "profit": 361104,
-        "roi": 41.08608982177641
+        "sell_price": 1100000,
+        "time_updated": "2025-10-08T17:47:00.434560",
+        "craft_cost": 788168,
+        "profit": 311832,
+        "roi": 39.564153835222946
     },
     "Amuleto do Danathor": {
-        "sell_price": 1555555,
-        "time_updated": "2025-07-03T18:48:33.573579",
-        "craft_cost": 1619072,
-        "profit": -63517,
-        "roi": -3.9230497470155745
+        "sell_price": 1299999,
+        "time_updated": "2025-10-08T17:49:53.458709",
+        "craft_cost": 949382,
+        "profit": 350617,
+        "roi": 36.93107726921303
     },
     "Anel AiMewDews": {
-        "sell_price": 599998,
-        "time_updated": "2025-07-03T18:53:00.239993",
-        "craft_cost": 468920,
-        "profit": 131078,
-        "roi": 27.953168984048453
+        "sell_price": 579999,
+        "time_updated": "2025-10-08T17:46:16.442384",
+        "craft_cost": 388587,
+        "profit": 191412,
+        "roi": 49.258467215835836
     },
     "Amuleto do Nevark": {
-        "sell_price": 999555,
-        "time_updated": "2025-07-03T18:49:57.865726",
-        "craft_cost": 1189244,
-        "profit": -189689,
-        "roi": -15.950385286787236
+        "sell_price": 2800000,
+        "time_updated": "2025-10-08T17:48:38.789414",
+        "craft_cost": 1293173,
+        "profit": 1506827,
+        "roi": 116.52168735350955
     },
     "Anel Sinocobre": {
-        "sell_price": 690000,
-        "time_updated": "2025-07-03T18:52:03.493729",
-        "craft_cost": 405786,
-        "profit": 284214,
-        "roi": 70.04036610430128
+        "sell_price": 995000,
+        "time_updated": "2025-10-08T17:46:37.887023",
+        "craft_cost": 271926,
+        "profit": 723074,
+        "roi": 265.9083721306532
     },
     "Kralamansão": {
-        "sell_price": 15000000,
-        "time_updated": "2025-07-03T18:50:01.919011",
-        "craft_cost": 12493202,
-        "profit": 2506798,
-        "roi": 20.065296310745637
+        "sell_price": 0,
+        "time_updated": "2025-10-08T17:51:52.740285",
+        "craft_cost": 1587561,
+        "profit": -1587561,
+        "roi": -100.0
     },
     "Pingente Fotônico": {
         "sell_price": 0,
-        "time_updated": "2025-07-03T18:49:29.735953",
-        "craft_cost": 1934637,
-        "profit": -1934637,
+        "time_updated": "2025-10-08T17:51:36.796238",
+        "craft_cost": 1470120,
+        "profit": -1470120,
         "roi": -100.0
     },
     "Amuleto de Theodorant Ax": {
-        "sell_price": 578888,
-        "time_updated": "2025-07-03T18:53:16.445265",
-        "craft_cost": 534740,
-        "profit": 44148,
-        "roi": 8.25597486629016
+        "sell_price": 850000,
+        "time_updated": "2025-10-08T17:48:58.060463",
+        "craft_cost": 439593,
+        "profit": 410407,
+        "roi": 93.36067680786546
     },
     "Amuletal": {
-        "sell_price": 950000,
-        "time_updated": "2025-07-03T18:53:08.204903",
-        "craft_cost": 1215800,
-        "profit": -265800,
-        "roi": -21.86214837966771
+        "sell_price": 1140000,
+        "time_updated": "2025-10-08T17:50:45.296468",
+        "craft_cost": 1511320,
+        "profit": -371320,
+        "roi": -24.56925072122383
     },
     "Colar Amargo": {
-        "sell_price": 1000000,
-        "time_updated": "2025-07-09T14:42:31.082723",
-        "craft_cost": 728168,
-        "profit": 271832,
-        "roi": 37.330945605959066
+        "sell_price": 749999,
+        "time_updated": "2025-10-08T17:51:14.188063",
+        "craft_cost": 559037,
+        "profit": 190962,
+        "roi": 34.15909859275862
     },
     "Anel da Fuji Gelifox": {
-        "sell_price": 698852,
-        "time_updated": "2025-07-03T18:53:04.030618",
-        "craft_cost": 734227,
-        "profit": -35375,
-        "roi": -4.817992255800998
+        "sell_price": 641111,
+        "time_updated": "2025-10-08T17:47:48.468029",
+        "craft_cost": 759615,
+        "profit": -118504,
+        "roi": -15.600534481283281
     },
     "Amuleto da Geada": {
-        "sell_price": 900000,
-        "time_updated": "2025-07-03T18:47:01.966225",
-        "craft_cost": 687543,
-        "profit": 212457,
-        "roi": 30.900903652571547
+        "sell_price": 940000,
+        "time_updated": "2025-10-08T17:46:26.906721",
+        "craft_cost": 590668,
+        "profit": 349332,
+        "roi": 59.14185295292787
     },
     "Anel do Professor Xa": {
-        "sell_price": 888888,
-        "time_updated": "2025-07-03T18:50:47.533141",
-        "craft_cost": 500669,
-        "profit": 388219,
-        "roi": 77.54005141121179
+        "sell_price": 800000,
+        "time_updated": "2025-10-08T17:50:56.028760",
+        "craft_cost": 445285,
+        "profit": 354715,
+        "roi": 79.66021761343859
     },
     "Anel de Allister": {
-        "sell_price": 1600000,
-        "time_updated": "2025-07-03T18:52:39.731763",
-        "craft_cost": 1676207,
-        "profit": -76207,
-        "roi": -4.546395522748682
+        "sell_price": 1444444,
+        "time_updated": "2025-10-08T17:49:50.101657",
+        "craft_cost": 1243128,
+        "profit": 201316,
+        "roi": 16.19430983776409
     },
     "Anel Glacial": {
-        "sell_price": 1333333,
-        "time_updated": "2025-10-05T16:57:58.191320",
-        "craft_cost": 1189935,
-        "profit": 143398,
-        "roi": 12.050910343842311
+        "sell_price": 1300000,
+        "time_updated": "2025-10-08T17:47:03.777355",
+        "craft_cost": 1157464,
+        "profit": 142536,
+        "roi": 12.314508269803639
     },
     "Amulula": {
-        "sell_price": 3200000,
-        "time_updated": "2025-07-03T18:49:49.491149",
-        "craft_cost": 1517623,
-        "profit": 1682377,
-        "roi": 110.85605581886938
+        "sell_price": 1899999,
+        "time_updated": "2025-10-08T17:47:33.010685",
+        "craft_cost": 1227231,
+        "profit": 672768,
+        "roi": 54.81999721323859
     },
     "Amuleto Bandeira de Guerra": {
-        "sell_price": 1300000,
-        "time_updated": "2025-07-03T18:47:13.816057",
-        "craft_cost": 1648437,
-        "profit": -348437,
-        "roi": -21.137416837889468
+        "sell_price": 1500000,
+        "time_updated": "2025-10-08T17:50:05.246346",
+        "craft_cost": 1184149,
+        "profit": 315851,
+        "roi": 26.673248045642904
     },
     "Anel Glursão": {
-        "sell_price": 1889999,
-        "time_updated": "2025-07-03T18:51:15.226153",
-        "craft_cost": 1794483,
-        "profit": 95516,
-        "roi": 5.322758699859514
+        "sell_price": 1888888,
+        "time_updated": "2025-10-08T17:48:27.800960",
+        "craft_cost": 1905161,
+        "profit": -16273,
+        "roi": -0.8541535334808974
     },
     "Bracelete de Lêmingue": {
-        "sell_price": 900000,
-        "time_updated": "2025-07-03T18:52:15.096663",
-        "craft_cost": 641770,
-        "profit": 258230,
-        "roi": 40.237156613740126
+        "sell_price": 0,
+        "time_updated": "2025-10-08T17:51:48.876544",
+        "craft_cost": 631318,
+        "profit": -631318,
+        "roi": -100.0
     },
     "Amuletérmico": {
-        "sell_price": 0,
-        "time_updated": "2025-07-03T18:52:31.714869",
-        "craft_cost": 1244925,
-        "profit": -1244925,
-        "roi": -100.0
+        "sell_price": 3000000,
+        "time_updated": "2025-10-08T17:50:16.358541",
+        "craft_cost": 821660,
+        "profit": 2178340,
+        "roi": 265.1145242557749
     },
     "Bracelete do Minotobola": {
         "sell_price": 0,
-        "time_updated": "2025-07-03T18:48:05.230534",
-        "craft_cost": 2399693,
-        "profit": -2399693,
+        "time_updated": "2025-10-08T17:51:45.188200",
+        "craft_cost": 924791,
+        "profit": -924791,
         "roi": -100.0
     },
     "Amuleto de Oshimo": {
-        "sell_price": 720000,
-        "time_updated": "2025-07-03T18:53:20.698201",
-        "craft_cost": 528096,
-        "profit": 191904,
-        "roi": 36.33884748227595
+        "sell_price": 1300000,
+        "time_updated": "2025-10-12T06:45:06.368828",
+        "craft_cost": 675606,
+        "profit": 624394,
+        "roi": 92.41984233414149
     },
     "Noturnel": {
-        "sell_price": 1399999,
-        "time_updated": "2025-07-03T18:48:57.490697",
-        "craft_cost": 877764,
-        "profit": 522235,
-        "roi": 59.496060444493054
+        "sell_price": 878999,
+        "time_updated": "2025-10-08T17:47:41.093292",
+        "craft_cost": 623190,
+        "profit": 255809,
+        "roi": 41.04831592291276
     },
     "Amuleto Micida": {
-        "sell_price": 1550000,
-        "time_updated": "2025-07-03T18:47:05.534443",
-        "craft_cost": 1164824,
-        "profit": 385176,
-        "roi": 33.0673131734923
+        "sell_price": 2248999,
+        "time_updated": "2025-10-08T17:48:10.316100",
+        "craft_cost": 1155318,
+        "profit": 1093681,
+        "roi": 94.6649320793063
     },
     "Anel de Granizo": {
-        "sell_price": 1199999,
-        "time_updated": "2025-07-03T18:53:24.550687",
-        "craft_cost": 1877752,
-        "profit": -677753,
-        "roi": -36.09385051913139
+        "sell_price": 2000000,
+        "time_updated": "2025-10-08T17:50:20.019816",
+        "craft_cost": 1110164,
+        "profit": 889836,
+        "roi": 80.15356289701342
     },
     "Amuleto do Nileza": {
-        "sell_price": 1000000,
-        "time_updated": "2025-07-03T18:51:23.505455",
-        "craft_cost": 1206222,
-        "profit": -206222,
-        "roi": -17.09652120422277
+        "sell_price": 1700000,
+        "time_updated": "2025-10-08T17:49:23.368742",
+        "craft_cost": 1358338,
+        "profit": 341662,
+        "roi": 25.152944259823403
     },
     "Amuleto do Kanibot": {
-        "sell_price": 2200002,
-        "time_updated": "2025-07-03T18:48:29.457154",
-        "craft_cost": 1620272,
-        "profit": 579730,
-        "roi": 35.779794997383156
+        "sell_price": 2382997,
+        "time_updated": "2025-10-08T17:47:37.091542",
+        "craft_cost": 1059209,
+        "profit": 1323788,
+        "roi": 124.97892295099456
     },
     "Amuleto Blete": {
-        "sell_price": 1600000,
-        "time_updated": "2025-07-03T18:51:55.361269",
-        "craft_cost": 1643760,
-        "profit": -43760,
-        "roi": -2.6621891273665255
+        "sell_price": 1995995,
+        "time_updated": "2025-10-08T17:50:23.319241",
+        "craft_cost": 976958,
+        "profit": 1019037,
+        "roi": 104.30714524063471
     },
     "Anel Agnostos": {
-        "sell_price": 1600000,
-        "time_updated": "2025-07-03T18:52:07.174771",
-        "craft_cost": 1186363,
-        "profit": 413637,
-        "roi": 34.86597272504284
+        "sell_price": 1290000,
+        "time_updated": "2025-10-08T17:50:37.900808",
+        "craft_cost": 900669,
+        "profit": 389331,
+        "roi": 43.22686802809911
     },
     "Anel de Henual": {
-        "sell_price": 750000,
-        "time_updated": "2025-07-03T18:51:43.160445",
-        "craft_cost": 445165,
-        "profit": 304835,
-        "roi": 68.47685689575775
+        "sell_price": 1500000,
+        "time_updated": "2025-10-11T03:27:45.411088",
+        "craft_cost": 333897,
+        "profit": 1166103,
+        "roi": 349.2403345942012
     },
     "Anel do Bruce": {
-        "sell_price": 978978,
-        "time_updated": "2025-07-03T18:47:09.779819",
-        "craft_cost": 682159,
-        "profit": 296819,
-        "roi": 43.511703283252146
+        "sell_price": 998000,
+        "time_updated": "2025-10-08T17:46:41.512408",
+        "craft_cost": 567887,
+        "profit": 430113,
+        "roi": 75.73918754963576
     },
     "Aliança Glursona": {
-        "sell_price": 2399999,
-        "time_updated": "2025-10-06T18:58:13.915912",
-        "craft_cost": 1452651,
-        "profit": 947348,
-        "roi": 65.21511360953181
+        "sell_price": 2100000,
+        "time_updated": "2025-10-17T07:43:00.086190",
+        "craft_cost": 1665797,
+        "profit": 434203,
+        "roi": 26.06578112459081
     },
     "Amuleto do Glurseleste": {
-        "sell_price": 1260000,
-        "time_updated": "2025-07-03T18:52:19.397853",
-        "craft_cost": 1014604,
-        "profit": 245396,
-        "roi": 24.186382076159763
+        "sell_price": 850000,
+        "time_updated": "2025-10-08T17:46:01.724715",
+        "craft_cost": 712759,
+        "profit": 137241,
+        "roi": 19.254895413456723
     },
     "Aliança da Missiz Frizz": {
-        "sell_price": 810000,
-        "time_updated": "2025-07-03T18:47:29.276950",
-        "craft_cost": 950984,
-        "profit": -140984,
-        "roi": -14.82506540593743
+        "sell_price": 1930000,
+        "time_updated": "2025-10-14T08:14:28.263172",
+        "craft_cost": 580839,
+        "profit": 1349161,
+        "roi": 232.27796342876425
     },
     "Aliança instável": {
-        "sell_price": 4988800,
-        "time_updated": "2025-07-03T18:51:03.170320",
-        "craft_cost": 1927687,
-        "profit": 3061113,
-        "roi": 158.79720099787986
+        "sell_price": 2999500,
+        "time_updated": "2025-10-08T17:49:30.623247",
+        "craft_cost": 1192284,
+        "profit": 1807216,
+        "roi": 151.57596679985642
     },
     "Anel instável": {
-        "sell_price": 999999,
-        "time_updated": "2025-07-03T18:48:49.565879",
-        "craft_cost": 614916,
-        "profit": 385083,
-        "roi": 62.623675428839064
+        "sell_price": 739999,
+        "time_updated": "2025-10-19T18:43:18.931848",
+        "craft_cost": 393493,
+        "profit": 346506,
+        "roi": 88.05899977890331
     },
     "Anel Vicioso": {
-        "sell_price": 3000000,
-        "time_updated": "2025-07-03T18:47:56.608658",
-        "craft_cost": 2579644,
-        "profit": 420356,
-        "roi": 16.295116690520086
+        "sell_price": 2150000,
+        "time_updated": "2025-10-08T17:48:24.316598",
+        "craft_cost": 1557595,
+        "profit": 592405,
+        "roi": 38.03331417987346
     },
     "Anel do Papai Cruel": {
         "sell_price": 0,
-        "time_updated": "2025-07-03T18:49:05.850739",
-        "craft_cost": 2325092,
-        "profit": -2325092,
+        "time_updated": "2025-10-08T17:51:56.876496",
+        "craft_cost": 3434092,
+        "profit": -3434092,
         "roi": -100.0
     },
     "Kralanel": {
         "sell_price": 0,
-        "time_updated": "2025-07-03T18:51:51.643825",
-        "craft_cost": 11524620,
-        "profit": -11524620,
+        "time_updated": "2025-10-08T17:51:40.788207",
+        "craft_cost": 503370,
+        "profit": -503370,
         "roi": -100.0
     },
     "Amuleto do Gein": {
         "sell_price": 11995000,
         "time_updated": "2025-06-22T16:55:29.059979",
-        "craft_cost": 11558398,
-        "profit": 436602,
-        "roi": 3.7773573811872545
+        "craft_cost": 11203302,
+        "profit": 791698,
+        "roi": 7.066648743379408
     },
     "Anel do Cicloide": {
         "sell_price": 4000000,
         "time_updated": "2025-06-22T16:50:35.321532",
-        "craft_cost": 3548530,
-        "profit": 451470,
-        "roi": 12.722733075386145
+        "craft_cost": 3360148,
+        "profit": 639852,
+        "roi": 19.042375514411866
     },
     "Anel dos Perdidos": {
         "sell_price": 4000000,
         "time_updated": "2025-06-22T16:53:00.409241",
-        "craft_cost": 3826278,
-        "profit": 173722,
-        "roi": 4.540234661464744
+        "craft_cost": 3437226,
+        "profit": 562774,
+        "roi": 16.37291234268564
     },
     "Aliança do Dark Vlad": {
         "sell_price": 5000000,
         "time_updated": "2025-06-22T16:55:04.111193",
-        "craft_cost": 4084178,
-        "profit": 915822,
-        "roi": 22.423655384265818
+        "craft_cost": 3779461,
+        "profit": 1220539,
+        "roi": 32.293996419066104
     },
     "Gola do Dark Vlad": {
         "sell_price": 3500000,
         "time_updated": "2025-07-19T18:52:18.504748",
-        "craft_cost": 2753603,
-        "profit": 746397,
-        "roi": 27.106195046998423
+        "craft_cost": 3660420,
+        "profit": -160420,
+        "roi": -4.382557192890434
     },
     "Anel do Conde Traspafrent": {
         "sell_price": 15000000,
         "time_updated": "2025-06-22T16:51:43.527183",
-        "craft_cost": 2743681,
-        "profit": 12256319,
-        "roi": 446.7107874421261
+        "craft_cost": 3649607,
+        "profit": 11350393,
+        "roi": 311.00315732625455
     },
     "Amuleto Secular": {
         "sell_price": 1749999,
         "time_updated": "2025-06-22T16:50:23.625408",
-        "craft_cost": 1858694,
-        "profit": -108695,
-        "roi": -5.847923326809039
+        "craft_cost": 3620541,
+        "profit": -1870542,
+        "roi": -51.66470977679855
     },
     "Amuleto do Bububo": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:54:19.177987",
-        "craft_cost": 3218232,
-        "profit": -3218232,
+        "craft_cost": 3175184,
+        "profit": -3175184,
         "roi": -100.0
     },
     "Amuleto do Sinistrofu": {
         "sell_price": 3000000,
         "time_updated": "2025-06-22T16:52:39.531283",
-        "craft_cost": 1458784,
-        "profit": 1541216,
-        "roi": 105.65073376181806
+        "craft_cost": 1559465,
+        "profit": 1440535,
+        "roi": 92.3736666100233
     },
     "Anel Criocrono": {
         "sell_price": 1299999,
         "time_updated": "2025-06-22T16:52:31.909086",
-        "craft_cost": 1330016,
-        "profit": -30017,
-        "roi": -2.2568901426749752
+        "craft_cost": 2607990,
+        "profit": -1307991,
+        "roi": -50.153221446401254
     },
     "Amuleto Criocrono": {
         "sell_price": 1000000,
         "time_updated": "2025-06-22T16:54:31.305798",
-        "craft_cost": 811337,
-        "profit": 188663,
-        "roi": 23.253346020211083
+        "craft_cost": 3091858,
+        "profit": -2091858,
+        "roi": -67.65698812817406
     },
     "Amuleto do Cicloide": {
-        "sell_price": 1300000,
-        "time_updated": "2025-06-22T16:50:27.409493",
-        "craft_cost": 1819497,
-        "profit": -519497,
-        "roi": -28.551682140723507
+        "sell_price": 1940000,
+        "time_updated": "2025-10-07T21:34:31.961855",
+        "craft_cost": 1737220,
+        "profit": 202780,
+        "roi": 11.672672430665086
     },
     "Amuleto do Strígido": {
         "sell_price": 4249999,
         "time_updated": "2025-06-22T16:55:56.998015",
-        "craft_cost": 3227792,
-        "profit": 1022207,
-        "roi": 31.668924143811
+        "craft_cost": 3391723,
+        "profit": 858276,
+        "roi": 25.305014589929662
     },
     "Amuleto do Nocturlábio": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:54:39.632319",
-        "craft_cost": 3998897,
-        "profit": -3998897,
+        "craft_cost": 3664467,
+        "profit": -3664467,
         "roi": -100.0
     },
     "Ternura de Beladona": {
         "sell_price": 7500000,
         "time_updated": "2025-06-22T16:52:35.727989",
-        "craft_cost": 7412181,
-        "profit": 87819,
-        "roi": 1.184792977937263
+        "craft_cost": 7314181,
+        "profit": 185819,
+        "roi": 2.5405305118918986
     },
     "Amargor de Beladona": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:51:08.236523",
-        "craft_cost": 6608610,
-        "profit": -6608610,
+        "craft_cost": 6365991,
+        "profit": -6365991,
         "roi": -100.0
     },
     "Crueldade de Beladona": {
         "sell_price": 8000000,
         "time_updated": "2025-06-22T16:51:35.881584",
-        "craft_cost": 6291653,
-        "profit": 1708347,
-        "roi": 27.15259407980701
+        "craft_cost": 7226646,
+        "profit": 773354,
+        "roi": 10.701423592632045
     },
     "Talismã Tyra": {
         "sell_price": 3550000,
         "time_updated": "2025-06-22T16:49:47.103310",
-        "craft_cost": 3204656,
-        "profit": 345344,
-        "roi": 10.776320453739809
+        "craft_cost": 5022280,
+        "profit": -1472280,
+        "roi": -29.314972482617456
     },
     "Triste Selo": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:54:27.489141",
-        "craft_cost": 7237999,
-        "profit": -7237999,
+        "craft_cost": 8184447,
+        "profit": -8184447,
         "roi": -100.0
     },
     "Fardo Pesado": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:54:10.489083",
-        "craft_cost": 7300182,
-        "profit": -7300182,
+        "craft_cost": 7278748,
+        "profit": -7278748,
         "roi": -100.0
     },
     "Talismã Golido": {
         "sell_price": 5000000,
         "time_updated": "2025-06-22T16:54:56.172547",
-        "craft_cost": 1014554,
-        "profit": 3985446,
-        "roi": 392.8273901635595
+        "craft_cost": 1002174,
+        "profit": 3997826,
+        "roi": 398.9153580116826
     },
     "Anel Náutico": {
         "sell_price": 12999999,
         "time_updated": "2025-06-22T16:56:09.590389",
-        "craft_cost": 2006362,
-        "profit": 10993637,
-        "roi": 547.9388564974815
+        "craft_cost": 3433077,
+        "profit": 9566922,
+        "roi": 278.6690190753077
     },
     "Anel de Nidas": {
         "sell_price": 2600000,
         "time_updated": "2025-06-22T16:54:47.851159",
-        "craft_cost": 1649203,
-        "profit": 950797,
-        "roi": 57.65190822476069
+        "craft_cost": 1540410,
+        "profit": 1059590,
+        "roi": 68.786232236872
     },
     "Amuleto do Pelutrof": {
-        "sell_price": 3200000,
-        "time_updated": "2025-06-22T16:53:16.597911",
-        "craft_cost": 1018431,
-        "profit": 2181569,
-        "roi": 214.20881728855466
+        "sell_price": 2500000,
+        "time_updated": "2025-10-07T21:13:07.911548",
+        "craft_cost": 898552,
+        "profit": 1601448,
+        "roi": 178.22541155102877
     },
     "Bracelete do Pelutrof": {
-        "sell_price": 2333333,
-        "time_updated": "2025-06-22T16:51:27.833182",
-        "craft_cost": 1985666,
-        "profit": 347667,
-        "roi": 17.508835826367577
+        "sell_price": 2700000,
+        "time_updated": "2025-10-07T21:13:04.392865",
+        "craft_cost": 1823854,
+        "profit": 876146,
+        "roi": 48.03816533560252
     },
     "Morte do Centoro": {
         "sell_price": 7500000,
         "time_updated": "2025-06-22T16:50:55.789910",
-        "craft_cost": 9814282,
-        "profit": -2314282,
-        "roi": -23.580757104798906
+        "craft_cost": 9624547,
+        "profit": -2124547,
+        "roi": -22.0742545077706
     },
     "Canto do Necromante": {
         "sell_price": 8000000,
         "time_updated": "2025-06-22T16:53:45.872720",
-        "craft_cost": 5976480,
-        "profit": 2023520,
-        "roi": 33.858056916445804
+        "craft_cost": 5544486,
+        "profit": 2455514,
+        "roi": 44.28749572097396
     },
     "Última Aurora": {
         "sell_price": 7500000,
         "time_updated": "2025-06-22T16:52:03.978826",
-        "craft_cost": 8072412,
-        "profit": -572412,
-        "roi": -7.090966120163341
+        "craft_cost": 8745377,
+        "profit": -1245377,
+        "roi": -14.240403815638823
     },
     "Manopla de Devastador": {
         "sell_price": 11999999,
         "time_updated": "2025-06-22T16:55:44.764902",
-        "craft_cost": 11360383,
-        "profit": 639616,
-        "roi": 5.630232713104831
+        "craft_cost": 10566314,
+        "profit": 1433685,
+        "roi": 13.568449697784866
     },
     "Torque de Devastador": {
         "sell_price": 14000000,
         "time_updated": "2025-06-22T16:52:56.285330",
-        "craft_cost": 11627544,
-        "profit": 2372456,
-        "roi": 20.403758523726076
+        "craft_cost": 11172037,
+        "profit": 2827963,
+        "roi": 25.312868190465178
     },
     "Aliança do Levitrof": {
         "sell_price": 2450000,
         "time_updated": "2025-06-22T16:51:47.819154",
-        "craft_cost": 1752046,
-        "profit": 697954,
-        "roi": 39.83651114183075
+        "craft_cost": 1451070,
+        "profit": 998930,
+        "roi": 68.84092428345978
     },
     "Aliança do Pandamonium": {
         "sell_price": 5999999,
         "time_updated": "2025-06-22T16:51:12.126515",
-        "craft_cost": 7695682,
-        "profit": -1695683,
-        "roi": -22.03421347191841
+        "craft_cost": 6211757,
+        "profit": -211758,
+        "roi": -3.4089871834973584
     },
     "Amuleto do Pandamonium": {
         "sell_price": 5999999,
         "time_updated": "2025-06-22T16:56:25.849484",
-        "craft_cost": 5698516,
-        "profit": 301483,
-        "roi": 5.290552838668875
+        "craft_cost": 4422525,
+        "profit": 1577474,
+        "roi": 35.669080446125236
     },
     "Anel Possuído": {
         "sell_price": 5200000,
         "time_updated": "2025-06-22T16:55:32.820742",
-        "craft_cost": 5196702,
-        "profit": 3298,
-        "roi": 0.06346332731797975
+        "craft_cost": 4459666,
+        "profit": 740334,
+        "roi": 16.600660228815343
     },
     "Amuleto Possuído": {
         "sell_price": 5000000,
         "time_updated": "2025-06-22T16:56:01.347808",
-        "craft_cost": 4508497,
-        "profit": 491503,
-        "roi": 10.901704049043396
+        "craft_cost": 5032797,
+        "profit": -32797,
+        "roi": -0.6516654655453021
     },
     "Anel Togafia": {
         "sell_price": 3999999,
         "time_updated": "2025-06-22T16:50:07.666184",
-        "craft_cost": 5434738,
-        "profit": -1434739,
-        "roi": -26.399414286392464
+        "craft_cost": 5859707,
+        "profit": -1859708,
+        "roi": -31.737218260230417
     },
     "Anel Menclatura": {
         "sell_price": 7000000,
         "time_updated": "2025-06-22T16:51:31.995832",
-        "craft_cost": 4575836,
-        "profit": 2424164,
-        "roi": 52.97751055763362
+        "craft_cost": 5308801,
+        "profit": 1691199,
+        "roi": 31.856515247039773
     },
     "Amuleto de Wulan": {
         "sell_price": 6499999,
         "time_updated": "2025-06-22T16:55:00.025747",
-        "craft_cost": 4963638,
-        "profit": 1536361,
-        "roi": 30.95231763476708
+        "craft_cost": 4693903,
+        "profit": 1806096,
+        "roi": 38.477488776397806
     },
     "Amuleto Capitular": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:52:19.926466",
-        "craft_cost": 2810052,
-        "profit": -2810052,
+        "craft_cost": 2582090,
+        "profit": -2582090,
         "roi": -100.0
     },
     "Amuleto do Kamasterisko": {
         "sell_price": 2555555,
         "time_updated": "2025-06-22T16:53:54.226540",
-        "craft_cost": 1324555,
-        "profit": 1231000,
-        "roi": 92.93687313852577
+        "craft_cost": 1144366,
+        "profit": 1411189,
+        "roi": 123.31622924833489
     },
     "Anel do lutador de Ketch": {
         "sell_price": 6500000,
         "time_updated": "2025-06-22T16:52:27.881552",
-        "craft_cost": 3060445,
-        "profit": 3439555,
-        "roi": 112.38741424858149
+        "craft_cost": 2691201,
+        "profit": 3808799,
+        "roi": 141.5278531778191
     },
     "Colar de Babdur": {
         "sell_price": 6500000,
         "time_updated": "2025-06-22T16:51:39.575148",
-        "craft_cost": 5343482,
-        "profit": 1156518,
-        "roi": 21.643527572470536
+        "craft_cost": 5115795,
+        "profit": 1384205,
+        "roi": 27.057475915278076
     },
     "Aliança de Corrupção": {
         "sell_price": 3999999,
-        "time_updated": "2025-06-22T16:53:25.071213",
-        "craft_cost": 4295895,
-        "profit": -295896,
-        "roi": -6.887877846176408
+        "time_updated": "2025-10-07T21:13:00.777908",
+        "craft_cost": 4129094,
+        "profit": -129095,
+        "roi": -3.1264727807117008
     },
     "Anel de Corrupção": {
         "sell_price": 3499999,
         "time_updated": "2025-06-22T16:51:24.050277",
-        "craft_cost": 3108047,
-        "profit": 391952,
-        "roi": 12.610877506035141
+        "craft_cost": 2576146,
+        "profit": 923853,
+        "roi": 35.861826154263
     },
     "Echarpe de Servidão": {
         "sell_price": 6000000,
         "time_updated": "2025-06-22T16:50:47.854470",
-        "craft_cost": 4613195,
-        "profit": 1386805,
-        "roi": 30.0617034398069
+        "craft_cost": 4072962,
+        "profit": 1927038,
+        "roi": 47.312938348062175
     },
     "Manopla de Guerra": {
         "sell_price": 3700000,
         "time_updated": "2025-06-22T16:53:37.362222",
-        "craft_cost": 4172866,
-        "profit": -472866,
-        "roi": -11.331923910329255
+        "craft_cost": 4123131,
+        "profit": -423131,
+        "roi": -10.262370999126635
     },
     "Cobiça de Miséria": {
         "sell_price": 8888888,
         "time_updated": "2025-06-22T16:53:04.641906",
-        "craft_cost": 3411157,
-        "profit": 5477731,
-        "roi": 160.5827875996326
+        "craft_cost": 3937161,
+        "profit": 4951727,
+        "roi": 125.76897414151973
     },
     "Anel Lunar": {
         "sell_price": 7800000,
         "time_updated": "2025-06-22T16:49:30.886151",
-        "craft_cost": 6940456,
-        "profit": 859544,
-        "roi": 12.384546490893394
+        "craft_cost": 5874069,
+        "profit": 1925931,
+        "roi": 32.78699994841736
     },
     "Colar Lunar": {
         "sell_price": 11000000,
         "time_updated": "2025-06-22T16:52:23.841247",
-        "craft_cost": 6188233,
-        "profit": 4811767,
-        "roi": 77.7567198907992
+        "craft_cost": 6101833,
+        "profit": 4898167,
+        "roi": 80.27369808383808
     },
     "Crocanel": {
         "sell_price": 3398900,
         "time_updated": "2025-06-22T16:52:43.841759",
-        "craft_cost": 3362193,
-        "profit": 36707,
-        "roi": 1.0917576712580153
+        "craft_cost": 3475928,
+        "profit": -77028,
+        "roi": -2.216041298899172
     },
     "Anel do Pow Uatisson": {
         "sell_price": 3400000,
         "time_updated": "2025-06-22T16:55:12.628409",
-        "craft_cost": 3196974,
-        "profit": 203026,
-        "roi": 6.3505677556339215
+        "craft_cost": 4179166,
+        "profit": -779166,
+        "roi": -18.64405481859299
     },
     "Amuleto dos Chocomantes": {
         "sell_price": 8955555,
         "time_updated": "2025-06-22T16:55:36.908853",
-        "craft_cost": 7403738,
-        "profit": 1551817,
-        "roi": 20.959912411811437
+        "craft_cost": 7118303,
+        "profit": 1837252,
+        "roi": 25.81025280885065
     },
     "Amuleto do Pow Uatisson": {
         "sell_price": 3800000,
         "time_updated": "2025-06-22T16:49:51.025289",
-        "craft_cost": 2515016,
-        "profit": 1284984,
-        "roi": 51.092478139304085
+        "craft_cost": 2381756,
+        "profit": 1418244,
+        "roi": 59.54614998345758
     },
     "Anel de Vulkórnio": {
         "sell_price": 4700000,
         "time_updated": "2025-06-22T16:50:51.806139",
-        "craft_cost": 4571988,
-        "profit": 128012,
-        "roi": 2.799919859807156
+        "craft_cost": 4650728,
+        "profit": 49272,
+        "roi": 1.059447037109029
     },
     "Amuleto de Vulkórnio": {
         "sell_price": 999999,
         "time_updated": "2025-06-22T16:50:59.863169",
-        "craft_cost": 5492265,
-        "profit": -4492266,
-        "roi": -81.79259376595995
+        "craft_cost": 5988982,
+        "profit": -4988983,
+        "roi": -83.30268816970897
     },
     "Amuleto Martegelo": {
         "sell_price": 4000000,
         "time_updated": "2025-06-22T16:52:00.121337",
-        "craft_cost": 3782918,
-        "profit": 217082,
-        "roi": 5.738480189102698
+        "craft_cost": 3192408,
+        "profit": 807592,
+        "roi": 25.297267767779054
     },
     "Anel de Mithrinza": {
         "sell_price": 5499999,
         "time_updated": "2025-06-22T16:56:13.576367",
-        "craft_cost": 4217917,
-        "profit": 1282082,
-        "roi": 30.396093616825556
+        "craft_cost": 4543740,
+        "profit": 956259,
+        "roi": 21.04563641405538
     },
     "Colar Cebispo": {
         "sell_price": 3999999,
         "time_updated": "2025-06-22T16:51:16.154733",
-        "craft_cost": 4949482,
-        "profit": -949483,
-        "roi": -19.18348223106984
+        "craft_cost": 4675644,
+        "profit": -675645,
+        "roi": -14.450308877237019
     },
     "Anel Toriedade": {
         "sell_price": 4500000,
         "time_updated": "2025-06-22T16:53:41.307893",
-        "craft_cost": 4479229,
-        "profit": 20771,
-        "roi": 0.46371819793093855
+        "craft_cost": 4137427,
+        "profit": 362573,
+        "roi": 8.763248269999687
     },
     "Lavanel": {
         "sell_price": 6500000,
         "time_updated": "2025-06-22T16:50:31.212782",
-        "craft_cost": 4376406,
-        "profit": 2123594,
-        "roi": 48.523697298650994
+        "craft_cost": 4307407,
+        "profit": 2192593,
+        "roi": 50.9028517620926
     },
     "Amuleto Vulcânico": {
         "sell_price": 4802000,
         "time_updated": "2025-06-22T16:50:11.702565",
-        "craft_cost": 4013274,
-        "profit": 788726,
-        "roi": 19.652931746000895
+        "craft_cost": 3988741,
+        "profit": 813259,
+        "roi": 20.388864556510438
     },
     "Aliança de Almardente": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:55:20.392267",
-        "craft_cost": 3869113,
-        "profit": -3869113,
+        "craft_cost": 4982958,
+        "profit": -4982958,
         "roi": -100.0
     },
     "Amuleto de Ilyzaelle": {
         "sell_price": 3399969,
         "time_updated": "2025-06-22T16:55:08.466408",
-        "craft_cost": 2213443,
-        "profit": 1186526,
-        "roi": 53.6054463566489
+        "craft_cost": 3811651,
+        "profit": -411682,
+        "roi": -10.80062156792424
     },
     "Amuleto do Olho Pútrido": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:50:43.697373",
-        "craft_cost": 5616348,
-        "profit": -5616348,
+        "craft_cost": 5290526,
+        "profit": -5290526,
         "roi": -100.0
     },
     "Amuleto do Olho Observador": {
         "sell_price": 5000000,
         "time_updated": "2025-06-22T16:53:33.160150",
-        "craft_cost": 5349476,
-        "profit": -349476,
-        "roi": -6.532901540263009
+        "craft_cost": 6793588,
+        "profit": -1793588,
+        "roi": -26.401188885755214
     },
     "Amuleto do Coração Sangrento": {
         "sell_price": 5950000,
         "time_updated": "2025-06-22T16:54:43.794590",
-        "craft_cost": 6087552,
-        "profit": -137552,
-        "roi": -2.259561807439181
+        "craft_cost": 5939696,
+        "profit": 10304,
+        "roi": 0.17347689174664832
     },
     "Amuleto do Coração Valente": {
         "sell_price": 6888888,
         "time_updated": "2025-06-22T16:52:11.673271",
-        "craft_cost": 6054556,
-        "profit": 834332,
-        "roi": 13.780234256649042
+        "craft_cost": 5923015,
+        "profit": 965873,
+        "roi": 16.30711723674514
     },
     "Corujamuleto": {
         "sell_price": 6100000,
         "time_updated": "2025-06-22T16:56:29.806878",
-        "craft_cost": 6313992,
-        "profit": -213992,
-        "roi": -3.389171224797244
+        "craft_cost": 5772864,
+        "profit": 327136,
+        "roi": 5.666788616534185
     },
     "Carniçanel": {
         "sell_price": 15299999,
         "time_updated": "2025-06-22T16:55:40.922804",
-        "craft_cost": 3466523,
-        "profit": 11833476,
-        "roi": 341.3644161599389
+        "craft_cost": 3288046,
+        "profit": 12011953,
+        "roi": 365.32192676136526
     },
     "Harpingente": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:49:59.681872",
-        "craft_cost": 3874228,
-        "profit": -3874228,
+        "craft_cost": 3675447,
+        "profit": -3675447,
         "roi": -100.0
     },
     "Talismã Nigância": {
         "sell_price": 6606060,
         "time_updated": "2025-06-22T16:54:02.389022",
-        "craft_cost": 3459021,
-        "profit": 3147039,
-        "roi": 90.98062717745859
+        "craft_cost": 3118060,
+        "profit": 3488000,
+        "roi": 111.86442852286358
     },
     "Bracelete do fundo do mar": {
         "sell_price": 4375000,
         "time_updated": "2025-06-22T16:53:49.913220",
-        "craft_cost": 4768598,
-        "profit": -393598,
-        "roi": -8.253956403957725
+        "craft_cost": 3719611,
+        "profit": 655389,
+        "roi": 17.6198263743171
     },
     "Amuleto do Vouromort": {
         "sell_price": 4330000,
         "time_updated": "2025-06-22T16:53:12.613049",
-        "craft_cost": 1863015,
-        "profit": 2466985,
-        "roi": 132.4189552955827
+        "craft_cost": 1762366,
+        "profit": 2567634,
+        "roi": 145.6924384605695
     },
     "Anel de Sinete do Rei Jogador": {
         "sell_price": 4444443,
         "time_updated": "2025-06-22T16:49:39.048332",
-        "craft_cost": 3618064,
-        "profit": 826379,
-        "roi": 22.84036434955269
+        "craft_cost": 2724026,
+        "profit": 1720417,
+        "roi": 63.15714314033713
     },
     "Colar da Dama do Azar": {
         "sell_price": 4850000,
         "time_updated": "2025-06-22T16:50:03.561573",
-        "craft_cost": 3488896,
-        "profit": 1361104,
-        "roi": 39.012455516014235
+        "craft_cost": 2404032,
+        "profit": 2445968,
+        "roi": 101.74440273673562
     },
     "Anelureu": {
         "sell_price": 5249999,
         "time_updated": "2025-06-22T16:53:08.537127",
-        "craft_cost": 4820024,
-        "profit": 429975,
-        "roi": 8.920598735607955
+        "craft_cost": 3907553,
+        "profit": 1342446,
+        "roi": 34.35515781871673
     },
     "Torquístika": {
         "sell_price": 4500000,
         "time_updated": "2025-06-22T16:55:52.854662",
-        "craft_cost": 4218921,
-        "profit": 281079,
-        "roi": 6.662343286352127
+        "craft_cost": 3088761,
+        "profit": 1411239,
+        "roi": 45.68948520134772
     },
     "Anelístika": {
         "sell_price": 6600000,
         "time_updated": "2025-06-22T16:56:05.375909",
-        "craft_cost": 3355902,
-        "profit": 3244098,
-        "roi": 96.6684366825968
+        "craft_cost": 2515427,
+        "profit": 4084573,
+        "roi": 162.380899942634
     },
     "Colar do Valete Venturoso": {
-        "sell_price": 3199999,
-        "time_updated": "2025-10-06T18:58:10.176890",
-        "craft_cost": 3703655,
-        "profit": -503656,
-        "roi": -13.598890825414355
+        "sell_price": 3000000,
+        "time_updated": "2025-10-17T07:42:56.638098",
+        "craft_cost": 2631103,
+        "profit": 368897,
+        "roi": 14.020621769653259
     },
     "Luva do Valete Venturoso": {
-        "sell_price": 4200000,
-        "time_updated": "2025-10-06T18:58:17.577132",
-        "craft_cost": 4136089,
-        "profit": 63911,
-        "roi": 1.5452036936342521
+        "sell_price": 3289000,
+        "time_updated": "2025-10-17T18:21:08.780215",
+        "craft_cost": 3177819,
+        "profit": 111181,
+        "roi": 3.4986574125209775
     },
     "Colar de Trianguejo": {
         "sell_price": 5399999,
         "time_updated": "2025-06-22T16:56:17.874261",
-        "craft_cost": 3349882,
-        "profit": 2050117,
-        "roi": 61.199678078212905
+        "craft_cost": 3346012,
+        "profit": 2053987,
+        "roi": 61.38612174732189
     },
     "Anel crústico": {
         "sell_price": 3000000,
         "time_updated": "2025-06-22T16:53:29.008191",
-        "craft_cost": 1910776,
-        "profit": 1089224,
-        "roi": 57.00427470305258
+        "craft_cost": 1661002,
+        "profit": 1338998,
+        "roi": 80.61387042279298
     },
     "Pingente faminto": {
         "sell_price": 3899999,
         "time_updated": "2025-06-22T16:52:07.674416",
-        "craft_cost": 2628964,
-        "profit": 1271035,
-        "roi": 48.347371816426545
+        "craft_cost": 2495364,
+        "profit": 1404635,
+        "roi": 56.28978377503242
     },
     "Amuleto de Shokkoth": {
         "sell_price": 5300000,
         "time_updated": "2025-10-06T19:23:35.791951",
-        "craft_cost": 3975333,
-        "profit": 1324667,
-        "roi": 33.32216445766933
+        "craft_cost": 3738422,
+        "profit": 1561578,
+        "roi": 41.77104671436237
     },
     "Anel horrendo": {
         "sell_price": 5666666,
         "time_updated": "2025-06-22T16:53:20.835059",
-        "craft_cost": 3817515,
-        "profit": 1849151,
-        "roi": 48.43860469441508
+        "craft_cost": 4174936,
+        "profit": 1491730,
+        "roi": 35.730607606919
     },
     "Pingente fofo de Katulu": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:52:52.206375",
-        "craft_cost": 6286929,
-        "profit": -6286929,
+        "craft_cost": 6171504,
+        "profit": -6171504,
         "roi": -100.0
     },
     "Amuleto luminescente": {
         "sell_price": 6111111,
         "time_updated": "2025-06-22T16:51:52.080624",
-        "craft_cost": 4104269,
-        "profit": 2006842,
-        "roi": 48.896453911768454
+        "craft_cost": 3214778,
+        "profit": 2896333,
+        "roi": 90.0943393291854
     },
     "Anel de Triatum": {
         "sell_price": 7000000,
         "time_updated": "2025-06-22T16:49:35.136674",
-        "craft_cost": 4873338,
-        "profit": 2126662,
-        "roi": 43.63871334186137
+        "craft_cost": 4564871,
+        "profit": 2435129,
+        "roi": 53.34496856537677
     },
     "Amuleto do indizível": {
         "sell_price": 0,
         "time_updated": "2025-06-22T16:50:19.556388",
-        "craft_cost": 3806713,
-        "profit": -3806713,
+        "craft_cost": 3983014,
+        "profit": -3983014,
         "roi": -100.0
+    },
+    "Punho do Supervizovo": {
+        "sell_price": 1199999,
+        "time_updated": "2025-10-08T17:47:07.702283",
+        "craft_cost": 2176831,
+        "profit": -976832,
+        "roi": -44.87403937191266
+    },
+    "Luva dos Viajantes": {
+        "sell_price": 2999999,
+        "time_updated": "2025-10-08T17:47:22.481084",
+        "craft_cost": 2174683,
+        "profit": 825316,
+        "roi": 37.95109448135659
     }
 }

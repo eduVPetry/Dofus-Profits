@@ -26,6 +26,7 @@ resource_blacklist:
   - Âmbar
   - Ágata
   - Água-marinha
+  - Concentrado de floresta
   - Esmeralda
   - Ferro
   - Floco de neve
@@ -43,6 +44,7 @@ equipment_blacklist:
   - Amuleto
   - Asas de madeira
   - Astuto
+  - Corvocapa
   - Fugitivo
   - Jogador
   - Koloss
