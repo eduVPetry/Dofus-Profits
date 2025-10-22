@@ -5,4 +5,5 @@ pynput
 pyperclip
 pytesseract
 PyYAML
+requests
 rich
