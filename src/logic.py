@@ -100,13 +100,13 @@ def get_equipment_info_str(
     equipment = equipments[equipment_name]
     level = recipes[equipment_name]["level"]
     profit = equipment["profit"]
-    profit_color = "green" if profit > 0 else "red"
+    profit_color = "#00FF00" if profit > 0 else "#FF0000"
     profit = f"{profit:,}".replace(",", ".")
     roi = equipment.get("roi")
     roi_str = f"(ROI: {roi:.2f}%)" if roi else ""
 
     return (
-        f"[blue]{equipment_name}[/blue] (Level {level})\n"
+        f"[#0000FF][{equipment_name}][/#0000FF] (Level {level})\n"
         f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".") + "\n"
         f"Custo de Craft: {equipment['craft_cost']:,}".replace(",", ".") + "\n"
         f"Lucro: [{profit_color}]{profit}[/{profit_color}] Kamas {roi_str}"
