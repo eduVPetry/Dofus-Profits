@@ -28,8 +28,15 @@ PROFESSION_TO_ITEM_TYPE: Dict[str, List[str]] = {
     "fabricante": ["Couraças de Coletor", "Escudo", "Prismaradita", "Troféu"],
     "faz-tudo": ["Baús de Coletor", "Chave", "Item de criação"],
     "ferreiro": [
-        "Adaga", "Adagas de Coletor", "Espada", "Gadanha", "Lança",
-        "Machado", "Martelo", "Pá", "Picareta",
+        "Adaga",
+        "Adagas de Coletor",
+        "Espada",
+        "Gadanha",
+        "Lança",
+        "Machado",
+        "Martelo",
+        "Pá",
+        "Picareta",
     ],
     "joalheiro": ["Amuleto", "Anel", "Ferros de Coletor"],
     "sapateiro": ["Alforjes de Coletor", "Botas", "Cinto"],
@@ -59,7 +66,9 @@ def make_session() -> requests.Session:
     return session
 
 
-def fetch_json(session: requests.Session, url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+def fetch_json(
+    session: requests.Session, url: str, params: Dict[str, Any]
+) -> Dict[str, Any]:
     r = session.get(url, params=params, timeout=30)
     r.raise_for_status()
     return r.json()
@@ -78,7 +87,9 @@ def build_id_name_map(*collections: Dict[str, Any]) -> Dict[int, str]:
     return id_to_name
 
 
-def build_recipes(equipments: Dict[str, Any], id_to_name: Dict[int, str]) -> Dict[str, Any]:
+def build_recipes(
+    equipments: Dict[str, Any], id_to_name: Dict[int, str]
+) -> Dict[str, Any]:
     """Build recipes per profession from equipment list."""
     recipes: Dict[str, Dict[str, Any]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE.keys()}
 
@@ -110,7 +121,9 @@ def build_recipes(equipments: Dict[str, Any], id_to_name: Dict[int, str]) -> Dic
     return recipes
 
 
-def main() -> None:
+def scrape() -> None:
+    print("Iniciando scraping das receitas...")
+
     session = make_session()
 
     # Fetch all categories
@@ -126,7 +139,7 @@ def main() -> None:
     # Build recipes and write to files
     recipes = build_recipes(data["equipments"], id_to_name)
 
-    outdir = Path("recipes")
+    outdir = Path("../recipes")
     outdir.mkdir(parents=True, exist_ok=True)
 
     for profession, payload in recipes.items():
@@ -135,8 +148,4 @@ def main() -> None:
             encoding="utf-8",
         )
 
-    print("✅ Wrote recipe files to ./recipes")
-
-
-if __name__ == "__main__":
-    main()
+    print("Scraping finalizado com sucesso.", end="\n\n")

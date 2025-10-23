@@ -21,15 +21,14 @@ professions:
 thresholds:
   equipment_update_hours: 8
   resource_update_hours: 2
+  scraping_update_hours: 24
+
+last_scraped: '2025-10-23T13:53:53.811292'
 
 resource_blacklist:
   - Âmbar
-  - Ágata
-  - Água-marinha
   - Concentrado de floresta
-  - Esmeralda
   - Ferro
-  - Floco de neve
   - Kola
   - Kralamor
   - Lã de Papamute
@@ -38,7 +37,6 @@ resource_blacklist:
   - Pepita
   - Rubi
   - Safira
-  - Topázio
 
 equipment_blacklist:
   - Amuleto
@@ -49,7 +47,5 @@ equipment_blacklist:
   - Jogador
   - Koloss
   - Observador
-  - O Kim
-  - Pá de Dragovo
   - Pá do Professor Xa
   - Sortudo
