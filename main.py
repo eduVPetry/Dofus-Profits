@@ -1,6 +1,8 @@
+import yaml
 from src.auto import fetch_equipment_price, fetch_resource_price
-from src.config import load_config
+from src.config import load_config, dump_config
 from src.data_manager import load_data, dump_data
+from src.scraping import scrape
 from src.logic import (
     is_earlier_than_threshold,
     update_equipment,
@@ -840,10 +842,18 @@ def main():
     PROFESSIONS = tuple(config["professions"])
     EQUIPMENT_UPDATE_THRESHOLD_HOURS = config["thresholds"]["equipment_update_hours"]
     RESOURCE_UPDATE_THRESHOLD_HOURS = config["thresholds"]["resource_update_hours"]
+    SCRAPING_UPDATE_THRESHOLD_HOURS = config["thresholds"]["scraping_update_hours"]
+    LAST_SCRAPED = config["last_scraped"]
     RESOURCE_BLACKLIST = set(config["resource_blacklist"])
     EQUIPMENT_BLACKLIST = set(config["equipment_blacklist"])
 
     print("======================== Dofus Profits ========================\n")
+
+    # Perform scraping if threshold is reached
+    if not is_earlier_than_threshold(LAST_SCRAPED, SCRAPING_UPDATE_THRESHOLD_HOURS):
+        scrape()
+        config["last_scraped"] = datetime.now().isoformat()
+        dump_config(config)
 
     def choose_city(current_city):
         print("========== Cidade ==========")

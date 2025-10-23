@@ -30,9 +30,9 @@
     "Klum": {
         "sell_price": 29900,
         "time_updated": "2024-12-30T11:04:55.238472",
-        "craft_cost": 11562,
-        "profit": 18338,
-        "roi": 158.60577754713717
+        "craft_cost": 11940,
+        "profit": 17960,
+        "roi": 150.41876046901172
     },
     "Escudo do Chefe Crocodyl": {
         "sell_price": 7777,
@@ -85,9 +85,9 @@
     "Viajante": {
         "sell_price": 1189999,
         "time_updated": "2025-05-09T15:52:19.000887",
-        "craft_cost": 613298,
-        "profit": 576701,
-        "roi": 94.03275406083176
+        "craft_cost": 616298,
+        "profit": 573701,
+        "roi": 93.08824627047305
     },
     "Doritoscudo": {
         "sell_price": 13999,
@@ -106,23 +106,23 @@
     "Erudito": {
         "sell_price": 351999,
         "time_updated": "2025-05-09T15:50:52.044210",
-        "craft_cost": 152419,
-        "profit": 199580,
-        "roi": 130.94168049915038
+        "craft_cost": 152519,
+        "profit": 199480,
+        "roi": 130.79026219684104
     },
     "Observador": {
         "sell_price": 149000,
         "time_updated": "2025-03-01T14:45:39.774418",
-        "craft_cost": 124975,
-        "profit": 24025,
-        "roi": 19.22384476895379
+        "craft_cost": 125075,
+        "profit": 23925,
+        "roi": 19.12852288626824
     },
     "Erudito menor": {
         "sell_price": 69000,
         "time_updated": "2025-01-05T23:21:00.788984",
-        "craft_cost": 22476,
-        "profit": 46524,
-        "roi": 206.99412706887347
+        "craft_cost": 22486,
+        "profit": 46514,
+        "roi": 206.85760028462155
     },
     "Astuto menor": {
         "sell_price": 119000,
@@ -134,9 +134,9 @@
     "Escudo de Mota": {
         "sell_price": 119999,
         "time_updated": "2025-06-11T03:43:38.121761",
-        "craft_cost": 120012,
-        "profit": -13,
-        "roi": -0.010832250108322502
+        "craft_cost": 121212,
+        "profit": -1213,
+        "roi": -1.0007260007260008
     },
     "Ftalmo": {
         "sell_price": 75000,
@@ -148,9 +148,9 @@
     "Sortudo menor": {
         "sell_price": 86098,
         "time_updated": "2025-01-05T23:20:46.231032",
-        "craft_cost": 22711,
-        "profit": 63387,
-        "roi": 279.1026374884417
+        "craft_cost": 22721,
+        "profit": 63377,
+        "roi": 278.9357862770125
     },
     "Implicante menor": {
         "sell_price": 99998,
@@ -169,16 +169,16 @@
     "Virador menor": {
         "sell_price": 149999,
         "time_updated": "2025-01-09T22:47:29.735680",
-        "craft_cost": 55046,
-        "profit": 94953,
-        "roi": 172.49754750572248
+        "craft_cost": 55056,
+        "profit": 94943,
+        "roi": 172.44805289160126
     },
     "Vigoroso menor": {
         "sell_price": 83998,
         "time_updated": "2025-01-11T13:04:03.833186",
-        "craft_cost": 47551,
-        "profit": 36447,
-        "roi": 76.64823032112889
+        "craft_cost": 47561,
+        "profit": 36437,
+        "roi": 76.6110889173903
     },
     "Sobrevivente menor": {
         "sell_price": 81994,
@@ -190,9 +190,9 @@
     "Sanguinário menor": {
         "sell_price": 93000,
         "time_updated": "2025-01-05T23:17:12.649495",
-        "craft_cost": 22081,
-        "profit": 70919,
-        "roi": 321.1765771477741
+        "craft_cost": 22091,
+        "profit": 70909,
+        "roi": 320.9859218686343
     },
     "Robusto menor": {
         "sell_price": 123996,
@@ -204,9 +204,9 @@
     "Raivoso menor": {
         "sell_price": 91095,
         "time_updated": "2025-01-05T23:21:05.498142",
-        "craft_cost": 23601,
-        "profit": 67494,
-        "roi": 285.97940765221813
+        "craft_cost": 23611,
+        "profit": 67484,
+        "roi": 285.8159332514506
     },
     "Potente menor": {
         "sell_price": 97498,
@@ -218,9 +218,9 @@
     "Miraculado menor": {
         "sell_price": 76995,
         "time_updated": "2025-01-11T13:04:24.164377",
-        "craft_cost": 27231,
-        "profit": 49764,
-        "roi": 182.7476038338658
+        "craft_cost": 27241,
+        "profit": 49754,
+        "roi": 182.64380896442862
     },
     "Maníaco menor": {
         "sell_price": 74748,
@@ -253,37 +253,37 @@
     "Dublê menor": {
         "sell_price": 55997,
         "time_updated": "2025-01-11T13:04:13.646684",
-        "craft_cost": 22371,
-        "profit": 33626,
-        "roi": 150.31067006392203
+        "craft_cost": 22576,
+        "profit": 33421,
+        "roi": 148.03773919206236
     },
     "Devastador de Água menor": {
         "sell_price": 82000,
         "time_updated": "2025-01-05T23:19:53.906410",
-        "craft_cost": 38910,
-        "profit": 43090,
-        "roi": 110.74273965561552
+        "craft_cost": 38920,
+        "profit": 43080,
+        "roi": 110.68859198355601
     },
     "Devastador de Terra menor": {
         "sell_price": 69900,
         "time_updated": "2025-01-05T23:15:44.114716",
-        "craft_cost": 26566,
-        "profit": 43334,
-        "roi": 163.11827147481745
+        "craft_cost": 26576,
+        "profit": 43324,
+        "roi": 163.0192655027092
     },
     "Devastador de Fogo menor": {
         "sell_price": 106998,
         "time_updated": "2025-01-07T18:06:43.968401",
-        "craft_cost": 55316,
-        "profit": 51682,
-        "roi": 93.43047219610962
+        "craft_cost": 55326,
+        "profit": 51672,
+        "roi": 93.39551024834617
     },
     "Devastador de Ar menor": {
         "sell_price": 89994,
         "time_updated": "2025-01-11T13:04:08.697674",
-        "craft_cost": 30099,
-        "profit": 59895,
-        "roi": 198.99332203727698
+        "craft_cost": 30109,
+        "profit": 59885,
+        "roi": 198.894018399814
     },
     "Desvairado menor": {
         "sell_price": 112984,
@@ -316,8 +316,8 @@
     "Devastador Neutro menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:15:54.266330",
-        "craft_cost": 26066,
-        "profit": -26066,
+        "craft_cost": 26076,
+        "profit": -26076,
         "roi": -100.0
     },
     "Escapista menor": {
@@ -330,9 +330,9 @@
     "Examinador": {
         "sell_price": 102499,
         "time_updated": "2025-07-19T15:12:46.928238",
-        "craft_cost": 122981,
-        "profit": -20482,
-        "roi": -16.654605182914434
+        "craft_cost": 123081,
+        "profit": -20582,
+        "roi": -16.722321073114454
     },
     "Fricção Menor": {
         "sell_price": 109000,
@@ -393,8 +393,8 @@
     "Carapaça de Ar menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:17:37.264567",
-        "craft_cost": 22070,
-        "profit": -22070,
+        "craft_cost": 22080,
+        "profit": -22080,
         "roi": -100.0
     },
     "Muralha Neutra menor": {
@@ -407,15 +407,15 @@
     "Carapaça de Água menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:17:57.280103",
-        "craft_cost": 26336,
-        "profit": -26336,
+        "craft_cost": 26346,
+        "profit": -26346,
         "roi": -100.0
     },
     "Carapaça de Fogo menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:18:06.305929",
-        "craft_cost": 22126,
-        "profit": -22126,
+        "craft_cost": 22136,
+        "profit": -22136,
         "roi": -100.0
     },
     "Escudo Tubaral": {
@@ -428,29 +428,29 @@
     "Carapaça Neutra menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:18:20.455245",
-        "craft_cost": 22821,
-        "profit": -22821,
+        "craft_cost": 22831,
+        "profit": -22831,
         "roi": -100.0
     },
     "Carapaça de Terra menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:18:29.666654",
-        "craft_cost": 26141,
-        "profit": -26141,
+        "craft_cost": 26151,
+        "profit": -26151,
         "roi": -100.0
     },
     "Motivador menor": {
         "sell_price": 100000,
         "time_updated": "2025-02-14T13:29:18.282297",
-        "craft_cost": 41711,
-        "profit": 58289,
-        "roi": 139.74491141425523
+        "craft_cost": 41721,
+        "profit": 58279,
+        "roi": 139.68744756837086
     },
     "Sólido menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:18:44.264055",
-        "craft_cost": 23371,
-        "profit": -23371,
+        "craft_cost": 23381,
+        "profit": -23381,
         "roi": -100.0
     },
     "Muralha Terra menor": {
@@ -463,9 +463,9 @@
     "Foragido menor": {
         "sell_price": 150000,
         "time_updated": "2025-01-05T23:19:02.207525",
-        "craft_cost": 55051,
-        "profit": 94949,
-        "roi": 172.47461444842057
+        "craft_cost": 55061,
+        "profit": 94939,
+        "roi": 172.42512849385227
     },
     "Precursor menor": {
         "sell_price": 69000,
@@ -477,15 +477,15 @@
     "Evasivo menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:19:16.187481",
-        "craft_cost": 23696,
-        "profit": -23696,
+        "craft_cost": 23706,
+        "profit": -23706,
         "roi": -100.0
     },
     "Atordoador menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:19:26.084124",
-        "craft_cost": 23051,
-        "profit": -23051,
+        "craft_cost": 23061,
+        "profit": -23061,
         "roi": -100.0
     },
     "Inflexível menor": {
@@ -505,9 +505,9 @@
     "Temporizador menor": {
         "sell_price": 99999,
         "time_updated": "2025-01-05T23:19:39.774692",
-        "craft_cost": 22686,
-        "profit": 77313,
-        "roi": 340.796085691616
+        "craft_cost": 22696,
+        "profit": 77303,
+        "roi": 340.60186817060276
     },
     "Evanescente menor": {
         "sell_price": 0,
@@ -533,8 +533,8 @@
     "Fortificação menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:20:32.883028",
-        "craft_cost": 22101,
-        "profit": -22101,
+        "craft_cost": 22111,
+        "profit": -22111,
         "roi": -100.0
     },
     "Paralisador menor": {
@@ -561,23 +561,23 @@
     "Curandeiro menor": {
         "sell_price": 122498,
         "time_updated": "2025-01-07T23:42:01.683014",
-        "craft_cost": 22946,
-        "profit": 99552,
-        "roi": 433.85339492722045
+        "craft_cost": 22956,
+        "profit": 99542,
+        "roi": 433.6208398675727
     },
     "Desertor menor": {
         "sell_price": 0,
         "time_updated": "2025-01-05T23:21:28.964468",
-        "craft_cost": 22456,
-        "profit": -22456,
+        "craft_cost": 22466,
+        "profit": -22466,
         "roi": -100.0
     },
     "Obstrutor menor": {
         "sell_price": 99999,
         "time_updated": "2025-01-05T23:21:33.304459",
-        "craft_cost": 22086,
-        "profit": 77913,
-        "roi": 352.7709861450693
+        "craft_cost": 22096,
+        "profit": 77903,
+        "roi": 352.566075307748
     },
     "Empurrador menor": {
         "sell_price": 124441,
@@ -736,23 +736,23 @@
     "Agitador": {
         "sell_price": 899999,
         "time_updated": "2025-05-09T15:55:48.240277",
-        "craft_cost": 651162,
-        "profit": 248837,
-        "roi": 38.214299974507114
+        "craft_cost": 650547,
+        "profit": 249452,
+        "roi": 38.34496200889405
     },
     "Vigoroso": {
         "sell_price": 299442,
         "time_updated": "2025-05-09T15:47:23.837295",
-        "craft_cost": 174584,
-        "profit": 124858,
-        "roi": 71.5174357329423
+        "craft_cost": 174684,
+        "profit": 124758,
+        "roi": 71.41924847152572
     },
     "Dublê": {
         "sell_price": 127776,
         "time_updated": "2025-05-09T15:47:40.646174",
-        "craft_cost": 133556,
-        "profit": -5780,
-        "roi": -4.327772619725059
+        "craft_cost": 133656,
+        "profit": -5880,
+        "roi": -4.3993535643742145
     },
     "Saqueador Ar": {
         "sell_price": 284999,
@@ -764,51 +764,51 @@
     "Miraculado": {
         "sell_price": 295000,
         "time_updated": "2025-05-09T15:55:44.063350",
-        "craft_cost": 155719,
-        "profit": 139281,
-        "roi": 89.44380582973176
+        "craft_cost": 155819,
+        "profit": 139181,
+        "roi": 89.32222642938281
     },
     "Coração em Quatro": {
         "sell_price": 140000,
         "time_updated": "2025-06-11T03:43:25.421370",
-        "craft_cost": 92172,
-        "profit": 47828,
-        "roi": 51.88994488564857
+        "craft_cost": 87696,
+        "profit": 52304,
+        "roi": 59.642401021711365
     },
     "Taça de Dragokart": {
         "sell_price": 120000,
         "time_updated": "2025-06-11T03:43:41.910551",
-        "craft_cost": 134990,
-        "profit": -14990,
-        "roi": -11.104526261204533
+        "craft_cost": 135665,
+        "profit": -15665,
+        "roi": -11.54682489956879
     },
     "Turbulento": {
         "sell_price": 1098887,
         "time_updated": "2025-05-09T15:54:29.022874",
-        "craft_cost": 696028,
-        "profit": 402859,
-        "roi": 57.879711735734766
+        "craft_cost": 699028,
+        "profit": 399859,
+        "roi": 57.20214354789794
     },
     "Nômade": {
         "sell_price": 796799,
         "time_updated": "2025-05-24T17:39:14.730469",
-        "craft_cost": 627642,
-        "profit": 169157,
-        "roi": 26.951191921509395
+        "craft_cost": 630642,
+        "profit": 166157,
+        "roi": 26.34727785336213
     },
     "Devastador de Ar": {
         "sell_price": 179887,
         "time_updated": "2025-05-09T15:47:32.118052",
-        "craft_cost": 157362,
-        "profit": 22525,
-        "roi": 14.314129205271922
+        "craft_cost": 157462,
+        "profit": 22425,
+        "roi": 14.241531290089037
     },
     "Sortudo": {
         "sell_price": 169998,
         "time_updated": "2025-05-09T15:48:08.837593",
-        "craft_cost": 147749,
-        "profit": 22249,
-        "roi": 15.058646759030518
+        "craft_cost": 147849,
+        "profit": 22149,
+        "roi": 14.980825030943732
     },
     "Implicante": {
         "sell_price": 419993,
@@ -827,23 +827,23 @@
     "Jogador maior": {
         "sell_price": 1599999,
         "time_updated": "2025-02-01T22:01:15.700433",
-        "craft_cost": 671100,
-        "profit": 928899,
-        "roi": 138.41439427805096
+        "craft_cost": 672986,
+        "profit": 927013,
+        "roi": 137.74625326529824
     },
     "Sortudo maior": {
         "sell_price": 1133333,
         "time_updated": "2025-04-03T17:16:08.331815",
-        "craft_cost": 894856,
-        "profit": 238477,
-        "roi": 26.649762643375023
+        "craft_cost": 895052,
+        "profit": 238281,
+        "roi": 26.62202866425638
     },
     "Implicante maior": {
         "sell_price": 947898,
         "time_updated": "2025-07-19T15:12:50.833568",
-        "craft_cost": 723602,
-        "profit": 224296,
-        "roi": 30.997150367190805
+        "craft_cost": 679858,
+        "profit": 268040,
+        "roi": 39.42588011025832
     },
     "Escudo Akwadala": {
         "sell_price": 7800,
@@ -855,16 +855,16 @@
     "Púlpito de Virgílio": {
         "sell_price": 34999,
         "time_updated": "2025-06-11T03:43:58.409967",
-        "craft_cost": 72323,
-        "profit": -37324,
-        "roi": -51.60737248178311
+        "craft_cost": 73523,
+        "profit": -38524,
+        "roi": -52.39720903662799
     },
     "Motivador": {
         "sell_price": 350000,
         "time_updated": "2025-05-09T15:53:59.123946",
-        "craft_cost": 216034,
-        "profit": 133966,
-        "roi": 62.01153522130776
+        "craft_cost": 216134,
+        "profit": 133866,
+        "roi": 61.9365763831697
     },
     "Precursor": {
         "sell_price": 419792,
@@ -883,15 +883,15 @@
     "Motivador maior": {
         "sell_price": 1879999,
         "time_updated": "2025-02-14T13:40:44.331249",
-        "craft_cost": 942483,
-        "profit": 937516,
-        "roi": 99.47298784169051
+        "craft_cost": 943359,
+        "profit": 936640,
+        "roi": 99.28775789492653
     },
     "Escudo Pandawa": {
         "sell_price": 0,
         "time_updated": "2025-02-14T13:42:20.922331",
-        "craft_cost": 242959,
-        "profit": -242959,
+        "craft_cost": 224644,
+        "profit": -224644,
         "roi": -100.0
     },
     "Escudo do Papabolista Bontariano": {
@@ -911,9 +911,9 @@
     "Aríete do Papamute Real": {
         "sell_price": 595000,
         "time_updated": "2025-02-20T00:37:42.209247",
-        "craft_cost": 90431,
-        "profit": 504569,
-        "roi": 557.960212758899
+        "craft_cost": 90325,
+        "profit": 504675,
+        "roi": 558.7323553833379
     },
     "Desvairado": {
         "sell_price": 398978,
@@ -932,16 +932,16 @@
     "Raivoso maior": {
         "sell_price": 1340000,
         "time_updated": "2025-02-20T22:54:05.493786",
-        "craft_cost": 938123,
-        "profit": 401877,
-        "roi": 42.8384124469819
+        "craft_cost": 940949,
+        "profit": 399051,
+        "roi": 42.409418576352174
     },
     "Desvairado maior": {
         "sell_price": 1750000,
         "time_updated": "2025-02-20T22:54:01.075370",
-        "craft_cost": 992071,
-        "profit": 757929,
-        "roi": 76.39866501490317
+        "craft_cost": 947227,
+        "profit": 802773,
+        "roi": 84.7498012619995
     },
     "Parada Efkuatro": {
         "sell_price": 4,
@@ -974,114 +974,114 @@
     "Astuto maior": {
         "sell_price": 1600000,
         "time_updated": "2025-03-05T20:22:08.311004",
-        "craft_cost": 604326,
-        "profit": 995674,
-        "roi": 164.75776319403766
+        "craft_cost": 559452,
+        "profit": 1040548,
+        "roi": 185.99415141960347
     },
     "Erudito maior": {
         "sell_price": 0,
         "time_updated": "2025-02-22T19:22:13.706429",
-        "craft_cost": 937030,
-        "profit": -937030,
+        "craft_cost": 937216,
+        "profit": -937216,
         "roi": -100.0
     },
     "Miraculado maior": {
         "sell_price": 1179999,
         "time_updated": "2025-02-22T19:22:18.174505",
-        "craft_cost": 984496,
-        "profit": 195503,
-        "roi": 19.85818124197559
+        "craft_cost": 987022,
+        "profit": 192977,
+        "roi": 19.551438569758325
     },
     "Escudo dos Diabretes": {
         "sell_price": 100000,
         "time_updated": "2025-06-11T03:43:29.512660",
-        "craft_cost": 533557,
-        "profit": -433557,
-        "roi": -81.2578599849688
+        "craft_cost": 141122,
+        "profit": -41122,
+        "roi": -29.13932625671405
     },
     "Equilibrista": {
         "sell_price": 199999,
         "time_updated": "2025-05-09T15:47:16.350526",
-        "craft_cost": 143035,
-        "profit": 56964,
-        "roi": 39.825217604082916
+        "craft_cost": 142855,
+        "profit": 57144,
+        "roi": 40.001400021000315
     },
     "Vigoroso maior": {
         "sell_price": 1249999,
         "time_updated": "2025-03-05T03:04:37.556932",
-        "craft_cost": 700776,
-        "profit": 549223,
-        "roi": 78.37354589769056
+        "craft_cost": 701072,
+        "profit": 548927,
+        "roi": 78.2982347034256
     },
     "Equilibrista maior": {
         "sell_price": 0,
         "time_updated": "2025-03-05T03:04:46.570124",
-        "craft_cost": 602106,
-        "profit": -602106,
+        "craft_cost": 555802,
+        "profit": -555802,
         "roi": -100.0
     },
     "Dublê maior": {
         "sell_price": 1449554,
         "time_updated": "2025-03-05T03:04:51.450400",
-        "craft_cost": 698586,
-        "profit": 750968,
-        "roi": 107.49828940173435
+        "craft_cost": 698882,
+        "profit": 750672,
+        "roi": 107.41040690703151
     },
     "Quadrante de Água": {
         "sell_price": 1189999,
         "time_updated": "2025-04-19T14:00:23.590226",
-        "craft_cost": 640938,
-        "profit": 549061,
-        "roi": 85.66522814999267
+        "craft_cost": 684111,
+        "profit": 505888,
+        "roi": 73.94823354689517
     },
     "Entravador maior": {
         "sell_price": 1639885,
         "time_updated": "2025-04-03T17:16:24.554172",
-        "craft_cost": 606456,
-        "profit": 1033429,
-        "roi": 170.40461303045893
+        "craft_cost": 560152,
+        "profit": 1079733,
+        "roi": 192.7571444893529
     },
     "Temporizador maior": {
         "sell_price": 999897,
         "time_updated": "2025-04-03T17:16:16.296164",
-        "craft_cost": 701626,
-        "profit": 298271,
-        "roi": 42.51139495970788
+        "craft_cost": 700807,
+        "profit": 299090,
+        "roi": 42.677941287686906
     },
     "Quadrante de Ar": {
         "sell_price": 700000,
         "time_updated": "2025-05-02T17:22:52.663583",
-        "craft_cost": 555202,
-        "profit": 144798,
-        "roi": 26.08023746312153
+        "craft_cost": 497666,
+        "profit": 202334,
+        "roi": 40.656584938492884
     },
     "Quadrante de Terra": {
         "sell_price": 1300000,
         "time_updated": "2025-05-09T14:34:57.986942",
-        "craft_cost": 1096976,
-        "profit": 203024,
-        "roi": 18.5076063651347
+        "craft_cost": 929502,
+        "profit": 370498,
+        "roi": 39.85983892449936
     },
     "Escudo do Sadida": {
         "sell_price": 124999,
         "time_updated": "2025-06-11T03:44:06.693518",
-        "craft_cost": 101365,
-        "profit": 23634,
-        "roi": 23.315740146993537
+        "craft_cost": 102457,
+        "profit": 22542,
+        "roi": 22.001424988043766
     },
     "Escudo de Cueca": {
         "sell_price": 88999,
         "time_updated": "2025-06-11T03:43:54.424790",
-        "craft_cost": 113014,
-        "profit": -24015,
-        "roi": -21.249579698090503
+        "craft_cost": 114214,
+        "profit": -25215,
+        "roi": -22.07697830388569
     },
     "Muralha Neutra": {
         "sell_price": 500000,
         "time_updated": "2025-05-09T15:53:19.596441",
-        "craft_cost": 147835,
-        "profit": 352165,
-        "roi": 238.21490174857104
+        "craft_cost": 147655,
+        "profit": 352345,
+        "roi": 238.62720530967457
     },
     "Saqueador Terra": {
         "sell_price": 356700,
@@ -1135,8 +1135,8 @@
     "Muralha Água": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:58:09.353741",
-        "craft_cost": 181520,
-        "profit": -181520,
+        "craft_cost": 181340,
+        "profit": -181340,
         "roi": -100.0
     },
     "Opressor": {
@@ -1184,9 +1184,9 @@
     "Saqueador Fogo": {
         "sell_price": 390997,
         "time_updated": "2025-05-09T15:52:36.344764",
-        "craft_cost": 147130,
-        "profit": 243867,
-        "roi": 165.74933732073677
+        "craft_cost": 146950,
+        "profit": 244047,
+        "roi": 166.07485539299083
     },
     "Evasão": {
         "sell_price": 486554,
@@ -1296,9 +1296,9 @@
     "Evanescente": {
         "sell_price": 399999,
         "time_updated": "2025-05-09T15:50:30.613689",
-        "craft_cost": 152925,
-        "profit": 247074,
-        "roi": 161.56547327121137
+        "craft_cost": 152745,
+        "profit": 247254,
+        "roi": 161.87371108710596
     },
     "Defensor Aéreo": {
         "sell_price": 205000,
@@ -1345,8 +1345,8 @@
     "Obstrutor": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:56:51.398687",
-        "craft_cost": 151149,
-        "profit": -151149,
+        "craft_cost": 151249,
+        "profit": -151249,
         "roi": -100.0
     },
     "Armário": {
@@ -1366,16 +1366,16 @@
     "Desertor": {
         "sell_price": 219998,
         "time_updated": "2025-05-09T15:54:42.173607",
-        "craft_cost": 148954,
-        "profit": 71044,
-        "roi": 47.69526162439411
+        "craft_cost": 149054,
+        "profit": 70944,
+        "roi": 47.59617319897487
     },
     "Curandeiro": {
         "sell_price": 480000,
         "time_updated": "2025-05-09T15:53:15.002676",
-        "craft_cost": 145694,
-        "profit": 334306,
-        "roi": 229.45763037599352
+        "craft_cost": 145794,
+        "profit": 334206,
+        "roi": 229.23165562368823
     },
     "Estudioso": {
         "sell_price": 397981,
@@ -1408,43 +1408,43 @@
     "Sanguinário": {
         "sell_price": 339829,
         "time_updated": "2025-05-09T15:53:41.958743",
-        "craft_cost": 157479,
-        "profit": 182350,
-        "roi": 115.79321687336089
+        "craft_cost": 157579,
+        "profit": 182250,
+        "roi": 115.65627399590046
     },
     "Carapaça de Ar": {
         "sell_price": 346998,
         "time_updated": "2025-05-09T15:50:48.050375",
-        "craft_cost": 142439,
-        "profit": 204559,
-        "roi": 143.61165130336494
+        "craft_cost": 142539,
+        "profit": 204459,
+        "roi": 143.44074253362237
     },
     "Carapaça de Água": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:51:13.800491",
-        "craft_cost": 189829,
-        "profit": -189829,
+        "craft_cost": 189929,
+        "profit": -189929,
         "roi": -100.0
     },
     "Carapaça de Fogo": {
         "sell_price": 300000,
         "time_updated": "2025-05-09T15:52:05.413256",
-        "craft_cost": 148909,
-        "profit": 151091,
-        "roi": 101.46532445990505
+        "craft_cost": 149009,
+        "profit": 150991,
+        "roi": 101.33012099940272
     },
     "Carapaça Neutra": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:56:05.571859",
-        "craft_cost": 146039,
-        "profit": -146039,
+        "craft_cost": 146139,
+        "profit": -146139,
         "roi": -100.0
     },
     "Carapaça de Terra": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:54:07.179489",
-        "craft_cost": 145624,
-        "profit": -145624,
+        "craft_cost": 145724,
+        "profit": -145724,
         "roi": -100.0
     },
     "Muralha Terra": {
@@ -1457,30 +1457,30 @@
     "Sólido": {
         "sell_price": 363999,
         "time_updated": "2025-05-09T15:52:27.701081",
-        "craft_cost": 201599,
-        "profit": 162400,
-        "roi": 80.55595513866636
+        "craft_cost": 201699,
+        "profit": 162300,
+        "roi": 80.46643761248197
     },
     "Virador": {
         "sell_price": 348999,
         "time_updated": "2025-05-09T15:51:31.030025",
-        "craft_cost": 193269,
-        "profit": 155730,
-        "roi": 80.57681262903
+        "craft_cost": 193369,
+        "profit": 155630,
+        "roi": 80.48342805723772
     },
     "Foragido": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:57:13.296032",
-        "craft_cost": 169579,
-        "profit": -169579,
+        "craft_cost": 169679,
+        "profit": -169679,
         "roi": -100.0
     },
     "Evasivo": {
         "sell_price": 546529,
         "time_updated": "2025-05-09T15:58:21.994630",
-        "craft_cost": 144839,
-        "profit": 401690,
-        "roi": 277.3355242717776
+        "craft_cost": 144939,
+        "profit": 401590,
+        "roi": 277.07518335299676
     },
     "Feroz": {
         "sell_price": 169000,
@@ -1492,44 +1492,44 @@
     "Atordoador": {
         "sell_price": 298998,
         "time_updated": "2025-05-09T15:55:04.642739",
-        "craft_cost": 144809,
-        "profit": 154189,
-        "roi": 106.47749794556968
+        "craft_cost": 144909,
+        "profit": 154089,
+        "roi": 106.3350102478107
     },
     "Temporizador": {
         "sell_price": 285000,
         "time_updated": "2025-05-09T15:52:48.994595",
-        "craft_cost": 154519,
-        "profit": 130481,
-        "roi": 84.44333706534472
+        "craft_cost": 154619,
+        "profit": 130381,
+        "roi": 84.32404814414787
     },
     "Devastador de Água": {
         "sell_price": 259997,
         "time_updated": "2025-05-09T15:57:34.933054",
-        "craft_cost": 165119,
-        "profit": 94878,
-        "roi": 57.46037706139209
+        "craft_cost": 165219,
+        "profit": 94778,
+        "roi": 57.365073024288975
     },
     "Devastador de Fogo": {
         "sell_price": 344749,
         "time_updated": "2025-05-09T15:58:17.717051",
-        "craft_cost": 167604,
-        "profit": 177145,
-        "roi": 105.69258490250829
+        "craft_cost": 167704,
+        "profit": 177045,
+        "roi": 105.56993273863473
     },
     "Devastador Neutro": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:58:00.690038",
-        "craft_cost": 143384,
-        "profit": -143384,
+        "craft_cost": 143484,
+        "profit": -143484,
         "roi": -100.0
     },
     "Devastador de Terra": {
         "sell_price": 299995,
         "time_updated": "2025-05-09T15:56:39.117931",
-        "craft_cost": 256389,
-        "profit": 43606,
-        "roi": 17.00774994247023
+        "craft_cost": 256489,
+        "profit": 43506,
+        "roi": 16.962130929591524
     },
     "Defensor Neutro": {
         "sell_price": 350000,
@@ -1541,50 +1541,50 @@
     "Fortificação": {
         "sell_price": 0,
         "time_updated": "2025-05-09T15:57:26.596612",
-        "craft_cost": 145939,
-        "profit": -145939,
+        "craft_cost": 146039,
+        "profit": -146039,
         "roi": -100.0
     },
     "Frasco de Otomai": {
         "sell_price": 1450000,
         "time_updated": "2025-05-24T17:15:08.814191",
-        "craft_cost": 2029810,
-        "profit": -579810,
-        "roi": -28.56474251284603
+        "craft_cost": 1799039,
+        "profit": -349039,
+        "roi": -19.401413754787974
     },
     "Quadrante de Fogo": {
         "sell_price": 400000,
         "time_updated": "2025-05-31T14:48:51.221697",
-        "craft_cost": 739910,
-        "profit": -339910,
-        "roi": -45.93937100458164
+        "craft_cost": 736268,
+        "profit": -336268,
+        "roi": -45.671956407177824
     },
     "Escudo Amargo": {
         "sell_price": 1199999,
         "time_updated": "2025-07-09T14:42:08.475693",
-        "craft_cost": 981806,
-        "profit": 218193,
-        "roi": 22.223636848827567
+        "craft_cost": 963922,
+        "profit": 236077,
+        "roi": 24.49129701365878
     },
     "Escudo Possuído": {
         "sell_price": 3999000,
         "time_updated": "2025-10-06T18:55:45.650131",
-        "craft_cost": 2695858,
-        "profit": 1303142,
-        "roi": 48.33867362450099
+        "craft_cost": 2701858,
+        "profit": 1297142,
+        "roi": 48.009258813749646
     },
     "Quatro-folhas": {
         "sell_price": 988886,
         "time_updated": "2025-10-06T19:23:06.474327",
-        "craft_cost": 1128429,
-        "profit": -139543,
-        "roi": -12.366130257198282
+        "craft_cost": 1775038,
+        "profit": -786152,
+        "roi": -44.28930535571633
     },
     "Casca de Bruce": {
         "sell_price": 3850000,
         "time_updated": "2025-10-07T21:12:48.188396",
-        "craft_cost": 2394798,
-        "profit": 1455202,
-        "roi": 60.765125075267306
+        "craft_cost": 2046090,
+        "profit": 1803910,
+        "roi": 88.16376601224775
     }
 }
