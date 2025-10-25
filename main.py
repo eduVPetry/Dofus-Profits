@@ -3,6 +3,7 @@ from src.auto import fetch_equipment_price, fetch_resource_price
 from src.config import load_config, dump_config
 from src.data_manager import load_data, dump_data
 from src.scraping import scrape
+from src.mailer import SMTPConfig, send_email_in_background
 from src.logic import (
     is_earlier_than_threshold,
     update_equipment,
@@ -242,6 +243,19 @@ def option1(
     if equipments_not_blacklisted:
         print()
 
+    # Send mail notifying sucess of equipment extraction
+    if calc_option == 1:
+        text = f"Os preços dos equipamentos de {profession} foram extraídos com sucesso."
+    else:
+        text = f"Os preços dos equipamentos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
+
+    send_email_in_background(
+        config=SMTPConfig(),
+        to=["destinatario@example.com"],
+        subject=f"[Dofus Profits] Preços de equipamentos de {profession} extraídos com sucesso",
+        text=text,
+    )
+
     if price_not_found_equipments and get_bool_input(
         "O preço de alguns equipamentos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
     ):
@@ -265,9 +279,7 @@ def option1(
 
     # Update resource prices
     print(f"Vá para o mercado de recursos de {city}.")
-    get_ready_input(
-        "Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] "
-    )
+    get_ready_input("Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ")
 
     resources_to_update = set(
         resource
@@ -279,9 +291,7 @@ def option1(
 
     # Ask user to manually input prices of blacklisted resources
     if resources_blacklisted:
-        print(
-            "Alguns recursos estão na blacklist e talvez precisem ser atualizados manualmente."
-        )
+        print("Alguns recursos estão na blacklist e talvez precisem ser atualizados manualmente.")
 
     need_new_line = False
     counter, total = 1, len(resources_blacklisted)
@@ -340,6 +350,19 @@ def option1(
             need_new_line = True
     if need_new_line:
         print()
+
+    # Send mail notifying sucess of resource extraction
+    if calc_option == 1:
+        text = f"Os preços dos recursos de {profession} foram extraídos com sucesso."
+    else:
+        text = f"Os preços dos recursos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
+
+    send_email_in_background(
+        config=SMTPConfig(),
+        to=["destinatario@example.com"],
+        subject=f"[Dofus Profits] Preços de recursos de {profession} extraídos com sucesso",
+        text=text,
+    )
 
     if price_not_found_resources and get_bool_input(
         "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
