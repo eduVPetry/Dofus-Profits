@@ -246,9 +246,9 @@
     "Arco de Arquiteto": {
         "sell_price": 89500,
         "time_updated": "2025-06-11T03:02:33.391515",
-        "craft_cost": 67425,
-        "profit": 22075,
-        "roi": 32.74008157211717
+        "craft_cost": 67773,
+        "profit": 21727,
+        "roi": 32.05848936892273
     },
     "Varinha Mágica de Creizy-Stufh": {
         "sell_price": 139973,
@@ -610,9 +610,9 @@
     "Arco Rahm": {
         "sell_price": 99900,
         "time_updated": "2025-06-25T14:11:42.587108",
-        "craft_cost": 161688,
-        "profit": -61788,
-        "roi": -38.2143387264361
+        "craft_cost": 103890,
+        "profit": -3990,
+        "roi": -3.840600635287323
     },
     "Varinha de Frigostina": {
         "sell_price": 127000,
@@ -624,9 +624,9 @@
     "Bastão de Zatoishwan": {
         "sell_price": 899999,
         "time_updated": "2025-07-10T22:20:44.684065",
-        "craft_cost": 705302,
-        "profit": 194697,
-        "roi": 27.604770722328876
+        "craft_cost": 695212,
+        "profit": 204787,
+        "roi": 29.456770021230934
     },
     "Cetro do Minotot": {
         "sell_price": 285000,
@@ -638,51 +638,51 @@
     "Bastão do Mestre Zoth": {
         "sell_price": 150000,
         "time_updated": "2025-10-12T16:06:44.076080",
-        "craft_cost": 222573,
-        "profit": -72573,
-        "roi": -32.60638082786322
+        "craft_cost": 224323,
+        "profit": -74323,
+        "roi": -33.13213535838946
     },
     "Cajado Unchewa": {
         "sell_price": 400000,
         "time_updated": "2025-10-12T16:06:10.706971",
-        "craft_cost": 387608,
-        "profit": 12392,
-        "roi": 3.1970444366473343
+        "craft_cost": 276678,
+        "profit": 123322,
+        "roi": 44.57239101048873
     },
     "Arco Arctangent": {
         "sell_price": 299998,
         "time_updated": "2025-10-12T16:06:29.306886",
-        "craft_cost": 281392,
-        "profit": 18606,
-        "roi": 6.61212827656792
+        "craft_cost": 278104,
+        "profit": 21894,
+        "roi": 7.872594425107154
     },
     "Bastão Diassukar": {
         "sell_price": 575000,
         "time_updated": "2025-10-12T16:06:40.414588",
-        "craft_cost": 626294,
-        "profit": -51294,
-        "roi": -8.190083251635814
+        "craft_cost": 620884,
+        "profit": -45884,
+        "roi": -7.390108297202054
     },
     "Rizoma do Tynril": {
         "sell_price": 300000,
         "time_updated": "2025-10-12T16:06:47.780702",
-        "craft_cost": 584018,
-        "profit": -284018,
-        "roi": -48.631720255197614
+        "craft_cost": 582852,
+        "profit": -282852,
+        "roi": -48.52895760844949
     },
     "Varinha Estimulatória": {
         "sell_price": 400000,
         "time_updated": "2025-10-16T17:24:43.329223",
-        "craft_cost": 425629,
-        "profit": -25629,
-        "roi": -6.021441208188352
+        "craft_cost": 308867,
+        "profit": 91133,
+        "roi": 29.50558007168134
     },
     "Bastão dos Profetas": {
         "sell_price": 749000,
         "time_updated": "2025-10-12T16:06:32.920689",
-        "craft_cost": 814517,
-        "profit": -65517,
-        "roi": -8.043662685984454
+        "craft_cost": 813351,
+        "profit": -64351,
+        "roi": -7.9118363412598
     },
     "Varinha do Carvalho Mole": {
         "sell_price": 559000,
@@ -701,16 +701,16 @@
     "Varinha óssea": {
         "sell_price": 11993,
         "time_updated": "2025-10-12T16:06:06.410579",
-        "craft_cost": 49818,
-        "profit": -37825,
-        "roi": -75.92637199405837
+        "craft_cost": 51618,
+        "profit": -39625,
+        "roi": -76.76585687163393
     },
     "Bastão de Thanos": {
         "sell_price": 480000,
         "time_updated": "2025-10-12T16:06:51.483017",
-        "craft_cost": 399453,
-        "profit": 80547,
-        "roi": 20.164324714046458
+        "craft_cost": 404119,
+        "profit": 75881,
+        "roi": 18.77689492451481
     },
     "Varinha do Fogo Fátuo": {
         "sell_price": 500,
@@ -778,22 +778,22 @@
     "Rod Gers": {
         "sell_price": 0,
         "time_updated": "2025-10-12T16:07:05.093498",
-        "craft_cost": 532778,
-        "profit": -532778,
+        "craft_cost": 542236,
+        "profit": -542236,
         "roi": -100.0
     },
     "Arco Temporâneo": {
         "sell_price": 849000,
         "time_updated": "2025-10-12T16:06:25.717885",
-        "craft_cost": 940508,
-        "profit": -91508,
-        "roi": -9.72963547359512
+        "craft_cost": 825812,
+        "profit": 23188,
+        "roi": 2.8079030094016555
     },
     "Varinha Etnologista": {
         "sell_price": 380000,
         "time_updated": "2025-10-12T16:06:14.756953",
-        "craft_cost": 465184,
-        "profit": -85184,
-        "roi": -18.311893788264427
+        "craft_cost": 378487,
+        "profit": 1513,
+        "roi": 0.39974952904591177
     }
 }
