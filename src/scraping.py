@@ -139,7 +139,7 @@ def scrape() -> None:
     # Build recipes and write to files
     recipes = build_recipes(data["equipments"], id_to_name)
 
-    outdir = Path("../recipes")
+    outdir = Path("src/recipes")
     outdir.mkdir(parents=True, exist_ok=True)
 
     for profession, payload in recipes.items():
