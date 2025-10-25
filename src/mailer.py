@@ -22,30 +22,16 @@ def send_email(
     to: Sequence[str],
     subject: str,
     text: str,
-    html: Optional[str] = None,
-    cc: Sequence[str] = (),
-    bcc: Sequence[str] = (),
-    reply_to: Optional[str] = None,
 ) -> Optional[str]:
-    if not (to or cc or bcc):
-        print("Mail not sent. Provide at least one recipient (to/cc/bcc).")
+    if not to:
+        print("Mail not sent. Provide at least one recipient.")
         return ""
 
     msg = EmailMessage()
     msg["From"] = formataddr((config.display_name, config.username))
     msg["To"] = ", ".join(to)
     msg["Subject"] = subject
-
-    if cc:
-        msg["Cc"] = ", ".join(cc)
-    if reply_to:
-        msg["Reply-To"] = reply_to
-    if html:
-        msg.set_content(text)
-        msg.add_alternative(html, subtype="html")
-    else:
-        msg.set_content(text)
-    recipients = [*to, *cc, *bcc]
+    msg.set_content(text)
 
     server = smtplib.SMTP(config.host, config.port, timeout=config.timeout)
     try:
@@ -60,7 +46,7 @@ def send_email(
             print("Mail not sent. SMTP password missing in keyring.")
             return ""
         server.login(config.username, password)
-        server.send_message(msg, from_addr=config.username, to_addrs=recipients)
+        server.send_message(msg, from_addr=config.username, to_addrs=to)
     finally:
         try:
             server.quit()
