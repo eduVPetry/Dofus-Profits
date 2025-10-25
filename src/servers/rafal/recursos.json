@@ -8,8 +8,8 @@
         "time_updated": "2025-03-15T01:52:35.436901"
     },
     "Artefato Pandawushu Rocha": {
-        "price": 9199,
-        "time_updated": "2025-10-17T18:50:18.216217"
+        "price": 6979,
+        "time_updated": "2025-10-24T15:55:48.107345"
     },
     "Carapaça do Mantiscorp": {
         "price": 1997,
@@ -20,8 +20,8 @@
         "time_updated": "2025-07-06T17:39:07.109344"
     },
     "Pepita": {
-        "price": 309,
-        "time_updated": "2025-10-23T08:59:16.412772"
+        "price": 308,
+        "time_updated": "2025-10-25T01:07:07.381201"
     },
     "Canivete enferrujado": {
         "price": 128,
@@ -36,12 +36,12 @@
         "time_updated": "2025-02-17T23:59:13.934213"
     },
     "Raiz de Arvraknídeo Ancestral": {
-        "price": 1665,
-        "time_updated": "2025-10-17T19:03:33.821471"
+        "price": 2265,
+        "time_updated": "2025-10-24T16:10:56.732228"
     },
     "Concentrado de bosque": {
-        "price": 14899,
-        "time_updated": "2025-10-17T18:58:06.459237"
+        "price": 11990,
+        "time_updated": "2025-10-24T16:18:16.067151"
     },
     "Unha de Kanigre": {
         "price": 185,
@@ -96,12 +96,12 @@
         "time_updated": "2025-07-06T17:28:52.958550"
     },
     "Roda de Clocinomo": {
-        "price": 310,
-        "time_updated": "2025-06-11T03:23:54.011449"
+        "price": 220,
+        "time_updated": "2025-10-24T16:09:20.170460"
     },
     "Aveia mágica": {
-        "price": 591,
-        "time_updated": "2025-06-10T16:08:40.301488"
+        "price": 399,
+        "time_updated": "2025-10-24T15:58:10.418054"
     },
     "Tecido de Couvefield": {
         "price": 4270,
@@ -140,8 +140,8 @@
         "time_updated": "2025-04-22T01:40:23.149428"
     },
     "Artefato Pandawushu Fogo": {
-        "price": 2076,
-        "time_updated": "2025-10-17T18:54:22.728291"
+        "price": 1409,
+        "time_updated": "2025-10-24T16:13:18.383585"
     },
     "Tecido de Gordobola": {
         "price": 1830,
@@ -220,8 +220,8 @@
         "time_updated": "2025-10-13T19:47:46.887341"
     },
     "Orelha de Medibwork": {
-        "price": 749,
-        "time_updated": "2025-07-06T17:35:31.548287"
+        "price": 899,
+        "time_updated": "2025-10-24T15:59:01.434759"
     },
     "Vime Encantado": {
         "price": 450,
@@ -276,8 +276,8 @@
         "time_updated": "2025-07-19T15:13:26.620275"
     },
     "Artefato Pandawushu Vento": {
-        "price": 1496,
-        "time_updated": "2025-10-17T18:50:26.560715"
+        "price": 1440,
+        "time_updated": "2025-10-24T15:56:03.848135"
     },
     "Pelos da barba do Vovô Wabbit": {
         "price": 400,
@@ -352,8 +352,8 @@
         "time_updated": "2025-02-18T00:45:33.582974"
     },
     "Falso Rosto de Couvefield": {
-        "price": 2200,
-        "time_updated": "2025-07-06T17:23:31.149477"
+        "price": 6499,
+        "time_updated": "2025-10-24T15:57:42.245784"
     },
     "Pelo de Vetaurano": {
         "price": 70,
@@ -380,8 +380,8 @@
         "time_updated": "2025-02-17T23:48:32.475721"
     },
     "Bumerangue do Dok Alako": {
-        "price": 110,
-        "time_updated": "2025-06-10T15:59:17.078610"
+        "price": 221,
+        "time_updated": "2025-10-24T16:11:51.604478"
     },
     "Ovo de Dragovo Carvão": {
         "price": 996,
@@ -432,8 +432,8 @@
         "time_updated": "2025-06-03T18:26:58.895216"
     },
     "Kuartzo": {
-        "price": 10000,
-        "time_updated": "2025-10-17T18:58:02.079042"
+        "price": 9000,
+        "time_updated": "2025-10-24T16:06:37.285822"
     },
     "Pele de Clocinomo": {
         "price": 350,
@@ -732,20 +732,20 @@
         "time_updated": "2025-05-09T16:38:57.718506"
     },
     "Escalpo do Mulobo": {
-        "price": 1800,
-        "time_updated": "2025-10-17T18:54:34.772774"
+        "price": 950,
+        "time_updated": "2025-10-24T16:12:39.155945"
     },
     "Bordado de Malefisko": {
         "price": 580,
         "time_updated": "2025-10-17T18:59:30.977371"
     },
     "Samba-canção fofa do Pirata": {
-        "price": 68,
-        "time_updated": "2025-06-10T16:23:34.714529"
+        "price": 148,
+        "time_updated": "2025-10-24T16:17:15.556929"
     },
     "Faixa de Omanetta": {
-        "price": 591,
-        "time_updated": "2025-06-11T03:09:53.415082"
+        "price": 132,
+        "time_updated": "2025-10-24T16:13:51.221513"
     },
     "Nó de Marinheiro": {
         "price": 120,
@@ -760,16 +760,16 @@
         "time_updated": "2025-03-15T01:57:36.684123"
     },
     "Glóbulo da Donarânia": {
-        "price": 14889,
-        "time_updated": "2025-10-13T19:40:15.264507"
+        "price": 15389,
+        "time_updated": "2025-10-24T16:18:59.230468"
     },
     "Pedra medicinal": {
         "price": 50,
         "time_updated": "2025-03-15T01:43:59.556969"
     },
     "Barba do Tchuke": {
-        "price": 818,
-        "time_updated": "2025-10-13T19:20:42.614790"
+        "price": 900,
+        "time_updated": "2025-10-24T16:17:39.425880"
     },
     "Pena de Gelikano": {
         "price": 170,
@@ -780,24 +780,24 @@
         "time_updated": "2025-10-17T19:03:53.783964"
     },
     "Broto de Arvraknídeo Ancestral": {
-        "price": 3995,
-        "time_updated": "2025-10-17T19:01:14.544882"
+        "price": 460,
+        "time_updated": "2025-10-24T16:18:51.484695"
     },
     "Selo silvestre": {
         "price": 5896,
         "time_updated": "2025-02-18T00:53:01.753831"
     },
     "Focinho de Dragão-Porco": {
-        "price": 2000,
-        "time_updated": "2025-10-17T19:03:57.848036"
+        "price": 1451,
+        "time_updated": "2025-10-24T16:03:42.244001"
     },
     "Fio de Nefilosa": {
         "price": 300,
         "time_updated": "2025-02-08T09:31:02.568222"
     },
     "Lã de Ferralã": {
-        "price": 179,
-        "time_updated": "2025-10-13T19:29:08.718971"
+        "price": 170,
+        "time_updated": "2025-10-24T16:19:14.956560"
     },
     "Glândula de Arak-hai": {
         "price": 948,
@@ -824,8 +824,8 @@
         "time_updated": "2025-03-06T02:23:11.770001"
     },
     "Marfim": {
-        "price": 350,
-        "time_updated": "2025-10-17T19:01:02.017894"
+        "price": 858,
+        "time_updated": "2025-10-24T15:51:48.134927"
     },
     "Couro de Diparma": {
         "price": 112,
@@ -836,24 +836,24 @@
         "time_updated": "2025-06-11T03:18:28.644315"
     },
     "Pelo de Dragão-Porco": {
-        "price": 1048,
-        "time_updated": "2025-10-13T19:30:25.453033"
+        "price": 2194,
+        "time_updated": "2025-10-24T16:02:06.422595"
     },
     "Punho de Gorgoyle": {
         "price": 24219,
         "time_updated": "2025-10-13T20:53:04.589438"
     },
     "Pele de Dowa Sang": {
-        "price": 1247,
-        "time_updated": "2025-10-13T20:53:34.525233"
+        "price": 1768,
+        "time_updated": "2025-10-24T15:54:20.535532"
     },
     "Pele de Porco de Farle": {
         "price": 311,
         "time_updated": "2025-10-17T18:59:07.606194"
     },
     "Pele de Dowa Organs": {
-        "price": 616,
-        "time_updated": "2025-10-17T19:03:45.942602"
+        "price": 788,
+        "time_updated": "2025-10-24T16:16:48.469846"
     },
     "Crânio Mágico de Rata Kabada": {
         "price": 159,
@@ -864,16 +864,16 @@
         "time_updated": "2025-10-13T19:22:15.666089"
     },
     "Pelo de Rato Brakmariano": {
-        "price": 400,
-        "time_updated": "2025-10-17T19:01:30.456896"
+        "price": 880,
+        "time_updated": "2025-10-24T15:53:52.107364"
     },
     "Trança do Tronkoso": {
         "price": 1988,
         "time_updated": "2025-10-17T19:02:10.513366"
     },
     "Juba de Rato Negro": {
-        "price": 2217,
-        "time_updated": "2025-10-19T23:18:52.141971"
+        "price": 2300,
+        "time_updated": "2025-10-24T16:07:20.726582"
     },
     "Pena do Pekegwin": {
         "price": 90,
@@ -884,8 +884,8 @@
         "time_updated": "2025-10-23T09:02:15.698244"
     },
     "Pelo da barba do Xamagwin": {
-        "price": 45,
-        "time_updated": "2025-10-23T09:07:43.611077"
+        "price": 450,
+        "time_updated": "2025-10-24T16:06:48.772980"
     },
     "Pelos de Smilomute": {
         "price": 1200,
@@ -896,16 +896,16 @@
         "time_updated": "2025-10-17T18:57:08.561846"
     },
     "Couro de Paparneiromute": {
-        "price": 1997,
-        "time_updated": "2025-10-17T19:04:41.102074"
+        "price": 1995,
+        "time_updated": "2025-10-24T16:14:06.684415"
     },
     "Pinça de Carangolho": {
         "price": 69,
         "time_updated": "2025-02-17T23:59:23.310449"
     },
     "Pelo de Miaw Selvagem": {
-        "price": 1700,
-        "time_updated": "2025-06-10T15:58:12.592951"
+        "price": 1396,
+        "time_updated": "2025-10-24T16:14:41.469125"
     },
     "Cueca de couro de Leitão": {
         "price": 450,
@@ -920,56 +920,56 @@
         "time_updated": "2025-10-17T18:50:09.814278"
     },
     "Pelo de Rato Bontariano": {
-        "price": 380,
-        "time_updated": "2025-10-17T18:58:26.513428"
+        "price": 45,
+        "time_updated": "2025-10-24T15:56:42.946870"
     },
     "Glândula do Repulgnante": {
-        "price": 22994,
-        "time_updated": "2025-10-17T18:52:26.606124"
+        "price": 18000,
+        "time_updated": "2025-10-24T16:18:39.819300"
     },
     "Pena do Rasgabola Maior": {
-        "price": 1570,
-        "time_updated": "2025-10-17T18:58:55.740987"
+        "price": 1998,
+        "time_updated": "2025-10-24T16:04:45.378813"
     },
     "Juba de Rato Branco": {
-        "price": 1777,
-        "time_updated": "2025-10-19T23:18:39.568851"
+        "price": 2545,
+        "time_updated": "2025-10-24T16:14:14.521740"
     },
     "Brotinho Explosivo de Damadríade": {
-        "price": 2300,
-        "time_updated": "2025-10-17T19:04:05.247749"
+        "price": 2110,
+        "time_updated": "2025-10-24T16:07:36.654757"
     },
     "Pele de Moon": {
-        "price": 4190,
-        "time_updated": "2025-10-17T18:55:51.261640"
+        "price": 3666,
+        "time_updated": "2025-10-24T15:57:22.183380"
     },
     "Trama Dimensional": {
-        "price": 8500,
-        "time_updated": "2025-10-23T09:19:46.008600"
+        "price": 6500,
+        "time_updated": "2025-10-25T01:25:29.393170"
     },
     "Colar de Chak Rato": {
-        "price": 275,
-        "time_updated": "2025-10-17T19:03:49.966676"
+        "price": 500,
+        "time_updated": "2025-10-24T16:05:20.990679"
     },
     "Short de Capoei Rato": {
-        "price": 98,
-        "time_updated": "2025-10-17T19:02:38.422162"
+        "price": 80,
+        "time_updated": "2025-10-24T16:14:10.762126"
     },
     "Kola": {
-        "price": 1420,
-        "time_updated": "2025-10-17T18:49:22.010007"
+        "price": 1447,
+        "time_updated": "2025-10-24T15:50:53.170216"
     },
     "Kokolante Morto": {
         "price": 40,
         "time_updated": "2025-10-17T18:58:43.291225"
     },
     "Broto de Arbustor": {
-        "price": 3784,
-        "time_updated": "2025-10-17T19:03:18.170926"
+        "price": 3657,
+        "time_updated": "2025-10-24T16:02:50.045555"
     },
     "Olho de Salticida": {
-        "price": 19,
-        "time_updated": "2025-06-11T03:45:23.035596"
+        "price": 30,
+        "time_updated": "2025-10-24T15:55:55.954013"
     },
     "Casca de Arvrakne sombrio": {
         "price": 82,
@@ -984,12 +984,12 @@
         "time_updated": "2025-01-19T13:51:52.505128"
     },
     "Diamante": {
-        "price": 4200,
-        "time_updated": "2025-06-11T03:22:39.532285"
+        "price": 1999,
+        "time_updated": "2025-10-24T16:07:32.719133"
     },
     "Safira": {
-        "price": 450,
-        "time_updated": "2025-06-10T15:58:07.818968"
+        "price": 298,
+        "time_updated": "2025-10-24T15:51:09.314681"
     },
     "Ouro": {
         "price": 220,
@@ -1032,8 +1032,8 @@
         "time_updated": "2025-10-13T19:27:40.913610"
     },
     "Turmalina": {
-        "price": 6000,
-        "time_updated": "2025-10-23T08:59:36.672044"
+        "price": 5000,
+        "time_updated": "2025-10-24T16:08:08.693555"
     },
     "Kamatrix": {
         "price": 752,
@@ -1048,8 +1048,8 @@
         "time_updated": "2025-10-13T19:19:26.773567"
     },
     "Dente do Kharnossauro": {
-        "price": 320,
-        "time_updated": "2025-10-17T19:02:42.156051"
+        "price": 1249,
+        "time_updated": "2025-10-24T16:05:56.777133"
     },
     "Juba Florida": {
         "price": 95,
@@ -1072,8 +1072,8 @@
         "time_updated": "2025-10-23T09:15:26.442825"
     },
     "Rabo emplumado do Rasgabola Maior": {
-        "price": 26996,
-        "time_updated": "2025-10-13T19:24:12.343364"
+        "price": 37394,
+        "time_updated": "2025-10-24T16:13:03.128601"
     },
     "Pele de Carrapantiga": {
         "price": 630,
@@ -1084,60 +1084,60 @@
         "time_updated": "2025-07-06T17:31:29.488248"
     },
     "Pele de Dragnarok": {
-        "price": 290,
-        "time_updated": "2025-10-17T18:50:22.349347"
+        "price": 249,
+        "time_updated": "2025-10-24T16:01:22.013976"
     },
     "Pata de Buldogro": {
-        "price": 50,
-        "time_updated": "2025-10-09T12:48:49.362186"
+        "price": 80,
+        "time_updated": "2025-10-24T16:13:47.046809"
     },
     "Chifre de Berserkofre": {
         "price": 100,
         "time_updated": "2025-10-09T21:58:20.483233"
     },
     "Pelos de Kerubim": {
-        "price": 3397,
-        "time_updated": "2025-10-23T09:16:17.994631"
+        "price": 3200,
+        "time_updated": "2025-10-24T15:57:38.102829"
     },
     "Seixo lunar": {
-        "price": 17500,
-        "time_updated": "2025-10-17T19:00:28.516975"
+        "price": 17389,
+        "time_updated": "2025-10-24T15:52:27.782889"
     },
     "Penugem do Mestre Corvoc": {
-        "price": 4900,
-        "time_updated": "2025-10-17T18:52:10.659709"
+        "price": 5999,
+        "time_updated": "2025-10-24T16:07:16.852542"
     },
     "Escalpo de Milonoke": {
         "price": 149,
         "time_updated": "2025-10-10T20:03:54.083591"
     },
     "Testículos de Porquilobo": {
-        "price": 9999,
-        "time_updated": "2025-10-17T18:57:32.405781"
+        "price": 3298,
+        "time_updated": "2025-10-24T16:19:10.842654"
     },
     "Pena de Dostrogodo": {
-        "price": 169,
-        "time_updated": "2025-10-13T19:34:48.401578"
+        "price": 175,
+        "time_updated": "2025-10-24T16:11:08.236313"
     },
     "Máscara rachada de Araknotron": {
         "price": 49,
         "time_updated": "2025-10-13T19:42:40.924380"
     },
     "Escama de Dragosso Argila": {
-        "price": 28,
-        "time_updated": "2025-07-06T17:37:33.420463"
+        "price": 30,
+        "time_updated": "2025-10-24T15:55:12.833116"
     },
     "Escama de Dragosso Carvão": {
-        "price": 210,
-        "time_updated": "2025-07-06T17:35:27.493924"
+        "price": 150,
+        "time_updated": "2025-10-24T15:58:53.905657"
     },
     "Escama de Dragosso Ardósia": {
         "price": 3,
         "time_updated": "2025-07-06T17:48:10.165008"
     },
     "Pele de Minoskito": {
-        "price": 176,
-        "time_updated": "2025-10-17T19:02:30.342983"
+        "price": 60,
+        "time_updated": "2025-10-24T16:03:10.092494"
     },
     "Pele de Mandrina": {
         "price": 50,
@@ -1145,39 +1145,39 @@
     },
     "Flor de Glutonívoro": {
         "price": 150,
-        "time_updated": "2025-10-09T12:47:48.325574"
+        "time_updated": "2025-10-24T16:15:25.690115"
     },
     "Pele de Kramaleão": {
         "price": 95,
         "time_updated": "2025-10-09T12:44:32.131486"
     },
     "Lenço de Koalak Selvagem": {
-        "price": 90,
-        "time_updated": "2025-07-06T17:35:19.441556"
+        "price": 98,
+        "time_updated": "2025-10-24T16:00:06.562905"
     },
     "Meia furada do Dramak": {
-        "price": 4200,
-        "time_updated": "2025-10-17T18:59:22.828151"
+        "price": 24996,
+        "time_updated": "2025-10-24T15:53:24.028938"
     },
     "Presa de Dragovo Protetor": {
-        "price": 399,
-        "time_updated": "2025-10-17T18:55:18.810216"
+        "price": 450,
+        "time_updated": "2025-10-24T16:06:52.736085"
     },
     "Correntes quebradas": {
         "price": 30,
         "time_updated": "2025-03-13T20:36:30.116616"
     },
     "Tubo Enferrujado de Rata Kada": {
-        "price": 88,
-        "time_updated": "2025-10-17T18:54:30.797917"
+        "price": 248,
+        "time_updated": "2025-10-24T16:11:12.026538"
     },
     "Seixo rutilante": {
-        "price": 25000,
-        "time_updated": "2025-10-17T19:02:18.448575"
+        "price": 44000,
+        "time_updated": "2025-10-24T16:07:48.527564"
     },
     "Pústula de Rato Sio": {
-        "price": 655,
-        "time_updated": "2025-10-17T19:04:36.827186"
+        "price": 489,
+        "time_updated": "2025-10-24T16:12:59.418997"
     },
     "Língua de Mimikofre": {
         "price": 80,
@@ -1204,8 +1204,8 @@
         "time_updated": "2025-10-17T19:00:57.813196"
     },
     "Tecido mágico de Moon": {
-        "price": 2400,
-        "time_updated": "2025-10-17T18:59:03.856440"
+        "price": 2549,
+        "time_updated": "2025-10-24T16:16:04.744774"
     },
     "Arakne esmigalhada": {
         "price": 1970,
@@ -1216,72 +1216,72 @@
         "time_updated": "2025-10-17T19:05:01.551408"
     },
     "Kriptonita": {
-        "price": 18498,
-        "time_updated": "2025-10-17T18:53:34.297946"
+        "price": 15000,
+        "time_updated": "2025-10-24T15:58:49.830259"
     },
     "Catapulta de Sele Rata": {
-        "price": 333,
-        "time_updated": "2025-10-17T18:55:11.005576"
+        "price": 145,
+        "time_updated": "2025-10-24T16:04:05.521958"
     },
     "Bandagem do Muminotor": {
-        "price": 1399,
-        "time_updated": "2025-10-23T09:15:58.304077"
+        "price": 2147,
+        "time_updated": "2025-10-24T16:12:11.068665"
     },
     "Chifre de Muminotor": {
-        "price": 11999,
-        "time_updated": "2025-10-23T09:00:55.877408"
+        "price": 12780,
+        "time_updated": "2025-10-24T15:53:59.917642"
     },
     "Chifre queimado do Minotoror": {
-        "price": 2899,
-        "time_updated": "2025-10-23T09:17:37.616339"
+        "price": 2993,
+        "time_updated": "2025-10-24T16:11:23.510624"
     },
     "Pele de Minos": {
         "price": 6398,
-        "time_updated": "2025-10-23T09:16:14.153809"
+        "time_updated": "2025-10-24T15:56:55.732658"
     },
     "Carapaça de Scaratos": {
-        "price": 498,
-        "time_updated": "2025-10-17T19:01:34.650383"
+        "price": 597,
+        "time_updated": "2025-10-24T16:18:35.645234"
     },
     "Pelos do Minotoror": {
-        "price": 1298,
-        "time_updated": "2025-10-23T09:14:35.121680"
+        "price": 1289,
+        "time_updated": "2025-10-24T15:59:38.293575"
     },
     "Chifre de Menimino": {
-        "price": 288,
-        "time_updated": "2025-10-17T19:05:35.346700"
+        "price": 368,
+        "time_updated": "2025-10-24T15:56:59.516681"
     },
     "Couro de Deminobola": {
         "price": 2399,
         "time_updated": "2025-10-23T09:04:42.645886"
     },
     "Pedra de Serpluma": {
-        "price": 416,
-        "time_updated": "2025-10-17T18:54:51.134619"
+        "price": 533,
+        "time_updated": "2025-10-24T16:01:13.928786"
     },
     "Concentrado de matagal": {
-        "price": 15473,
-        "time_updated": "2025-10-17T18:56:10.531111"
+        "price": 19900,
+        "time_updated": "2025-10-24T15:54:48.864496"
     },
     "Clakoss": {
-        "price": 9556,
-        "time_updated": "2025-10-17T18:58:30.539656"
+        "price": 6994,
+        "time_updated": "2025-10-24T16:12:31.386076"
     },
     "Pelo de Menimino": {
-        "price": 188,
-        "time_updated": "2025-10-17T18:56:52.683532"
+        "price": 1500,
+        "time_updated": "2025-10-24T16:05:13.294288"
     },
     "Galho de Pekewabbit Kofome": {
         "price": 66,
         "time_updated": "2025-02-17T23:51:08.550102"
     },
     "Néctar do Oriente": {
-        "price": 399,
-        "time_updated": "2025-10-17T19:04:32.707699"
+        "price": 280,
+        "time_updated": "2025-10-24T16:01:50.136807"
     },
     "Caule de Bambuto": {
-        "price": 400,
-        "time_updated": "2025-10-17T19:00:49.375894"
+        "price": 350,
+        "time_updated": "2025-10-24T15:55:52.243958"
     },
     "Madeira de bambu": {
         "price": 147,
@@ -1292,12 +1292,12 @@
         "time_updated": "2025-10-17T19:03:26.138684"
     },
     "Fêmur de Koalak Selvagem": {
-        "price": 1400,
-        "time_updated": "2025-10-13T19:36:19.459485"
+        "price": 1300,
+        "time_updated": "2025-10-24T16:02:57.942288"
     },
     "Pelo de Capsaaloocke": {
-        "price": 67,
-        "time_updated": "2025-10-09T12:48:00.395480"
+        "price": 64,
+        "time_updated": "2025-10-24T16:08:44.575600"
     },
     "Turfa Seca": {
         "price": 50,
@@ -1308,8 +1308,8 @@
         "time_updated": "2025-10-13T19:49:41.336943"
     },
     "Tecido de Milobo": {
-        "price": 1000,
-        "time_updated": "2025-10-17T19:01:58.437062"
+        "price": 1200,
+        "time_updated": "2025-10-24T16:02:22.611434"
     },
     "Pelos de Milonoke": {
         "price": 598,
@@ -1337,15 +1337,15 @@
     },
     "Dente Quebrado de Relouin": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:31.653311"
+        "time_updated": "2025-10-24T16:20:01.771257"
     },
     "Costeletas de Relouin": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:23.677236"
+        "time_updated": "2025-10-24T16:20:14.747917"
     },
     "Sementes de Abóbowas Malditas": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:30.853266"
+        "time_updated": "2025-10-24T16:20:12.027969"
     },
     "Pirulito de Limão": {
         "price": 0,
@@ -1353,15 +1353,15 @@
     },
     "Pirulito de Maçã": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:27.781304"
+        "time_updated": "2025-10-24T16:20:00.323399"
     },
     "Chikelete": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:27.253282"
+        "time_updated": "2025-10-24T16:20:14.043757"
     },
     "Pirulito de Ameixa": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:55.549511"
+        "time_updated": "2025-10-24T16:20:02.531429"
     },
     "Lama Novata": {
         "price": 600,
@@ -1404,12 +1404,12 @@
         "time_updated": "2025-10-17T18:52:49.986897"
     },
     "Elástico de Gobvio": {
-        "price": 1799,
-        "time_updated": "2025-10-13T19:23:12.447991"
+        "price": 788,
+        "time_updated": "2025-10-24T16:15:10.038189"
     },
     "Juba de Trooloko": {
-        "price": 4199,
-        "time_updated": "2025-10-17T18:52:54.336575"
+        "price": 695,
+        "time_updated": "2025-10-24T15:58:22.269218"
     },
     "Lã do Trool Furioso": {
         "price": 6480,
@@ -1436,16 +1436,16 @@
         "time_updated": "2025-10-23T09:01:32.197630"
     },
     "Tecido Misterioso": {
-        "price": 33349,
-        "time_updated": "2025-10-23T09:14:43.339864"
+        "price": 32888,
+        "time_updated": "2025-10-24T16:10:44.491845"
     },
     "Pirulito de Morango": {
         "price": 0,
-        "time_updated": "2025-10-13T20:52:26.629530"
+        "time_updated": "2025-10-24T16:20:15.379748"
     },
     "Pedra do Tronkoso": {
-        "price": 1888,
-        "time_updated": "2025-10-13T19:43:12.578554"
+        "price": 7190,
+        "time_updated": "2025-10-24T15:52:24.028319"
     },
     "Pelo de Raporvo": {
         "price": 600,
@@ -1460,12 +1460,12 @@
         "time_updated": "2025-10-13T19:31:50.029902"
     },
     "Pata de Corvoc": {
-        "price": 89,
-        "time_updated": "2025-10-13T19:43:39.382853"
+        "price": 112,
+        "time_updated": "2025-10-24T16:18:19.800243"
     },
     "Pena de Corvoc domesticado": {
         "price": 300,
-        "time_updated": "2025-10-13T19:39:51.997032"
+        "time_updated": "2025-10-24T16:11:27.515836"
     },
     "Pena de Bebedor": {
         "price": 390,
@@ -1476,8 +1476,8 @@
         "time_updated": "2025-10-13T20:52:30.157298"
     },
     "Lã do Papamute Real": {
-        "price": 1600,
-        "time_updated": "2025-10-17T19:04:21.021109"
+        "price": 2870,
+        "time_updated": "2025-10-24T15:51:40.253931"
     },
     "Pelos da barba do Warko Violeta": {
         "price": 3000,
@@ -1488,24 +1488,24 @@
         "time_updated": "2025-10-13T19:26:46.799293"
     },
     "Pele de Draguendrop": {
-        "price": 65,
-        "time_updated": "2025-10-13T19:28:05.058057"
+        "price": 490,
+        "time_updated": "2025-10-24T15:57:06.768787"
     },
     "Chifre de Dragosso Proteiforme": {
         "price": 300,
         "time_updated": "2025-06-11T03:21:10.148425"
     },
     "Asa de Draguendrop": {
-        "price": 790,
-        "time_updated": "2025-10-13T19:25:10.595684"
+        "price": 700,
+        "time_updated": "2025-10-24T15:56:31.123120"
     },
     "Pele de Dragosa": {
-        "price": 370,
-        "time_updated": "2025-10-17T18:52:02.622305"
+        "price": 280,
+        "time_updated": "2025-10-24T15:54:16.516997"
     },
     "Casca de Dragosso Proteiforme": {
-        "price": 22,
-        "time_updated": "2025-06-11T03:19:08.949869"
+        "price": 58,
+        "time_updated": "2025-10-24T16:00:30.344899"
     },
     "Bandagem do Guerreiro Koalak": {
         "price": 667,
@@ -1520,48 +1520,48 @@
         "time_updated": "2025-10-13T19:19:07.548293"
     },
     "Kristalita": {
-        "price": 139,
-        "time_updated": "2025-10-23T09:19:03.822955"
+        "price": 1040,
+        "time_updated": "2025-10-24T15:56:11.512630"
     },
     "Tecido Zoth": {
-        "price": 344,
-        "time_updated": "2025-10-23T09:01:44.305141"
+        "price": 397,
+        "time_updated": "2025-10-24T16:14:02.916414"
     },
     "Chifre de Deminobola": {
         "price": 2800,
         "time_updated": "2025-10-23T09:17:34.046497"
     },
     "Chapéu rasgado de Drakoalak": {
-        "price": 29887,
-        "time_updated": "2025-10-14T08:08:43.377127"
+        "price": 21990,
+        "time_updated": "2025-10-24T16:13:26.713223"
     },
     "Pata de Ratrofiado": {
         "price": 300,
         "time_updated": "2025-10-13T19:39:59.523341"
     },
     "Pena do Serpluma": {
-        "price": 89,
-        "time_updated": "2025-10-13T20:57:04.853358"
+        "price": 150,
+        "time_updated": "2025-10-24T16:08:28.504658"
     },
     "Bico do Pekegwin": {
         "price": 500,
         "time_updated": "2025-10-23T09:03:58.567082"
     },
     "Pixel de Fraktal": {
-        "price": 37898,
-        "time_updated": "2025-10-17T18:50:14.128390"
+        "price": 4498,
+        "time_updated": "2025-10-24T16:00:10.252173"
     },
     "Pele de Skonk": {
-        "price": 24994,
-        "time_updated": "2025-10-23T09:20:50.126738"
+        "price": 23299,
+        "time_updated": "2025-10-25T01:25:37.340064"
     },
     "Casca de Dragosso Argila": {
-        "price": 200,
-        "time_updated": "2025-06-11T03:20:16.365072"
+        "price": 320,
+        "time_updated": "2025-10-24T15:58:02.150463"
     },
     "Testículos Mágicos de Mulobo": {
-        "price": 897,
-        "time_updated": "2025-10-13T19:28:12.454467"
+        "price": 9978,
+        "time_updated": "2025-10-24T15:53:47.868587"
     },
     "Batatas descascadas": {
         "price": 1539,
@@ -1624,8 +1624,8 @@
         "time_updated": "2025-10-17T19:00:45.051241"
     },
     "Biscoito da sorte": {
-        "price": 1490,
-        "time_updated": "2025-10-23T09:09:19.089991"
+        "price": 1500,
+        "time_updated": "2025-10-24T16:05:33.341529"
     },
     "Concha do Krakol": {
         "price": 1720,
@@ -1640,8 +1640,8 @@
         "time_updated": "2025-05-09T16:42:29.448751"
     },
     "Pele de Crocabulia": {
-        "price": 1999,
-        "time_updated": "2025-10-17T19:03:29.950589"
+        "price": 1950,
+        "time_updated": "2025-10-24T15:52:19.799234"
     },
     "Casca de Arvraknídeo Venerável": {
         "price": 1120,
@@ -1724,16 +1724,16 @@
         "time_updated": "2025-10-17T19:00:12.474146"
     },
     "Dentes de Wabbit Vampiro": {
-        "price": 620,
-        "time_updated": "2025-10-17T18:55:30.303844"
+        "price": 618,
+        "time_updated": "2025-10-24T16:10:48.761146"
     },
     "Olho de Wabbit Céfalo": {
         "price": 320,
         "time_updated": "2025-10-17T18:51:54.816845"
     },
     "Cenouwa Transgênica": {
-        "price": 1200,
-        "time_updated": "2025-10-17T18:55:22.697619"
+        "price": 1480,
+        "time_updated": "2025-10-24T16:03:46.056890"
     },
     "Pixel de Fragmuk": {
         "price": 250,
@@ -1744,8 +1744,8 @@
         "time_updated": "2025-10-17T18:53:42.446010"
     },
     "Pena de Tofu Real": {
-        "price": 870,
-        "time_updated": "2025-10-21T12:16:35.512391"
+        "price": 900,
+        "time_updated": "2025-10-24T15:58:14.330185"
     },
     "Ampulheta em miniatura": {
         "price": 840,
@@ -1764,20 +1764,20 @@
         "time_updated": "2025-06-03T18:24:51.827816"
     },
     "Quaquá de Banho de Nagate": {
-        "price": 24500,
-        "time_updated": "2025-10-17T19:02:22.788037"
+        "price": 21000,
+        "time_updated": "2025-10-24T16:08:24.818895"
     },
     "Asa de Guindastruz": {
-        "price": 910,
-        "time_updated": "2025-10-13T19:45:42.679175"
+        "price": 788,
+        "time_updated": "2025-10-24T16:11:35.870031"
     },
     "Chifre de Papamute de guerra": {
-        "price": 90,
-        "time_updated": "2025-10-17T19:03:22.527995"
+        "price": 240,
+        "time_updated": "2025-10-24T16:01:06.154648"
     },
     "Topázio": {
-        "price": 2222,
-        "time_updated": "2025-06-11T03:06:33.842840"
+        "price": 1250,
+        "time_updated": "2025-10-24T15:55:19.911103"
     },
     "Asa de Ferrangão": {
         "price": 150,
@@ -1800,28 +1800,28 @@
         "time_updated": "2025-07-06T17:30:50.670499"
     },
     "Rubi": {
-        "price": 700,
-        "time_updated": "2025-06-10T15:57:42.314835"
+        "price": 1500,
+        "time_updated": "2025-10-24T15:51:17.787307"
     },
     "Penacho de Tofuzmo": {
-        "price": 11,
-        "time_updated": "2025-06-11T03:13:25.623115"
+        "price": 77,
+        "time_updated": "2025-10-24T15:55:23.676327"
     },
     "Coco do Bitufo das Planícies": {
         "price": 400,
-        "time_updated": "2025-10-23T09:11:27.758863"
+        "time_updated": "2025-10-24T15:56:35.290497"
     },
     "Coração de Bebedor": {
-        "price": 1000,
-        "time_updated": "2025-10-13T19:21:46.996513"
+        "price": 798,
+        "time_updated": "2025-10-24T16:09:24.304992"
     },
     "Pelo de Skonk": {
-        "price": 1698,
-        "time_updated": "2025-10-23T09:14:59.185437"
+        "price": 3900,
+        "time_updated": "2025-10-25T01:25:16.997584"
     },
     "Rabo do Papamute Real": {
-        "price": 29900,
-        "time_updated": "2025-10-17T19:02:26.819809"
+        "price": 23889,
+        "time_updated": "2025-10-24T15:56:15.370073"
     },
     "Esmeralda": {
         "price": 1998,
@@ -1840,28 +1840,28 @@
         "time_updated": "2025-10-17T18:54:42.991176"
     },
     "Folha de Blop Arco-Íris Real": {
-        "price": 1099,
-        "time_updated": "2025-10-23T09:15:42.461229"
+        "price": 1039,
+        "time_updated": "2025-10-24T15:59:18.060348"
     },
     "Tecido de Mortalak": {
-        "price": 1700,
-        "time_updated": "2025-10-13T19:35:15.651730"
+        "price": 1899,
+        "time_updated": "2025-10-24T15:52:43.788490"
     },
     "Chifre quebrado de Crocabulia": {
-        "price": 5500,
-        "time_updated": "2025-10-17T19:01:09.964673"
+        "price": 9000,
+        "time_updated": "2025-10-24T16:10:12.662919"
     },
     "Ulna de Múmia Koalak": {
-        "price": 547,
-        "time_updated": "2025-06-11T03:11:46.150289"
+        "price": 700,
+        "time_updated": "2025-10-24T16:01:26.246939"
     },
     "Chifre de Draguirritado": {
-        "price": 547,
-        "time_updated": "2025-10-13T19:31:42.261235"
+        "price": 691,
+        "time_updated": "2025-10-24T16:09:36.613231"
     },
     "Bracelete de força de Trool": {
-        "price": 3097,
-        "time_updated": "2025-10-14T08:09:18.531845"
+        "price": 5190,
+        "time_updated": "2025-10-24T16:11:15.830771"
     },
     "Flor de Kaliptus": {
         "price": 1200,
@@ -1884,8 +1884,8 @@
         "time_updated": "2025-06-11T03:09:13.990396"
     },
     "Chifre do Scaratos": {
-        "price": 1099,
-        "time_updated": "2025-06-11T03:15:57.743730"
+        "price": 950,
+        "time_updated": "2025-10-24T15:56:51.639017"
     },
     "Relíquia de Família": {
         "price": 3299,
@@ -1976,28 +1976,28 @@
         "time_updated": "2025-01-11T13:05:42.003223"
     },
     "Pena vibrante do Tofu Real": {
-        "price": 3899,
-        "time_updated": "2025-10-17T18:55:55.230462"
+        "price": 460,
+        "time_updated": "2025-10-24T15:53:19.842631"
     },
     "Sangue de Lobiwabbit": {
-        "price": 348,
-        "time_updated": "2025-10-13T19:34:16.420210"
+        "price": 770,
+        "time_updated": "2025-10-24T15:53:08.553568"
     },
     "Xampu de Kaliptus da Safira": {
-        "price": 10900,
-        "time_updated": "2025-06-11T03:45:41.156201"
+        "price": 7992,
+        "time_updated": "2025-10-25T01:25:21.215415"
     },
     "Pena de Tofubina": {
         "price": 39,
         "time_updated": "2025-06-11T03:21:40.941639"
     },
     "Óculos de Paracolhão": {
-        "price": 105,
-        "time_updated": "2025-10-17T19:00:20.766443"
+        "price": 200,
+        "time_updated": "2025-10-24T16:06:16.935962"
     },
     "Testículos de Tanukui San": {
-        "price": 2700,
-        "time_updated": "2025-10-23T09:00:24.406947"
+        "price": 2589,
+        "time_updated": "2025-10-24T16:12:35.270832"
     },
     "Espinho de Kossa": {
         "price": 100,
@@ -2020,16 +2020,16 @@
         "time_updated": "2025-10-17T19:02:34.642086"
     },
     "Pena de Truzocida": {
-        "price": 140,
-        "time_updated": "2025-10-17T18:58:51.583053"
+        "price": 1091,
+        "time_updated": "2025-10-24T16:07:28.876275"
     },
     "Suco de Cacterra": {
-        "price": 879,
-        "time_updated": "2025-10-17T18:57:49.144477"
+        "price": 850,
+        "time_updated": "2025-10-24T16:05:52.633448"
     },
     "Ponta de El Piko": {
-        "price": 878,
-        "time_updated": "2025-10-17T18:51:46.502832"
+        "price": 989,
+        "time_updated": "2025-10-24T16:08:36.600118"
     },
     "Cabelos de Draegnerys": {
         "price": 0,
@@ -2248,8 +2248,8 @@
         "time_updated": "2025-01-06T03:25:50.411182"
     },
     "Flor de Blop Arco-Íris Real": {
-        "price": 2894,
-        "time_updated": "2025-10-23T09:04:14.532285"
+        "price": 2887,
+        "time_updated": "2025-10-24T15:55:27.867532"
     },
     "Cinzas de Tofulminante": {
         "price": 32,
@@ -2268,40 +2268,40 @@
         "time_updated": "2025-05-09T16:38:33.550282"
     },
     "Chifre de Dragmático": {
-        "price": 97,
-        "time_updated": "2025-10-17T18:56:06.818490"
+        "price": 79,
+        "time_updated": "2025-10-24T16:15:56.875555"
     },
     "Traseiro de Truzco": {
-        "price": 199,
-        "time_updated": "2025-10-17T18:51:17.928267"
+        "price": 329,
+        "time_updated": "2025-10-24T16:06:13.090929"
     },
     "Pata de Tofu Godin": {
-        "price": 46,
-        "time_updated": "2025-06-10T15:58:17.147103"
+        "price": 29,
+        "time_updated": "2025-10-24T16:17:55.449657"
     },
     "Casca de Dragovo Ardósia": {
         "price": 97,
         "time_updated": "2025-03-15T01:44:15.627459"
     },
     "Âmber do Tynril": {
-        "price": 98999,
-        "time_updated": "2025-10-23T09:14:23.029905"
+        "price": 83500,
+        "time_updated": "2025-10-24T16:04:13.894469"
     },
     "Casca de Rotaflor": {
         "price": 1198,
         "time_updated": "2025-10-12T16:08:45.326925"
     },
     "Carpelo de Rotaflor": {
-        "price": 37,
-        "time_updated": "2025-10-17T18:53:25.898077"
+        "price": 155,
+        "time_updated": "2025-10-24T16:11:31.420240"
     },
     "Pelo de Trooleolê": {
-        "price": 399,
-        "time_updated": "2025-10-09T12:44:12.624087"
+        "price": 500,
+        "time_updated": "2025-10-24T16:04:37.706145"
     },
     "Coração do Capitão Skarlat": {
-        "price": 6885,
-        "time_updated": "2025-10-21T12:16:07.898138"
+        "price": 6500,
+        "time_updated": "2025-10-24T16:19:57.347156"
     },
     "Bumerangue do Mestre Koalak": {
         "price": 18699,
@@ -2612,8 +2612,8 @@
         "time_updated": "2025-02-08T09:36:52.919360"
     },
     "Coral magistral": {
-        "price": 2700,
-        "time_updated": "2025-06-10T16:10:53.198630"
+        "price": 1850,
+        "time_updated": "2025-10-24T16:17:11.390631"
     },
     "Pétala Morrito": {
         "price": 280,
@@ -2816,12 +2816,12 @@
         "time_updated": "2025-10-17T18:53:55.093627"
     },
     "Cueca de Trooloko": {
-        "price": 8499,
-        "time_updated": "2025-10-14T08:09:26.526424"
+        "price": 9997,
+        "time_updated": "2025-10-24T15:51:56.039949"
     },
     "Amígdalas do Bitufo Sombrio": {
-        "price": 209,
-        "time_updated": "2025-10-23T09:01:48.199904"
+        "price": 200,
+        "time_updated": "2025-10-24T16:02:34.427018"
     },
     "Lã de Papamute legendário": {
         "price": 899,
@@ -2832,12 +2832,12 @@
         "time_updated": "2025-10-10T20:13:17.754827"
     },
     "Bico de Gelikano": {
-        "price": 772,
-        "time_updated": "2025-06-10T16:18:04.325408"
+        "price": 800,
+        "time_updated": "2025-10-24T15:58:34.159820"
     },
     "Tufo de Koalak Sanguíneo": {
-        "price": 40,
-        "time_updated": "2025-06-10T16:08:44.733543"
+        "price": 49,
+        "time_updated": "2025-10-24T16:17:28.104960"
     },
     "Gobião": {
         "price": 11,
@@ -2845,15 +2845,15 @@
     },
     "Punho Rochoso de Ishibem Dotadu": {
         "price": 60,
-        "time_updated": "2025-10-17T18:54:47.049336"
+        "time_updated": "2025-10-24T16:02:42.248865"
     },
     "Pelos Mágicos de Tanuki": {
-        "price": 572,
-        "time_updated": "2025-10-17T19:04:17.056254"
+        "price": 480,
+        "time_updated": "2025-10-24T16:01:58.177813"
     },
     "Par de bolas do Altostruz": {
-        "price": 898,
-        "time_updated": "2025-10-17T19:01:21.970337"
+        "price": 1200,
+        "time_updated": "2025-10-24T16:04:21.637438"
     },
     "Olho Torvo de Frivali": {
         "price": 499,
@@ -2884,8 +2884,8 @@
         "time_updated": "2025-10-17T18:57:00.778227"
     },
     "Caveira": {
-        "price": 699,
-        "time_updated": "2025-10-23T09:18:36.721858"
+        "price": 698,
+        "time_updated": "2025-10-24T12:07:39.697092"
     },
     "Lenço do Milimestre": {
         "price": 325,
@@ -2948,8 +2948,8 @@
         "time_updated": "2025-01-24T15:19:59.850713"
     },
     "Artefato Pandawushu Água": {
-        "price": 2555,
-        "time_updated": "2025-10-17T18:51:50.872993"
+        "price": 1597,
+        "time_updated": "2025-10-24T16:00:45.266865"
     },
     "Canino Vampiresco": {
         "price": 290,
@@ -3068,56 +3068,56 @@
         "time_updated": "2025-10-23T09:22:32.064586"
     },
     "Pulseira de Ino-Naru": {
-        "price": 279,
-        "time_updated": "2025-10-17T18:58:18.218773"
+        "price": 160,
+        "time_updated": "2025-10-24T16:15:05.889991"
     },
     "Fita de Uchiwang": {
         "price": 110,
         "time_updated": "2025-10-17T18:52:30.594378"
     },
     "Pelagem Aerodinâmica": {
-        "price": 789,
-        "time_updated": "2025-10-17T19:04:24.833811"
+        "price": 770,
+        "time_updated": "2025-10-24T15:53:31.843507"
     },
     "Cachecol de Hanshi": {
-        "price": 3657,
-        "time_updated": "2025-10-23T09:19:50.012978"
+        "price": 3644,
+        "time_updated": "2025-10-24T15:51:44.138247"
     },
     "Concentrado de floresta": {
-        "price": 17465,
-        "time_updated": "2025-10-19T23:21:29.861398"
+        "price": 14900,
+        "time_updated": "2025-10-25T01:25:08.709481"
     },
     "Rabo Mágico de Foxnoroshi": {
-        "price": 3290,
-        "time_updated": "2025-10-23T09:17:48.988312"
+        "price": 6000,
+        "time_updated": "2025-10-24T16:13:39.232257"
     },
     "Pergaminho de Cactana": {
-        "price": 335,
-        "time_updated": "2025-10-13T19:30:33.412079"
+        "price": 494,
+        "time_updated": "2025-10-24T16:06:41.068900"
     },
     "Flor de Cactoflora": {
         "price": 149,
         "time_updated": "2025-10-17T18:54:18.533205"
     },
     "Bigode de Cactoblongo": {
-        "price": 320,
-        "time_updated": "2025-10-17T18:59:15.355909"
+        "price": 282,
+        "time_updated": "2025-10-24T15:56:07.941149"
     },
     "Bolsa de Kartush": {
         "price": 198,
         "time_updated": "2025-10-17T19:00:36.772003"
     },
     "Ovo de Altostruz": {
-        "price": 40900,
-        "time_updated": "2025-10-23T09:01:24.043500"
+        "price": 40881,
+        "time_updated": "2025-10-24T16:14:45.512412"
     },
     "Olho de Rosatruz": {
         "price": 34,
         "time_updated": "2025-10-17T19:03:06.002940"
     },
     "Bico de Nenetruz": {
-        "price": 2800,
-        "time_updated": "2025-10-17T18:56:03.040626"
+        "price": 1797,
+        "time_updated": "2025-10-24T16:11:19.456107"
     },
     "Tecido de Draegnerys": {
         "price": 99,
@@ -3152,24 +3152,24 @@
         "time_updated": "2025-05-09T17:07:33.879655"
     },
     "Clavícula de Papamute": {
-        "price": 410,
-        "time_updated": "2025-10-17T18:56:56.926701"
+        "price": 350,
+        "time_updated": "2025-10-24T16:17:23.657124"
     },
     "Couro Onirônico": {
         "price": 174900,
         "time_updated": "2025-10-09T12:49:21.180166"
     },
     "Tufo de pelos de Rubina": {
-        "price": 444,
-        "time_updated": "2025-10-09T12:44:36.360230"
+        "price": 996,
+        "time_updated": "2025-10-25T01:25:33.302096"
     },
     "Rabo do Papamute legendário": {
-        "price": 399,
-        "time_updated": "2025-10-09T12:45:47.962330"
+        "price": 586,
+        "time_updated": "2025-10-24T16:13:43.236348"
     },
     "Gancho de Cabelo de Safira": {
-        "price": 97,
-        "time_updated": "2025-10-09T12:46:03.438450"
+        "price": 190,
+        "time_updated": "2025-10-24T16:13:10.863760"
     },
     "Olho de Papamute de Guerra": {
         "price": 398,
@@ -3180,8 +3180,8 @@
         "time_updated": "2025-10-09T12:49:05.170515"
     },
     "Bumerangue danificado de Diamantina": {
-        "price": 390,
-        "time_updated": "2025-10-09T12:46:15.365348"
+        "price": 458,
+        "time_updated": "2025-10-25T01:25:25.327920"
     },
     "Corvoc Morto": {
         "price": 294,
@@ -3192,20 +3192,20 @@
         "time_updated": "2025-04-22T02:31:32.427229"
     },
     "Ovo do Pingwin Real": {
-        "price": 24988,
-        "time_updated": "2025-10-17T18:56:32.044075"
+        "price": 17700,
+        "time_updated": "2025-10-24T16:09:40.585259"
     },
     "Ponta de Lança de Fangshu": {
         "price": 90,
         "time_updated": "2025-06-11T03:17:26.934711"
     },
     "Lâmina Quebrada de Lichangoro": {
-        "price": 779,
-        "time_updated": "2025-06-11T03:18:02.503384"
+        "price": 10000,
+        "time_updated": "2025-10-24T16:18:47.678260"
     },
     "Semente de Arvorador Sombrio": {
-        "price": 640,
-        "time_updated": "2025-10-13T19:48:45.645401"
+        "price": 396,
+        "time_updated": "2025-10-24T16:06:32.954309"
     },
     "Estame de Floramor": {
         "price": 200,
@@ -3216,16 +3216,16 @@
         "time_updated": "2025-10-13T19:27:28.271235"
     },
     "Macacão Kwapa": {
-        "price": 96,
-        "time_updated": "2025-10-17T18:57:40.554172"
+        "price": 46,
+        "time_updated": "2025-10-24T16:11:59.124814"
     },
     "Zarabatana de Bambu": {
-        "price": 90,
-        "time_updated": "2025-10-13T19:28:28.272380"
+        "price": 39,
+        "time_updated": "2025-10-24T15:53:39.943929"
     },
     "Água de Kwapa": {
-        "price": 420,
-        "time_updated": "2025-10-17T18:59:19.266962"
+        "price": 400,
+        "time_updated": "2025-10-24T16:16:00.533128"
     },
     "Ovo do Ali Grothor": {
         "price": 174000,
@@ -3240,32 +3240,32 @@
         "time_updated": "2025-04-14T22:19:06.050550"
     },
     "Pele de Mestre Koalak": {
-        "price": 895,
-        "time_updated": "2025-10-13T19:33:32.788685"
+        "price": 399,
+        "time_updated": "2025-10-24T16:14:49.697411"
     },
     "Dente de Smilomute": {
-        "price": 2222,
-        "time_updated": "2025-10-13T19:24:55.391499"
+        "price": 1333,
+        "time_updated": "2025-10-24T16:05:09.103971"
     },
     "Coco do Bitufo Sombrio": {
-        "price": 895,
-        "time_updated": "2025-10-23T09:02:07.751945"
+        "price": 976,
+        "time_updated": "2025-10-24T15:52:16.113244"
     },
     "Pena do Pingwin Real": {
-        "price": 499,
-        "time_updated": "2025-10-23T09:10:59.203719"
+        "price": 500,
+        "time_updated": "2025-10-24T16:15:21.792284"
     },
     "Bolota de Eskimute": {
-        "price": 4195,
-        "time_updated": "2025-10-17T19:00:16.787291"
+        "price": 3927,
+        "time_updated": "2025-10-24T16:02:46.178463"
     },
     "Cerâmica Quebrada de Seiojiki": {
         "price": 63,
         "time_updated": "2025-10-13T19:30:21.126046"
     },
     "Máscara de Shinopeitu": {
-        "price": 86,
-        "time_updated": "2025-10-13T20:55:36.653440"
+        "price": 50,
+        "time_updated": "2025-10-24T16:01:46.121981"
     },
     "Cuecaka de Akakwa": {
         "price": 98,
@@ -3284,8 +3284,8 @@
         "time_updated": "2025-10-23T09:06:17.503771"
     },
     "Brinquedo da Garota Zoth": {
-        "price": 67,
-        "time_updated": "2025-06-11T03:18:56.135706"
+        "price": 56,
+        "time_updated": "2025-10-24T16:10:00.374558"
     },
     "Rótula do Discípulo Zoth": {
         "price": 649,
@@ -3308,56 +3308,56 @@
         "time_updated": "2025-10-13T19:38:05.893141"
     },
     "Pistilo do Tynril": {
-        "price": 2899,
-        "time_updated": "2025-10-23T09:03:10.667025"
+        "price": 2898,
+        "time_updated": "2025-10-24T16:04:33.782760"
     },
     "Barra Crocante": {
         "price": 999997,
         "time_updated": "2025-10-13T19:38:53.087371"
     },
     "Tecido de Kurookin": {
-        "price": 135,
-        "time_updated": "2025-10-13T19:41:19.451480"
+        "price": 9,
+        "time_updated": "2025-10-24T15:52:35.809445"
     },
     "Palito de Cabelo de Shihan": {
-        "price": 3575,
-        "time_updated": "2025-10-17T18:52:14.622079"
+        "price": 2987,
+        "time_updated": "2025-10-24T15:57:33.958525"
     },
     "Pele de Pingobeso": {
         "price": 149,
         "time_updated": "2025-10-23T09:08:39.680884"
     },
     "Pelos de Artiforrojão": {
-        "price": 330,
-        "time_updated": "2025-10-13T19:20:54.858591"
+        "price": 220,
+        "time_updated": "2025-10-24T15:55:44.171228"
     },
     "Maraca de Levito": {
-        "price": 145,
-        "time_updated": "2025-10-13T19:39:35.567160"
+        "price": 388,
+        "time_updated": "2025-10-24T16:18:11.994317"
     },
     "Tanga de Pampacto": {
-        "price": 160,
-        "time_updated": "2025-10-13T19:24:39.544722"
+        "price": 622,
+        "time_updated": "2025-10-24T15:54:56.988209"
     },
     "Estrela dourada de El Piko": {
-        "price": 49899,
-        "time_updated": "2025-10-13T19:38:44.912452"
+        "price": 140000,
+        "time_updated": "2025-10-24T15:52:07.842750"
     },
     "Rabo de Rato Ilite": {
         "price": 4998,
         "time_updated": "2025-04-22T02:25:36.680772"
     },
     "Kobalita": {
-        "price": 16985,
-        "time_updated": "2025-10-19T23:19:12.432988"
+        "price": 12000,
+        "time_updated": "2025-10-24T16:16:16.674660"
     },
     "Fêmur de Sphincter Cell": {
-        "price": 4250,
-        "time_updated": "2025-10-23T09:02:54.775062"
+        "price": 4083,
+        "time_updated": "2025-10-24T16:01:02.359034"
     },
     "Língua de Truzco": {
-        "price": 12000,
-        "time_updated": "2025-10-13T19:19:42.174128"
+        "price": 1696,
+        "time_updated": "2025-10-24T16:07:57.120562"
     },
     "Orelha de Neskakoalak": {
         "price": 709,
@@ -3368,8 +3368,8 @@
         "time_updated": "2025-10-13T19:46:41.808702"
     },
     "Presa de Javali Glacial": {
-        "price": 1911,
-        "time_updated": "2025-10-17T18:54:38.637965"
+        "price": 1511,
+        "time_updated": "2025-10-24T16:04:49.116360"
     },
     "Pelos de Bumbardeiro": {
         "price": 90,
@@ -3408,20 +3408,20 @@
         "time_updated": "2025-04-22T02:33:35.330619"
     },
     "Pata de Guindastruz": {
-        "price": 45,
-        "time_updated": "2025-10-17T19:02:50.159548"
+        "price": 63,
+        "time_updated": "2025-10-24T16:05:44.910791"
     },
     "Âmbar do Carvalho Mole": {
-        "price": 6999,
-        "time_updated": "2025-10-23T09:11:39.774422"
+        "price": 5797,
+        "time_updated": "2025-10-24T15:55:08.947091"
     },
     "Espinha gigante do Xamagwin": {
-        "price": 700,
-        "time_updated": "2025-10-23T09:12:04.164104"
+        "price": 100,
+        "time_updated": "2025-10-24T15:54:36.675573"
     },
     "Traseiro de Tofuzmo": {
-        "price": 299,
-        "time_updated": "2025-06-10T16:02:48.057657"
+        "price": 149,
+        "time_updated": "2025-10-24T16:18:23.646182"
     },
     "Pele de Foxguete": {
         "price": 169,
@@ -3432,8 +3432,8 @@
         "time_updated": "2025-10-23T09:00:16.672573"
     },
     "Raiz do Carvalho Mole": {
-        "price": 3800,
-        "time_updated": "2025-10-23T09:19:58.084618"
+        "price": 2899,
+        "time_updated": "2025-10-24T15:53:16.120226"
     },
     "Broto de Arvraknídeo Sombrio Irascível": {
         "price": 128,
@@ -3444,8 +3444,8 @@
         "time_updated": "2025-10-17T18:52:38.122562"
     },
     "Dedo de galho invocador": {
-        "price": 89,
-        "time_updated": "2025-10-17T18:58:47.589322"
+        "price": 80,
+        "time_updated": "2025-10-24T16:19:07.006018"
     },
     "Madeira de bambu sombrio": {
         "price": 94,
@@ -3464,32 +3464,32 @@
         "time_updated": "2025-10-17T19:02:54.227818"
     },
     "Pata de Arvrakne irascível": {
-        "price": 95,
-        "time_updated": "2025-10-17T18:55:02.747463"
+        "price": 29,
+        "time_updated": "2025-10-24T16:18:07.700287"
     },
     "Penugem de Mamagwin": {
         "price": 300,
         "time_updated": "2025-10-23T09:13:18.461254"
     },
     "Pele de Cospefox": {
-        "price": 88,
-        "time_updated": "2025-10-13T19:41:42.382395"
+        "price": 40,
+        "time_updated": "2025-10-24T15:54:03.778049"
     },
     "Calda de Chocrakol": {
         "price": 175,
         "time_updated": "2025-10-09T12:44:40.465281"
     },
     "Cepo de Arvorador Claro": {
-        "price": 200,
-        "time_updated": "2025-10-23T09:18:00.623299"
+        "price": 210,
+        "time_updated": "2025-10-24T15:58:38.213356"
     },
     "Casca de Floramor": {
         "price": 1420,
         "time_updated": "2025-10-12T16:10:50.216394"
     },
     "Casca de Maerva": {
-        "price": 840,
-        "time_updated": "2025-10-12T16:09:50.339248"
+        "price": 1104,
+        "time_updated": "2025-10-24T16:00:37.796707"
     },
     "Nó de Arvorador Claro": {
         "price": 1500,
@@ -3508,28 +3508,28 @@
         "time_updated": "2025-10-17T18:51:13.779722"
     },
     "Tecido de Sphincter Cell": {
-        "price": 4994,
-        "time_updated": "2025-10-23T09:13:06.671813"
+        "price": 4934,
+        "time_updated": "2025-10-24T16:15:29.598886"
     },
     "Brasão do Sargento Zoth": {
         "price": 589,
         "time_updated": "2025-10-13T19:37:43.202681"
     },
     "Artefato Pandawushu Madeira": {
-        "price": 1999,
-        "time_updated": "2025-10-17T18:54:26.727553"
+        "price": 2850,
+        "time_updated": "2025-10-24T16:10:32.542466"
     },
     "Lâmina de Katana": {
         "price": 0,
-        "time_updated": "2025-06-10T16:25:15.274278"
+        "time_updated": "2025-10-24T16:20:13.427915"
     },
     "Cabo de Katana": {
         "price": 0,
-        "time_updated": "2025-06-10T16:25:29.226152"
+        "time_updated": "2025-10-24T16:20:16.123752"
     },
     "Óleo de Mamagwin": {
-        "price": 897,
-        "time_updated": "2025-10-23T09:10:32.008332"
+        "price": 899,
+        "time_updated": "2025-10-24T15:58:18.174971"
     },
     "Osso de mastodonte": {
         "price": 1000,
@@ -3584,40 +3584,40 @@
         "time_updated": "2025-10-23T09:14:14.469247"
     },
     "Broto de Malzerb": {
-        "price": 162,
-        "time_updated": "2025-10-23T09:03:34.574083"
+        "price": 5997,
+        "time_updated": "2025-10-24T16:16:56.592677"
     },
     "Amuleto da Sorte de Malalfa": {
         "price": 219,
-        "time_updated": "2025-10-23T09:17:25.849823"
+        "time_updated": "2025-10-24T16:03:49.829861"
     },
     "Pétala de Malter": {
         "price": 800,
-        "time_updated": "2025-10-23T09:10:40.227454"
+        "time_updated": "2025-10-24T16:14:57.774090"
     },
     "Chifre de Malárvore": {
         "price": 160,
         "time_updated": "2025-10-17T18:59:34.794260"
     },
     "Boleadeira de Maltrio": {
-        "price": 94,
-        "time_updated": "2025-10-17T18:50:30.310729"
+        "price": 600,
+        "time_updated": "2025-10-24T16:06:56.872500"
     },
     "Espinho de Malpik": {
-        "price": 3444,
-        "time_updated": "2025-10-17T18:55:38.486088"
+        "price": 2899,
+        "time_updated": "2025-10-24T16:16:12.701566"
     },
     "Ágata": {
-        "price": 750,
-        "time_updated": "2025-06-10T15:58:00.834963"
+        "price": 740,
+        "time_updated": "2025-10-24T15:52:56.273838"
     },
     "Mecha Rebelde de Hell Mina": {
-        "price": 22222,
-        "time_updated": "2025-10-23T09:00:35.701181"
+        "price": 18499,
+        "time_updated": "2025-10-24T15:59:46.673112"
     },
     "Tíbia do Guerreiro Zoth": {
-        "price": 582,
-        "time_updated": "2025-10-08T17:55:46.767482"
+        "price": 440,
+        "time_updated": "2025-10-24T15:56:47.347814"
     },
     "Forro de Mopete": {
         "price": 190,
@@ -3636,8 +3636,8 @@
         "time_updated": "2025-04-15T00:11:11.570516"
     },
     "Trança do Phrango": {
-        "price": 500,
-        "time_updated": "2025-10-23T09:04:26.579062"
+        "price": 496,
+        "time_updated": "2025-10-24T15:57:30.144562"
     },
     "Madeira de bambu sagrado": {
         "price": 280,
@@ -3648,20 +3648,20 @@
         "time_updated": "2025-05-09T16:39:44.554102"
     },
     "Correia de couro de Travalili": {
-        "price": 2593,
-        "time_updated": "2025-06-10T16:08:21.989858"
+        "price": 4200,
+        "time_updated": "2025-10-24T15:58:41.964463"
     },
     "Tábua de bolo": {
         "price": 6489,
         "time_updated": "2025-04-15T00:04:21.465581"
     },
     "Diário íntimo de Esmeralda": {
-        "price": 1300,
-        "time_updated": "2025-06-11T03:46:16.996516"
+        "price": 0,
+        "time_updated": "2025-10-25T01:25:13.444178"
     },
     "Casco de Minotot": {
-        "price": 35995,
-        "time_updated": "2025-10-23T09:07:23.972646"
+        "price": 24999,
+        "time_updated": "2025-10-24T16:17:47.941053"
     },
     "Tortrool": {
         "price": 67,
@@ -3676,12 +3676,12 @@
         "time_updated": "2025-06-11T03:07:47.947653"
     },
     "Pedra preciosa Zoth": {
-        "price": 1997,
-        "time_updated": "2025-10-13T19:25:30.648176"
+        "price": 1300,
+        "time_updated": "2025-10-24T16:13:54.958763"
     },
     "Katana de Kwamurai": {
-        "price": 75,
-        "time_updated": "2025-06-10T16:13:46.801594"
+        "price": 70,
+        "time_updated": "2025-10-24T16:16:28.756751"
     },
     "Cristal": {
         "price": 3219,
@@ -3693,23 +3693,23 @@
     },
     "Rabo do Fantasmaomar": {
         "price": 240,
-        "time_updated": "2025-10-23T09:05:57.583461"
+        "time_updated": "2025-10-24T16:13:30.799553"
     },
     "Tecido de Valitudo": {
         "price": 97,
         "time_updated": "2025-10-13T19:19:03.724798"
     },
     "Concha de Fantimoneiro": {
-        "price": 4799,
-        "time_updated": "2025-10-23T09:20:37.951640"
+        "price": 369,
+        "time_updated": "2025-10-24T16:13:22.351735"
     },
     "Pelo de Ben, o Ripata": {
-        "price": 650,
-        "time_updated": "2025-10-23T09:04:50.240621"
+        "price": 1390,
+        "time_updated": "2025-10-24T15:53:28.180321"
     },
     "Meia do Kimbo": {
-        "price": 47798,
-        "time_updated": "2025-10-23T09:10:15.721243"
+        "price": 54444,
+        "time_updated": "2025-10-24T16:09:08.225054"
     },
     "Aparelho da Oogie Betty": {
         "price": 334980,
@@ -3720,8 +3720,8 @@
         "time_updated": "2025-10-23T09:06:25.841828"
     },
     "Pelo de Miawnossa": {
-        "price": 2798,
-        "time_updated": "2025-10-23T09:17:52.878233"
+        "price": 2300,
+        "time_updated": "2025-10-24T16:09:52.391190"
     },
     "Liga congelada": {
         "price": 399998,
@@ -3736,24 +3736,24 @@
         "time_updated": "2025-10-23T09:18:08.776897"
     },
     "Chifre de Papatroz": {
-        "price": 283,
-        "time_updated": "2025-10-13T19:20:50.730203"
+        "price": 379,
+        "time_updated": "2025-10-24T15:59:13.989263"
     },
     "Seixo Radiante": {
-        "price": 178511,
-        "time_updated": "2025-10-23T09:08:56.050906"
+        "price": 178506,
+        "time_updated": "2025-10-24T16:15:17.948031"
     },
     "Traseiro do Bitufo Aéreo": {
-        "price": 479,
-        "time_updated": "2025-10-23T09:04:10.833661"
+        "price": 459,
+        "time_updated": "2025-10-24T15:59:05.724537"
     },
     "Mastro de Fantomastro": {
-        "price": 219,
-        "time_updated": "2025-10-10T20:06:37.500892"
+        "price": 149,
+        "time_updated": "2025-10-24T15:56:39.088961"
     },
     "Pele de Metaforatroz": {
-        "price": 700,
-        "time_updated": "2025-10-23T09:16:10.610990"
+        "price": 590,
+        "time_updated": "2025-10-24T16:06:09.310457"
     },
     "Modelo do Pesadelo de Nataw": {
         "price": 368990,
@@ -3792,12 +3792,12 @@
         "time_updated": "2025-04-22T01:44:26.196252"
     },
     "Ábaco Zoth": {
-        "price": 100,
-        "time_updated": "2025-10-13T19:30:29.612900"
+        "price": 80,
+        "time_updated": "2025-10-24T16:14:18.375802"
     },
     "Cloaca do Phrango": {
-        "price": 1449,
-        "time_updated": "2025-10-23T09:15:07.162126"
+        "price": 1500,
+        "time_updated": "2025-10-24T16:00:41.481093"
     },
     "Sortudo menor": {
         "price": 29078,
@@ -3812,28 +3812,28 @@
         "time_updated": "2025-05-09T17:08:07.023596"
     },
     "Concentrado de floresta primária": {
-        "price": 10000,
-        "time_updated": "2025-10-23T09:15:18.957980"
+        "price": 10581,
+        "time_updated": "2025-10-24T15:59:22.296270"
     },
     "Seixo solar": {
-        "price": 77800,
-        "time_updated": "2025-10-23T09:18:44.642384"
+        "price": 74663,
+        "time_updated": "2025-10-24T16:15:33.580859"
     },
     "Rutilo": {
-        "price": 10900,
-        "time_updated": "2025-10-23T09:14:31.503654"
+        "price": 10000,
+        "time_updated": "2025-10-24T15:52:04.123504"
     },
     "Pele de Kanikila": {
-        "price": 1000,
-        "time_updated": "2025-10-23T09:04:02.627259"
+        "price": 990,
+        "time_updated": "2025-10-24T15:52:00.176852"
     },
     "Tecido de Pirata Rya": {
-        "price": 140,
-        "time_updated": "2025-10-23T09:00:04.784450"
+        "price": 74,
+        "time_updated": "2025-10-24T16:03:22.479460"
     },
     "Fivela de Orfelino": {
-        "price": 967,
-        "time_updated": "2025-10-10T19:57:21.898524"
+        "price": 790,
+        "time_updated": "2025-10-24T16:02:14.718423"
     },
     "Jogador": {
         "price": 267219,
@@ -3853,15 +3853,15 @@
     },
     "Presa do Perfuror": {
         "price": 5500,
-        "time_updated": "2025-10-23T09:14:10.474051"
+        "time_updated": "2025-10-24T15:57:54.118015"
     },
     "Rabo de Mamatroz": {
-        "price": 197,
-        "time_updated": "2025-10-13T20:55:25.421559"
+        "price": 170,
+        "time_updated": "2025-10-24T16:18:27.353830"
     },
     "Garra de Perfugaz": {
-        "price": 530,
-        "time_updated": "2025-10-10T20:16:50.193914"
+        "price": 800,
+        "time_updated": "2025-10-24T15:56:23.498379"
     },
     "Âmbar de Arvraknídeo sombrio irascível": {
         "price": 2088,
@@ -3872,20 +3872,20 @@
         "time_updated": "2025-10-13T19:42:08.686721"
     },
     "Concha de Arpirata": {
-        "price": 1399,
-        "time_updated": "2025-10-23T08:59:28.698838"
+        "price": 999,
+        "time_updated": "2025-10-24T15:58:57.652275"
     },
     "Escápula de Ben, o Ripata": {
-        "price": 3490,
-        "time_updated": "2025-10-23T09:12:07.946954"
+        "price": 31980,
+        "time_updated": "2025-10-24T16:19:02.992742"
     },
     "Boia de Fantasmaomar": {
         "price": 1650,
-        "time_updated": "2025-10-23T09:16:26.584289"
+        "time_updated": "2025-10-24T15:58:30.011425"
     },
     "Escama de Arpirata": {
-        "price": 198,
-        "time_updated": "2025-10-23T09:00:52.233718"
+        "price": 100,
+        "time_updated": "2025-10-24T16:12:19.159597"
     },
     "Bico de Tofuzinho Feio": {
         "price": 11,
@@ -3896,16 +3896,16 @@
         "time_updated": "2025-04-19T15:12:59.979494"
     },
     "Etmoide do Minotoro": {
-        "price": 1599,
-        "time_updated": "2025-10-23T09:18:12.517286"
+        "price": 3330,
+        "time_updated": "2025-10-24T15:54:52.743808"
     },
     "Esfenoide de Kimbo": {
-        "price": 28600,
-        "time_updated": "2025-10-23T09:18:04.656909"
+        "price": 28899,
+        "time_updated": "2025-10-24T16:00:53.935950"
     },
     "Presa de Valilicerina": {
-        "price": 200,
-        "time_updated": "2025-06-11T03:23:58.666957"
+        "price": 120,
+        "time_updated": "2025-10-24T16:17:03.922010"
     },
     "Cuecas às avessas do Rei Mopy": {
         "price": 144999,
@@ -3916,28 +3916,28 @@
         "time_updated": "2025-10-23T09:16:06.606954"
     },
     "Água-marinha": {
-        "price": 4200,
-        "time_updated": "2025-06-10T15:57:24.579057"
+        "price": 4778,
+        "time_updated": "2025-10-24T16:08:32.406029"
     },
     "Corda do Fancorasma": {
-        "price": 94,
-        "time_updated": "2025-10-17T18:54:06.778293"
+        "price": 960,
+        "time_updated": "2025-10-24T16:03:38.257660"
     },
     "Varinha de Tetanuki": {
         "price": 58,
         "time_updated": "2025-06-11T03:21:36.731855"
     },
     "Tecido de Mopete": {
-        "price": 898,
-        "time_updated": "2025-10-23T09:08:15.238531"
+        "price": 899,
+        "time_updated": "2025-10-24T16:03:02.036329"
     },
     "Ingresso de show de Diamantina": {
         "price": 800,
         "time_updated": "2025-06-11T03:16:32.910692"
     },
     "Pinça do Fancorasma": {
-        "price": 293,
-        "time_updated": "2025-10-23T09:12:30.855849"
+        "price": 250,
+        "time_updated": "2025-10-24T15:54:40.741579"
     },
     "Silicato": {
         "price": 318,
@@ -3948,40 +3948,40 @@
         "time_updated": "2025-10-23T09:18:52.341130"
     },
     "Ovo de Tofubina": {
-        "price": 1690,
-        "time_updated": "2025-06-10T16:08:03.934799"
+        "price": 200,
+        "time_updated": "2025-10-24T16:13:07.057917"
     },
     "Ombreira de Kabushido": {
         "price": 279,
-        "time_updated": "2025-10-23T09:00:08.750685"
+        "time_updated": "2025-10-24T16:12:02.968656"
     },
     "Bigode do Xogum Tofugawa": {
-        "price": 68060,
-        "time_updated": "2025-10-23T09:14:27.298917"
+        "price": 61922,
+        "time_updated": "2025-10-24T15:52:31.766555"
     },
     "Tecido de Samurai Fantasma": {
         "price": 1200,
-        "time_updated": "2025-10-23T09:20:54.131059"
+        "time_updated": "2025-10-24T16:09:12.250857"
     },
     "Pelos de Zatoishwan": {
         "price": 159996,
         "time_updated": "2025-10-23T09:08:31.624677"
     },
     "Corrente de Pantenorme": {
-        "price": 3299,
-        "time_updated": "2025-10-23T09:12:00.056527"
+        "price": 1800,
+        "time_updated": "2025-10-24T16:03:26.362103"
     },
     "Pó maduro": {
         "price": 3289,
         "time_updated": "2025-10-23T09:01:11.714471"
     },
     "Ossos de Jiangshi-Nobi": {
-        "price": 196,
-        "time_updated": "2025-10-23T09:10:55.483812"
+        "price": 200,
+        "time_updated": "2025-10-24T16:10:36.414567"
     },
     "Olho de Pirata Rya": {
         "price": 1241,
-        "time_updated": "2025-10-23T09:07:31.713605"
+        "time_updated": "2025-10-24T15:59:50.474117"
     },
     "Motivador menor": {
         "price": 38833,
@@ -4008,12 +4008,12 @@
         "time_updated": "2025-02-15T16:56:01.702287"
     },
     "Pelos de Kanígrula": {
-        "price": 1250,
-        "time_updated": "2025-10-23T09:06:45.217417"
+        "price": 1436,
+        "time_updated": "2025-10-24T16:04:25.588268"
     },
     "Juba de Orfelino": {
-        "price": 175,
-        "time_updated": "2025-10-23T09:07:47.446039"
+        "price": 196,
+        "time_updated": "2025-10-24T16:02:30.580468"
     },
     "Garra de Feligiena": {
         "price": 240,
@@ -4024,12 +4024,12 @@
         "time_updated": "2025-10-08T17:58:53.977275"
     },
     "Rabo de Kanígrula": {
-        "price": 94000,
-        "time_updated": "2025-10-23T09:09:07.393701"
+        "price": 84978,
+        "time_updated": "2025-10-24T16:09:47.967337"
     },
     "Peitoral de Tamburai": {
-        "price": 1898,
-        "time_updated": "2025-10-23T09:01:40.506149"
+        "price": 1400,
+        "time_updated": "2025-10-24T16:16:08.449715"
     },
     "Orelha de Kaniblu": {
         "price": 245,
@@ -4040,16 +4040,16 @@
         "time_updated": "2025-10-23T09:14:06.648690"
     },
     "Olho de Maruda": {
-        "price": 251,
-        "time_updated": "2025-10-08T17:59:01.225906"
+        "price": 289,
+        "time_updated": "2025-10-24T12:08:42.505529"
     },
     "Yokaskalho": {
-        "price": 1399,
-        "time_updated": "2025-10-23T09:12:34.745612"
+        "price": 1300,
+        "time_updated": "2025-10-24T16:12:55.353111"
     },
     "Brasas Azuladas": {
-        "price": 77554,
-        "time_updated": "2025-10-23T09:02:38.779026"
+        "price": 54893,
+        "time_updated": "2025-10-24T16:05:41.291130"
     },
     "Pele de Tremorsa": {
         "price": 280,
@@ -4060,8 +4060,8 @@
         "time_updated": "2025-10-23T09:09:56.615186"
     },
     "Pele do Bworker": {
-        "price": 39000,
-        "time_updated": "2025-10-23T09:01:36.050283"
+        "price": 34988,
+        "time_updated": "2025-10-24T15:55:59.819245"
     },
     "Cara de Aliena": {
         "price": 898,
@@ -4080,12 +4080,12 @@
         "time_updated": "2025-10-07T09:54:36.612170"
     },
     "Espinho de Ugah": {
-        "price": 30000,
-        "time_updated": "2025-10-23T09:16:02.257317"
+        "price": 34793,
+        "time_updated": "2025-10-24T16:11:04.574783"
     },
     "Flor de Onabu-Geisha": {
-        "price": 182,
-        "time_updated": "2025-06-10T16:02:52.830073"
+        "price": 250,
+        "time_updated": "2025-10-24T16:09:32.706280"
     },
     "Dente de Miaçúcar": {
         "price": 210,
@@ -4096,20 +4096,20 @@
         "time_updated": "2025-10-23T09:20:10.254432"
     },
     "Pelo de Travalili": {
-        "price": 0,
-        "time_updated": "2025-10-13T20:52:14.949199"
+        "price": 798,
+        "time_updated": "2025-10-24T15:52:52.147109"
     },
     "Casco de Valilicerina": {
-        "price": 1600,
-        "time_updated": "2025-10-13T19:41:56.995667"
+        "price": 2842,
+        "time_updated": "2025-10-24T16:15:45.139396"
     },
     "Couro de Valilibido": {
-        "price": 348,
-        "time_updated": "2025-10-13T20:56:10.197653"
+        "price": 700,
+        "time_updated": "2025-10-24T16:06:20.667967"
     },
     "Focinho de Javali das Planícies": {
-        "price": 560,
-        "time_updated": "2025-06-10T16:11:06.627122"
+        "price": 600,
+        "time_updated": "2025-10-24T15:53:04.465747"
     },
     "Fragmento de rubi fértil": {
         "price": 33993,
@@ -4128,8 +4128,8 @@
         "time_updated": "2025-02-20T22:56:13.290215"
     },
     "Pedra de Atomístico": {
-        "price": 290,
-        "time_updated": "2025-10-23T09:10:43.864105"
+        "price": 300,
+        "time_updated": "2025-10-24T16:12:47.155581"
     },
     "Raivoso": {
         "price": 240127,
@@ -4216,16 +4216,16 @@
         "time_updated": "2025-02-18T00:47:24.962920"
     },
     "Resíduo de Solfatara": {
-        "price": 1198,
-        "time_updated": "2025-10-23T09:03:14.581381"
+        "price": 1150,
+        "time_updated": "2025-10-24T16:01:10.017995"
     },
     "Escalpo de Anatak": {
         "price": 106996,
-        "time_updated": "2025-10-23T09:09:27.876107"
+        "time_updated": "2025-10-24T15:59:10.050827"
     },
     "Cabelos de Aliena": {
-        "price": 215,
-        "time_updated": "2025-10-10T20:13:22.402906"
+        "price": 250,
+        "time_updated": "2025-10-24T15:54:28.416659"
     },
     "Erudito": {
         "price": 241624,
@@ -4237,23 +4237,23 @@
     },
     "Artefato de Fumeroll": {
         "price": 1147,
-        "time_updated": "2025-10-23T09:01:00.006432"
+        "time_updated": "2025-10-24T16:17:19.343054"
     },
     "Escória de Obsidemônio": {
-        "price": 1000,
-        "time_updated": "2025-10-23T09:07:58.966911"
+        "price": 2698,
+        "time_updated": "2025-10-24T16:18:55.209789"
     },
     "Pedra de Fumeroll": {
-        "price": 109,
-        "time_updated": "2025-10-23T09:01:03.903981"
+        "price": 100,
+        "time_updated": "2025-10-24T14:36:44.694194"
     },
     "Coração de Vaposmag": {
         "price": 778,
-        "time_updated": "2025-10-23T09:13:30.318507"
+        "time_updated": "2025-10-24T14:36:52.517892"
     },
     "Vértebra de Obsidemônio": {
-        "price": 75899,
-        "time_updated": "2025-10-23T09:18:24.664430"
+        "price": 67743,
+        "time_updated": "2025-10-24T16:12:43.285438"
     },
     "Miraculado": {
         "price": 286675,
@@ -4264,32 +4264,32 @@
         "time_updated": "2025-10-10T20:10:16.630286"
     },
     "Colar de Miakichan": {
-        "price": 1099,
-        "time_updated": "2025-10-23T09:19:25.498617"
+        "price": 990,
+        "time_updated": "2025-10-24T16:03:06.189281"
     },
     "Bigode do Ush": {
-        "price": 65699,
-        "time_updated": "2025-10-23T09:06:21.771179"
+        "price": 64994,
+        "time_updated": "2025-10-24T16:08:56.793623"
     },
     "Ulna de Solfatara": {
-        "price": 1450,
-        "time_updated": "2025-10-23T09:10:04.128965"
+        "price": 1667,
+        "time_updated": "2025-10-24T15:57:10.812674"
     },
     "Pedra de Mofete": {
-        "price": 240,
-        "time_updated": "2025-10-12T16:10:06.188300"
+        "price": 100,
+        "time_updated": "2025-10-24T16:00:14.086520"
     },
     "Ovo de Vaposmag": {
-        "price": 7468,
-        "time_updated": "2025-10-23T09:18:48.610949"
+        "price": 7098,
+        "time_updated": "2025-10-24T16:01:53.980675"
     },
     "Cauda de Miasquatch": {
-        "price": 2333,
-        "time_updated": "2025-10-12T16:11:26.634416"
+        "price": 7000,
+        "time_updated": "2025-10-24T15:57:03.132523"
     },
     "Tufo Mofette": {
-        "price": 90,
-        "time_updated": "2025-10-16T17:25:20.355198"
+        "price": 900,
+        "time_updated": "2025-10-24T16:12:51.223529"
     },
     "Equilibrista menor": {
         "price": 31136,
@@ -4312,12 +4312,12 @@
         "time_updated": "2025-03-05T03:05:33.792136"
     },
     "Máscara Quebrada": {
-        "price": 318,
-        "time_updated": "2025-10-10T19:54:26.278807"
+        "price": 288,
+        "time_updated": "2025-10-24T12:08:38.541560"
     },
     "Chifre de XLII": {
         "price": 41000,
-        "time_updated": "2025-10-23T09:16:46.743391"
+        "time_updated": "2025-10-24T16:04:53.161890"
     },
     "Língua de Dentubarão": {
         "price": 279,
@@ -4332,20 +4332,20 @@
         "time_updated": "2025-10-23T09:00:20.623985"
     },
     "Concentrado de floresta virgem": {
-        "price": 17599,
-        "time_updated": "2025-10-23T09:04:38.773071"
+        "price": 17598,
+        "time_updated": "2025-10-24T15:53:43.873614"
     },
     "Lã de Tengu Gelifox": {
-        "price": 7800,
-        "time_updated": "2025-10-23T09:09:00.192600"
+        "price": 7000,
+        "time_updated": "2025-10-24T16:15:48.884668"
     },
     "Dente de Pirata Retspan": {
-        "price": 1097,
-        "time_updated": "2025-10-23T09:00:12.671915"
+        "price": 1096,
+        "time_updated": "2025-10-24T16:09:28.481242"
     },
     "Piruta": {
         "price": 30000,
-        "time_updated": "2025-10-23T09:02:58.888093"
+        "time_updated": "2025-10-24T16:06:00.917867"
     },
     "Kaokurimono": {
         "price": 227,
@@ -4360,8 +4360,8 @@
         "time_updated": "2025-10-23T09:15:54.298565"
     },
     "Olho do Ver Medo": {
-        "price": 48996,
-        "time_updated": "2025-10-23T09:02:00.183439"
+        "price": 47778,
+        "time_updated": "2025-10-24T16:08:01.015977"
     },
     "Pata de Mastingole": {
         "price": 269,
@@ -4380,20 +4380,20 @@
         "time_updated": "2025-10-23T09:13:22.210073"
     },
     "Pata de Soryo Gelifox": {
-        "price": 900,
-        "time_updated": "2025-10-23T09:10:36.237192"
+        "price": 400,
+        "time_updated": "2025-10-24T16:02:26.723202"
     },
     "Lã de Maho Gelifox": {
-        "price": 249,
-        "time_updated": "2025-10-23T09:08:47.600922"
+        "price": 220,
+        "time_updated": "2025-10-24T16:01:30.341162"
     },
     "Couro de Tengu Gelifox": {
-        "price": 84682,
-        "time_updated": "2025-10-23T09:20:14.390465"
+        "price": 74990,
+        "time_updated": "2025-10-24T16:13:59.005044"
     },
     "Couro de Maho Gelifox": {
-        "price": 1990,
-        "time_updated": "2025-10-23T09:15:50.339593"
+        "price": 3600,
+        "time_updated": "2025-10-24T15:56:27.359492"
     },
     "Orelha de Soryo Gelifox": {
         "price": 296,
@@ -4401,51 +4401,51 @@
     },
     "Piroclasto de Atomístico": {
         "price": 1894,
-        "time_updated": "2025-10-23T09:02:03.782692"
+        "time_updated": "2025-10-24T16:16:20.653783"
     },
     "Tufo de cabelo de Secentah": {
-        "price": 258,
-        "time_updated": "2025-10-23T09:18:56.514156"
+        "price": 199,
+        "time_updated": "2025-10-24T16:06:44.986471"
     },
     "Córnea de Kami Gelifox": {
-        "price": 899,
-        "time_updated": "2025-10-23T09:06:37.626224"
+        "price": 999,
+        "time_updated": "2025-10-24T15:55:31.987434"
     },
     "Incisivo de Kami Gelifox": {
         "price": 218,
-        "time_updated": "2025-10-23T09:11:19.717934"
+        "time_updated": "2025-10-24T15:57:58.340656"
     },
     "Pata da Guardiã dos Esgotos": {
-        "price": 2999,
-        "time_updated": "2025-10-13T19:51:17.481728"
+        "price": 5900,
+        "time_updated": "2025-10-24T15:52:39.930054"
     },
     "Casca de Coguknídeo": {
-        "price": 1600,
-        "time_updated": "2025-10-23T09:08:19.057033"
+        "price": 1790,
+        "time_updated": "2025-10-24T16:01:34.221667"
     },
     "Esporma do Dermoan": {
         "price": 157997,
         "time_updated": "2025-10-23T09:01:28.169792"
     },
     "Rabo de Yomi Gelifox": {
-        "price": 1200,
-        "time_updated": "2025-10-23T09:13:14.594101"
+        "price": 1100,
+        "time_updated": "2025-10-24T16:14:26.598575"
     },
     "Sangue do Toxolias": {
-        "price": 5499,
-        "time_updated": "2025-10-23T09:17:14.176584"
+        "price": 6298,
+        "time_updated": "2025-10-24T16:07:12.424270"
     },
     "Maléolo de Yomi Gelifox": {
-        "price": 399,
-        "time_updated": "2025-10-12T16:11:02.415728"
+        "price": 444,
+        "time_updated": "2025-10-24T15:55:39.935103"
     },
     "Pinça de Lucranius": {
-        "price": 1498,
-        "time_updated": "2025-10-23T09:10:24.031718"
+        "price": 1492,
+        "time_updated": "2025-10-24T12:07:43.420567"
     },
     "Crânio de Yokai Gelifox": {
-        "price": 1488,
-        "time_updated": "2025-10-23T09:18:28.537532"
+        "price": 1200,
+        "time_updated": "2025-10-24T16:03:34.113403"
     },
     "Asa de Pulgorda": {
         "price": 599,
@@ -4456,28 +4456,28 @@
         "time_updated": "2025-10-10T20:17:10.098407"
     },
     "Fragmento de Ugahlureta": {
-        "price": 10999,
-        "time_updated": "2025-10-23T09:11:03.443540"
+        "price": 8999,
+        "time_updated": "2025-10-24T15:59:33.995022"
     },
     "Calção Branco": {
         "price": 3000,
-        "time_updated": "2025-10-12T07:00:07.404371"
+        "time_updated": "2025-10-24T15:57:46.143654"
     },
     "Calção marrom": {
-        "price": 5994,
-        "time_updated": "2025-10-23T09:05:17.788729"
+        "price": 5995,
+        "time_updated": "2025-10-24T15:55:01.107433"
     },
     "Lã de Yokai Gelifox": {
         "price": 219,
         "time_updated": "2025-10-12T16:08:10.435913"
     },
     "Calção Azul": {
-        "price": 5900,
-        "time_updated": "2025-10-12T06:58:59.345895"
+        "price": 5614,
+        "time_updated": "2025-10-24T16:01:17.790651"
     },
     "Unha do Bworker": {
-        "price": 27977,
-        "time_updated": "2025-10-23T09:07:51.461828"
+        "price": 27887,
+        "time_updated": "2025-10-25T01:16:43.796434"
     },
     "Barba de Sett": {
         "price": 850,
@@ -4488,36 +4488,36 @@
         "time_updated": "2025-10-10T20:01:43.383306"
     },
     "Samba-canção de Cybwork": {
-        "price": 2999,
-        "time_updated": "2025-10-12T16:08:26.205090"
+        "price": 2976,
+        "time_updated": "2025-10-24T15:59:30.263980"
     },
     "Faixa furada de Água": {
-        "price": 1996,
-        "time_updated": "2025-10-23T09:13:54.836950"
+        "price": 1685,
+        "time_updated": "2025-10-24T12:03:33.319311"
     },
     "Faixa furada de Fogo": {
         "price": 731,
         "time_updated": "2025-10-10T20:02:00.024545"
     },
     "Olho de Kwentro": {
-        "price": 121783,
-        "time_updated": "2025-10-23T09:04:46.276021"
+        "price": 118850,
+        "time_updated": "2025-10-24T16:11:00.828822"
     },
     "Pata de Kwentro": {
-        "price": 500,
-        "time_updated": "2025-10-23T09:14:39.404195"
+        "price": 2799,
+        "time_updated": "2025-10-24T16:07:44.411673"
     },
     "Olho de Dramanita": {
         "price": 1000,
         "time_updated": "2025-10-23T09:06:49.161007"
     },
     "Pedúnculo de Merulete": {
-        "price": 1495,
-        "time_updated": "2025-10-23T09:16:38.402786"
+        "price": 1000,
+        "time_updated": "2025-10-24T16:11:47.728372"
     },
     "Lamela de Dramanita": {
-        "price": 1100,
-        "time_updated": "2025-10-23T09:17:06.395345"
+        "price": 997,
+        "time_updated": "2025-10-24T15:53:35.957065"
     },
     "Ferrão de Mortimbondo": {
         "price": 350,
@@ -4528,20 +4528,20 @@
         "time_updated": "2025-10-23T09:09:44.080802"
     },
     "Baba de Cogu Mellus": {
-        "price": 249,
-        "time_updated": "2025-10-23T09:01:15.426446"
+        "price": 289,
+        "time_updated": "2025-10-24T15:52:11.973317"
     },
     "Faixa furada de Ar": {
-        "price": 299,
-        "time_updated": "2025-10-23T09:07:12.435769"
+        "price": 400,
+        "time_updated": "2025-10-24T16:08:40.735116"
     },
     "Faixa furada de Terra": {
-        "price": 819,
-        "time_updated": "2025-10-23T09:11:11.414370"
+        "price": 685,
+        "time_updated": "2025-10-24T16:08:04.621122"
     },
     "Proteção usada do Bworker": {
-        "price": 1696,
-        "time_updated": "2025-10-12T06:51:58.999957"
+        "price": 1109,
+        "time_updated": "2025-10-24T15:58:46.028743"
     },
     "Boneca Vodu Jav": {
         "price": 250,
@@ -4552,48 +4552,48 @@
         "time_updated": "2025-10-23T09:22:18.920474"
     },
     "Língua de Cogudonte": {
-        "price": 1499,
-        "time_updated": "2025-10-23T09:00:40.014655"
+        "price": 1294,
+        "time_updated": "2025-10-24T16:05:37.095776"
     },
     "Lamela de Cogubis": {
-        "price": 1499,
-        "time_updated": "2025-10-23T09:20:45.871093"
+        "price": 900,
+        "time_updated": "2025-10-24T16:10:09.003764"
     },
     "Orelha de Fistulor": {
-        "price": 2997,
-        "time_updated": "2025-10-23T09:10:20.218304"
+        "price": 2998,
+        "time_updated": "2025-10-24T15:58:06.141957"
     },
     "Volva de Fistulor": {
-        "price": 1690,
-        "time_updated": "2025-10-23T09:20:41.964948"
+        "price": 1200,
+        "time_updated": "2025-10-24T16:15:37.758377"
     },
     "Casca de Korrozivo": {
-        "price": 899,
-        "time_updated": "2025-10-23T09:04:18.689219"
+        "price": 849,
+        "time_updated": "2025-10-24T16:09:56.362032"
     },
     "Água transmutada": {
         "price": 0,
-        "time_updated": "2025-10-12T07:12:13.587302"
+        "time_updated": "2025-10-24T16:20:11.203799"
     },
     "Parafuso de Cybwork": {
-        "price": 290,
-        "time_updated": "2025-10-23T09:06:34.057163"
+        "price": 295,
+        "time_updated": "2025-10-24T16:10:24.599009"
     },
     "Tábua para pães": {
-        "price": 8000,
-        "time_updated": "2025-10-12T06:55:55.697137"
+        "price": 11900,
+        "time_updated": "2025-10-24T16:05:04.958633"
     },
     "Pata de Escoliopendra": {
-        "price": 999,
-        "time_updated": "2025-10-23T09:06:09.631211"
+        "price": 995,
+        "time_updated": "2025-10-24T12:07:35.850235"
     },
     "Lamela de Merulete": {
-        "price": 200,
-        "time_updated": "2025-10-23T09:05:34.435446"
+        "price": 219,
+        "time_updated": "2025-10-24T15:54:24.369225"
     },
     "Tecido de Kolosso": {
-        "price": 262999,
-        "time_updated": "2025-10-23T09:20:29.748099"
+        "price": 250999,
+        "time_updated": "2025-10-25T01:07:30.225835"
     },
     "Símbolo dos Obscurati": {
         "price": 2890,
@@ -4608,72 +4608,72 @@
         "time_updated": "2025-10-08T17:57:16.453774"
     },
     "Tanga de Couro da Mamãe Bwork": {
-        "price": 2797,
-        "time_updated": "2025-10-23T09:14:47.138619"
+        "price": 2782,
+        "time_updated": "2025-10-24T15:54:12.512108"
     },
     "Chifre do Sombra": {
         "price": 21099,
-        "time_updated": "2025-10-23T09:05:30.204892"
+        "time_updated": "2025-10-24T16:10:16.871602"
     },
     "Cabeço de amarração": {
         "price": 24994,
         "time_updated": "2025-10-10T20:00:43.883658"
     },
     "Couro de Glursonado": {
-        "price": 333,
-        "time_updated": "2025-10-23T09:19:29.501301"
+        "price": 455,
+        "time_updated": "2025-10-24T16:05:17.023509"
     },
     "Osso Hamato de Glurseleste": {
-        "price": 436989,
-        "time_updated": "2025-10-23T09:13:10.623627"
+        "price": 456981,
+        "time_updated": "2025-10-24T16:09:16.576919"
     },
     "Volva de Fungador": {
-        "price": 320,
-        "time_updated": "2025-10-12T06:58:30.798573"
+        "price": 419,
+        "time_updated": "2025-10-24T16:17:59.501637"
     },
     "Calção Vermelho": {
-        "price": 10994,
-        "time_updated": "2025-10-23T09:06:41.356376"
+        "price": 10973,
+        "time_updated": "2025-10-24T16:16:32.340334"
     },
     "Antena de Verpoglurso": {
-        "price": 599,
-        "time_updated": "2025-10-12T06:53:58.371201"
+        "price": 884,
+        "time_updated": "2025-10-24T16:00:18.261323"
     },
     "Fibra de cânhamo": {
-        "price": 2200,
-        "time_updated": "2025-10-23T09:15:22.599095"
+        "price": 2890,
+        "time_updated": "2025-10-24T16:00:26.362277"
     },
     "Tinta do Kralamor Gigante": {
-        "price": 619886,
-        "time_updated": "2025-10-23T09:20:02.130171"
+        "price": 599991,
+        "time_updated": "2025-10-24T15:53:12.444421"
     },
     "Ombreira Enorme do K.O.": {
         "price": 99998,
         "time_updated": "2025-10-10T20:15:08.605632"
     },
     "Furúnculo da Mamãe Bwork": {
-        "price": 1221,
-        "time_updated": "2025-10-23T09:15:15.108185"
+        "price": 1556,
+        "time_updated": "2025-10-24T16:12:27.356561"
     },
     "Pelos de Pansoglurso": {
         "price": 478,
-        "time_updated": "2025-10-23T09:18:20.386596"
+        "time_updated": "2025-10-24T15:59:58.241631"
     },
     "Raiz de Korrozivo": {
-        "price": 1888,
-        "time_updated": "2025-10-23T09:05:26.214182"
+        "price": 1199,
+        "time_updated": "2025-10-24T16:18:03.709042"
     },
     "Rabo de Glurseleste": {
-        "price": 2600,
-        "time_updated": "2025-10-23T09:13:43.117167"
+        "price": 2699,
+        "time_updated": "2025-10-24T15:57:14.523674"
     },
     "Incisivo de Glurloso": {
         "price": 350,
         "time_updated": "2025-10-17T07:43:24.878525"
     },
     "Pedúnculo de Fungador": {
-        "price": 2699,
-        "time_updated": "2025-10-23T09:02:27.522275"
+        "price": 2500,
+        "time_updated": "2025-10-24T15:57:18.587305"
     },
     "Rabo de Texom": {
         "price": 2175,
@@ -4684,32 +4684,32 @@
         "time_updated": "2025-10-10T20:16:34.186364"
     },
     "Omoplata de Texom": {
-        "price": 217,
-        "time_updated": "2025-10-23T08:59:24.717994"
+        "price": 300,
+        "time_updated": "2025-10-24T16:00:22.202970"
     },
     "Garra de Kolosso": {
-        "price": 2199,
-        "time_updated": "2025-10-23T09:12:42.560241"
+        "price": 2498,
+        "time_updated": "2025-10-24T16:00:49.753127"
     },
     "Orelha de Aperiglurso": {
-        "price": 2766,
-        "time_updated": "2025-10-23T09:17:41.453350"
+        "price": 1999,
+        "time_updated": "2025-10-24T16:18:43.620550"
     },
     "Rabo de Glursomel": {
-        "price": 487,
-        "time_updated": "2025-10-12T06:54:14.331822"
+        "price": 300,
+        "time_updated": "2025-10-24T16:16:40.362332"
     },
     "Ovo de Cascogob": {
         "price": 594,
         "time_updated": "2025-10-10T20:15:37.888320"
     },
     "Fragmento de pepita de Kifril": {
-        "price": 2082,
-        "time_updated": "2025-10-23T09:16:58.811217"
+        "price": 1999,
+        "time_updated": "2025-10-24T16:12:06.826614"
     },
     "Caco de Temporal": {
-        "price": 442996,
-        "time_updated": "2025-10-23T09:00:27.993577"
+        "price": 442977,
+        "time_updated": "2025-10-24T16:13:34.910426"
     },
     "Tintura Mágica Esverdeada": {
         "price": 8500,
@@ -4728,8 +4728,8 @@
         "time_updated": "2025-10-13T19:22:28.240033"
     },
     "Artefato Pandawushu": {
-        "price": 19000,
-        "time_updated": "2025-10-23T09:12:58.645321"
+        "price": 18899,
+        "time_updated": "2025-10-24T16:09:04.526526"
     },
     "Magnífico Presente de Nataw": {
         "price": 0,
@@ -4737,19 +4737,19 @@
     },
     "Olho de Rato da Gangue": {
         "price": 180,
-        "time_updated": "2025-10-19T23:19:55.945881"
+        "time_updated": "2025-10-24T16:14:53.697388"
     },
     "Lágrima de Gelifox": {
-        "price": 58997,
-        "time_updated": "2025-10-23T09:07:27.965369"
+        "price": 44899,
+        "time_updated": "2025-10-24T16:08:12.609082"
     },
     "Capacete do Chefe Bwork": {
         "price": 0,
         "time_updated": "2025-10-13T20:52:29.613216"
     },
     "Estômago de Valitudo": {
-        "price": 94,
-        "time_updated": "2025-10-13T19:18:00.734304"
+        "price": 800,
+        "time_updated": "2025-10-24T16:03:53.555526"
     },
     "Ventosa do Kralamor Gigante": {
         "price": 5000,
@@ -4764,36 +4764,36 @@
         "time_updated": "2025-10-23T09:00:31.716758"
     },
     "Fumigador Zoth": {
-        "price": 100,
-        "time_updated": "2025-10-13T19:25:38.691376"
+        "price": 96,
+        "time_updated": "2025-10-24T16:18:31.657852"
     },
     "Rabo de Rato da Gangue": {
-        "price": 255,
-        "time_updated": "2025-10-19T23:20:00.173374"
+        "price": 119,
+        "time_updated": "2025-10-24T16:08:48.731180"
     },
     "Rabo de Wolvexugo": {
         "price": 999,
         "time_updated": "2025-10-23T09:10:00.321061"
     },
     "Côndilo de Fuji Gelifox": {
-        "price": 156999,
-        "time_updated": "2025-10-23T09:03:45.998371"
+        "price": 158995,
+        "time_updated": "2025-10-24T15:51:52.372175"
     },
     "Orelha de Texaice": {
-        "price": 3500,
-        "time_updated": "2025-10-23T09:15:30.289071"
+        "price": 1999,
+        "time_updated": "2025-10-24T16:17:35.713603"
     },
     "Pedra do Broka": {
         "price": 459,
         "time_updated": "2025-10-10T20:07:32.444876"
     },
     "Couro de Fuji Gelifox": {
-        "price": 2990,
-        "time_updated": "2025-10-23T09:02:31.171222"
+        "price": 3094,
+        "time_updated": "2025-10-24T16:05:48.769474"
     },
     "Olho de Asploda": {
-        "price": 1770,
-        "time_updated": "2025-10-23T09:07:00.547347"
+        "price": 1700,
+        "time_updated": "2025-10-24T16:08:16.569405"
     },
     "Vômer de Aperiglurso": {
         "price": 2770,
@@ -5000,8 +5000,8 @@
         "time_updated": "2025-05-09T17:11:35.750823"
     },
     "Língua de Kramaleão": {
-        "price": 610,
-        "time_updated": "2025-10-09T12:47:56.577186"
+        "price": 333,
+        "time_updated": "2025-10-24T16:04:18.015949"
     },
     "Bloqueador menor": {
         "price": 40826,
@@ -5092,8 +5092,8 @@
         "time_updated": "2025-10-08T17:59:05.445071"
     },
     "Dolomita": {
-        "price": 570,
-        "time_updated": "2025-06-10T16:19:07.178965"
+        "price": 900,
+        "time_updated": "2025-10-24T16:17:00.307366"
     },
     "Amuleto de Silicato": {
         "price": 0,
@@ -5128,8 +5128,8 @@
         "time_updated": "2025-10-17T19:05:19.442382"
     },
     "Olho de Piroxugo": {
-        "price": 7200,
-        "time_updated": "2025-10-23T09:07:35.491390"
+        "price": 7220,
+        "time_updated": "2025-10-24T16:03:18.340745"
     },
     "Caldo de peixe mefítico": {
         "price": 11000000,
@@ -5144,12 +5144,12 @@
         "time_updated": "2025-10-23T09:19:21.685761"
     },
     "Seixo incandescente": {
-        "price": 201054,
-        "time_updated": "2025-10-23T09:11:23.860360"
+        "price": 299485,
+        "time_updated": "2025-10-24T16:07:08.696125"
     },
     "Bordado de Nileza": {
-        "price": 2499,
-        "time_updated": "2025-10-23T09:20:06.125665"
+        "price": 20000,
+        "time_updated": "2025-10-24T16:17:07.548097"
     },
     "Baba de Nessil": {
         "price": 10199,
@@ -5157,119 +5157,119 @@
     },
     "Concentrado de selva": {
         "price": 55497,
-        "time_updated": "2025-10-23T09:20:25.713932"
+        "time_updated": "2025-10-24T16:13:14.598769"
     },
     "Crina de Krakal": {
         "price": 364,
         "time_updated": "2025-10-19T18:43:48.516977"
     },
     "Raiz cristalina": {
-        "price": 50000,
-        "time_updated": "2025-10-23T09:17:30.001921"
+        "price": 45000,
+        "time_updated": "2025-10-24T15:54:32.638902"
     },
     "Carapaça de Termístico": {
         "price": 3097,
         "time_updated": "2025-10-22T10:25:38.928937"
     },
     "Sino de Barberila Sinocobre": {
-        "price": 11790,
-        "time_updated": "2025-10-23T09:03:06.890658"
+        "price": 11789,
+        "time_updated": "2025-10-24T16:02:38.460896"
     },
     "Baba de Marthelos": {
-        "price": 441,
-        "time_updated": "2025-10-23T09:17:21.865539"
+        "price": 660,
+        "time_updated": "2025-10-24T16:12:22.901992"
     },
     "Máscara do Vazio": {
         "price": 779,
         "time_updated": "2025-10-10T20:13:52.847915"
     },
     "Pó glacial": {
-        "price": 3799,
-        "time_updated": "2025-10-23T09:08:51.896992"
+        "price": 3600,
+        "time_updated": "2025-10-24T16:02:18.553589"
     },
     "Braguilha de Nileza": {
-        "price": 164795,
-        "time_updated": "2025-10-23T09:03:18.678789"
+        "price": 160997,
+        "time_updated": "2025-10-24T16:06:28.813199"
     },
     "Mecha de Podadera": {
-        "price": 590,
-        "time_updated": "2025-10-12T06:58:02.331775"
+        "price": 470,
+        "time_updated": "2025-10-24T16:04:56.974645"
     },
     "Máscara do Vício": {
         "price": 400,
         "time_updated": "2025-10-19T23:19:27.707237"
     },
     "Pelos de Barba de Martelo Amargo": {
-        "price": 500,
-        "time_updated": "2025-10-23T09:12:50.883268"
+        "price": 248,
+        "time_updated": "2025-10-24T16:02:02.319213"
     },
     "Canino de Krakal": {
         "price": 699,
         "time_updated": "2025-10-10T20:14:52.083265"
     },
     "Ardonita": {
-        "price": 36833,
-        "time_updated": "2025-10-23T09:21:06.285103"
+        "price": 38799,
+        "time_updated": "2025-10-24T16:08:20.615363"
     },
     "Garrafa de Cachacis": {
-        "price": 2498,
-        "time_updated": "2025-10-23T09:16:50.717032"
+        "price": 2199,
+        "time_updated": "2025-10-24T16:16:52.523810"
     },
     "Tecido de Texurno": {
-        "price": 5478,
-        "time_updated": "2025-10-12T07:00:19.308548"
+        "price": 5000,
+        "time_updated": "2025-10-24T16:16:36.122967"
     },
     "Molar de Texaice": {
         "price": 1494,
         "time_updated": "2025-10-23T09:01:56.119521"
     },
     "Sangue de Carnargh": {
-        "price": 466,
-        "time_updated": "2025-10-23T09:13:02.456897"
+        "price": 462,
+        "time_updated": "2025-10-24T15:56:19.708390"
     },
     "Osso de Nimrozado": {
         "price": 1300,
         "time_updated": "2025-10-19T23:18:56.100141"
     },
     "Pelos do Conde Razof": {
-        "price": 68997,
-        "time_updated": "2025-10-23T09:20:58.338146"
+        "price": 69000,
+        "time_updated": "2025-10-24T16:03:30.428809"
     },
     "Coração do Merkator": {
-        "price": 138000,
-        "time_updated": "2025-10-23T09:17:10.182491"
+        "price": 136652,
+        "time_updated": "2025-10-24T15:59:54.574215"
     },
     "Couro de Pankada": {
-        "price": 698,
-        "time_updated": "2025-10-23T09:02:46.607219"
+        "price": 690,
+        "time_updated": "2025-10-24T16:16:44.271902"
     },
     "Máscara da Violência": {
         "price": 1700,
         "time_updated": "2025-10-23T09:17:45.367713"
     },
     "Dente de Courobol": {
-        "price": 3298,
-        "time_updated": "2025-10-23T09:01:52.238847"
+        "price": 2994,
+        "time_updated": "2025-10-24T16:17:31.800252"
     },
     "Calcinha da Missiz Frizz": {
-        "price": 1399999,
-        "time_updated": "2025-10-23T09:08:23.221224"
+        "price": 999896,
+        "time_updated": "2025-10-24T16:00:02.317375"
     },
     "Bigode do Klim": {
-        "price": 2099,
-        "time_updated": "2025-10-23T09:19:00.385533"
+        "price": 3100,
+        "time_updated": "2025-10-24T16:05:25.236113"
     },
     "Lã de Sylargh": {
-        "price": 2500,
-        "time_updated": "2025-10-23T08:59:56.336763"
+        "price": 3072,
+        "time_updated": "2025-10-24T16:15:14.126862"
     },
     "Sangue de Misteriark": {
         "price": 619,
         "time_updated": "2025-10-10T19:58:41.668808"
     },
     "Escalpo de Klim": {
-        "price": 538441,
-        "time_updated": "2025-10-23T09:09:52.516193"
+        "price": 526994,
+        "time_updated": "2025-10-25T01:16:47.516798"
     },
     "Cauda de Chumbinha": {
         "price": 600,
@@ -5284,44 +5284,44 @@
         "time_updated": "2025-10-10T19:54:47.531558"
     },
     "Couro de Courobeso": {
-        "price": 850,
-        "time_updated": "2025-10-12T06:52:02.846233"
+        "price": 690,
+        "time_updated": "2025-10-24T16:01:38.393025"
     },
     "Bico de Dodox": {
-        "price": 4192,
-        "time_updated": "2025-10-12T06:59:02.994526"
+        "price": 3090,
+        "time_updated": "2025-10-24T16:07:52.789988"
     },
     "Óleo de Pikola": {
         "price": 91994,
         "time_updated": "2025-10-23T09:11:47.794548"
     },
     "Micoses congeladas": {
-        "price": 51298,
-        "time_updated": "2025-10-23T08:59:40.362685"
+        "price": 43000,
+        "time_updated": "2025-10-24T15:59:42.660861"
     },
     "Pilha Steamer": {
         "price": 1500,
-        "time_updated": "2025-10-23T09:08:11.065835"
+        "time_updated": "2025-10-24T16:00:34.111913"
     },
     "Coração de Empalhado": {
         "price": 3800,
         "time_updated": "2025-10-10T20:00:27.965854"
     },
     "Zíper": {
-        "price": 49768,
-        "time_updated": "2025-10-23T09:09:11.171812"
+        "price": 45000,
+        "time_updated": "2025-10-24T16:02:10.395401"
     },
     "Elástico de Barba de Javarok": {
-        "price": 750,
-        "time_updated": "2025-10-12T06:51:54.999805"
+        "price": 690,
+        "time_updated": "2025-10-24T16:10:20.927774"
     },
     "Couro de Glifakir": {
-        "price": 1499,
-        "time_updated": "2025-10-23T09:02:50.745919"
+        "price": 1498,
+        "time_updated": "2025-10-24T16:09:00.517769"
     },
     "Lama venerável": {
         "price": 2444,
-        "time_updated": "2025-10-23T09:18:40.864582"
+        "time_updated": "2025-10-24T15:57:49.986494"
     },
     "Runa Ga Pa": {
         "price": 0,
@@ -5340,32 +5340,32 @@
         "time_updated": "2025-10-23T08:59:32.637679"
     },
     "Poça venerável": {
-        "price": 5700,
-        "time_updated": "2025-10-23T09:05:01.561521"
+        "price": 4998,
+        "time_updated": "2025-10-24T16:07:40.387637"
     },
     "Saco de magma de Grasmera": {
-        "price": 898000,
-        "time_updated": "2025-10-23T09:14:18.801286"
+        "price": 897884,
+        "time_updated": "2025-10-24T15:52:47.907703"
     },
     "Cinzas veneráveis": {
         "price": 1770,
-        "time_updated": "2025-10-23T09:10:07.822229"
+        "time_updated": "2025-10-24T16:10:28.775622"
     },
     "Fumaça Venerável": {
-        "price": 1556,
-        "time_updated": "2025-10-23T09:03:38.090925"
+        "price": 1200,
+        "time_updated": "2025-10-24T16:15:53.036312"
     },
     "Atiradeira de Papalingue": {
         "price": 759,
         "time_updated": "2025-10-23T09:04:54.259481"
     },
     "Ponta ossuda de Grasmera": {
-        "price": 562,
-        "time_updated": "2025-10-23T09:15:46.452322"
+        "price": 3700,
+        "time_updated": "2025-10-24T16:04:29.611166"
     },
     "Pele de Skava": {
         "price": 600,
-        "time_updated": "2025-10-23T09:14:02.462977"
+        "time_updated": "2025-10-24T16:17:51.515359"
     },
     "Presa de Kaska": {
         "price": 5987,
@@ -5384,12 +5384,12 @@
         "time_updated": "2025-10-08T17:55:58.917833"
     },
     "Parafuso novo": {
-        "price": 37993,
-        "time_updated": "2025-10-23T09:17:56.881705"
+        "price": 33333,
+        "time_updated": "2025-10-24T16:11:43.682436"
     },
     "Pelo da axila de Missiz Frizz": {
-        "price": 2499,
-        "time_updated": "2025-10-23T09:07:55.490424"
+        "price": 3088,
+        "time_updated": "2025-10-24T16:14:33.976526"
     },
     "Máscara da Vingança": {
         "price": 2900,
@@ -5400,8 +5400,8 @@
         "time_updated": "2025-10-23T09:09:36.073909"
     },
     "Asa de Vespoglurso": {
-        "price": 2689,
-        "time_updated": "2025-10-23T09:15:11.155517"
+        "price": 1999,
+        "time_updated": "2025-10-24T16:06:05.212767"
     },
     "Molar de Pancerigoso": {
         "price": 3993,
@@ -5416,8 +5416,8 @@
         "time_updated": "2025-10-23T09:13:50.992694"
     },
     "Esterno de Repingwinante": {
-        "price": 3333,
-        "time_updated": "2025-10-22T10:26:03.095316"
+        "price": 2989,
+        "time_updated": "2025-10-24T15:55:16.171976"
     },
     "Meia do Ciclofandro": {
         "price": 3745,
@@ -5432,8 +5432,8 @@
         "time_updated": "2025-10-10T20:15:00.436770"
     },
     "Pó venerável": {
-        "price": 2991,
-        "time_updated": "2025-10-23T09:19:17.575562"
+        "price": 2990,
+        "time_updated": "2025-10-24T16:09:44.005447"
     },
     "Cérebro de Pankada": {
         "price": 1499,
@@ -5460,8 +5460,8 @@
         "time_updated": "2025-10-08T19:16:10.173754"
     },
     "Incisivo de Sylargh": {
-        "price": 814996,
-        "time_updated": "2025-10-23T09:07:16.354195"
+        "price": 749899,
+        "time_updated": "2025-10-24T16:08:52.535590"
     },
     "Íris de Pansoglurso": {
         "price": 11397,
@@ -5484,12 +5484,12 @@
         "time_updated": "2025-10-23T09:19:37.912352"
     },
     "Bráctea de Drósera Bugenta": {
-        "price": 890,
-        "time_updated": "2025-10-19T18:43:40.304508"
+        "price": 790,
+        "time_updated": "2025-10-24T16:14:37.848664"
     },
     "Armadura de Blinduro": {
-        "price": 465,
-        "time_updated": "2025-10-23T09:12:15.504455"
+        "price": 460,
+        "time_updated": "2025-10-24T16:07:04.867189"
     },
     "Runa Al": {
         "price": 3890,
@@ -5500,8 +5500,8 @@
         "time_updated": "2025-10-23T09:12:46.450793"
     },
     "Pedúnculo de Merulor": {
-        "price": 7928,
-        "time_updated": "2025-10-12T06:56:35.403218"
+        "price": 5463,
+        "time_updated": "2025-10-24T16:00:58.213909"
     },
     "Astrágalo de Mecanofox": {
         "price": 390,
@@ -5512,12 +5512,12 @@
         "time_updated": "2025-10-23T08:59:44.378437"
     },
     "Baba de Trapalhudo": {
-        "price": 599,
-        "time_updated": "2025-10-23T09:19:07.916710"
+        "price": 500,
+        "time_updated": "2025-10-24T15:58:26.488629"
     },
     "Incisivo de Stalak": {
-        "price": 13750,
-        "time_updated": "2025-10-12T06:55:47.406421"
+        "price": 14000,
+        "time_updated": "2025-10-24T16:15:01.678506"
     },
     "Apêndice Demoníaco": {
         "price": 3998,
@@ -5676,8 +5676,8 @@
         "time_updated": "2025-10-17T07:43:56.535837"
     },
     "Substrato Astral": {
-        "price": 199973,
-        "time_updated": "2025-10-14T16:25:20.699579"
+        "price": 174991,
+        "time_updated": "2025-10-25T01:07:34.063912"
     },
     "Dente de Machabate": {
         "price": 1600,
@@ -5704,8 +5704,8 @@
         "time_updated": "2025-06-22T17:10:46.060633"
     },
     "Língua de Pistilíngua": {
-        "price": 29000,
-        "time_updated": "2025-06-22T17:00:22.167385"
+        "price": 10000,
+        "time_updated": "2025-10-25T01:07:11.094952"
     },
     "Baba de Mol Usko": {
         "price": 1366,
@@ -5852,16 +5852,16 @@
         "time_updated": "2025-06-22T17:11:42.241829"
     },
     "Almardente Encapsulado": {
-        "price": 6000,
-        "time_updated": "2025-06-22T16:59:48.100135"
+        "price": 3298,
+        "time_updated": "2025-10-25T01:16:31.865006"
     },
     "Madeira de aquaju": {
         "price": 2000,
         "time_updated": "2025-10-22T10:28:23.154718"
     },
     "Chifre de Vulkórnio": {
-        "price": 244995,
-        "time_updated": "2025-10-07T21:21:44.318681"
+        "price": 44942,
+        "time_updated": "2025-10-25T01:16:55.843376"
     },
     "Bordado da Sacerdotisa de Kau": {
         "price": 16800,
@@ -5900,16 +5900,16 @@
         "time_updated": "2025-06-13T17:18:43.829086"
     },
     "Pena de Ilyzaelle": {
-        "price": 270000,
-        "time_updated": "2025-10-07T21:21:29.408631"
+        "price": 222222,
+        "time_updated": "2025-10-25T01:16:51.846520"
     },
     "Basalto": {
-        "price": 78886,
-        "time_updated": "2025-06-22T17:02:24.325992"
+        "price": 62500,
+        "time_updated": "2025-10-25T01:16:35.688279"
     },
     "Tronco de álamo": {
         "price": 0,
-        "time_updated": "2025-06-13T17:19:05.388998"
+        "time_updated": "2025-10-25T01:17:00.074422"
     },
     "Pelos de Carnimáximo": {
         "price": 2500,
@@ -5924,8 +5924,8 @@
         "time_updated": "2025-10-17T18:17:17.592819"
     },
     "Germes Corrompidos": {
-        "price": 5999,
-        "time_updated": "2025-06-22T17:13:23.719273"
+        "price": 3947,
+        "time_updated": "2025-10-25T01:07:18.642621"
     },
     "Carne de Zombruto": {
         "price": 828,
@@ -5984,8 +5984,8 @@
         "time_updated": "2025-06-13T17:09:21.334201"
     },
     "Chifre de Corrupção": {
-        "price": 189500,
-        "time_updated": "2025-06-22T17:12:44.621685"
+        "price": 277778,
+        "time_updated": "2025-10-25T01:07:15.048034"
     },
     "Andesita": {
         "price": 1199855,
@@ -6040,8 +6040,8 @@
         "time_updated": "2025-06-22T17:09:50.009105"
     },
     "Barba do Ciclofandro": {
-        "price": 1190,
-        "time_updated": "2025-10-12T06:53:10.732110"
+        "price": 692,
+        "time_updated": "2025-10-24T16:03:57.378544"
     },
     "Pavio Flamejante do Dark Vlad": {
         "price": 488847,
@@ -6108,8 +6108,8 @@
         "time_updated": "2025-06-22T17:13:01.987499"
     },
     "Restos de Espirígneo": {
-        "price": 1799,
-        "time_updated": "2025-06-22T16:58:19.611125"
+        "price": 699,
+        "time_updated": "2025-10-25T01:16:39.946313"
     },
     "Chifre de Tifomet": {
         "price": 50000,
@@ -6200,8 +6200,8 @@
         "time_updated": "2025-10-17T18:21:52.184214"
     },
     "Omoplata do Conde Traspafrent": {
-        "price": 149990,
-        "time_updated": "2025-10-06T19:32:16.092964"
+        "price": 103100,
+        "time_updated": "2025-10-25T01:07:22.747630"
     },
     "Lenda de Servidão": {
         "price": 31999999,
@@ -6276,8 +6276,8 @@
         "time_updated": "2025-10-23T09:04:22.478445"
     },
     "Etmoide de Stalak": {
-        "price": 3003,
-        "time_updated": "2025-10-23T09:16:30.193601"
+        "price": 2896,
+        "time_updated": "2025-10-24T15:54:08.216387"
     },
     "Rabo de Brikoglurso": {
         "price": 3193,
@@ -6308,12 +6308,12 @@
         "time_updated": "2025-10-23T09:22:06.159664"
     },
     "Volva de Merulor": {
-        "price": 1849,
-        "time_updated": "2025-10-23T09:06:13.716422"
+        "price": 2670,
+        "time_updated": "2025-10-24T16:04:09.592573"
     },
     "Molar de Nessil": {
-        "price": 3989,
-        "time_updated": "2025-10-23T09:12:27.242871"
+        "price": 3977,
+        "time_updated": "2025-10-24T16:15:41.543731"
     },
     "Frasco de gás dragontino": {
         "price": 3397,
@@ -6352,8 +6352,8 @@
         "time_updated": "2025-06-22T17:00:49.028745"
     },
     "Pata de Nurgoela": {
-        "price": 2190,
-        "time_updated": "2025-06-22T17:00:53.206100"
+        "price": 1817,
+        "time_updated": "2025-10-25T01:07:26.526260"
     },
     "Selo do Rei Jogador": {
         "price": 4296,
@@ -6456,12 +6456,12 @@
         "time_updated": "2025-10-05T15:16:38.682989"
     },
     "Carapaça de Supervizovo": {
-        "price": 1199981,
-        "time_updated": "2025-10-23T09:13:34.832391"
+        "price": 1199977,
+        "time_updated": "2025-10-24T15:51:36.438286"
     },
     "Escama do Graogarm": {
         "price": 850,
-        "time_updated": "2025-10-23T09:05:53.496470"
+        "time_updated": "2025-10-24T16:10:52.436992"
     },
     "Chifre do Venerável Adormecido": {
         "price": 2997776,
@@ -6473,7 +6473,7 @@
     },
     "Trompete de Tromperela": {
         "price": 450,
-        "time_updated": "2025-10-23T09:12:19.348105"
+        "time_updated": "2025-10-24T15:53:00.173124"
     },
     "Zovo de Kamikabz": {
         "price": 1179,
@@ -6484,8 +6484,8 @@
         "time_updated": "2025-10-23T09:10:27.971341"
     },
     "Cartilagem de Quadrabz": {
-        "price": 888,
-        "time_updated": "2025-10-23T09:06:01.426108"
+        "price": 887,
+        "time_updated": "2025-10-24T15:59:26.559610"
     },
     "Zovo de Marombz": {
         "price": 3989,
@@ -6493,15 +6493,15 @@
     },
     "Cueca Frondosa de Supervizovo": {
         "price": 1920,
-        "time_updated": "2025-10-23T09:16:42.521460"
+        "time_updated": "2025-10-24T16:14:30.274877"
     },
     "Suco de Dotôbz": {
-        "price": 430,
-        "time_updated": "2025-10-12T06:55:02.772333"
+        "price": 325,
+        "time_updated": "2025-10-24T16:16:24.785122"
     },
     "Vísceras de Marombz": {
-        "price": 768,
-        "time_updated": "2025-10-12T06:58:14.593655"
+        "price": 670,
+        "time_updated": "2025-10-24T15:53:56.063898"
     },
     "Lenda de Meriana": {
         "price": 9999994,
@@ -6524,19 +6524,23 @@
         "time_updated": "2025-10-23T09:03:26.271072"
     },
     "Cabeleira do Venerável Adormecido": {
-        "price": 9599,
-        "time_updated": "2025-10-12T06:52:25.888524"
+        "price": 9488,
+        "time_updated": "2025-10-24T16:05:01.043826"
     },
     "Orelha de Saltílope": {
-        "price": 4300,
-        "time_updated": "2025-10-12T06:56:03.720527"
+        "price": 4996,
+        "time_updated": "2025-10-24T15:55:04.858008"
     },
     "Mandíbula de Gordopótamo": {
-        "price": 5554,
-        "time_updated": "2025-10-12T06:58:22.525918"
+        "price": 6794,
+        "time_updated": "2025-10-24T16:04:41.604749"
     },
     "Velha cabeça de martelo": {
-        "price": 44839,
-        "time_updated": "2025-10-12T06:59:46.997393"
+        "price": 37984,
+        "time_updated": "2025-10-24T16:17:43.805616"
+    },
+    "Crânio de Kamikabz": {
+        "price": 1555,
+        "time_updated": "2025-10-24T16:02:53.982568"
     }
 }
