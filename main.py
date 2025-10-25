@@ -244,17 +244,18 @@ def option1(
         print()
 
     # Send mail notifying sucess of equipment extraction
-    if calc_option == 1:
-        text = f"Os preços dos equipamentos de {profession} foram extraídos com sucesso."
-    else:
-        text = f"Os preços dos equipamentos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
+    should_send: bool = len(equipments) > 20
+    if should_send:
+        mail_text = f"Os preços dos equipamentos de {profession} foram extraídos com sucesso."
+        if calc_option == 2:
+            mail_text = f"Os preços dos equipamentos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
 
-    send_email_in_background(
-        config=SMTPConfig(),
-        to=["destinatario@example.com"],
-        subject=f"[Dofus Profits] Preços de equipamentos de {profession} extraídos com sucesso",
-        text=text,
-    )
+        send_email_in_background(
+            config=SMTPConfig(),
+            to=["destinatario@example.com"],
+            subject=f"[Dofus Profits] Preços de equipamentos de {profession} extraídos com sucesso",
+            text=mail_text,
+        )
 
     if price_not_found_equipments and get_bool_input(
         "O preço de alguns equipamentos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
@@ -352,17 +353,13 @@ def option1(
         print()
 
     # Send mail notifying sucess of resource extraction
-    if calc_option == 1:
-        text = f"Os preços dos recursos de {profession} foram extraídos com sucesso."
-    else:
-        text = f"Os preços dos recursos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
-
-    send_email_in_background(
-        config=SMTPConfig(),
-        to=["destinatario@example.com"],
-        subject=f"[Dofus Profits] Preços de recursos de {profession} extraídos com sucesso",
-        text=text,
-    )
+    if should_send:
+        send_email_in_background(
+            config=SMTPConfig(),
+            to=["destinatario@example.com"],
+            subject=f"[Dofus Profits] Preços de recursos de {profession} extraídos com sucesso",
+            text=mail_text,
+        )
 
     if price_not_found_resources and get_bool_input(
         "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
