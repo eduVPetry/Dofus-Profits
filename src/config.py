@@ -34,7 +34,7 @@ def load_config(path=None) -> dict:
     return config
 
 
-def dump_config(config: dict, path=None) -> None:
+def save_config(config: dict, path=None) -> None:
     """
     Save the configuration to the YAML file using ruamel.yaml.
     If path is not provided, use the default config.yaml location.
