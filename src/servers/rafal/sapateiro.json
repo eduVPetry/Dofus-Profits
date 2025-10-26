@@ -360,16 +360,16 @@
     "Cintaleone": {
         "sell_price": 45000,
         "time_updated": "2025-01-19T12:07:50.199722",
-        "craft_cost": 78614,
-        "profit": -33614,
-        "roi": -42.75828732795685
+        "craft_cost": 77312,
+        "profit": -32312,
+        "roi": -41.7942880794702
     },
     "Botas Preciosas": {
         "sell_price": 164999,
         "time_updated": "2025-01-22T04:54:28.668712",
-        "craft_cost": 29090,
-        "profit": 135909,
-        "roi": 467.20178755586113
+        "craft_cost": 28546,
+        "profit": 136453,
+        "roi": 478.01092972745744
     },
     "Botas do Rato Branco": {
         "sell_price": 89999,
@@ -430,16 +430,16 @@
     "Cinto do Berserkofre": {
         "sell_price": 77997,
         "time_updated": "2025-07-06T17:14:22.152194",
-        "craft_cost": 46069,
-        "profit": 31928,
-        "roi": 69.30473854435738
+        "craft_cost": 45525,
+        "profit": 32472,
+        "roi": 71.32784184514003
     },
     "Cinto Ding Dong": {
         "sell_price": 193999,
         "time_updated": "2025-07-06T17:18:57.937630",
-        "craft_cost": 139339,
-        "profit": 54660,
-        "roi": 39.2280696718076
+        "craft_cost": 141689,
+        "profit": 52310,
+        "roi": 36.91888572860279
     },
     "Botas transitórias": {
         "sell_price": 109999,
@@ -542,23 +542,23 @@
     "Cinto Precioso": {
         "sell_price": 198888,
         "time_updated": "2025-10-09T21:57:53.536372",
-        "craft_cost": 85624,
-        "profit": 113264,
-        "roi": 132.28066897131646
+        "craft_cost": 85080,
+        "profit": 113808,
+        "roi": 133.76586741889986
     },
     "Botas do Rato Negro": {
         "sell_price": 70000,
         "time_updated": "2025-10-09T12:41:01.869998",
-        "craft_cost": 53018,
-        "profit": 16982,
-        "roi": 32.03063110641669
+        "craft_cost": 52474,
+        "profit": 17526,
+        "roi": 33.399397797004234
     },
     "Botas do Berserkofre": {
         "sell_price": 179000,
         "time_updated": "2025-10-09T21:57:49.867461",
-        "craft_cost": 79215,
-        "profit": 99785,
-        "roi": 125.96730417218961
+        "craft_cost": 78671,
+        "profit": 100329,
+        "roi": 127.52983945799596
     },
     "Cinto do Rato Branco": {
         "sell_price": 88000,
@@ -584,16 +584,16 @@
     "Botas Mumminotor": {
         "sell_price": 145999,
         "time_updated": "2025-10-09T12:40:36.933385",
-        "craft_cost": 98574,
-        "profit": 47425,
-        "roi": 48.11106376935094
+        "craft_cost": 98166,
+        "profit": 47833,
+        "roi": 48.72664670048693
     },
     "Arvracinto Ancestral": {
         "sell_price": 188999,
         "time_updated": "2025-10-09T12:41:27.940069",
-        "craft_cost": 64492,
-        "profit": 124507,
-        "roi": 193.0580537120883
+        "craft_cost": 63190,
+        "profit": 125809,
+        "roi": 199.09637600886217
     },
     "Cinto Mumminotor": {
         "sell_price": 279999,
@@ -640,16 +640,16 @@
     "Bota de Snowy Grale": {
         "sell_price": 99997,
         "time_updated": "2025-10-09T12:41:17.184745",
-        "craft_cost": 63968,
-        "profit": 36029,
-        "roi": 56.32347423711856
+        "craft_cost": 62579,
+        "profit": 37418,
+        "roi": 59.79322136819061
     },
     "Cinto do Minotoror": {
         "sell_price": 120000,
         "time_updated": "2025-10-09T12:39:55.524368",
-        "craft_cost": 84251,
-        "profit": 35749,
-        "roi": 42.431543839242266
+        "craft_cost": 83843,
+        "profit": 36157,
+        "roi": 43.12464964278473
     },
     "Cinto do Kaskador": {
         "sell_price": 320000,
@@ -843,9 +843,9 @@
     "Cinto Abdominável": {
         "sell_price": 209999,
         "time_updated": "2025-10-09T12:42:02.328073",
-        "craft_cost": 138730,
-        "profit": 71269,
-        "roi": 51.37245008289483
+        "craft_cost": 135952,
+        "profit": 74047,
+        "roi": 54.46554666352831
     },
     "Cinto do Repulgnante": {
         "sell_price": 210000,
@@ -864,9 +864,9 @@
     "Cinto do Amante da Hora": {
         "sell_price": 124998,
         "time_updated": "2025-10-09T12:41:31.830823",
-        "craft_cost": 117066,
-        "profit": 7932,
-        "roi": 6.7756650094818305
+        "craft_cost": 114288,
+        "profit": 10710,
+        "roi": 9.371062578748425
     },
     "Botas do Repulgnante": {
         "sell_price": 220000,
@@ -878,9 +878,9 @@
     "Botas do Papamute Real": {
         "sell_price": 89999,
         "time_updated": "2025-10-09T12:40:33.556317",
-        "craft_cost": 85818,
-        "profit": 4181,
-        "roi": 4.871938288004848
+        "craft_cost": 83040,
+        "profit": 6959,
+        "roi": 8.380298651252408
     },
     "Botas de Inferno": {
         "sell_price": 701111,
@@ -941,9 +941,9 @@
     "Cinto de Fraktal": {
         "sell_price": 299999,
         "time_updated": "2025-10-09T12:41:54.869139",
-        "craft_cost": 99796,
-        "profit": 200203,
-        "roi": 200.6122489879354
+        "craft_cost": 97018,
+        "profit": 202981,
+        "roi": 209.21993856810076
     },
     "Botas de Animal das Sombras": {
         "sell_price": 199999,
@@ -976,16 +976,16 @@
     "Xenatura": {
         "sell_price": 248000,
         "time_updated": "2025-10-09T12:39:37.515950",
-        "craft_cost": 191900,
-        "profit": 56100,
-        "roi": 29.233976029181864
+        "craft_cost": 189122,
+        "profit": 58878,
+        "roi": 31.132284980065776
     },
     "Cinto de Sula": {
         "sell_price": 504999,
         "time_updated": "2025-10-09T12:41:51.171342",
-        "craft_cost": 183906,
-        "profit": 321093,
-        "roi": 174.5962611334051
+        "craft_cost": 181128,
+        "profit": 323871,
+        "roi": 178.80780442559958
     },
     "Cinto do Mulobo": {
         "sell_price": 90000,
@@ -1039,9 +1039,9 @@
     "Cintruz": {
         "sell_price": 239500,
         "time_updated": "2025-10-09T12:39:21.826620",
-        "craft_cost": 194413,
-        "profit": 45087,
-        "roi": 23.191350372660263
+        "craft_cost": 191635,
+        "profit": 47865,
+        "roi": 24.977170141153756
     },
     "Cinto do Capitão Skarlat": {
         "sell_price": 299999,
@@ -1620,9 +1620,9 @@
     "Cinto do Vespa Negra": {
         "sell_price": 390000,
         "time_updated": "2025-10-10T19:51:53.343834",
-        "craft_cost": 243370,
-        "profit": 146630,
-        "roi": 60.249825368780044
+        "craft_cost": 248634,
+        "profit": 141366,
+        "roi": 56.8570670141654
     },
     "Cinto de Zatoishwan": {
         "sell_price": 718000,
@@ -2250,9 +2250,9 @@
     "Cueca do Rei de Bonta": {
         "sell_price": 3000000,
         "time_updated": "2025-10-10T19:47:50.768777",
-        "craft_cost": 1381945,
-        "profit": 1618055,
-        "roi": 117.08533986519001
+        "craft_cost": 1391345,
+        "profit": 1608655,
+        "roi": 115.61869989111256
     },
     "Cinto do Conde Razof": {
         "sell_price": 2200000,

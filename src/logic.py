@@ -4,17 +4,13 @@ from datetime import datetime, timedelta
 from typing import Callable, Dict, Set, Tuple
 
 
-def is_earlier_than_threshold(
-    timestamp_string: str, threshold_hours: int, now=None
-) -> bool:
+def is_earlier_than_threshold(timestamp: datetime, threshold_hours: int) -> bool:
     """
     Check if a given timestamp is within a certain threshold of the current time.
     """
-    now = now or datetime.now()
-    if not timestamp_string:
+    if not timestamp:
         return False
-    last_updated_time = datetime.fromisoformat(timestamp_string)
-    return (now - last_updated_time) <= timedelta(hours=threshold_hours)
+    return (datetime.now() - timestamp) <= timedelta(hours=threshold_hours)
 
 
 def update_equipment(

@@ -776,11 +776,11 @@
         "roi": 48.980547397097006
     },
     "Taça de Dragokart": {
-        "sell_price": 120000,
-        "time_updated": "2025-06-11T03:43:41.910551",
-        "craft_cost": 128629,
-        "profit": -8629,
-        "roi": -6.708440553840891
+        "sell_price": 139000,
+        "time_updated": "2025-10-26T18:44:30.024000",
+        "craft_cost": 123668,
+        "profit": 15332,
+        "roi": 12.397709997735873
     },
     "Turbulento": {
         "sell_price": 1098887,
