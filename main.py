@@ -1,6 +1,7 @@
-import yaml
+from __future__ import annotations
+from typing import List, Set
 from src.auto import fetch_equipment_price, fetch_resource_price
-from src.config import load_config, save_config
+from src.config import Config, load_config, save_config
 from src.data_manager import load_data, dump_data
 from src.scraping import scrape
 from src.mailer import SMTPConfig, send_email_in_background
@@ -204,8 +205,8 @@ def option1(
             flush=True,
         )
         counter += 1
-        last_update_str = equipments[equipment_name].get("time_updated", "")
-        if is_earlier_than_threshold(last_update_str, EQUIPMENT_UPDATE_THRESHOLD_HOURS):
+        last_update = datetime.fromisoformat(equipments[equipment_name].get("time_updated", ""))
+        if is_earlier_than_threshold(last_update, EQUIPMENT_UPDATE_THRESHOLD_HOURS):
             price = equipments[equipment_name]["sell_price"]
             print(f"{price:,}".replace(",", "."))
         else:
@@ -227,8 +228,8 @@ def option1(
             flush=True,
         )
         counter += 1
-        last_update_str = equipments[equipment_name].get("time_updated", "")
-        if is_earlier_than_threshold(last_update_str, EQUIPMENT_UPDATE_THRESHOLD_HOURS):
+        last_update = datetime.fromisoformat(equipments[equipment_name].get("time_updated", ""))
+        if is_earlier_than_threshold(last_update, EQUIPMENT_UPDATE_THRESHOLD_HOURS):
             price = equipments[equipment_name]["sell_price"]
             print(f"{price:,}".replace(",", "."))
         else:
@@ -304,10 +305,8 @@ def option1(
                 flush=True,
             )
             counter += 1
-            last_update_str = resources.get(resource, {}).get("time_updated", "")
-            if is_earlier_than_threshold(
-                last_update_str, RESOURCE_UPDATE_THRESHOLD_HOURS
-            ):
+            last_update = datetime.fromisoformat(resources.get(resource, {}).get("time_updated", ""))
+            if is_earlier_than_threshold(last_update, RESOURCE_UPDATE_THRESHOLD_HOURS):
                 price = resources[resource]["price"]
                 print(f"{price:,}".replace(",", "."))
             else:
@@ -332,10 +331,8 @@ def option1(
                 flush=True,
             )
             counter += 1
-            last_update_str = resources.get(resource, {}).get("time_updated", "")
-            if is_earlier_than_threshold(
-                last_update_str, RESOURCE_UPDATE_THRESHOLD_HOURS
-            ):
+            last_update = datetime.fromisoformat(resources.get(resource, {}).get("time_updated", ""))
+            if is_earlier_than_threshold(last_update, RESOURCE_UPDATE_THRESHOLD_HOURS):
                 price = resources[resource]["price"]
             else:
                 copy(resource)
@@ -856,23 +853,23 @@ def quit() -> None:
 
 
 def main():
-    config = load_config()
-    SERVERS = config["servers"]
-    CITIES = config["cities"]
-    PROFESSIONS = tuple(config["professions"])
-    EQUIPMENT_UPDATE_THRESHOLD_HOURS = config["thresholds"]["equipment_update_hours"]
-    RESOURCE_UPDATE_THRESHOLD_HOURS = config["thresholds"]["resource_update_hours"]
-    SCRAPING_UPDATE_THRESHOLD_HOURS = config["thresholds"]["scraping_update_hours"]
-    LAST_SCRAPED = config["last_scraped"]
-    RESOURCE_BLACKLIST = set(config["resource_blacklist"])
-    EQUIPMENT_BLACKLIST = set(config["equipment_blacklist"])
+    config: Config = load_config()
+    SERVERS: List[str] = config.servers
+    CITIES: List[str] = config.cities
+    PROFESSIONS = tuple(config.professions)
+    EQUIPMENT_UPDATE_THRESHOLD_HOURS: int = config.thresholds.equipment_update_hours
+    RESOURCE_UPDATE_THRESHOLD_HOURS: int = config.thresholds.resource_update_hours
+    SCRAPING_UPDATE_THRESHOLD_HOURS: int = config.thresholds.scraping_update_hours
+    LAST_SCRAPED: datetime = config.last_scraped
+    RESOURCE_BLACKLIST: Set[str] = set(config.resource_blacklist)
+    EQUIPMENT_BLACKLIST: Set[str] = set(config.equipment_blacklist)
 
     print("======================== Dofus Profits ========================\n")
 
     # Perform scraping if threshold is reached
     if not is_earlier_than_threshold(LAST_SCRAPED, SCRAPING_UPDATE_THRESHOLD_HOURS):
         scrape()
-        config["last_scraped"] = datetime.now().isoformat()
+        config.last_scraped = datetime.now()
         save_config(config)
 
     def choose_city(current_city):
@@ -895,7 +892,7 @@ def main():
             quit()
         return SERVERS[server_option - 1]
 
-    city = config["default_city"]
+    city = config.default_city
     server = choose_server()
 
     def menu(city) -> int:

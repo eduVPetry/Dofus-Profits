@@ -338,9 +338,9 @@
     "Colar do Dragão-Porco": {
         "sell_price": 79998,
         "time_updated": "2025-10-17T18:45:31.265455",
-        "craft_cost": 58822,
-        "profit": 21176,
-        "roi": 36.00013600353609
+        "craft_cost": 57433,
+        "profit": 22565,
+        "roi": 39.289258788501385
     },
     "Luva do Rato Branco": {
         "sell_price": 100000,
@@ -352,9 +352,9 @@
     "Colar do Rato Branco": {
         "sell_price": 70000,
         "time_updated": "2025-10-17T18:48:34.808157",
-        "craft_cost": 61446,
-        "profit": 8554,
-        "roi": 13.9211665527455
+        "craft_cost": 60057,
+        "profit": 9943,
+        "roi": 16.55593852506785
     },
     "Amuleto de Moon": {
         "sell_price": 123100,
@@ -534,9 +534,9 @@
     "Ouassulet": {
         "sell_price": 80000,
         "time_updated": "2025-10-17T18:45:12.257773",
-        "craft_cost": 69053,
-        "profit": 10947,
-        "roi": 15.853040418229476
+        "craft_cost": 68953,
+        "profit": 11047,
+        "roi": 16.02105782199469
     },
     "Anel Papamutesco": {
         "sell_price": 149998,
@@ -569,9 +569,9 @@
     "Medalha AyKido": {
         "sell_price": 120000,
         "time_updated": "2025-10-17T18:45:53.366680",
-        "craft_cost": 113364,
-        "profit": 6636,
-        "roi": 5.853710172541548
+        "craft_cost": 110586,
+        "profit": 9414,
+        "roi": 8.512831642341707
     },
     "Bracelete Motivo": {
         "sell_price": 127999,
@@ -583,9 +583,9 @@
     "Insígnia de Papamaik": {
         "sell_price": 239999,
         "time_updated": "2025-10-17T18:44:42.465368",
-        "craft_cost": 164918,
-        "profit": 75081,
-        "roi": 45.52626153603609
+        "craft_cost": 167268,
+        "profit": 72731,
+        "roi": 43.48171796159457
     },
     "Amuleto do Kaskador": {
         "sell_price": 380000,
@@ -597,9 +597,9 @@
     "Plantamuleto": {
         "sell_price": 62000,
         "time_updated": "2025-10-17T18:48:27.833393",
-        "craft_cost": 60340,
-        "profit": 1660,
-        "roi": 2.7510772290354657
+        "craft_cost": 59832,
+        "profit": 2168,
+        "roi": 3.6234790747426127
     },
     "Anel do Audacioso": {
         "sell_price": 4,
@@ -1423,9 +1423,9 @@
     "Dados da Sorte": {
         "sell_price": 79000,
         "time_updated": "2025-01-09T01:43:38.651199",
-        "craft_cost": 37180,
-        "profit": 41820,
-        "roi": 112.47982786444325
+        "craft_cost": 38026,
+        "profit": 40974,
+        "roi": 107.7525903329301
     },
     "Blopanel Cereja": {
         "sell_price": 13000,

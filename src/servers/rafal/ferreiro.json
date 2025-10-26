@@ -148,9 +148,9 @@
     "Adagas de Lutination": {
         "sell_price": 33500,
         "time_updated": "2025-02-14T14:14:12.144842",
-        "craft_cost": 40983,
-        "profit": -7483,
-        "roi": -18.258790230095407
+        "craft_cost": 41783,
+        "profit": -8283,
+        "roi": -19.823851805758324
     },
     "Pá de Hebuse": {
         "sell_price": 30000,
@@ -225,16 +225,16 @@
     "Martelo Rehadaure": {
         "sell_price": 97000,
         "time_updated": "2025-10-24T14:52:29.442594",
-        "craft_cost": 65089,
-        "profit": 31911,
-        "roi": 49.026717264053836
+        "craft_cost": 63700,
+        "profit": 33300,
+        "roi": 52.27629513343799
     },
     "Kaiser": {
         "sell_price": 114000,
         "time_updated": "2025-10-24T14:52:07.512609",
-        "craft_cost": 104519,
-        "profit": 9481,
-        "roi": 9.071077985820759
+        "craft_cost": 103130,
+        "profit": 10870,
+        "roi": 10.540095025695724
     },
     "Machado de pesca": {
         "sell_price": 0,
@@ -258,16 +258,16 @@
     "Espada Caule": {
         "sell_price": 60000,
         "time_updated": "2025-01-26T13:02:55.570131",
-        "craft_cost": 35963,
-        "profit": 24037,
-        "roi": 66.83813919862081
+        "craft_cost": 120547,
+        "profit": -60547,
+        "roi": -50.22688246078293
     },
     "Machado Yondanwa": {
         "sell_price": 88888,
         "time_updated": "2025-01-26T13:03:57.552768",
-        "craft_cost": 27929,
-        "profit": 60959,
-        "roi": 218.26416985928606
+        "craft_cost": 20758,
+        "profit": 68130,
+        "roi": 328.2108102900087
     },
     "Garra Rosa": {
         "sell_price": 248000,
@@ -326,9 +326,9 @@
     "Bastarbustor": {
         "sell_price": 115000,
         "time_updated": "2025-10-24T14:49:34.643884",
-        "craft_cost": 134553,
-        "profit": -19553,
-        "roi": -14.531820174949647
+        "craft_cost": 133164,
+        "profit": -18164,
+        "roi": -13.640323210477305
     },
     "Martelo de Moon": {
         "sell_price": 67775,
@@ -347,16 +347,16 @@
     "Chave Diboka": {
         "sell_price": 130000,
         "time_updated": "2025-10-24T14:54:37.287111",
-        "craft_cost": 153835,
-        "profit": -23835,
-        "roi": -15.493873305814672
+        "craft_cost": 152446,
+        "profit": -22446,
+        "roi": -14.723902234233762
     },
     "Martelo de Brinquedo": {
         "sell_price": 70000,
         "time_updated": "2025-10-24T14:51:22.492115",
-        "craft_cost": 66430,
-        "profit": 3570,
-        "roi": 5.374077976817703
+        "craft_cost": 65041,
+        "profit": 4959,
+        "roi": 7.624421518734337
     },
     "Machado de Minotoro": {
         "sell_price": 120000,
@@ -396,16 +396,16 @@
     "Adagas de Citrus": {
         "sell_price": 90000,
         "time_updated": "2025-10-24T14:48:16.686051",
-        "craft_cost": 72243,
-        "profit": 17757,
-        "roi": 24.579544038868818
+        "craft_cost": 69465,
+        "profit": 20535,
+        "roi": 29.561649751673503
     },
     "Adagas do aprendiz de matador de Paparneiros": {
         "sell_price": 240000,
         "time_updated": "2025-10-24T14:46:51.765911",
-        "craft_cost": 114836,
-        "profit": 125164,
-        "roi": 108.99369535685673
+        "craft_cost": 112058,
+        "profit": 127942,
+        "roi": 114.17480233450534
     },
     "Pá de Moh": {
         "sell_price": 59000,
@@ -417,9 +417,9 @@
     "Martelo Ridhe": {
         "sell_price": 75000,
         "time_updated": "2025-10-24T14:51:48.724890",
-        "craft_cost": 75228,
-        "profit": -228,
-        "roi": -0.30307864093156806
+        "craft_cost": 72450,
+        "profit": 2550,
+        "roi": 3.5196687370600412
     },
     "Martelo de Kahr": {
         "sell_price": 190000,
@@ -452,9 +452,9 @@
     "Martelo Ingthaiphoons": {
         "sell_price": 200000,
         "time_updated": "2025-10-24T14:49:38.376643",
-        "craft_cost": 98560,
-        "profit": 101440,
-        "roi": 102.92207792207792
+        "craft_cost": 95782,
+        "profit": 104218,
+        "roi": 108.80750036541312
     },
     "Martelo de Terps": {
         "sell_price": 88000,
@@ -529,9 +529,9 @@
     "Adagas R'Hoh": {
         "sell_price": 89887,
         "time_updated": "2025-10-24T14:48:04.965223",
-        "craft_cost": 118824,
-        "profit": -28937,
-        "roi": -24.352824345250117
+        "craft_cost": 116046,
+        "profit": -26159,
+        "roi": -22.54192303052238
     },
     "Martelo Mastic": {
         "sell_price": 139999,
@@ -557,9 +557,9 @@
     "Faca Marinha": {
         "sell_price": 247999,
         "time_updated": "2025-10-24T14:52:25.541308",
-        "craft_cost": 185260,
-        "profit": 62739,
-        "roi": 33.8653783871316
+        "craft_cost": 188644,
+        "profit": 59355,
+        "roi": 31.464027480333325
     },
     "Martelo de Toksin": {
         "sell_price": 120000,
@@ -578,9 +578,9 @@
     "Espada do Dark Vlad": {
         "sell_price": 265000,
         "time_updated": "2025-10-24T14:46:55.651872",
-        "craft_cost": 128342,
-        "profit": 136658,
-        "roi": 106.4795624191613
+        "craft_cost": 125564,
+        "profit": 139436,
+        "roi": 111.04775254053709
     },
     "Martelo de Hubohu": {
         "sell_price": 149999,
@@ -816,9 +816,9 @@
     "Martelo da Juíza Lu": {
         "sell_price": 430000,
         "time_updated": "2025-10-24T14:54:33.588369",
-        "craft_cost": 359215,
-        "profit": 70785,
-        "roi": 19.705468869618475
+        "craft_cost": 364479,
+        "profit": 65521,
+        "roi": 17.97661868036293
     },
     "Sabre de Ben, o Ripata": {
         "sell_price": 433332,
