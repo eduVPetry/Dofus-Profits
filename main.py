@@ -1,6 +1,6 @@
 import yaml
 from src.auto import fetch_equipment_price, fetch_resource_price
-from src.config import load_config, dump_config
+from src.config import load_config, save_config
 from src.data_manager import load_data, dump_data
 from src.scraping import scrape
 from src.mailer import SMTPConfig, send_email_in_background
@@ -873,7 +873,7 @@ def main():
     if not is_earlier_than_threshold(LAST_SCRAPED, SCRAPING_UPDATE_THRESHOLD_HOURS):
         scrape()
         config["last_scraped"] = datetime.now().isoformat()
-        dump_config(config)
+        save_config(config)
 
     def choose_city(current_city):
         print("========== Cidade ==========")
