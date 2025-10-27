@@ -189,8 +189,8 @@ def option1(config: Config) -> None:
             flush=True,
         )
         counter += 1
-        last_update = datetime.fromisoformat(
-            equipments[equipment_name].get("time_updated", ""))
+        time_str = equipments[equipment_name].get("time_updated", "")
+        last_update = datetime.fromisoformat(time_str) if time_str else None
         if is_earlier_than_threshold(last_update, config.thresholds.equipment_update_hours):
             price = equipments[equipment_name]["sell_price"]
             print(f"{price:,}".replace(",", "."))
@@ -206,15 +206,14 @@ def option1(config: Config) -> None:
     price_not_found_equipments = []
     counter, total = 1, len(equipments_not_blacklisted)
     for equipment_name in equipments_not_blacklisted:
-        last_update_str = equipments[equipment_name].get("time_updated", "")
         print(
             f"[{counter}/{total}] Preço de venda de [{equipment_name}]: ",
             end="",
             flush=True,
         )
         counter += 1
-        last_update = datetime.fromisoformat(
-            equipments[equipment_name].get("time_updated", ""))
+        time_str = equipments[equipment_name].get("time_updated", "")
+        last_update = datetime.fromisoformat(time_str) if time_str else None
         if is_earlier_than_threshold(last_update, config.thresholds.equipment_update_hours):
             price = equipments[equipment_name]["sell_price"]
             print(f"{price:,}".replace(",", "."))
@@ -293,8 +292,8 @@ def option1(config: Config) -> None:
                 flush=True,
             )
             counter += 1
-            last_update = datetime.fromisoformat(
-                resources.get(resource, {}).get("time_updated", ""))
+            time_str = equipments[equipment_name].get("time_updated", "")
+            last_update = datetime.fromisoformat(time_str) if time_str else None
             if is_earlier_than_threshold(last_update, config.thresholds.resource_update_hours):
                 price = resources[resource]["price"]
                 print(f"{price:,}".replace(",", "."))
@@ -320,8 +319,8 @@ def option1(config: Config) -> None:
                 flush=True,
             )
             counter += 1
-            last_update = datetime.fromisoformat(
-                resources.get(resource, {}).get("time_updated", ""))
+            time_str = equipments[equipment_name].get("time_updated", "")
+            last_update = datetime.fromisoformat(time_str) if time_str else None
             if is_earlier_than_threshold(last_update, config.thresholds.resource_update_hours):
                 price = resources[resource]["price"]
             else:
