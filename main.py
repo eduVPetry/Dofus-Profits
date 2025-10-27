@@ -15,7 +15,7 @@ from src.ui import (
     get_bool_input,
     get_level_interval_input,
     get_names_input,
-    get_non_negative_integer_input,
+    get_integer_input,
     get_profession_input,
     get_ready_input,
 )
@@ -48,7 +48,7 @@ def option1(config: Config) -> None:
     resources = load_data(resources_filename)
 
     # Ask for sort option
-    calc_option = get_non_negative_integer_input(
+    calc_option = get_integer_input(
         "========== Entrada ==========\n1. Manual\n2. Intervalo de level\n3. Voltar\n\n",
         1,
         3,
@@ -106,7 +106,7 @@ def option1(config: Config) -> None:
                     "O número de quantidades não corresponde ao número de recursos. Tente novamente."
                 )
             # Get the level of the equipment
-            level = get_non_negative_integer_input(
+            level = get_integer_input(
                 f"Level de [{equipment_name}]: ", 1, 200
             )
             # Update the recipe
@@ -121,7 +121,7 @@ def option1(config: Config) -> None:
         elif verify_recipes:  # Confirm or update recipes for existing equipments
             # Check if level is present
             if "level" not in recipes[equipment_name]:
-                level = get_non_negative_integer_input(
+                level = get_integer_input(
                     f"Level de [{equipment_name}]: ", 1, 200
                 )
                 recipes[equipment_name]["level"] = level
@@ -196,7 +196,7 @@ def option1(config: Config) -> None:
             print(f"{price:,}".replace(",", "."))
         else:
             copy(equipment_name)
-            price = get_non_negative_integer_input(end="")
+            price = get_integer_input(end="")
             equipments[equipment_name]["sell_price"] = price
             equipments[equipment_name]["time_updated"] = datetime.now().isoformat()
     if equipments_blacklisted:
@@ -257,7 +257,7 @@ def option1(config: Config) -> None:
             counter += 1
             copy(equipment_name)
             equipments[equipment_name] = {
-                "sell_price": get_non_negative_integer_input(end=""),
+                "sell_price": get_integer_input(end=""),
                 "time_updated": datetime.now().isoformat(),
             }
         print()
@@ -301,7 +301,7 @@ def option1(config: Config) -> None:
             else:
                 copy(resource)
                 resources[resource] = {
-                    "price": get_non_negative_integer_input(end=""),
+                    "price": get_integer_input(end=""),
                     "time_updated": datetime.now().isoformat(),
                 }
             need_new_line = True
@@ -361,7 +361,7 @@ def option1(config: Config) -> None:
             counter += 1
             copy(resource)
             resources[resource] = {
-                "price": get_non_negative_integer_input(end=""),
+                "price": get_integer_input(end=""),
                 "time_updated": datetime.now().isoformat(),
             }
         print()
@@ -404,14 +404,14 @@ def option2(config: Config) -> None:
     for equipment_name in equipments:
         if "level" not in recipes.get(equipment_name, {}):
             recipes[equipment_name] = {
-                "level": get_non_negative_integer_input(
+                "level": get_integer_input(
                     f"Level de [{equipment_name}]: ", 1, 200
                 ),
                 "recipe": recipes.get(equipment_name, {}).get("recipe", {}),
             }
 
     # Ask for sort option
-    sort_option = get_non_negative_integer_input(
+    sort_option = get_integer_input(
         "========== Ordenar por ==========\n1. Lucro\n2. Level\n3. Retorno sobre investimento (ROI)\n4. Custo de Craft\n5. min(Preço de Venda, Custo de Craft)\n6. Custo de Craft/XP\n7. Lucro*XP\n8. Voltar\n\n",
         1,
         8,
@@ -420,7 +420,7 @@ def option2(config: Config) -> None:
         return  # User chose to go back to main menu
 
     if sort_option == 6 or sort_option == 7:
-        user_level = get_non_negative_integer_input(
+        user_level = get_integer_input(
             f"Qual é seu level de {profession}? ", 1, 200
         )
         equipments = equipments = {
@@ -571,7 +571,7 @@ def option3(config: Config) -> None:
     """
     (3) Ver recursos
     """
-    sort_option = get_non_negative_integer_input(
+    sort_option = get_integer_input(
         "========== Ordenar por ==========\n1. Ordem alfabética\n2. Preço\n3. Voltar\n\n",
         1,
         3,
@@ -642,7 +642,7 @@ def option4(config: Config) -> None:
                     "O número de quantidades não corresponde ao número de recursos. Tente novamente."
                 )
             # Get the level of the equipment
-            level = get_non_negative_integer_input(
+            level = get_integer_input(
                 f"Level de [{equipment_name}]: ", 1, 200
             )
             # Update the recipe
@@ -656,7 +656,7 @@ def option4(config: Config) -> None:
         else:  # Confirm or update recipes for existing equipments
             # Check if level is present
             if "level" not in recipes[equipment_name]:
-                level = get_non_negative_integer_input(
+                level = get_integer_input(
                     f"Level de [{equipment_name}]: ", 1, 200
                 )
                 recipes[equipment_name]["level"] = level
@@ -720,7 +720,7 @@ def option4(config: Config) -> None:
         )
         counter += 1
         copy(equipment_name)
-        price = get_non_negative_integer_input(end="")
+        price = get_integer_input(end="")
         equipments[equipment_name]["sell_price"] = price
         equipments[equipment_name]["time_updated"] = datetime.now().isoformat()
 
@@ -786,7 +786,7 @@ def option5(config: Config) -> None:
         counter += 1
         copy(resource)
         resources[resource] = {
-            "price": get_non_negative_integer_input(end=""),
+            "price": get_integer_input(end=""),
             "time_updated": datetime.now().isoformat(),
         }
     if resources_blacklisted:
@@ -826,7 +826,7 @@ def option5(config: Config) -> None:
             counter += 1
             copy(resource)
             resources[resource] = {
-                "price": get_non_negative_integer_input(end=""),
+                "price": get_integer_input(end=""),
                 "time_updated": datetime.now().isoformat(),
             }
         print()
@@ -847,9 +847,9 @@ def choose_server(config: Config) -> None:
     for i, server in enumerate(config.servers, start=1):
         print(f"{i}. {server.capitalize()}")
     print(f"{len(config.servers) + 1}. Encerrar\n")
-    server_option = get_non_negative_integer_input("", 1, len(config.servers) + 1)
+    server_option = get_integer_input("", 1, len(config.servers) + 1)
     if server_option == len(config.servers) + 1:
-        quit()
+        quit(config)
     config.current_server = config.servers[server_option - 1]
 
 
@@ -858,7 +858,7 @@ def choose_city(config: Config) -> None:
     for i, city in enumerate(config.cities, start=1):
         print(f"{i}. {city}")
     print(f"{len(config.cities) + 1}. Voltar\n")
-    city_option = get_non_negative_integer_input("", 1, len(config.cities) + 1)
+    city_option = get_integer_input("", 1, len(config.cities) + 1)
     if city_option <= len(config.cities):
         config.current_city = config.cities[city_option - 1]
 
@@ -874,7 +874,7 @@ def menu(config: Config) -> int:
     print("6. Escolher cidade")
     print("7. Escolher servidor")
     print("8. Encerrar\n")
-    return get_non_negative_integer_input("", 1, 8)
+    return get_integer_input("", 1, 8)
 
 
 def main():

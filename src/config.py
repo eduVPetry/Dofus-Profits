@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime
 from typing import Optional, List
 from io import StringIO
@@ -9,20 +9,20 @@ import sys
 from ruamel.yaml import YAML
 
 
-@dataclass
+@dataclass(slots=True)
 class Thresholds:
     equipment_update_hours: int
     resource_update_hours: int
     scraping_update_hours: int
 
-@dataclass
+@dataclass(slots=True)
 class Config:
     # Persisted on the YAML file
     servers: List[str] = field(default_factory=list)
     cities: List[str] = field(default_factory=list)
     default_city: str = ""
     professions: List[str] = field(default_factory=list)
-    thresholds: Thresholds = field(default=None)
+    thresholds: Optional[Thresholds] = field(default=None)
     last_scraped: Optional[datetime] = None
     resource_blacklist: List[str] = field(default_factory=list)
     equipment_blacklist: List[str] = field(default_factory=list)
@@ -56,14 +56,26 @@ class Config:
         return cfg
 
     def to_dict(self) -> dict:
-        """Serialize only fields with persist=True (default)."""
+        return _serialize_dataclass(self)
+
+
+def _serialize_dataclass(obj):
+    """Serialize dataclasses (and nested structures) into YAML-friendly builtins."""
+    if is_dataclass(obj):
         out = {}
-        for f in fields(self):
+        for f in fields(obj):
             if f.metadata.get("persist", True):
-                out[f.name] = getattr(self, f.name)
-        if out.get("last_scraped"):
-            out["last_scraped"] = self.last_scraped.isoformat()
+                value = getattr(obj, f.name)
+                out[f.name] = _serialize_dataclass(value)
         return out
+    elif isinstance(obj, datetime):
+        return obj.isoformat()
+    elif isinstance(obj, (list, tuple)):
+        return [_serialize_dataclass(v) for v in obj]
+    elif isinstance(obj, dict):
+        return {k: _serialize_dataclass(v) for k, v in obj.items()}
+    else:
+        return obj
 
 
 def get_resource_path(relative_path):
