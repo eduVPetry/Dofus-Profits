@@ -1,5 +1,5 @@
 from __future__ import annotations
-from dataclasses import dataclass, asdict, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import Optional, List
 from io import StringIO
@@ -15,9 +15,9 @@ class Thresholds:
     resource_update_hours: int
     scraping_update_hours: int
 
-
 @dataclass
 class Config:
+    # Persisted on the YAML file
     servers: List[str] = field(default_factory=list)
     cities: List[str] = field(default_factory=list)
     default_city: str = ""
@@ -27,15 +27,19 @@ class Config:
     resource_blacklist: List[str] = field(default_factory=list)
     equipment_blacklist: List[str] = field(default_factory=list)
 
+    # Runtime only
+    current_server: Optional[str] = field(default=None, metadata={"persist": False})
+    current_city: str = field(default="", metadata={"persist": False})
+
     @classmethod
-    def from_dict(cls, data: dict) -> Config:
+    def from_dict(cls, data: dict) -> "Config":
         th_raw = data.get("thresholds") or {}
         thresholds = Thresholds(**th_raw) if th_raw else None
 
         ls_raw = data.get("last_scraped")
         last_scraped = datetime.fromisoformat(ls_raw) if isinstance(ls_raw, str) and ls_raw else None
 
-        return cls(
+        cfg = cls(
             servers=list(data.get("servers", [])),
             cities=list(data.get("cities", [])),
             default_city=data.get("default_city", ""),
@@ -46,15 +50,24 @@ class Config:
             equipment_blacklist=list(data.get("equipment_blacklist", [])),
         )
 
+        # Initialize runtime defaults
+        cfg.current_city = cfg.default_city or ""
+        cfg.current_server = None
+        return cfg
+
     def to_dict(self) -> dict:
-        data = asdict(self)
-        if self.last_scraped:
-            data["last_scraped"] = self.last_scraped.isoformat()
-        return data
+        """Serialize only fields with persist=True (default)."""
+        out = {}
+        for f in fields(self):
+            if f.metadata.get("persist", True):
+                out[f.name] = getattr(self, f.name)
+        if out.get("last_scraped"):
+            out["last_scraped"] = self.last_scraped.isoformat()
+        return out
 
 
 def get_resource_path(relative_path):
-    """Retorna o caminho absoluto de um recurso."""
+    """Return the absolute path of a resource."""
     if hasattr(sys, "_MEIPASS"):
         base_path = sys._MEIPASS
     else:
