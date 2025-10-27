@@ -1,5 +1,4 @@
 from __future__ import annotations
-from typing import List, Set
 from src.auto import fetch_equipment_price, fetch_resource_price
 from src.config import Config, load_config, save_config
 from src.data_manager import load_data, dump_data
@@ -31,26 +30,18 @@ from pyperclip import copy
 from sys import exit
 
 
-def option1(
-    server: str,
-    city: str,
-    PROFESSIONS: tuple,
-    EQUIPMENT_UPDATE_THRESHOLD_HOURS: int,
-    RESOURCE_UPDATE_THRESHOLD_HOURS: int,
-    RESOURCE_BLACKLIST: set,
-    EQUIPMENT_BLACKLIST: set,
-) -> None:
+def option1(config: Config) -> None:
     """
     (1) Calcular lucros de equipamentos selecionados.
     """
-    profession = get_profession_input(PROFESSIONS)
+    profession = get_profession_input(config.professions)
     if profession is None:
-        return  # User chose Voltar, go back to main menu
+        return  # User chose to go back to main menu
 
     # Load data
-    profession_filename = get_profession_filename(server, profession)
+    profession_filename = get_profession_filename(config.current_server, profession)
     recipes_filename = get_recipes_filename(profession)
-    resources_filename = get_resources_filename(server)
+    resources_filename = get_resources_filename(config.current_server)
 
     equipments = load_data(profession_filename)
     recipes = load_data(recipes_filename)
@@ -68,8 +59,7 @@ def option1(
     if calc_option == 1:
         # Ask user for equipments
         equipment_names = get_names_input(
-            'Equipamentos ("[equip1] [equip2] [equip3] ...") para calcular: '
-        )
+            'Equipamentos ("[equip1] [equip2] [equip3] ...") para calcular: ')
     elif calc_option == 2:
         # Ask user for level interval
         start_level, end_level = get_level_interval_input()
@@ -80,12 +70,10 @@ def option1(
         ]
         if equipment_names == []:
             print(
-                f"Não há equipamentos de {profession} de level {start_level}-{end_level}."
-            )
+                f"Não há equipamentos de {profession} de level {start_level}-{end_level}.")
             return  # No equipments in this level range
         print(
-            f"Há {len(equipment_names)} equipamentos de {profession} de level {start_level}-{end_level}."
-        )
+            f"Há {len(equipment_names)} equipamentos de {profession} de level {start_level}-{end_level}.")
         if not get_bool_input("Deseja prosseguir? [S/N] "):
             return  # User chose not to procceed
 
@@ -97,22 +85,18 @@ def option1(
     for equipment_name in equipment_names:
         if equipment_name not in recipes:
             print(
-                f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita."
-            )
+                f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.")
             print(
-                f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n"
-            )
+                f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n")
 
             # Get the recipe from the user
             recipe_resources = get_names_input(
-                f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{equipment_name}]: '
-            )
+                f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{equipment_name}]: ')
 
             while True:
                 quantities = (
                     input(
-                        f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: "
-                    )
+                        f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: ")
                     .strip()
                     .split(" ")
                 )
@@ -182,13 +166,13 @@ def option1(
             equipments[equipment_name] = {}
 
     # Update equipment prices
-    print(f"Vá para o mercado de equipamentos de {city}.")
+    print(f"Vá para o mercado de equipamentos de {config.current_city}.")
     get_ready_input(
         "Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] "
     )
 
     equipments_to_update = set(equipment_names)
-    equipments_blacklisted = equipments_to_update & EQUIPMENT_BLACKLIST
+    equipments_blacklisted = equipments_to_update & set(config.equipment_blacklist)
     equipments_not_blacklisted = equipments_to_update - equipments_blacklisted
 
     # Ask user to manually input prices of blacklisted equipments
@@ -205,8 +189,9 @@ def option1(
             flush=True,
         )
         counter += 1
-        last_update = datetime.fromisoformat(equipments[equipment_name].get("time_updated", ""))
-        if is_earlier_than_threshold(last_update, EQUIPMENT_UPDATE_THRESHOLD_HOURS):
+        last_update = datetime.fromisoformat(
+            equipments[equipment_name].get("time_updated", ""))
+        if is_earlier_than_threshold(last_update, config.thresholds.equipment_update_hours):
             price = equipments[equipment_name]["sell_price"]
             print(f"{price:,}".replace(",", "."))
         else:
@@ -228,13 +213,14 @@ def option1(
             flush=True,
         )
         counter += 1
-        last_update = datetime.fromisoformat(equipments[equipment_name].get("time_updated", ""))
-        if is_earlier_than_threshold(last_update, EQUIPMENT_UPDATE_THRESHOLD_HOURS):
+        last_update = datetime.fromisoformat(
+            equipments[equipment_name].get("time_updated", ""))
+        if is_earlier_than_threshold(last_update, config.thresholds.equipment_update_hours):
             price = equipments[equipment_name]["sell_price"]
             print(f"{price:,}".replace(",", "."))
         else:
             copy(equipment_name)
-            price = fetch_equipment_price(equipment_name, city)
+            price = fetch_equipment_price(equipment_name, config.current_city)
             if price == -1:
                 price = 0
                 price_not_found_equipments.append(equipment_name)
@@ -277,18 +263,20 @@ def option1(
         print()
 
     # Ask if user wants to extract resource prices
-    update_resources = get_bool_input("Deseja atualizar os preços dos recursos? [S/N] ")
+    update_resources = get_bool_input(
+        "Deseja atualizar os preços dos recursos? [S/N] ")
 
     # Update resource prices
-    print(f"Vá para o mercado de recursos de {city}.")
-    get_ready_input("Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ")
+    print(f"Vá para o mercado de recursos de {config.current_city}.")
+    get_ready_input(
+        "Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ")
 
     resources_to_update = set(
         resource
         for equipment_name in equipment_names
         for resource in recipes[equipment_name]["recipe"]
     )
-    resources_blacklisted = resources_to_update & RESOURCE_BLACKLIST
+    resources_blacklisted = resources_to_update & set(config.resource_blacklist)
     resources_not_blacklisted = resources_to_update - resources_blacklisted
 
     # Ask user to manually input prices of blacklisted resources
@@ -305,8 +293,9 @@ def option1(
                 flush=True,
             )
             counter += 1
-            last_update = datetime.fromisoformat(resources.get(resource, {}).get("time_updated", ""))
-            if is_earlier_than_threshold(last_update, RESOURCE_UPDATE_THRESHOLD_HOURS):
+            last_update = datetime.fromisoformat(
+                resources.get(resource, {}).get("time_updated", ""))
+            if is_earlier_than_threshold(last_update, config.thresholds.resource_update_hours):
                 price = resources[resource]["price"]
                 print(f"{price:,}".replace(",", "."))
             else:
@@ -331,12 +320,13 @@ def option1(
                 flush=True,
             )
             counter += 1
-            last_update = datetime.fromisoformat(resources.get(resource, {}).get("time_updated", ""))
-            if is_earlier_than_threshold(last_update, RESOURCE_UPDATE_THRESHOLD_HOURS):
+            last_update = datetime.fromisoformat(
+                resources.get(resource, {}).get("time_updated", ""))
+            if is_earlier_than_threshold(last_update, config.thresholds.resource_update_hours):
                 price = resources[resource]["price"]
             else:
                 copy(resource)
-                price = fetch_resource_price(resource, city)
+                price = fetch_resource_price(resource, config.current_city)
                 if price == -1:
                     price = 0
                     price_not_found_resources.append(resource)
@@ -381,7 +371,7 @@ def option1(
 
     # Update all equipments that depend on updated resources
     update_all_equipments_given_resources(
-        resources, resources_to_update, server, PROFESSIONS, load_data, dump_data
+        resources, resources_to_update, config.current_server, config.professions, load_data, dump_data
     )
 
     # Save all changes
@@ -390,20 +380,21 @@ def option1(
     dump_data(resources, resources_filename)
 
     # Display results
-    info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
+    info_str = get_multiple_equipments_info_str(
+        equipments, recipes, equipment_names)
     display_equipments_info(info_str)
 
 
-def option2(server: str, PROFESSIONS: tuple) -> None:
+def option2(config: Config) -> None:
     """
     (2) Ver equipamentos
     """
-    profession = get_profession_input(PROFESSIONS)
+    profession = get_profession_input(config.professions)
     if profession is None:
         return  # User chose to go back to main menu
 
     # Load data
-    profession_filename = get_profession_filename(server, profession)
+    profession_filename = get_profession_filename(config.current_server, profession)
     recipes_filename = get_recipes_filename(profession)
 
     equipments = load_data(profession_filename)
@@ -522,7 +513,8 @@ def option2(server: str, PROFESSIONS: tuple) -> None:
             ],  # ~lvl 150
         ]
 
-        _abs = [abs(user_level - 50), abs(user_level - 100), abs(user_level - 150)]
+        _abs = [abs(user_level - 50), abs(user_level - 100),
+                abs(user_level - 150)]
         idx = _abs.index(min(_abs))
 
         def _key(eq_name):
@@ -575,7 +567,7 @@ def option2(server: str, PROFESSIONS: tuple) -> None:
     display_equipments_info(info_str)
 
 
-def option3(server: str) -> None:
+def option3(config: Config) -> None:
     """
     (3) Ver recursos
     """
@@ -587,7 +579,7 @@ def option3(server: str) -> None:
     if sort_option == 3:
         return  # User chose to go back to main menu
 
-    resources_filename = get_resources_filename(server)
+    resources_filename = get_resources_filename(config.current_server)
     resources = load_data(resources_filename)
 
     # Sort by name or price
@@ -603,19 +595,17 @@ def option3(server: str) -> None:
         print(f"[{resource_name}]: {formatted_price}")
 
 
-def option4(
-    server: str, city: str, PROFESSIONS: tuple, EQUIPMENT_BLACKLIST: set
-) -> None:
+def option4(config: Config) -> None:
     """
     (4) Atualizar equipamentos
     """
-    profession = get_profession_input(PROFESSIONS)
+    profession = get_profession_input(config.professions)
     if profession is None:
         return  # User chose to go back to main menu
 
-    profession_filename = get_profession_filename(server, profession)
+    profession_filename = get_profession_filename(config.current_server, profession)
     recipes_filename = get_recipes_filename(profession)
-    resource_filename = get_resources_filename(server)
+    resource_filename = get_resources_filename(config.current_server)
 
     # Load data
     equipments = load_data(profession_filename)
@@ -706,13 +696,13 @@ def option4(
         print()
 
     # Update equipment prices
-    print(f"Vá para o mercado de equipamentos de {city}.")
+    print(f"Vá para o mercado de equipamentos de {config.current_city}.")
     get_ready_input(
         "Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] "
     )
 
     equipments_to_update = set(equipment_names)
-    equipments_blacklisted = equipments_to_update & EQUIPMENT_BLACKLIST
+    equipments_blacklisted = equipments_to_update & set(config.equipment_blacklist)
     equipments_not_blacklisted = equipments_to_update - equipments_blacklisted
 
     # Ask user to manually input prices of blacklisted equipments
@@ -749,7 +739,7 @@ def option4(
         )
         counter += 1
         copy(equipment_name)
-        price = fetch_equipment_price(equipment_name, city)
+        price = fetch_equipment_price(equipment_name, config.current_city)
         if price == -1:
             price = 0
         print(f"{price:,}".replace(",", "."))
@@ -763,23 +753,23 @@ def option4(
 
     dump_data(equipments, profession_filename)
 
-    info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
+    info_str = get_multiple_equipments_info_str(
+        equipments, recipes, equipment_names)
     display_equipments_info(info_str)
 
 
-def option5(
-    server: str, city: str, PROFESSIONS: tuple, RESOURCE_BLACKLIST: set
-) -> None:
+def option5(config: Config) -> None:
     """
     (5) Atualizar recursos
     """
-    resources_filename = get_resources_filename(server)
+    resources_filename = get_resources_filename(config.current_server)
     resources = load_data(resources_filename)
 
     resources_to_update = set(
-        get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: ')
+        get_names_input(
+            'Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: ')
     )
-    resources_blacklisted = resources_to_update & RESOURCE_BLACKLIST
+    resources_blacklisted = resources_to_update & set(config.resource_blacklist)
     resources_not_blacklisted = resources_to_update - resources_blacklisted
 
     # Ask user to manually input prices of blacklisted resources
@@ -811,7 +801,7 @@ def option5(
         )
         counter += 1
         copy(resource)
-        price = fetch_resource_price(resource, city)
+        price = fetch_resource_price(resource, config.current_city)
         if price == -1:
             price = 0
             price_not_found_resources.append(resource)
@@ -842,101 +832,67 @@ def option5(
         print()
 
     update_all_equipments_given_resources(
-        resources, resources_to_update, server, PROFESSIONS, load_data, dump_data
+        resources, resources_to_update, config.current_server, config.professions, load_data, dump_data
     )
     dump_data(resources, resources_filename)
 
 
-def quit() -> None:
+def quit(config: Config) -> None:
     print("Encerrando...")
     exit(0)
 
 
-def main():
-    config: Config = load_config()
-    SERVERS: List[str] = config.servers
-    CITIES: List[str] = config.cities
-    PROFESSIONS = tuple(config.professions)
-    EQUIPMENT_UPDATE_THRESHOLD_HOURS: int = config.thresholds.equipment_update_hours
-    RESOURCE_UPDATE_THRESHOLD_HOURS: int = config.thresholds.resource_update_hours
-    SCRAPING_UPDATE_THRESHOLD_HOURS: int = config.thresholds.scraping_update_hours
-    LAST_SCRAPED: datetime = config.last_scraped
-    RESOURCE_BLACKLIST: Set[str] = set(config.resource_blacklist)
-    EQUIPMENT_BLACKLIST: Set[str] = set(config.equipment_blacklist)
+def choose_server(config: Config) -> None:
+    print("========== Servidor ==========")
+    for i, server in enumerate(config.servers, start=1):
+        print(f"{i}. {server.capitalize()}")
+    print(f"{len(config.servers) + 1}. Encerrar\n")
+    server_option = get_non_negative_integer_input("", 1, len(config.servers) + 1)
+    if server_option == len(config.servers) + 1:
+        quit()
+    config.current_server = config.servers[server_option - 1]
 
+
+def choose_city(config: Config) -> None:
+    print("========== Cidade ==========")
+    for i, city in enumerate(config.cities, start=1):
+        print(f"{i}. {city}")
+    print(f"{len(config.cities) + 1}. Voltar\n")
+    city_option = get_non_negative_integer_input("", 1, len(config.cities) + 1)
+    if city_option <= len(config.cities):
+        config.current_city = config.cities[city_option - 1]
+
+
+def menu(config: Config) -> int:
+    print(f"\n<Servidor: {config.current_server.capitalize()} | Cidade: {config.current_city}>")
+    print("========== Menu ==========")
+    print("1. Calcular lucros")
+    print("2. Ver equipamentos")
+    print("3. Ver recursos")
+    print("4. Atualizar equipamentos")
+    print("5. Atualizar recursos")
+    print("6. Escolher cidade")
+    print("7. Escolher servidor")
+    print("8. Encerrar\n")
+    return get_non_negative_integer_input("", 1, 8)
+
+
+def main():
     print("======================== Dofus Profits ========================\n")
+    config: Config = load_config()
 
     # Perform scraping if threshold is reached
-    if not is_earlier_than_threshold(LAST_SCRAPED, SCRAPING_UPDATE_THRESHOLD_HOURS):
+    if not is_earlier_than_threshold(config.last_scraped, config.thresholds.scraping_update_hours):
         scrape()
         config.last_scraped = datetime.now()
         save_config(config)
 
-    def choose_city(current_city):
-        print("========== Cidade ==========")
-        for i, city in enumerate(CITIES, start=1):
-            print(f"{i}. {city}")
-        print(f"{i+1}. Voltar\n")
-        city_option = get_non_negative_integer_input("", 1, len(CITIES) + 1)
-        if city_option == len(CITIES) + 1:
-            return current_city  # Go back
-        return CITIES[city_option - 1]
+    choose_server(config)
 
-    def choose_server():
-        print("========== Servidor ==========")
-        for i, srv in enumerate(SERVERS, start=1):
-            print(f"{i}. {srv.capitalize()}")
-        print(f"{i+1}. Encerrar\n")
-        server_option = get_non_negative_integer_input("", 1, len(SERVERS) + 1)
-        if server_option == len(SERVERS) + 1:
-            quit()
-        return SERVERS[server_option - 1]
-
-    city = config.default_city
-    server = choose_server()
-
-    def menu(city) -> int:
-        """
-        Exibe o menu principal e retorna a escolha do usuário.
-        """
-        print(f"\n<Servidor: {server.capitalize()} | Cidade: {city}>")
-        print("========== Menu ==========")
-        print("1. Calcular lucros")
-        print("2. Ver equipamentos")
-        print("3. Ver recursos")
-        print("4. Atualizar equipamentos")
-        print("5. Atualizar recursos")
-        print("6. Escolher cidade")
-        print("7. Escolher servidor")
-        print("8. Encerrar\n")
-        return get_non_negative_integer_input("", 1, 8)
-
+    options = [option1, option2, option3, option4, option5, choose_city, choose_server, quit]
     while True:
-        choice = menu(city)
-        if choice == 1:
-            option1(
-                server,
-                city,
-                PROFESSIONS,
-                EQUIPMENT_UPDATE_THRESHOLD_HOURS,
-                RESOURCE_UPDATE_THRESHOLD_HOURS,
-                RESOURCE_BLACKLIST,
-                EQUIPMENT_BLACKLIST,
-            )
-        elif choice == 2:
-            option2(server, PROFESSIONS)
-        elif choice == 3:
-            option3(server)
-        elif choice == 4:
-            option4(server, city, PROFESSIONS, EQUIPMENT_BLACKLIST)
-        elif choice == 5:
-            option5(server, city, PROFESSIONS, RESOURCE_BLACKLIST)
-        elif choice == 6:
-            city = choose_city(city)
-        elif choice == 7:
-            server = choose_server()
-        elif choice == 8:
-            quit()
+        choice = menu(config)
+        options[choice - 1](config)
 
 
 if __name__ == "__main__":

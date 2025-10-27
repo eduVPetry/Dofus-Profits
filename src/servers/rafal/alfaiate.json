@@ -2947,11 +2947,11 @@
         "roi": 125.70899386600813
     },
     "Chapéu de Nondome": {
-        "sell_price": 2600000,
-        "time_updated": "2025-10-23T08:49:57.095798",
-        "craft_cost": 2138626,
-        "profit": 461374,
-        "roi": 21.57338403255174
+        "sell_price": 2500000,
+        "time_updated": "2025-10-26T23:02:07.692671",
+        "craft_cost": 2033007,
+        "profit": 466993,
+        "roi": 22.970555438323625
     },
     "Capa do Nileza": {
         "sell_price": 600000,
@@ -3250,9 +3250,9 @@
     "Capa Chirrion": {
         "sell_price": 1750000,
         "time_updated": "2025-10-23T08:50:26.353368",
-        "craft_cost": 1422407,
-        "profit": 327593,
-        "roi": 23.030890596010845
+        "craft_cost": 1197771,
+        "profit": 552229,
+        "roi": 46.10472285603842
     },
     "Chapéu do Conde Razof": {
         "sell_price": 2100000,
@@ -3388,11 +3388,11 @@
         "roi": 72.81628900471443
     },
     "Máscara de Katulu": {
-        "sell_price": 3749999,
-        "time_updated": "2025-10-07T21:12:09.035462",
-        "craft_cost": 2335796,
-        "profit": 1414203,
-        "roi": 60.544799288979
+        "sell_price": 2799998,
+        "time_updated": "2025-10-26T23:04:41.157982",
+        "craft_cost": 2230703,
+        "profit": 569295,
+        "roi": 25.52087839573444
     },
     "Elmo Plata": {
         "sell_price": 3700000,

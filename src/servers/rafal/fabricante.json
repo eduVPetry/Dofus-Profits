@@ -1030,9 +1030,9 @@
     "Quadrante de Água": {
         "sell_price": 1189999,
         "time_updated": "2025-04-19T14:00:23.590226",
-        "craft_cost": 469791,
-        "profit": 720208,
-        "roi": 153.3039159966879
+        "craft_cost": 468567,
+        "profit": 721432,
+        "roi": 153.96560150416056
     },
     "Entravador maior": {
         "sell_price": 1639885,
@@ -1051,16 +1051,16 @@
     "Quadrante de Ar": {
         "sell_price": 700000,
         "time_updated": "2025-05-02T17:22:52.663583",
-        "craft_cost": 501424,
-        "profit": 198576,
-        "roi": 39.60241232968506
+        "craft_cost": 500200,
+        "profit": 199800,
+        "roi": 39.94402239104358
     },
     "Quadrante de Terra": {
         "sell_price": 1300000,
         "time_updated": "2025-05-09T14:34:57.986942",
-        "craft_cost": 832830,
-        "profit": 467170,
-        "roi": 56.094280945691196
+        "craft_cost": 831606,
+        "profit": 468394,
+        "roi": 56.324028446163204
     },
     "Escudo do Sadida": {
         "sell_price": 145000,
@@ -1548,16 +1548,16 @@
     "Frasco de Otomai": {
         "sell_price": 1450000,
         "time_updated": "2025-05-24T17:15:08.814191",
-        "craft_cost": 2016191,
-        "profit": -566191,
-        "roi": -28.08221046517914
+        "craft_cost": 2016200,
+        "profit": -566200,
+        "roi": -28.08253149489138
     },
     "Quadrante de Fogo": {
         "sell_price": 400000,
         "time_updated": "2025-05-31T14:48:51.221697",
-        "craft_cost": 547602,
-        "profit": -147602,
-        "roi": -26.95424779310521
+        "craft_cost": 546378,
+        "profit": -146378,
+        "roi": -26.79061016365959
     },
     "Escudo Amargo": {
         "sell_price": 1199999,
@@ -1576,15 +1576,15 @@
     "Quatro-folhas": {
         "sell_price": 988886,
         "time_updated": "2025-10-06T19:23:06.474327",
-        "craft_cost": 1334968,
-        "profit": -346082,
-        "roi": -25.92436672639344
+        "craft_cost": 1334969,
+        "profit": -346083,
+        "roi": -25.92442221504769
     },
     "Casca de Bruce": {
         "sell_price": 3850000,
         "time_updated": "2025-10-07T21:12:48.188396",
-        "craft_cost": 1962361,
-        "profit": 1887639,
-        "roi": 96.19223985800778
+        "craft_cost": 1962362,
+        "profit": 1887638,
+        "roi": 96.19213988040943
     }
 }
