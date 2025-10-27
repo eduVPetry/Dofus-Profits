@@ -8,7 +8,7 @@ from rich.console import Console
 print = Console(highlight=False).print
 
 
-def get_non_negative_integer_input(
+def get_integer_input(
     prompt: str = "", low: int = 0, high: int = maxsize, end: str = "\n"
 ) -> int:
     """
@@ -106,7 +106,7 @@ def get_profession_input(PROFESSIONS):
     back_option = len(PROFESSIONS) + 1
     print(f"{back_option}. Voltar\n")
 
-    prof_option = get_non_negative_integer_input("", 1, back_option)
+    prof_option = get_integer_input("", 1, back_option)
     if prof_option == back_option:
         return None  # User chose to go back
     return PROFESSIONS[prof_option - 1]
