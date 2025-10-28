@@ -1,6 +1,6 @@
 from sys import maxsize
 from re import findall
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from rich import print
 from rich.console import Console
@@ -85,14 +85,7 @@ def get_level_interval_input(
             )
 
 
-def display_equipments_info(info_str: str) -> None:
-    """
-    Display the given equipment information string to the user.
-    """
-    print(info_str)
-
-
-def get_profession_input(PROFESSIONS):
+def get_profession_input(PROFESSIONS: List[str]) -> Optional[str]:
     """
     Prompt the user to choose a profession, or go back.
     Returns:
@@ -110,3 +103,6 @@ def get_profession_input(PROFESSIONS):
     if prof_option == back_option:
         return None  # User chose to go back
     return PROFESSIONS[prof_option - 1]
+
+def display_equipments(info: str) -> None:
+    print(info)
