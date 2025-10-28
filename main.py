@@ -1,4 +1,5 @@
 from __future__ import annotations
+from typing import Optional
 from src.auto import fetch_equipment_price, fetch_resource_price
 from src.config import Config, load_config, save_config
 from src.data_manager import load_data, dump_data
@@ -11,7 +12,7 @@ from src.logic import (
     get_multiple_equipments_info_str,
 )
 from src.ui import (
-    display_equipments_info,
+    display_equipments,
     get_bool_input,
     get_level_interval_input,
     get_names_input,
@@ -32,14 +33,14 @@ from sys import exit
 
 def option1(config: Config) -> None:
     """
-    (1) Calcular lucros de equipamentos selecionados.
+    (1) Calculate profits.
     """
-    profession = get_profession_input(config.professions)
+    profession: Optional[str] = get_profession_input(config.professions)
     if profession is None:
         return  # User chose to go back to main menu
 
     # Load data
-    profession_filename = get_profession_filename(config.current_server, profession)
+    profession_filename: str = get_profession_filename(config.current_server, profession)
     recipes_filename = get_recipes_filename(profession)
     resources_filename = get_resources_filename(config.current_server)
 
@@ -189,7 +190,7 @@ def option1(config: Config) -> None:
             flush=True,
         )
         counter += 1
-        time_str = equipments[equipment_name].get("time_updated", "")
+        time_str = equipments.get(equipment_name, {}).get("time_updated", "")
         last_update = datetime.fromisoformat(time_str) if time_str else None
         if is_earlier_than_threshold(last_update, config.thresholds.equipment_update_hours):
             price = equipments[equipment_name]["sell_price"]
@@ -212,7 +213,7 @@ def option1(config: Config) -> None:
             flush=True,
         )
         counter += 1
-        time_str = equipments[equipment_name].get("time_updated", "")
+        time_str = equipments.get(equipment_name, {}).get("time_updated", "")
         last_update = datetime.fromisoformat(time_str) if time_str else None
         if is_earlier_than_threshold(last_update, config.thresholds.equipment_update_hours):
             price = equipments[equipment_name]["sell_price"]
@@ -292,7 +293,7 @@ def option1(config: Config) -> None:
                 flush=True,
             )
             counter += 1
-            time_str = equipments[equipment_name].get("time_updated", "")
+            time_str = resources.get(resource, {}).get("time_updated", "")
             last_update = datetime.fromisoformat(time_str) if time_str else None
             if is_earlier_than_threshold(last_update, config.thresholds.resource_update_hours):
                 price = resources[resource]["price"]
@@ -319,7 +320,7 @@ def option1(config: Config) -> None:
                 flush=True,
             )
             counter += 1
-            time_str = equipments[equipment_name].get("time_updated", "")
+            time_str = resources.get(resource, {}).get("time_updated", "")
             last_update = datetime.fromisoformat(time_str) if time_str else None
             if is_earlier_than_threshold(last_update, config.thresholds.resource_update_hours):
                 price = resources[resource]["price"]
@@ -381,7 +382,7 @@ def option1(config: Config) -> None:
     # Display results
     info_str = get_multiple_equipments_info_str(
         equipments, recipes, equipment_names)
-    display_equipments_info(info_str)
+    display_equipments(info_str)
 
 
 def option2(config: Config) -> None:
@@ -530,7 +531,7 @@ def option2(config: Config) -> None:
         info_str = get_multiple_equipments_info_str(
             equipments, recipes, sorted_equipment_names
         )
-        display_equipments_info(info_str)
+        display_equipments(info_str)
         return
 
     # Filter equipments by level interval
@@ -563,7 +564,7 @@ def option2(config: Config) -> None:
     info_str = get_multiple_equipments_info_str(
         equipments, recipes, sorted_equipment_names
     )
-    display_equipments_info(info_str)
+    display_equipments(info_str)
 
 
 def option3(config: Config) -> None:
@@ -754,7 +755,7 @@ def option4(config: Config) -> None:
 
     info_str = get_multiple_equipments_info_str(
         equipments, recipes, equipment_names)
-    display_equipments_info(info_str)
+    display_equipments(info_str)
 
 
 def option5(config: Config) -> None:

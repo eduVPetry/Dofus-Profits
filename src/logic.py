@@ -1,14 +1,14 @@
 from src.path_utils import get_profession_filename, get_recipes_filename
 
 from datetime import datetime, timedelta
-from typing import Callable, Dict, Set, Tuple
+from typing import Callable, Dict, Optional, Set, Tuple
 
 
-def is_earlier_than_threshold(timestamp: datetime, threshold_hours: int) -> bool:
+def is_earlier_than_threshold(timestamp: Optional[datetime], threshold_hours: int) -> bool:
     """
     Check if a given timestamp is within a certain threshold of the current time.
     """
-    if not timestamp:
+    if timestamp is None:
         return False
     return (datetime.now() - timestamp) <= timedelta(hours=threshold_hours)
 
