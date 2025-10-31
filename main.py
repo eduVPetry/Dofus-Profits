@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Optional
+from typing import Callable
 from src.auto import fetch_equipment_price, fetch_resource_price
 from src.config import Config, load_config, save_config
 from src.data_manager import load_data, dump_data
@@ -35,7 +35,7 @@ def option1(config: Config) -> None:
     """
     (1) Calculate profits.
     """
-    profession: Optional[str] = get_profession_input(config.professions)
+    profession: str | None = get_profession_input(config.professions)
     if profession is None:
         return  # User chose to go back to main menu
 
@@ -792,7 +792,10 @@ def menu(config: Config) -> int:
     return get_integer_input("", 1, 8)
 
 
-def main():
+# Type alias
+MenuFunc = Callable[[Config], None]
+
+def main() -> None:
     print("======================== Dofus Profits ========================\n")
     config: Config = load_config()
 
@@ -804,10 +807,21 @@ def main():
 
     choose_server(config)
 
-    options = [option1, option2, option3, option4, option5, choose_city, choose_server, quit]
+    options: MenuFunc = [
+        option1,
+        option2,
+        option3,
+        option4,
+        option5,
+        choose_city,
+        choose_server,
+        quit,
+    ]
+
     while True:
-        choice = menu(config)
-        options[choice - 1](config)
+        choice: int = menu(config)
+        handler: MenuFunc = options[choice - 1]
+        handler(config)
 
 
 if __name__ == "__main__":

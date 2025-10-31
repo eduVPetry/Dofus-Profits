@@ -1,28 +1,24 @@
-import os
-import sys
+from pathlib import Path
 
 
-def get_resource_path(relative_path: str) -> str:
+def get_absolute_path(relative_path: str) -> Path:
     """
-    Get the absolute path to a resource.
+    Return the absolute Path to a resource on the current system.
 
-    Args:
-        relative_path: Relative path to the resource (e.g., "src/config/config.yaml").
-
-    Returns:
-        The absolute path to the resource on the current system.
+    Example:
+        >>> get_absolute_path("src/config/config.yaml")
+        PosixPath('/home/user/project/src/config/config.yaml')
     """
-    base_path: str = os.path.abspath(".")
-    return os.path.join(base_path, relative_path)
+    return Path(".").resolve() / relative_path
 
 
 def get_profession_filename(server: str, profession: str) -> str:
-    return get_resource_path(f"src/servers/{server}/{profession}.json")
+    return get_absolute_path(f"src/servers/{server}/{profession}.json")
 
 
 def get_recipes_filename(profession: str) -> str:
-    return get_resource_path(f"src/recipes/{profession}.json")
+    return get_absolute_path(f"src/recipes/{profession}.json")
 
 
 def get_resources_filename(server: str) -> str:
-    return get_resource_path(f"src/servers/{server}/recursos.json")
+    return get_absolute_path(f"src/servers/{server}/recursos.json")

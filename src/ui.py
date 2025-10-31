@@ -1,47 +1,48 @@
 from sys import maxsize
 from re import findall
-from typing import List, Optional, Tuple
-
-from rich import print
 from rich.console import Console
 
-print = Console(highlight=False).print
+
+# Rich print
+console = Console(highlight=False)
+
+def rprint(*args, **kwargs):
+    console.print(*args, **kwargs)
 
 
 def get_integer_input(
     prompt: str = "", low: int = 0, high: int = maxsize, end: str = "\n"
 ) -> int:
-    """
-    Prompt the user for an integer input within a specified range.
-    """
-    _input = input(prompt).strip().replace(".", "")
-    while not (_input.isdigit() and low <= int(_input) <= high):
+    while True:
         _input = input(prompt).strip().replace(".", "")
-    print(end=end)
-    return int(_input)
+        if _input.isdigit():
+            value = int(_input)
+            if low <= value <= high:
+                print(end=end)
+                return value
 
 
 def get_bool_input(prompt: str = "", end: str = "\n") -> bool:
     """
     Prompt the user for a boolean input ('s' for yes, 'n' for no).
     """
-    _input = input(prompt).strip().lower()
-    while _input not in {"s", "n"}:
+    while True:
         _input = input(prompt).strip().lower()
-    print(end=end)
-    return _input == "s"
+        if _input in {"s", "n"}:
+            print(end=end)
+            return _input == "s"
 
 
-def get_names_input(prompt: str = "", end: str = "\n") -> List[str]:
+def get_names_input(prompt: str = "", end: str = "\n") -> list[str]:
     """
     Prompt the user to enter names enclosed in square brackets.
     """
     pattern = r"\[(.+?)\]"
-    names = findall(pattern, input(prompt))
-    while not names:
+    while True:
         names = findall(pattern, input(prompt))
-    print(end=end)
-    return names
+        if names:
+            print(end=end)
+            return names
 
 
 def get_ready_input(prompt: str = "", end: str = "\n") -> None:
@@ -58,12 +59,14 @@ def get_level_interval_input(
     min_level: int = 1,
     max_level: int = 200,
     end: str = "\n",
-) -> Tuple[int, int]:
+) -> tuple[int, int]:
+    error_color = "#FF8C00"
+
     while True:
         _input = input(prompt).strip()
         if "-" not in _input:
-            print(
-                f"[#FF8C00]Entrada inválida. Por favor, informe dois números separados por um traço (ex.: {min_level}-{max_level}).[/#FF8C00]"
+            rprint(
+                f"[{error_color}]Entrada inválida. Por favor, informe dois números separados por um traço (ex.: {min_level}-{max_level}).[/{error_color}]"
             )
             continue
         try:
@@ -76,16 +79,16 @@ def get_level_interval_input(
                 print(end=end)
                 return start_level, end_level
             else:
-                print(
-                    f"[#FF8C00]Por favor, informe um intervalo válido entre {min_level}-{max_level}, onde começo ≤ fim.[/#FF8C00]"
+                rprint(
+                    f"[{error_color}]Por favor, informe um intervalo válido entre {min_level}-{max_level}, onde começo ≤ fim.[/{error_color}]"
                 )
         except ValueError:
-            print(
-                f"[#FF8C00]Entrada inválida. Por favor, informe dois números separados por um traço (ex.: {min_level}-{max_level}).[/#FF8C00]"
+            rprint(
+                f"[{error_color}]Entrada inválida. Por favor, informe dois números separados por um traço (ex.: {min_level}-{max_level}).[/{error_color}]"
             )
 
 
-def get_profession_input(PROFESSIONS: List[str]) -> Optional[str]:
+def get_profession_input(professions: list[str]) -> str | None:
     """
     Prompt the user to choose a profession, or go back.
     Returns:
@@ -93,16 +96,16 @@ def get_profession_input(PROFESSIONS: List[str]) -> Optional[str]:
         None: If the user chooses to go back.
     """
     print("========== Escolha uma profissão ==========")
-    for i, profession in enumerate(PROFESSIONS, start=1):
+    for i, profession in enumerate(professions, start=1):
         print(f"{i}. {profession.capitalize()}")
     # Add back option
-    back_option = len(PROFESSIONS) + 1
+    back_option = len(professions) + 1
     print(f"{back_option}. Voltar\n")
 
     prof_option = get_integer_input("", 1, back_option)
     if prof_option == back_option:
         return None  # User chose to go back
-    return PROFESSIONS[prof_option - 1]
+    return professions[prof_option - 1]
 
 def display_equipments(info: str) -> None:
     print(info)
