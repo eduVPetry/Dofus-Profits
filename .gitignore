@@ -127,3 +127,7 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# JSON files
+src/recipes/*.json
+src/servers/*/*.json
