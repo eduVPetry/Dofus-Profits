@@ -19,17 +19,17 @@
     },
     "Escudo dos Diabretes": {
         "sell_price": 390000,
-        "craft_cost": 67797,
-        "profit": 322203,
+        "craft_cost": 65297,
+        "profit": 324703,
         "time_updated": "",
-        "roi": 475.2466923315191
+        "roi": 497.2709312832136
     },
     "Escudo do Sadida": {
         "sell_price": 350000,
-        "craft_cost": 185556,
-        "profit": 164444,
+        "craft_cost": 115223,
+        "profit": 234777,
         "time_updated": "",
-        "roi": 88.62230270107138
+        "roi": 203.75879815661804
     },
     "Ultram": {
         "sell_price": 625000,
@@ -79,10 +79,10 @@
     },
     "Dublê menor": {
         "sell_price": 80000,
-        "craft_cost": 15803,
-        "profit": 64197,
+        "craft_cost": 15888,
+        "profit": 64112,
         "time_updated": "",
-        "roi": 406.2329937353667
+        "roi": 403.5246727089627
     },
     "Miraculado menor": {
         "sell_price": 59997,
@@ -198,44 +198,44 @@
     },
     "Taça de Dragokart": {
         "sell_price": 0,
-        "craft_cost": 89521,
-        "profit": -89521,
+        "craft_cost": 90271,
+        "profit": -90271,
         "roi": -100.0
     },
     "Escudo de Cueca": {
         "sell_price": 0,
-        "craft_cost": 83436,
-        "profit": -83436,
+        "craft_cost": 83206,
+        "profit": -83206,
         "roi": -100.0
     },
     "Aríete do Papamute Real": {
         "sell_price": 0,
-        "craft_cost": 52038,
-        "profit": -52038,
+        "craft_cost": 56604,
+        "profit": -56604,
         "roi": -100.0
     },
     "Escudo do Papabolista Brakmariano": {
         "sell_price": 0,
-        "craft_cost": 119696,
-        "profit": -119696,
+        "craft_cost": 120885,
+        "profit": -120885,
         "roi": -100.0
     },
     "Escudo Ventilador": {
         "sell_price": 0,
-        "craft_cost": 79112,
-        "profit": -79112,
+        "craft_cost": 83990,
+        "profit": -83990,
         "roi": -100.0
     },
     "Escudo Pandawa": {
         "sell_price": 0,
-        "craft_cost": 121226,
-        "profit": -121226,
+        "craft_cost": 120753,
+        "profit": -120753,
         "roi": -100.0
     },
     "Escudo Taberna": {
         "sell_price": 0,
-        "craft_cost": 177742,
-        "profit": -177742,
+        "craft_cost": 177641,
+        "profit": -177641,
         "roi": -100.0
     }
 }
