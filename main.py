@@ -79,10 +79,6 @@ def option1(config: Config) -> None:
             return  # User chose not to procceed
 
     # Ensure recipes exist
-    verify_recipes = get_bool_input(
-        "Deseja verificar se as receitas estão corretas? [S/N] "
-    )
-
     for equipment_name in equipment_names:
         if equipment_name not in recipes:
             print(
@@ -117,47 +113,6 @@ def option1(config: Config) -> None:
                     resource: int(qty)
                     for resource, qty in zip(recipe_resources, quantities)
                 },
-            }
-            print()
-        elif verify_recipes:  # Confirm or update recipes for existing equipments
-            # Check if level is present
-            if "level" not in recipes[equipment_name]:
-                level = get_integer_input(
-                    f"Level de [{equipment_name}]: ", 1, 200
-                )
-                recipes[equipment_name]["level"] = level
-
-            prompt = (
-                f"A receita de [{equipment_name}] ainda é essa? [S/N]\n"
-                + "\n".join(
-                    f"{quantity}x [{resource}]"
-                    for resource, quantity in recipes[equipment_name]["recipe"].items()
-                )
-                + "\n"
-            )
-            if get_bool_input(prompt, end="\n"):
-                continue
-            # If not confirmed, ask for a new recipe
-            recipe_resources = get_names_input(
-                f'Recursos ("[rec1] [rec2] [rec3] ...") da receita de [{equipment_name}]: ',
-                "",
-            )
-
-            while True:
-                quantities = (
-                    input(
-                        f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: "
-                    )
-                    .strip()
-                    .split(" ")
-                )
-                if len(quantities) == len(recipe_resources):
-                    break
-                print(
-                    "Número de quantidades não corresponde ao número de recursos. Tente novamente."
-                )
-            recipes[equipment_name]["recipe"] = {
-                resource: int(q) for resource, q in zip(recipe_resources, quantities)
             }
             print()
 
@@ -617,7 +572,7 @@ def option4(config: Config) -> None:
         'Equipamentos ("[equip1] [equip2] [equip3] ...") a serem atualizados: '
     )
 
-    # Ensure that equipment data exists
+    # Ensure that equipment recipe exists
     for equipment_name in equipment_names:
         if equipment_name not in recipes:
             print(
@@ -652,46 +607,6 @@ def option4(config: Config) -> None:
                     resource: int(qty)
                     for resource, qty in zip(recipe_resources, quantities)
                 },
-            }
-        else:  # Confirm or update recipes for existing equipments
-            # Check if level is present
-            if "level" not in recipes[equipment_name]:
-                level = get_integer_input(
-                    f"Level de [{equipment_name}]: ", 1, 200
-                )
-                recipes[equipment_name]["level"] = level
-
-            prompt = (
-                f"A receita de [{equipment_name}] ainda é essa? [S/N]\n"
-                + "\n".join(
-                    f"{quantity}x [{resource}]"
-                    for resource, quantity in recipes[equipment_name]["recipe"].items()
-                )
-                + "\n"
-            )
-            if get_bool_input(prompt, end="\n"):
-                continue
-            # If not confirmed, ask for a new recipe
-            recipe_resources = get_names_input(
-                f'Recursos ("[rec1] [rec2] [rec3] ...") da receita de [{equipment_name}]: ',
-                "",
-            )
-
-            while True:
-                quantities = (
-                    input(
-                        f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: "
-                    )
-                    .strip()
-                    .split(" ")
-                )
-                if len(quantities) == len(recipe_resources):
-                    break
-                print(
-                    "Número de quantidades não corresponde ao número de recursos. Tente novamente."
-                )
-            recipes[equipment_name]["recipe"] = {
-                resource: int(q) for resource, q in zip(recipe_resources, quantities)
             }
         print()
 
