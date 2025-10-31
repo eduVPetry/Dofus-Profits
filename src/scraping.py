@@ -2,27 +2,29 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
-HEADERS = {"accept": "application/json"}
-PARAMS = {
+
+HEADERS: dict[str, str] = {"accept": "application/json"}
+PARAMS: dict[str, str] = {
     "sort[level]": "desc",
     "filter[min_level]": 1,
     "filter[max_level]": 200,
 }
 
-CATEGORIES = {
+CATEGORIES: dict[str, str] = {
     "equipments": f"{BASE}/equipment/all",
     "resources": f"{BASE}/resources/all",
     "consumables": f"{BASE}/consumables/all",
 }
 
-PROFESSION_TO_ITEM_TYPE: Dict[str, List[str]] = {
+PROFESSION_TO_ITEM_TYPE: dict[str, list[str]] = {
     "alfaiate": ["Capa", "Chapéu", "Túnica de Coletor"],
     "escultor": ["Arco", "Bastão", "Estandarte de Coletor", "Varinha"],
     "fabricante": ["Couraças de Coletor", "Escudo", "Prismaradita", "Troféu"],
@@ -41,7 +43,7 @@ PROFESSION_TO_ITEM_TYPE: Dict[str, List[str]] = {
     "joalheiro": ["Amuleto", "Anel", "Ferros de Coletor"],
     "sapateiro": ["Alforjes de Coletor", "Botas", "Cinto"],
 }
-ITEM_TYPE_TO_PROFESSION = {
+ITEM_TYPE_TO_PROFESSION: dict[str, str] = {
     item_type: prof
     for prof, types in PROFESSION_TO_ITEM_TYPE.items()
     for item_type in types
@@ -67,16 +69,16 @@ def make_session() -> requests.Session:
 
 
 def fetch_json(
-    session: requests.Session, url: str, params: Dict[str, Any]
-) -> Dict[str, Any]:
+    session: requests.Session, url: str, params: dict[str, Any]
+) -> dict[str, Any]:
     r = session.get(url, params=params, timeout=30)
     r.raise_for_status()
     return r.json()
 
 
-def build_id_name_map(*collections: Dict[str, Any]) -> Dict[int, str]:
+def build_id_name_map(*collections: dict[str, Any]) -> dict[int, str]:
     """Map ankama_id -> name across multiple item collections."""
-    id_to_name: Dict[int, str] = {}
+    id_to_name: dict[int, str] = {}
     for coll in collections:
         for item in coll.get("items", []):
             # Some endpoints may have missing fields; guard accordingly.
@@ -88,10 +90,11 @@ def build_id_name_map(*collections: Dict[str, Any]) -> Dict[int, str]:
 
 
 def build_recipes(
-    equipments: Dict[str, Any], id_to_name: Dict[int, str]
-) -> Dict[str, Any]:
+    equipments: dict[str, Any], id_to_name: dict[int, str]
+) -> dict[str, Any]:
     """Build recipes per profession from equipment list."""
-    recipes: Dict[str, Dict[str, Any]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE.keys()}
+    recipes: dict[str, dict[str, Any]] = {p: {}
+                                          for p in PROFESSION_TO_ITEM_TYPE.keys()}
 
     for item in equipments.get("items", []):
         recipe = item.get("recipe")
@@ -105,7 +108,7 @@ def build_recipes(
             continue
 
         # Translate recipe component IDs -> names
-        recipe_dict: Dict[str, int] = {}
+        recipe_dict: dict[str, int] = {}
         for component in recipe:
             rid = component.get("item_ankama_id")
             qty = component.get("quantity", 0)
@@ -116,7 +119,8 @@ def build_recipes(
         eq_name = item.get("name")
         level = item.get("level")
         if eq_name and recipe_dict:
-            recipes[profession][eq_name] = {"level": level, "recipe": recipe_dict}
+            recipes[profession][eq_name] = {
+                "level": level, "recipe": recipe_dict}
 
     return recipes
 

@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TypedDict
+
 from cv2 import (
     boundingRect,
     findNonZero,
@@ -33,15 +37,32 @@ from pynput.mouse import Controller as MouseController, Button
 from pynput.keyboard import Controller as KeyboardController, Key
 
 
-def capture_screen(region=None):
+# Type aliases
+from numpy.typing import NDArray
+Img = NDArray[np.uint8]
+
+class StoreData(TypedDict):
+    x_center: int
+    y_center: int
+    x_lower_offset: int
+    x_upper_offset: int
+    y_lower_offset: int
+    y_upper_offset: int
+
+class StoreEntry(TypedDict):
+    resource: StoreData
+    equipment: StoreData
+
+
+def capture_screen(region: tuple[int, int, int, int] | None = None) -> Img:
     """Capture a screenshot of the defined region using OpenCV."""
-    _screenshot = screenshot(region=region)  # region = (x1, y1, width, height)
-    screenshot_np = np.array(_screenshot)
+    shot = screenshot(region=region)  # region = (x1, y1, width, height)
+    np_shot = np.array(shot)
     # Convert RGB to BGR for OpenCV compatibility
-    return screenshot_np[:, :, ::-1]
+    return np_shot[:, :, ::-1]
 
 
-def preprocess_image(img, upscale=2):
+def preprocess_image(img: Img, upscale: int = 2) -> Img:
     """
     Returns a binarized (black digits on white) single-channel image
     robust to white and reddish text on dark UI backgrounds.
@@ -52,7 +73,7 @@ def preprocess_image(img, upscale=2):
 
     # HSV segmentation
     hsv = cvtColor(img, COLOR_BGR2HSV)
-    H, S, V = split(hsv)
+    _, S, V = split(hsv)
     B, G, R = split(img)
 
     # White text (tolerant to antialiasing): score = V - 0.66*S
@@ -84,7 +105,7 @@ def preprocess_image(img, upscale=2):
     return bin_img
 
 
-def tight_crop(bin_img):
+def tight_crop(bin_img: Img) -> Img:
     nz = findNonZero(255 - bin_img)  # black pixels
     if nz is None:
         return bin_img
@@ -93,7 +114,7 @@ def tight_crop(bin_img):
     return copyMakeBorder(cropped, 4, 4, 4, 4, BORDER_CONSTANT, value=255)
 
 
-OCR_CFGS = [
+OCR_CFGS: list[str] = [
     # Try single word first; LSTM only; no auto-invert; no dictionaries
     (
         "--oem 1 --psm 8 -c user_defined_dpi=300 "
@@ -113,9 +134,9 @@ OCR_CFGS = [
 ]
 
 
-def extract_numbers(img) -> int:
+def extract_numbers(img: Img) -> int:
     img = tight_crop(img)
-    text = ""
+    text: str = ""
     for cfg in OCR_CFGS:
         text = image_to_string(img, config=cfg)
         if text.strip():
@@ -130,12 +151,12 @@ mouse = MouseController()
 keyboard = KeyboardController()
 
 
-def click_mouse():
+def click_mouse() -> None:
     """Perform a left click with the mouse."""
     mouse.click(Button.left)
 
 
-def double_click_with_hold(hold_duration=0.05, interval=0.1):
+def double_click_with_hold(hold_duration: float = 0.05, interval: float = 0.1) -> None:
     """Perform a double-click with a hold duration."""
     # First click with hold
     mouse.press(Button.left)
@@ -148,22 +169,28 @@ def double_click_with_hold(hold_duration=0.05, interval=0.1):
     mouse.release(Button.left)
 
 
-def press_ctrl_v():
+def press_ctrl_v() -> None:
     """Simulate Ctrl+V (paste) using the keyboard."""
     with keyboard.pressed(Key.ctrl):
         keyboard.press("v")
         keyboard.release("v")
 
 
-def press_esc():
+def press_esc() -> None:
     """Simulate ESC using the keyboard."""
     keyboard.press(Key.esc)
     keyboard.release(Key.esc)
 
 
 def move_mouse_with_randomness(
-    x, y, x_lower_offset, x_upper_offset, y_lower_offset, y_upper_offset, duration
-):
+    x: int,
+    y: int,
+    x_lower_offset: int,
+    x_upper_offset: int,
+    y_lower_offset: int,
+    y_upper_offset: int,
+    duration: float
+) -> None:
     """Move the mouse to a position with added human-like randomness."""
     target_x = x + randint(-x_lower_offset, x_upper_offset)
     target_y = y + randint(-y_lower_offset, y_upper_offset)
@@ -187,7 +214,7 @@ def move_mouse_with_randomness(
         mouse.position = (target_x, target_y)
 
 
-STORES = {
+STORES: dict[str, StoreEntry] = {
     "Bonta": {
         "resource": {
             "x_center": 1475,
@@ -227,12 +254,12 @@ STORES = {
 }
 
 
-def close_store():
+def close_store() -> None:
     keyboard.press(Key.esc)
     keyboard.release(Key.esc)
 
 
-def open_store(store_data, duration):
+def open_store(store_data: StoreData, duration: float) -> None:
     move_mouse_with_randomness(
         store_data["x_center"],
         store_data["y_center"],
@@ -245,13 +272,13 @@ def open_store(store_data, duration):
     double_click_with_hold()
 
 
-def search_store():
+def search_store() -> None:
     """Perform the search actions using pynput."""
 
     # Move to the search box and click
     move_mouse_with_randomness(
-        687,
-        260,
+        x=687,
+        y=260,
         x_lower_offset=75,
         x_upper_offset=75,
         y_lower_offset=7,
@@ -266,8 +293,8 @@ def search_store():
 
     # Move to the item in the store and click
     move_mouse_with_randomness(
-        1070,
-        320,
+        x=1070,
+        y=320,
         x_lower_offset=215,
         x_upper_offset=215,
         y_lower_offset=25,
@@ -278,21 +305,21 @@ def search_store():
     sleep(uniform(0.6, 0.75))
 
 
-def fetch_equipment_price(equipment_name, city) -> int:
+def fetch_equipment_price(equipment_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region = (320, 340, 115, 30)
+    region: tuple[int, int, int, int] = (320, 340, 115, 30)
 
     # Capture the screen once
-    screenshot = capture_screen(region)
+    shot = capture_screen(region)
 
     # Debug image
     # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_try1_{equipment_name}.png", screenshot)
+    # imwrite(f"debug_images/debug_prices_try1_{equipment_name}.png", shot)
 
     # Preprocess the image
-    processed_image = preprocess_image(screenshot)
+    processed_image = preprocess_image(shot)
 
     # Debug processed image
     # makedirs("debug_images", exist_ok=True)
@@ -303,17 +330,17 @@ def fetch_equipment_price(equipment_name, city) -> int:
 
     if not price:
         # Define the region to capture (x1, y1, width, height)
-        region = (325, 320, 110, 28)
+        region: tuple[int, int, int, int] = (325, 320, 110, 28)
 
         # Capture the screen once
-        screenshot = capture_screen(region)
+        shot = capture_screen(region)
 
         # Debug image
         # makedirs("debug_images", exist_ok=True)
-        # imwrite(f"debug_images/debug_prices_try2_{equipment_name}.png", screenshot)
+        # imwrite(f"debug_images/debug_prices_try2_{equipment_name}.png", shot)
 
         # Preprocess the image
-        processed_image = preprocess_image(screenshot)
+        processed_image = preprocess_image(shot)
 
         # Debug processed image
         # makedirs("debug_images", exist_ok=True)
@@ -328,37 +355,32 @@ def fetch_equipment_price(equipment_name, city) -> int:
     return price if price > 9 else -1
 
 
-def fetch_resource_price(resource_name, city) -> int:
+def fetch_resource_price(resource_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region = (
-        320,
-        320,
-        116,
-        144,
-    )  # Captures the entire column containing all four prices
+    region: tuple[int, int, int, int] = (320, 320, 116, 144)  # Captures the entire column containing all four prices
 
     # Capture the screen once
-    screenshot = capture_screen(region)
+    shot = capture_screen(region)
 
     # Debug image
     # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_{resource_name}.png", screenshot)  # Save the full region
+    # imwrite(f"debug_images/debug_prices_{resource_name}.png", shot)  # Save the full region
 
     # Split the screenshot into four subregions (manually define y-coordinates for each price)
     height = 36
-    subregions = [screenshot[i : i + height, :] for i in range(0, 4 * height, height)]
+    subregions: list[Img] = [shot[i : i + height, :] for i in range(0, 4 * height, height)]
 
     # Preprocess the images and save them for debugging
-    processed_images = list(map(preprocess_image, subregions))
+    processed_images: list[Img] = list(map(preprocess_image, subregions))
 
     # Debug processed images
     # for i in range(len(processed_images)):
     #     imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
-    prices = [
+    prices: list[float] = [
         extract_numbers(processed_images[i]) / 10**i
         for i in range(len(processed_images))
     ]

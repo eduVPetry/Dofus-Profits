@@ -1,10 +1,29 @@
+from datetime import datetime, timedelta
+from typing import Any, Callable, TypedDict, cast
+
 from src.path_utils import get_profession_filename, get_recipes_filename
 
-from datetime import datetime, timedelta
-from typing import Callable, Dict, Optional, Set, Tuple
+
+# Type aliases
+class ResourceEntry(TypedDict, total=False):
+    price: int
+    time_updated: str
+
+class EquipmentEntry(TypedDict, total=False):
+    sell_price: int
+    craft_cost: int
+    profit: int
+    roi: float
+    time_updated: str
+
+class RecipeEntry(TypedDict):
+    recipe: dict[str, int]
+    level: int
+
+JSONDict = dict[str, Any]
 
 
-def is_earlier_than_threshold(timestamp: Optional[datetime], threshold_hours: int) -> bool:
+def is_earlier_than_threshold(timestamp: datetime | None, threshold_hours: int) -> bool:
     """
     Check if a given timestamp is within a certain threshold of the current time.
     """
@@ -14,9 +33,9 @@ def is_earlier_than_threshold(timestamp: Optional[datetime], threshold_hours: in
 
 
 def update_equipment(
-    resources: Dict[str, Dict[str, int]],
-    recipes: Dict[str, Dict[str, int]],
-    equipments: Dict[str, Dict[str, int]],
+    resources: dict[str, ResourceEntry],
+    recipes: dict[str, RecipeEntry],
+    equipments: dict[str, EquipmentEntry],
     equipment_name: str,
 ) -> None:
     """
@@ -42,12 +61,12 @@ def update_equipment(
 
 
 def update_all_equipments_given_resources(
-    resources: Dict[str, Dict[str, int]],
-    updated_resources: Set[str],
+    resources: dict[str, ResourceEntry],
+    updated_resources: set[str],
     server: str,
-    PROFESSIONS: Tuple[str, ...],
-    load_data_func: Callable[[str], dict],
-    dump_data_func: Callable[[dict, str], None],
+    PROFESSIONS: tuple[str, ...],
+    load_data_func: Callable[[str], JSONDict],
+    dump_data_func: Callable[[JSONDict, str], None],
 ) -> None:
     """
     Update equipments across all professions that depend on the given updated_resources.
@@ -56,8 +75,8 @@ def update_all_equipments_given_resources(
     for profession in PROFESSIONS:
         profession_filename = get_profession_filename(server, profession)
         recipes_filename = get_recipes_filename(profession)
-        equipments = load_data_func(profession_filename)
-        recipes = load_data_func(recipes_filename)
+        equipments = cast(dict[str, EquipmentEntry], load_data_func(profession_filename))
+        recipes = cast(dict[str, RecipeEntry], load_data_func(recipes_filename))
 
         updated = False
         for equipment_name in equipments:
@@ -79,8 +98,8 @@ def calculate_roi(profit: int, craft_cost: int) -> float:
 
 
 def get_equipment_info_str(
-    equipments: Dict[str, Dict[str, int]],
-    recipes: Dict[str, Dict[str, int]],
+    equipments: dict[str, EquipmentEntry],
+    recipes: dict[str, RecipeEntry],
     equipment_name: str,
 ) -> str:
     """
@@ -99,10 +118,11 @@ def get_equipment_info_str(
     profit_color = "#00FF00" if profit > 0 else "#FF0000"
     profit = f"{profit:,}".replace(",", ".")
     roi = equipment.get("roi")
-    roi_str = f"(ROI: {roi:.2f}%)" if roi else ""
+    roi_str = f"(ROI: {roi:.2f}%)" if roi is not None else ""
 
+    eq_color = "#00AAFF"
     return (
-        f"[#0000FF][{equipment_name}][/#0000FF] (Level {level})\n"
+        f"[{eq_color}][{equipment_name}][/{eq_color}] (Level {level})\n"
         f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".") + "\n"
         f"Custo de Craft: {equipment['craft_cost']:,}".replace(",", ".") + "\n"
         f"Lucro: [{profit_color}]{profit}[/{profit_color}] Kamas {roi_str}"
@@ -110,9 +130,9 @@ def get_equipment_info_str(
 
 
 def get_multiple_equipments_info_str(
-    equipments: Dict[str, Dict[str, int]],
-    recipes: Dict[str, Dict[str, int]],
-    equipment_names: list,
+    equipments: dict[str, EquipmentEntry],
+    recipes: dict[str, RecipeEntry],
+    equipment_names: list[str],
 ) -> str:
     """
     Return a formatted string containing info for multiple equipments.

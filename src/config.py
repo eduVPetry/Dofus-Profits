@@ -1,12 +1,13 @@
 from __future__ import annotations
+
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime
-from typing import Optional, List
 from io import StringIO
-import os
 import re
-import sys
+from typing import Any
 from ruamel.yaml import YAML
+
+from src.path_utils import get_absolute_path
 
 
 @dataclass(slots=True)
@@ -18,21 +19,21 @@ class Thresholds:
 @dataclass(slots=True)
 class Config:
     # Persisted on the YAML file
-    servers: List[str] = field(default_factory=list)
-    cities: List[str] = field(default_factory=list)
+    servers: list[str] = field(default_factory=list)
+    cities: list[str] = field(default_factory=list)
     default_city: str = ""
-    professions: List[str] = field(default_factory=list)
-    thresholds: Optional[Thresholds] = field(default=None)
-    last_scraped: Optional[datetime] = None
-    resource_blacklist: List[str] = field(default_factory=list)
-    equipment_blacklist: List[str] = field(default_factory=list)
+    professions: list[str] = field(default_factory=list)
+    thresholds: Thresholds | None = field(default=None)
+    last_scraped: datetime | None = None
+    resource_blacklist: list[str] = field(default_factory=list)
+    equipment_blacklist: list[str] = field(default_factory=list)
 
     # Runtime only
-    current_server: Optional[str] = field(default=None, metadata={"persist": False})
+    current_server: str | None = field(default=None, metadata={"persist": False})
     current_city: str = field(default="", metadata={"persist": False})
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Config":
+    def from_dict(cls, data: dict[str, Any]) -> "Config":
         th_raw = data.get("thresholds") or {}
         thresholds = Thresholds(**th_raw) if th_raw else None
 
@@ -55,14 +56,14 @@ class Config:
         cfg.current_server = None
         return cfg
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return _serialize_dataclass(self)
 
 
-def _serialize_dataclass(obj):
+def _serialize_dataclass(obj: Any) -> Any:
     """Serialize dataclasses (and nested structures) into YAML-friendly builtins."""
     if is_dataclass(obj):
-        out = {}
+        out: dict[str, Any] = {}
         for f in fields(obj):
             if f.metadata.get("persist", True):
                 value = getattr(obj, f.name)
@@ -78,39 +79,30 @@ def _serialize_dataclass(obj):
         return obj
 
 
-def get_resource_path(relative_path):
-    """Return the absolute path of a resource."""
-    if hasattr(sys, "_MEIPASS"):
-        base_path = sys._MEIPASS
-    else:
-        base_path = os.path.abspath(".")
-    return os.path.join(base_path, relative_path)
-
-
-def load_config(path=None) -> Config:
+def load_config(path: str | None = None) -> Config:
     """
     Carrega a configuração do YAML e retorna um objeto Config.
     Usa ruamel.yaml (modo seguro) e UTF-8.
     """
     if path is None:
-        path = get_resource_path("src/config/config.yaml")
+        path = get_absolute_path("src/config/config.yaml")
 
     yaml = YAML(typ="safe")
     yaml.allow_unicode = True
 
     with open(path, "r", encoding="utf-8") as f:
-        raw = yaml.load(f)
+        raw = yaml.load(f) or {}
 
     return Config.from_dict(raw)
 
 
-def save_config(config: Config, path=None) -> None:
+def save_config(config: Config, path: str | None = None) -> None:
     """
     Salva o objeto Config no arquivo YAML.
     Mantém formatação legível e suporte a Unicode.
     """
     if path is None:
-        path = get_resource_path("src/config/config.yaml")
+        path = get_absolute_path("src/config/config.yaml")
 
     yaml = YAML()
     yaml.indent(mapping=2, sequence=4, offset=2)

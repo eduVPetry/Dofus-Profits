@@ -4,7 +4,7 @@ import threading
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
-from typing import Optional, Sequence
+from typing import Sequence
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ def send_email(
     to: Sequence[str],
     subject: str,
     text: str,
-) -> Optional[str]:
+) -> str:
     if not to:
         print("Mail not sent. Provide at least one recipient.")
         return ""
@@ -55,12 +55,23 @@ def send_email(
     return msg.get("Message-ID")
 
 
-def send_email_in_background(*, config: SMTPConfig, **kwargs) -> threading.Thread:
+def send_email_in_background(
+    *,
+    config: SMTPConfig,
+    to: Sequence[str],
+    subject: str,
+    text: str,
+) -> threading.Thread:
     t = threading.Thread(
         target=send_email,
-        kwargs={ "config": config, **kwargs },
-        daemon=True,  # won't block process exit
-        name="email-sender"
+        kwargs={
+            "config": config,
+            "to": to,
+            "subject": subject,
+            "text": text,
+        },
+        daemon=True,
+        name="email-sender",
     )
     t.start()
     return t
