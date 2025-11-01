@@ -23,7 +23,7 @@ thresholds:
   resource_update_hours: 2
   scraping_update_hours: 24
 
-last_scraped: '2025-10-30T01:49:21.476809'
+last_scraped: '2025-11-01T00:16:43.231242'
 
 resource_blacklist:
   - Âmbar

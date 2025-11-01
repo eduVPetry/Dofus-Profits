@@ -12,7 +12,7 @@ from urllib3.util.retry import Retry
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 
 HEADERS: dict[str, str] = {"accept": "application/json"}
-PARAMS: dict[str, str] = {
+PARAMS: dict[str, str | int] = {
     "sort[level]": "desc",
     "filter[min_level]": 1,
     "filter[max_level]": 200,
@@ -102,7 +102,7 @@ def build_recipes(
             continue
 
         # Determine profession by the equipment's type
-        item_type = (item.get("type") or {}).get("name")
+        item_type = (item.get("type") or {}).get("name", "")
         profession = ITEM_TYPE_TO_PROFESSION.get(item_type)
         if not profession:
             continue

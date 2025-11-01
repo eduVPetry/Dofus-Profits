@@ -1,10 +1,22 @@
 import json
-from typing import Any
+from pathlib import Path
+from typing import cast, Any
 
-from src.path_utils import get_absolute_path
+from .dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
+from .path_utils import get_absolute_path
 
 
-def load_data(filename: str) -> dict[str, Any]:
+def load_equipments(path: Path) -> dict[str, EquipmentEntry]:
+    return cast(dict[str, EquipmentEntry], load_data(path))
+
+def load_recipes(path: Path) -> dict[str, RecipeEntry]:
+    return cast(dict[str, RecipeEntry], load_data(path))
+
+def load_resources(path: Path) -> dict[str, ResourceEntry]:
+    return cast(dict[str, ResourceEntry], load_data(path))
+
+
+def load_data(filename: Path) -> dict[str, Any]:
     """
     Load JSON data from the given filename.
     If the file does not exist, create an empty JSON object.
@@ -20,7 +32,7 @@ def load_data(filename: str) -> dict[str, Any]:
     return data
 
 
-def dump_data(data: dict[str, Any], filename: str) -> None:
+def save_data(data: dict[str, Any], filename: Path) -> None:
     """
     Save the given data to a JSON file.
     """

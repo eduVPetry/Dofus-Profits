@@ -1,0 +1,3 @@
+from typing import Any
+
+def copy(text: str) -> None: ...

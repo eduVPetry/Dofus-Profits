@@ -1,29 +1,16 @@
 from datetime import datetime, timedelta
-from typing import Any, Callable, TypedDict, cast
+from pathlib import Path
+from typing import Any, Callable, cast
 
-from src.path_utils import get_profession_filename, get_recipes_filename
+from .dofus_types import ResourceEntry, EquipmentEntry, RecipeEntry
+from .path_utils import get_profession_path, get_recipes_path
 
 
-# Type aliases
-class ResourceEntry(TypedDict, total=False):
-    price: int
-    time_updated: str
-
-class EquipmentEntry(TypedDict, total=False):
-    sell_price: int
-    craft_cost: int
-    profit: int
-    roi: float
-    time_updated: str
-
-class RecipeEntry(TypedDict):
-    recipe: dict[str, int]
-    level: int
-
+# Type alias for JSON data
 JSONDict = dict[str, Any]
 
 
-def is_earlier_than_threshold(timestamp: datetime | None, threshold_hours: int) -> bool:
+def ensure_fresh(timestamp: datetime | None, threshold_hours: int) -> bool:
     """
     Check if a given timestamp is within a certain threshold of the current time.
     """
@@ -64,29 +51,34 @@ def update_all_equipments_given_resources(
     resources: dict[str, ResourceEntry],
     updated_resources: set[str],
     server: str,
-    PROFESSIONS: tuple[str, ...],
-    load_data_func: Callable[[str], JSONDict],
-    dump_data_func: Callable[[JSONDict, str], None],
+    PROFESSIONS: list[str],
+    load_data_func: Callable[[Path], JSONDict],
+    save_data_func: Callable[[JSONDict, Path], None],
 ) -> None:
     """
     Update equipments across all professions that depend on the given updated_resources.
     This function uses injected load_data_func and dump_data_func to avoid direct file I/O.
     """
     for profession in PROFESSIONS:
-        profession_filename = get_profession_filename(server, profession)
-        recipes_filename = get_recipes_filename(profession)
+        profession_filename = get_profession_path(server, profession)
+        recipes_filename = get_recipes_path(profession)
         equipments = cast(dict[str, EquipmentEntry], load_data_func(profession_filename))
         recipes = cast(dict[str, RecipeEntry], load_data_func(recipes_filename))
 
         updated = False
         for equipment_name in equipments:
-            needed_resources = recipes.get(equipment_name, {}).get("recipe", {})
+            recipe_entry = recipes.get(equipment_name)
+            if isinstance(recipe_entry, dict):
+                needed_resources = recipe_entry.get("recipe", {})
+            else:
+                needed_resources = {}
+
             if any(r in updated_resources for r in needed_resources):
                 update_equipment(resources, recipes, equipments, equipment_name)
                 updated = True
 
         if updated:
-            dump_data_func(equipments, profession_filename)
+            save_data_func(equipments, profession_filename)
 
 
 def calculate_profit(sell_price: int, craft_cost: int) -> int:
@@ -116,7 +108,7 @@ def get_equipment_info_str(
     level = recipes[equipment_name]["level"]
     profit = equipment["profit"]
     profit_color = "#00FF00" if profit > 0 else "#FF0000"
-    profit = f"{profit:,}".replace(",", ".")
+    profit_str = f"{profit:,}".replace(",", ".")
     roi = equipment.get("roi")
     roi_str = f"(ROI: {roi:.2f}%)" if roi is not None else ""
 
@@ -125,7 +117,7 @@ def get_equipment_info_str(
         f"[{eq_color}][{equipment_name}][/{eq_color}] (Level {level})\n"
         f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".") + "\n"
         f"Custo de Craft: {equipment['craft_cost']:,}".replace(",", ".") + "\n"
-        f"Lucro: [{profit_color}]{profit}[/{profit_color}] Kamas {roi_str}"
+        f"Lucro: [{profit_color}]{profit_str}[/{profit_color}] Kamas {roi_str}"
     )
 
 

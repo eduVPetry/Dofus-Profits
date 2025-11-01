@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import TypedDict
+from contextlib import AbstractContextManager
+from typing import TypedDict, cast
 
 from cv2 import (
     boundingRect,
@@ -69,7 +70,7 @@ def preprocess_image(img: Img, upscale: int = 2) -> Img:
     """
     # Upscale gently
     h, w = img.shape[:2]
-    img = resize(img, (w * upscale, h * upscale), interpolation=INTER_LINEAR)
+    img = resize(img, (w * upscale, h * upscale), interpolation=INTER_LINEAR).astype(np.uint8)
 
     # HSV segmentation
     hsv = cvtColor(img, COLOR_BGR2HSV)
@@ -81,10 +82,17 @@ def preprocess_image(img: Img, upscale: int = 2) -> Img:
     _, white_mask = threshold(white_score, 180, 255, THRESH_BINARY)
 
     # Red text: two hue bands + R-channel dominance (avoids orange leaks)
-    red_h1 = inRange(hsv, (0, 80, 120), (10, 255, 255))
-    red_h2 = inRange(hsv, (170, 80, 120), (180, 255, 255))
+    lower_h1 = np.array((0, 80, 120), dtype=np.uint8)
+    upper_h1 = np.array((10, 255, 255), dtype=np.uint8)
+    red_h1 = inRange(hsv, lower_h1, upper_h1)
+    lower_h2 = np.array((170, 80, 120), dtype=np.uint8)
+    upper_h2 = np.array((180, 255, 255), dtype=np.uint8)
+    red_h2 = inRange(hsv, lower_h2, upper_h2)
     red_h = bitwise_or(red_h1, red_h2)
-    r_dom = inRange(subtract(R, cv_max(G, B)), 20, 255)
+    diff = subtract(R, cv_max(G, B))
+    lower = np.full_like(diff, 20, dtype=np.uint8)
+    upper = np.full_like(diff, 255, dtype=np.uint8)
+    r_dom = inRange(diff, lower, upper)
     red_mask = bitwise_and(red_h, r_dom)
 
     # Combine + light cleanup (keep strokes sharp)
@@ -101,8 +109,8 @@ def preprocess_image(img: Img, upscale: int = 2) -> Img:
 
     # Black digits on white for Tesseract
     bin_img = 255 - mask
-    bin_img = copyMakeBorder(bin_img, 8, 8, 8, 8, BORDER_CONSTANT, value=255)
-    return bin_img
+    bin_img = copyMakeBorder(bin_img, 8, 8, 8, 8, BORDER_CONSTANT, value=255).astype(np.uint8)
+    return cast(Img, bin_img)
 
 
 def tight_crop(bin_img: Img) -> Img:
@@ -111,7 +119,7 @@ def tight_crop(bin_img: Img) -> Img:
         return bin_img
     x, y, w, h = boundingRect(nz)
     cropped = bin_img[y : y + h, x : x + w]
-    return copyMakeBorder(cropped, 4, 4, 4, 4, BORDER_CONSTANT, value=255)
+    return copyMakeBorder(cropped, 4, 4, 4, 4, BORDER_CONSTANT, value=255).astype(np.uint8)
 
 
 OCR_CFGS: list[str] = [
@@ -171,7 +179,7 @@ def double_click_with_hold(hold_duration: float = 0.05, interval: float = 0.1) -
 
 def press_ctrl_v() -> None:
     """Simulate Ctrl+V (paste) using the keyboard."""
-    with keyboard.pressed(Key.ctrl):
+    with cast(AbstractContextManager, keyboard.pressed(Key.ctrl)):
         keyboard.press("v")
         keyboard.release("v")
 
@@ -330,7 +338,7 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
 
     if not price:
         # Define the region to capture (x1, y1, width, height)
-        region: tuple[int, int, int, int] = (325, 320, 110, 28)
+        region = (325, 320, 110, 28)
 
         # Capture the screen once
         shot = capture_screen(region)
