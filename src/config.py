@@ -3,11 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime
 from io import StringIO
+from pathlib import Path
 import re
 from typing import Any
 from ruamel.yaml import YAML
 
-from src.path_utils import get_absolute_path
+from .path_utils import get_absolute_path
 
 
 @dataclass(slots=True)
@@ -29,7 +30,7 @@ class Config:
     equipment_blacklist: list[str] = field(default_factory=list)
 
     # Runtime only
-    current_server: str | None = field(default=None, metadata={"persist": False})
+    current_server: str = field(default="", metadata={"persist": False})
     current_city: str = field(default="", metadata={"persist": False})
 
     @classmethod
@@ -53,7 +54,7 @@ class Config:
 
         # Initialize runtime defaults
         cfg.current_city = cfg.default_city or ""
-        cfg.current_server = None
+        cfg.current_server = ""
         return cfg
 
     def to_dict(self) -> dict[str, Any]:
@@ -79,13 +80,12 @@ def _serialize_dataclass(obj: Any) -> Any:
         return obj
 
 
-def load_config(path: str | None = None) -> Config:
+def load_config() -> Config:
     """
     Carrega a configuração do YAML e retorna um objeto Config.
     Usa ruamel.yaml (modo seguro) e UTF-8.
     """
-    if path is None:
-        path = get_absolute_path("src/config/config.yaml")
+    path = get_absolute_path(Path("config/config.yaml"))
 
     yaml = YAML(typ="safe")
     yaml.allow_unicode = True
@@ -96,13 +96,12 @@ def load_config(path: str | None = None) -> Config:
     return Config.from_dict(raw)
 
 
-def save_config(config: Config, path: str | None = None) -> None:
+def save_config(config: Config) -> None:
     """
     Salva o objeto Config no arquivo YAML.
     Mantém formatação legível e suporte a Unicode.
     """
-    if path is None:
-        path = get_absolute_path("src/config/config.yaml")
+    path = get_absolute_path(Path("config/config.yaml"))
 
     yaml = YAML()
     yaml.indent(mapping=2, sequence=4, offset=2)

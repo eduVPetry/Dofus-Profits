@@ -4,7 +4,7 @@ import threading
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
-from typing import Sequence
+from typing import Any, Sequence
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ def send_email(
     to: Sequence[str],
     subject: str,
     text: str,
-) -> str:
+) -> Any | None:
     if not to:
         print("Mail not sent. Provide at least one recipient.")
         return ""
