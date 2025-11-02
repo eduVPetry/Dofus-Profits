@@ -1,10 +1,11 @@
-import keyring
 import smtplib
 import threading
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
 from typing import Any, Sequence
+
+import keyring
 
 
 @dataclass(frozen=True)

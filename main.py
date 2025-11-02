@@ -1,35 +1,37 @@
 from __future__ import annotations
+
+from datetime import datetime
+from sys import exit
 from typing import Callable, cast
+
+from pyperclip import copy
+
 from src.auto import fetch_equipment_price, fetch_resource_price
 from src.config import Config, Thresholds, load_config, save_config
 from src.dofus_types import EquipmentEntry, Recipe, RecipeEntry, ResourceEntry
 from src.io_utils import load_data, load_equipments, load_recipes, load_resources, save_data
-from src.scraping import scrape
-from src.mailer import SMTPConfig, send_email_in_background
 from src.logic import (
     ensure_fresh,
-    update_equipment,
-    update_all_equipments_given_resources,
     get_multiple_equipments_info_str,
+    update_all_equipments_given_resources,
+    update_equipment,
 )
-from src.ui import (
-    display_equipments,
-    get_bool_input,
-    get_level_interval_input,
-    get_names_input,
-    get_integer_input,
-    get_profession_input,
-    get_ready_input,
-)
+from src.mailer import SMTPConfig, send_email_in_background
 from src.path_utils import (
     get_profession_path,
     get_recipes_path,
     get_resources_path,
 )
-
-from datetime import datetime
-from pyperclip import copy
-from sys import exit
+from src.scraping import scrape
+from src.ui import (
+    display_equipments,
+    get_bool_input,
+    get_integer_input,
+    get_level_interval_input,
+    get_names_input,
+    get_profession_input,
+    get_ready_input,
+)
 
 
 def option1(config: Config) -> None:
@@ -53,10 +55,7 @@ def option1(config: Config) -> None:
 
     # Prompt user for option
     input_option = get_integer_input(
-        "========== Entrada ==========\n"
-        "1. Manual\n"
-        "2. Intervalo de level\n"
-        "3. Voltar\n\n",
+        "========== Entrada ==========\n" "1. Manual\n" "2. Intervalo de level\n" "3. Voltar\n\n",
         low=1,
         high=3,
     )
@@ -65,61 +64,49 @@ def option1(config: Config) -> None:
 
     if input_option == 1:
         # Ask user for equipments
-        equipment_names: list[str] = get_names_input(
-            'Equipamentos ("[equip1] [equip2] [equip3] ...") para calcular: ')
+        equipment_names: list[str] = get_names_input('Equipamentos ("[equip1] [equip2] [equip3] ...") para calcular: ')
     else:  # input_option == 2
         # Ask user for level interval
         start_level, end_level = get_level_interval_input()
         equipment_names = [
-            equipment_name
-            for equipment_name in recipes
-            if start_level <= recipes[equipment_name]["level"] <= end_level
+            equipment_name for equipment_name in recipes if start_level <= recipes[equipment_name]["level"] <= end_level
         ]
         if not equipment_names:
-            print(
-                f"Não há equipamentos de {profession} de level {start_level}-{end_level}.")
+            print(f"Não há equipamentos de {profession} de level {start_level}-{end_level}.")
             return  # No equipments in this level range
-        print(
-            f"Há {len(equipment_names)} equipamentos de {profession} de level {start_level}-{end_level}.")
+        print(f"Há {len(equipment_names)} equipamentos de {profession} de level {start_level}-{end_level}.")
         if not get_bool_input("Deseja prosseguir? [S/N] "):
             return  # User chose not to procceed
 
     # Ensure recipes exist
     for equipment_name in equipment_names:
         if equipment_name not in recipes:
+            print(f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.")
             print(
-                f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.")
-            print(
-                f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n")
+                f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n"
+            )
 
             # Get the recipe from the user
             recipe_resources: list[str] = get_names_input(
-                f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{equipment_name}]: ')
+                f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{equipment_name}]: '
+            )
 
             # Get the quantity of each resource
             while True:
                 quantities = (
-                    input(
-                        f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: ")
+                    input(f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: ")
                     .strip()
                     .split(" ")
                 )
                 if len(quantities) == len(recipe_resources):
                     break
-                print(
-                    "O número de quantidades não corresponde ao número de recursos. Tente novamente."
-                )
+                print("O número de quantidades não corresponde ao número de recursos. Tente novamente.")
             # Get the level of the equipment
-            level = get_integer_input(
-                f"Level de [{equipment_name}]: ", low=1, high=200
-            )
+            level = get_integer_input(f"Level de [{equipment_name}]: ", low=1, high=200)
             # Update the recipe
             recipes[equipment_name] = {
                 "level": level,
-                "recipe": {
-                    resource: int(qty)
-                    for resource, qty in zip(recipe_resources, quantities)
-                },
+                "recipe": {resource: int(qty) for resource, qty in zip(recipe_resources, quantities, strict=False)},
             }
             print()
 
@@ -130,9 +117,7 @@ def option1(config: Config) -> None:
 
     # Update equipment prices
     print(f"Vá para o mercado de equipamentos de {config.current_city}.")
-    get_ready_input(
-        "Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] "
-    )
+    get_ready_input("Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ")
 
     equipments_to_update: set[str] = set(equipment_names)
     equipments_blacklisted: set[str] = equipments_to_update & set(config.equipment_blacklist)
@@ -140,9 +125,7 @@ def option1(config: Config) -> None:
 
     # Ask user to manually input prices of blacklisted equipments
     if equipments_blacklisted:
-        print(
-            "Alguns equipamentos estão na blacklist e talvez precisem ser atualizados manualmente."
-        )
+        print("Alguns equipamentos estão na blacklist e talvez precisem ser atualizados manualmente.")
 
     counter = 1
     total = len(equipments_blacklisted)
@@ -235,13 +218,10 @@ def option1(config: Config) -> None:
 
     # Update resource prices
     print(f"Vá para o mercado de recursos de {config.current_city}.")
-    get_ready_input(
-        "Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ")
+    get_ready_input("Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ")
 
     resources_to_update: set[str] = set(
-        resource
-        for equipment_name in equipment_names
-        for resource in recipes[equipment_name]["recipe"]
+        resource for equipment_name in equipment_names for resource in recipes[equipment_name]["recipe"]
     )
     resources_blacklisted = resources_to_update & set(config.resource_blacklist)
     resources_not_blacklisted = resources_to_update - resources_blacklisted
@@ -350,7 +330,7 @@ def option1(config: Config) -> None:
         config.current_server,
         config.professions,
         load_data,
-        save_data
+        save_data,
     )
 
     # Save all changes
@@ -359,8 +339,7 @@ def option1(config: Config) -> None:
     save_data(resources, resources_path)
 
     # Display results
-    info_str = get_multiple_equipments_info_str(
-        equipments, recipes, equipment_names)
+    info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
     display_equipments(info_str)
 
 
@@ -386,7 +365,7 @@ def option2(config: Config) -> None:
             level = get_integer_input(f"Level de [{equipment_name}]: ", low=1, high=200)
             recipes[equipment_name] = {
                 "level": level,
-                "recipe": recipe.get("recipe", {}) if recipe is not None else {}
+                "recipe": recipe.get("recipe", {}) if recipe is not None else {},
             }
 
     # Ask for sort option
@@ -408,9 +387,7 @@ def option2(config: Config) -> None:
 
     # XP-based sorts
     if sort_option == 6 or sort_option == 7:
-        user_level = get_integer_input(
-            f"Qual é seu level de {profession}? ", low=1, high=200
-        )
+        user_level = get_integer_input(f"Qual é seu level de {profession}? ", low=1, high=200)
 
         # Filter equipments to only those within user's level window
         min_level = max(0, user_level - 24)
@@ -424,19 +401,85 @@ def option2(config: Config) -> None:
         # XP tables (index by ~50, ~100, ~150) -> each has 25 entries
         xp: list[list[float]] = [
             [  # ~lvl 50
-                1.0, 0.89, 0.79, 0.704, 0.63, 0.566, 0.512, 0.464, 0.423,
-                0.386, 0.354, 0.325, 0.299, 0.276, 0.255, 0.235, 0.218,
-                0.202, 0.188, 0.174, 0.162, 0.15, 0.14, 0.13, 0.12,
+                1.0,
+                0.89,
+                0.79,
+                0.704,
+                0.63,
+                0.566,
+                0.512,
+                0.464,
+                0.423,
+                0.386,
+                0.354,
+                0.325,
+                0.299,
+                0.276,
+                0.255,
+                0.235,
+                0.218,
+                0.202,
+                0.188,
+                0.174,
+                0.162,
+                0.15,
+                0.14,
+                0.13,
+                0.12,
             ],
             [  # ~lvl 100
-                1.0, 0.901, 0.809, 0.73, 0.661, 0.607, 0.552, 0.51, 0.469,
-                0.434, 0.404, 0.377, 0.353, 0.331, 0.311, 0.293, 0.277,
-                0.261, 0.248, 0.235, 0.223, 0.212, 0.202, 0.193, 0.185,
+                1.0,
+                0.901,
+                0.809,
+                0.73,
+                0.661,
+                0.607,
+                0.552,
+                0.51,
+                0.469,
+                0.434,
+                0.404,
+                0.377,
+                0.353,
+                0.331,
+                0.311,
+                0.293,
+                0.277,
+                0.261,
+                0.248,
+                0.235,
+                0.223,
+                0.212,
+                0.202,
+                0.193,
+                0.185,
             ],
             [  # ~lvl 150
-                1.0, 0.903, 0.819, 0.734, 0.666, 0.612, 0.558, 0.515, 0.476,
-                0.443, 0.412, 0.386, 0.362, 0.34, 0.32, 0.302, 0.286,
-                0.271, 0.258, 0.245, 0.233, 0.222, 0.213, 0.203, 0.195,
+                1.0,
+                0.903,
+                0.819,
+                0.734,
+                0.666,
+                0.612,
+                0.558,
+                0.515,
+                0.476,
+                0.443,
+                0.412,
+                0.386,
+                0.362,
+                0.34,
+                0.32,
+                0.302,
+                0.286,
+                0.271,
+                0.258,
+                0.245,
+                0.233,
+                0.222,
+                0.213,
+                0.203,
+                0.195,
             ],
         ]
 
@@ -463,9 +506,7 @@ def option2(config: Config) -> None:
         sorted_equipment_names = sorted(equipments, key=xp_key, reverse=reverse)
 
         # Generate and show information
-        info_str = get_multiple_equipments_info_str(
-            equipments, recipes, sorted_equipment_names
-        )
+        info_str = get_multiple_equipments_info_str(equipments, recipes, sorted_equipment_names)
         display_equipments(info_str)
         return
 
@@ -505,9 +546,7 @@ def option2(config: Config) -> None:
     sorted_equipment_names = sorted(equipments, key=key_func, reverse=reverse)
 
     # Generate and show information
-    info_str = get_multiple_equipments_info_str(
-        equipments, recipes, sorted_equipment_names
-    )
+    info_str = get_multiple_equipments_info_str(equipments, recipes, sorted_equipment_names)
     display_equipments(info_str)
 
 
@@ -516,10 +555,7 @@ def option3(config: Config) -> None:
     (3) Ver recursos
     """
     sort_option = get_integer_input(
-        "========== Ordenar por ==========\n"
-        "1. Ordem alfabética\n"
-        "2. Preço\n"
-        "3. Voltar\n\n",
+        "========== Ordenar por ==========\n" "1. Ordem alfabética\n" "2. Preço\n" "3. Voltar\n\n",
         low=1,
         high=3,
     )
@@ -568,9 +604,7 @@ def option4(config: Config) -> None:
     # Ensure that equipment recipe exists
     for equipment_name in equipment_names:
         if equipment_name not in recipes:
-            print(
-                f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.\n"
-            )
+            print(f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.\n")
             # Get the recipe from the user
             recipe_resources: list[str] = get_names_input(
                 f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{equipment_name}]: '
@@ -579,28 +613,19 @@ def option4(config: Config) -> None:
             # Get the quantity of each resource
             while True:
                 quantities = (
-                    input(
-                        f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: "
-                    )
+                    input(f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: ")
                     .strip()
                     .split(" ")
                 )
                 if len(quantities) == len(recipe_resources):
                     break
-                print(
-                    "O número de quantidades não corresponde ao número de recursos. Tente novamente."
-                )
+                print("O número de quantidades não corresponde ao número de recursos. Tente novamente.")
 
             # Get the level of the equipment
-            level = get_integer_input(
-                f"Level de [{equipment_name}]: ", low=1, high=200
-            )
+            level = get_integer_input(f"Level de [{equipment_name}]: ", low=1, high=200)
 
             # Update the recipe
-            recipe: Recipe = {
-                resource: int(qty)
-                for resource, qty in zip(recipe_resources, quantities)
-            }
+            recipe: Recipe = {resource: int(qty) for resource, qty in zip(recipe_resources, quantities, strict=False)}
 
             recipes[equipment_name] = {
                 "level": level,
@@ -610,9 +635,7 @@ def option4(config: Config) -> None:
 
     # Update equipment prices
     print(f"Vá para o mercado de equipamentos de {config.current_city}.")
-    get_ready_input(
-        "Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] "
-    )
+    get_ready_input("Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ")
 
     equipments_to_update: set[str] = set(equipment_names)
     equipments_blacklisted: set[str] = equipments_to_update & set(config.equipment_blacklist)
@@ -620,9 +643,7 @@ def option4(config: Config) -> None:
 
     # Ask user to manually input prices of blacklisted equipments
     if equipments_blacklisted:
-        print(
-            "Alguns equipamentos estão na blacklist e precisam ser atualizados manualmente."
-        )
+        print("Alguns equipamentos estão na blacklist e precisam ser atualizados manualmente.")
 
     counter = 1
     total = len(equipments_blacklisted)
@@ -668,8 +689,7 @@ def option4(config: Config) -> None:
 
     save_data(equipments, profession_path)
 
-    info_str = get_multiple_equipments_info_str(
-        equipments, recipes, equipment_names)
+    info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
     display_equipments(info_str)
 
 
@@ -680,27 +700,18 @@ def option5(config: Config) -> None:
     resources_path = get_resources_path(config.current_server)
     resources: dict[str, ResourceEntry] = load_resources(resources_path)
 
-    resources_to_update: set[str] = set(
-        get_names_input(
-            'Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: ')
-    )
+    resources_to_update: set[str] = set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))
     resources_blacklisted: set[str] = resources_to_update & set(config.resource_blacklist)
     resources_not_blacklisted: set[str] = resources_to_update - resources_blacklisted
 
     # Ask user to manually input prices of blacklisted resources
     if resources_blacklisted:
-        print(
-            "Alguns recursos estão na blacklist e precisam ser atualizados manualmente."
-        )
+        print("Alguns recursos estão na blacklist e precisam ser atualizados manualmente.")
 
     counter = 1
     total = len(resources_blacklisted)
     for resource in resources_blacklisted:
-        print(
-            f"[{counter}/{total}] Preço de compra de [{resource}]: ",
-            end="",
-            flush=True
-        )
+        print(f"[{counter}/{total}] Preço de compra de [{resource}]: ", end="", flush=True)
         counter += 1
         copy(resource)
         resources[resource] = {
@@ -715,9 +726,7 @@ def option5(config: Config) -> None:
     counter = 1
     total = len(resources_not_blacklisted)
     for resource in resources_not_blacklisted:
-        print(
-            f"[{counter}/{total}] Preço de compra de [{resource}]: ", end="", flush=True
-        )
+        print(f"[{counter}/{total}] Preço de compra de [{resource}]: ", end="", flush=True)
         counter += 1
         copy(resource)
         price = fetch_resource_price(resource, config.current_city)
@@ -757,7 +766,7 @@ def option5(config: Config) -> None:
         config.current_server,
         config.professions,
         load_data,
-        save_data
+        save_data,
     )
     save_data(resources, resources_path)
 
@@ -806,6 +815,7 @@ def menu(config: Config) -> int:
 
 # Type alias
 MenuFunc = Callable[[Config], None]
+
 
 def main() -> None:
     print("======================== Dofus Profits ========================\n")

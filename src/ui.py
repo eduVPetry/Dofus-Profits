@@ -1,18 +1,17 @@
-from sys import maxsize
 from re import findall
-from rich.console import Console
+from sys import maxsize
 
+from rich.console import Console
 
 # Rich print
 console = Console(highlight=False)
+
 
 def rprint(*args, **kwargs):
     console.print(*args, **kwargs)
 
 
-def get_integer_input(
-    prompt: str = "", low: int = 0, high: int = maxsize, end: str = "\n"
-) -> int:
+def get_integer_input(prompt: str = "", low: int = 0, high: int = maxsize, end: str = "\n") -> int:
     while True:
         _input = input(prompt).strip().replace(".", "")
         if _input.isdigit():
@@ -106,6 +105,7 @@ def get_profession_input(professions: list[str]) -> str | None:
     if prof_option == back_option:
         return None  # User chose to go back
     return professions[prof_option - 1]
+
 
 def display_equipments(info: str) -> None:
     rprint(info)

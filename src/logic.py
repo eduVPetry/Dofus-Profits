@@ -2,9 +2,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, cast
 
-from .dofus_types import ResourceEntry, EquipmentEntry, RecipeEntry
+from .dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
 from .path_utils import get_profession_path, get_recipes_path
-
 
 # Type alias for JSON data
 JSONDict = dict[str, Any]
@@ -33,8 +32,7 @@ def update_equipment(
     equipment = equipments[equipment_name]
 
     craft_cost = sum(
-        resources.get(res, {}).get("price", 0) * qty
-        for res, qty in recipes[equipment_name]["recipe"].items()
+        resources.get(res, {}).get("price", 0) * qty for res, qty in recipes[equipment_name]["recipe"].items()
     )
 
     if "sell_price" not in equipment:
@@ -115,8 +113,9 @@ def get_equipment_info_str(
     eq_color = "#00AAFF"
     return (
         f"[{eq_color}][{equipment_name}][/{eq_color}] (Level {level})\n"
-        f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".") + "\n"
-        f"Custo de Craft: {equipment['craft_cost']:,}".replace(",", ".") + "\n"
+        f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".")
+        + "\n" f"Custo de Craft: {equipment['craft_cost']:,}".replace(",", ".")
+        + "\n"
         f"Lucro: [{profit_color}]{profit_str}[/{profit_color}] Kamas {roi_str}"
     )
 
@@ -136,7 +135,5 @@ def get_multiple_equipments_info_str(
     Returns:
         str: Formatted string containing info for each equipment separated by a blank line.
     """
-    info_strings = [
-        get_equipment_info_str(equipments, recipes, name) for name in equipment_names
-    ]
+    info_strings = [get_equipment_info_str(equipments, recipes, name) for name in equipment_names]
     return "\n\n".join(info_strings)

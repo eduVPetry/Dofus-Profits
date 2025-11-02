@@ -1,48 +1,35 @@
 from __future__ import annotations
 
+import re
+import unicodedata
 from contextlib import AbstractContextManager
+from random import randint, random, uniform
+from re import sub
+from time import sleep
 from typing import TypedDict, cast
 
+import numpy as np
 from cv2 import (
     COLOR_BGR2GRAY,
     INTER_CUBIC,
-    boundingRect,
-    findNonZero,
-    resize,
-    cvtColor,
-    split,
-    inRange,
-    bitwise_or,
-    bitwise_and,
-    subtract,
-    max as cv_max,
-    threshold,
-    morphologyEx,
-    getStructuringElement,
-    copyMakeBorder,
-    countNonZero,
-    imwrite,
-    BORDER_CONSTANT,
-    MORPH_CLOSE,
-    COLOR_BGR2HSV,
-    INTER_LINEAR,
     THRESH_BINARY,
     THRESH_OTSU,
+    cvtColor,
+    resize,
+    threshold,
 )
-from pytesseract import image_to_string
-import numpy as np
-from os import makedirs
-from random import randint, uniform, random
-from re import sub
-from time import sleep
-from pyautogui import screenshot
-from pynput.mouse import Controller as MouseController, Button
-from pynput.keyboard import Controller as KeyboardController, Key
-
 
 # Type aliases
 from numpy.typing import NDArray
+from pyautogui import screenshot
+from pynput.keyboard import Controller as KeyboardController
+from pynput.keyboard import Key
+from pynput.mouse import Button
+from pynput.mouse import Controller as MouseController
+from pytesseract import image_to_string
+
 Img = NDArray[np.uint8]
+
 
 class StoreData(TypedDict):
     x_center: int
@@ -51,6 +38,7 @@ class StoreData(TypedDict):
     x_upper_offset: int
     y_lower_offset: int
     y_upper_offset: int
+
 
 class StoreEntry(TypedDict):
     resource: StoreData
@@ -83,9 +71,9 @@ def preprocess_image(img: Img, upscale: int = 2) -> Img:
 
 def extract_numbers(img: Img) -> int:
     """Use Tesseract to extract numbers from the image and remove dots."""
-    custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
+    custom_config = r"--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789."
     text = image_to_string(img, config=custom_config)
-    cleaned_text = sub(r'\.', '', text)  # Remove all dots
+    cleaned_text = sub(r"\.", "", text)  # Remove all dots
     try:
         return int(cleaned_text)  # Convert to integer
     except ValueError:
@@ -135,7 +123,7 @@ def move_mouse_with_randomness(
     x_upper_offset: int,
     y_lower_offset: int,
     y_upper_offset: int,
-    duration: float
+    duration: float,
 ) -> None:
     """Move the mouse to a position with added human-like randomness."""
     target_x = x + randint(-x_lower_offset, x_upper_offset)
@@ -223,8 +211,8 @@ def search_store() -> None:
 
     # Move to the search box and click
     move_mouse_with_randomness(
-        x= 465,
-        y= 175,
+        x=465,
+        y=175,
         x_lower_offset=45,
         x_upper_offset=45,
         y_lower_offset=4,
@@ -251,6 +239,12 @@ def search_store() -> None:
     sleep(uniform(0.6, 0.75))
 
 
+def safe_filename(name: str) -> str:
+    name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    name = re.sub(r"[^A-Za-z0-9_.-]", "_", name)  # Substitui caracteres inválidos
+    return name
+
+
 def fetch_equipment_price(equipment_name: str, city: str) -> int:
     search_store()
 
@@ -261,15 +255,15 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     shot = capture_screen(region)
 
     # Debug image
-    makedirs("debug_images", exist_ok=True)
-    imwrite(f"debug_images/debug_prices_try1_{equipment_name}.png", shot)
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_prices_try1_{safe_filename(equipment_name)}.png", shot)
 
     # Preprocess the image
     processed_image = preprocess_image(shot)
 
     # Debug processed image
-    makedirs("debug_images", exist_ok=True)
-    imwrite(f"debug_images/debug_processed_prices_try1_{equipment_name}.png", processed_image)
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_processed_prices_try1_{safe_filename(equipment_name)}.png", processed_image)
 
     # Extract numbers from the region
     price = extract_numbers(processed_image)
@@ -282,15 +276,15 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
         shot = capture_screen(region)
 
         # Debug image
-        makedirs("debug_images", exist_ok=True)
-        imwrite(f"debug_images/debug_prices_try2_{equipment_name}.png", shot)
+        # makedirs("debug_images", exist_ok=True)
+        # imwrite(f"debug_images/debug_prices_try2_{safe_filename(equipment_name)}.png", shot)
 
         # Preprocess the image
         processed_image = preprocess_image(shot)
 
         # Debug processed image
-        makedirs("debug_images", exist_ok=True)
-        imwrite(f"debug_images/debug_processed_prices_try2_{equipment_name}.png", processed_image)
+        # makedirs("debug_images", exist_ok=True)
+        # imwrite(f"debug_images/debug_processed_prices_try2_{safe_filename(equipment_name)}.png", processed_image)
 
         # Extract numbers from the region
         price = extract_numbers(processed_image)
@@ -305,14 +299,19 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (214, 214, 92, 92)  # Captures the entire column containing all four prices
+    region: tuple[int, int, int, int] = (
+        214,
+        214,
+        92,
+        92,
+    )  # Captures the entire column containing all four prices
 
     # Capture the screen once
     shot = capture_screen(region)
 
     # Debug image
-    makedirs("debug_images", exist_ok=True)
-    imwrite(f"debug_images/debug_prices_{resource_name}.png", shot)  # Save the full region
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_prices_{safe_filename(resource_name)}.png", shot)  # Save the full region
 
     # Split the screenshot into four subregions (manually define y-coordinates for each price)
     height = 23
@@ -322,14 +321,11 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     processed_images: list[Img] = list(map(preprocess_image, subregions))
 
     # Debug processed images
-    for i in range(len(processed_images)):
-        imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
+    # for i in range(len(processed_images)):
+    #     imwrite(f"debug_images/debug_prices_{safe_filename(resource_name)}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
-    prices: list[float] = [
-        extract_numbers(processed_images[i]) / 10**i
-        for i in range(len(processed_images))
-    ]
+    prices: list[float] = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
 
     # Filter out non-positive values and perform rounding
     valid_prices = list(map(round, filter(lambda price: price > 9, prices)))

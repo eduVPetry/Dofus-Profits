@@ -27,6 +27,7 @@ last_scraped: '2025-11-02T15:33:49.756908'
 
 resource_blacklist:
   - Âmbar
+  - Concentrado de floresta
   - Ferro
   - Kola
   - Kralamor
@@ -42,6 +43,7 @@ equipment_blacklist:
   - Asas de madeira
   - Astuto
   - Corvocapa
+  - Entravador
   - Fugitivo
   - Jogador
   - Koloss
@@ -49,3 +51,4 @@ equipment_blacklist:
   - Pá do Professor Xa
   - Sortudo
   - Tanganiglu
+  - Viajante
