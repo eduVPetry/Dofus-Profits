@@ -8,7 +8,6 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 
 HEADERS: dict[str, str] = {"accept": "application/json"}
@@ -44,9 +43,7 @@ PROFESSION_TO_ITEM_TYPE: dict[str, list[str]] = {
     "sapateiro": ["Alforjes de Coletor", "Botas", "Cinto"],
 }
 ITEM_TYPE_TO_PROFESSION: dict[str, str] = {
-    item_type: prof
-    for prof, types in PROFESSION_TO_ITEM_TYPE.items()
-    for item_type in types
+    item_type: prof for prof, types in PROFESSION_TO_ITEM_TYPE.items() for item_type in types
 }
 
 
@@ -68,9 +65,7 @@ def make_session() -> requests.Session:
     return session
 
 
-def fetch_json(
-    session: requests.Session, url: str, params: dict[str, Any]
-) -> dict[str, Any]:
+def fetch_json(session: requests.Session, url: str, params: dict[str, Any]) -> dict[str, Any]:
     r = session.get(url, params=params, timeout=30)
     r.raise_for_status()
     return r.json()
@@ -89,12 +84,9 @@ def build_id_name_map(*collections: dict[str, Any]) -> dict[int, str]:
     return id_to_name
 
 
-def build_recipes(
-    equipments: dict[str, Any], id_to_name: dict[int, str]
-) -> dict[str, Any]:
+def build_recipes(equipments: dict[str, Any], id_to_name: dict[int, str]) -> dict[str, Any]:
     """Build recipes per profession from equipment list."""
-    recipes: dict[str, dict[str, Any]] = {p: {}
-                                          for p in PROFESSION_TO_ITEM_TYPE.keys()}
+    recipes: dict[str, dict[str, Any]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE.keys()}
 
     for item in equipments.get("items", []):
         recipe = item.get("recipe")
@@ -119,8 +111,7 @@ def build_recipes(
         eq_name = item.get("name")
         level = item.get("level")
         if eq_name and recipe_dict:
-            recipes[profession][eq_name] = {
-                "level": level, "recipe": recipe_dict}
+            recipes[profession][eq_name] = {"level": level, "recipe": recipe_dict}
 
     return recipes
 
@@ -136,9 +127,7 @@ def scrape() -> None:
         data[key] = fetch_json(session, url, PARAMS)
 
     # Build a global ID -> name map from all categories
-    id_to_name = build_id_name_map(
-        data["equipments"], data["resources"], data["consumables"]
-    )
+    id_to_name = build_id_name_map(data["equipments"], data["resources"], data["consumables"])
 
     # Build recipes and write to files
     recipes = build_recipes(data["equipments"], id_to_name)

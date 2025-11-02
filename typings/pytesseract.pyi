@@ -1,2 +1,3 @@
 from typing import Any
+
 def image_to_string(image: Any, lang: str | None = None, config: str | None = None) -> str: ...

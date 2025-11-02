@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import cast, Any
+from typing import Any, cast
 
 from .dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
 from .path_utils import get_absolute_path
@@ -9,8 +9,10 @@ from .path_utils import get_absolute_path
 def load_equipments(path: Path) -> dict[str, EquipmentEntry]:
     return cast(dict[str, EquipmentEntry], load_data(path))
 
+
 def load_recipes(path: Path) -> dict[str, RecipeEntry]:
     return cast(dict[str, RecipeEntry], load_data(path))
+
 
 def load_resources(path: Path) -> dict[str, ResourceEntry]:
     return cast(dict[str, ResourceEntry], load_data(path))

@@ -11,6 +11,7 @@ class EquipmentEntry(TypedDict, total=False):
 
 Recipe = dict[str, int]
 
+
 class RecipeEntry(TypedDict):
     recipe: Recipe
     level: int

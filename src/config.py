@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
-import re
 from typing import Any
+
 from ruamel.yaml import YAML
 
 from .path_utils import get_absolute_path
@@ -16,6 +17,7 @@ class Thresholds:
     equipment_update_hours: int
     resource_update_hours: int
     scraping_update_hours: int
+
 
 @dataclass(slots=True)
 class Config:
@@ -118,7 +120,7 @@ def save_config(config: Config) -> None:
     yaml.dump(data, stream)
     text = stream.getvalue()
 
-    text = re.sub(r'(?m)(?<=\n)(?=\w)', '\n', text)
+    text = re.sub(r"(?m)(?<=\n)(?=\w)", "\n", text)
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
