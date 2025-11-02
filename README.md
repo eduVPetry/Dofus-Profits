@@ -1,42 +1,115 @@
-# Dofus Profits
+# 🪙 Dofus Profits
 
-Este projeto auxilia no cálculo de lucros de equipamentos no jogo Dofus. Ele permite a visualização e atualização de preços de recursos e equipamentos, assim como a seleção de servidores, tudo via interface de linha de comando (CLI).
+[![Lint](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/lint.yml/badge.svg)](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/lint.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
 
-## Pré-requisitos
+**Dofus Profits** é uma ferramenta de linha de comando (CLI) que auxilia jogadores do jogo **Dofus** a calcular o **lucro de equipamentos** com base nos preços de recursos e receitas.  
+Ela permite visualizar, atualizar e comparar valores de equipamentos e recursos em diferentes servidores — tudo de forma prática pelo terminal.
 
-- Python 3.6 ou superior instalado.
-- `pip` para instalar dependências.
+---
 
-## Instalação das Dependências
+## ⚙️ Pré-requisitos
 
-O projeto utiliza um arquivo `requirements.txt` que lista as bibliotecas necessárias. Para instalar as dependências:
+- Python **3.10+**
+- `pip` (gerenciador de pacotes do Python)
 
-1. Abra um terminal (no Windows, você pode usar o **Win > cmd** ou clicar com o botão direito na pasta do projeto e selecionar "Abrir no Terminal").
-2. Certifique-se de estar na pasta raiz do projeto.
-   - Para ir até a pasta do projeto:
-     ```bash
-     cd <nome_da_pasta_do_projeto>
-     ```
-   - Para voltar à pasta-pai da atual:
-     ```bash
-     cd ..
-     ```
-3. Instale as dependências:
-   ```bash
-   pip install -r requirements.txt
-   ```
+---
 
-## Executando o Programa
+## 📦 Instalação das Dependências
 
-1. Abra o terminal na pasta raiz do projeto.
-2. Execute o comando:
-   ```bash
-   python main.py
-   ```
-3. Siga as instruções exibidas no terminal para selecionar o servidor, calcular lucros, visualizar e atualizar recursos e equipamentos.
+O projeto utiliza o arquivo `requirements.txt` para listar as dependências necessárias.
 
-## Estrutura do Projeto
+```bash
+# Clone o repositório
+git clone https://github.com/eduVPetry/Dofus-Profits.git
+cd Dofus-Profits
 
-- `main.py`: Ponto de entrada principal do programa.
-- `requirements.txt`: Lista de dependências do projeto.
-- `src/`: Contém o código-fonte principal, incluindo lógicas, gerenciamento de dados, interface e arquivos de configuração.
+# Crie um ambiente virtual (opcional, mas recomendado)
+python -m venv .venv
+source .venv/bin/activate   # Linux/macOS
+.venv\Scripts\activate      # Windows
+
+# Instale as dependências
+pip install -r requirements.txt
+```
+
+---
+
+## ▶️ Execução
+
+Para iniciar o programa:
+
+```bash
+python main.py
+```
+
+O menu principal será exibido no terminal, permitindo selecionar o servidor, visualizar e atualizar preços de recursos e calcular lucros de equipamentos.
+
+---
+
+## 📁 Estrutura do Projeto
+
+```text
+Dofus-Profits/
+├── src/
+│   ├── config.py        # Carregamento e salvamento de configurações
+│   ├── io_utils.py      # Funções de entrada e saída
+│   ├── logic.py         # Regras de cálculo e processamento
+│   ├── mailer.py        # Envio de notificações
+│   ├── scraping.py      # Extração de preços e dados
+│   ├── ui.py            # Interface de linha de comando
+│   └── dofus_types.py   # Tipos e dataclasses usados pelo sistema
+├── typings/             # Tipos auxiliares e stubs
+├── config/              # Arquivos de configuração YAML
+├── requirements.txt     # Dependências do projeto
+├── pyproject.toml       # Configuração de linting (Ruff)
+├── .pre-commit-config.yaml  # Hooks locais de qualidade
+└── .github/workflows/   # Workflows de CI (GitHub Actions)
+```
+
+---
+
+## 🧹 Desenvolvimento
+
+O projeto utiliza ferramentas modernas de qualidade de código:
+
+### 🔍 Linting e formatação
+```bash
+# Verificar o código
+ruff check .
+
+# Corrigir automaticamente problemas simples
+ruff check . --fix
+
+# Formatar o código
+ruff format .
+```
+
+### 🪶 Hooks automáticos (pre-commit)
+Os hooks são executados automaticamente antes de cada commit, garantindo consistência:
+
+```bash
+# Instalar o pre-commit (apenas uma vez)
+pre-commit install
+
+# Executar manualmente em todos os arquivos
+pre-commit run --all-files
+```
+
+---
+
+## 🧠 Futuras Melhorias
+- Adicionar testes automatizados (pytest)
+- Suporte a múltiplos idiomas (PT/EN)
+
+---
+
+## 📜 Licença
+Este projeto é distribuído sob a licença [MIT](./LICENSE).
+
+---
+
+## 💡 Créditos
+Desenvolvido por **Eduardo Petry** — Bacharel em Ciência da Computação (UFSC).  
+Inspirado pela economia do universo de *Dofus*.
