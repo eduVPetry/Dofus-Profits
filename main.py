@@ -201,7 +201,7 @@ def option1(config: Config) -> None:
         print()
 
     # Send mail notifying sucess of equipment extraction
-    should_send: bool = len(equipments) > 20
+    should_send: bool = len(equipments_not_blacklisted) > 20
     mail_text = f"Os preços dos equipamentos de {profession} foram extraídos com sucesso."
     if input_option == 2:
         mail_text = f"Os preços dos equipamentos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
@@ -233,10 +233,6 @@ def option1(config: Config) -> None:
             }
         print()
 
-    # Ask if user wants to extract resource prices
-    update_resources = get_bool_input(
-        "Deseja atualizar os preços dos recursos? [S/N] ")
-
     # Update resource prices
     print(f"Vá para o mercado de recursos de {config.current_city}.")
     get_ready_input(
@@ -258,7 +254,7 @@ def option1(config: Config) -> None:
     counter = 1
     total = len(resources_blacklisted)
     for resource in resources_blacklisted:
-        if update_resources or resource not in resources:
+        if resource not in resources:
             print(
                 f"[{counter}/{total}] Preço de compra de [{resource}]: ",
                 end="",
@@ -289,7 +285,7 @@ def option1(config: Config) -> None:
     counter = 1
     total = len(resources_not_blacklisted)
     for resource in resources_not_blacklisted:
-        if update_resources or resource not in resources:
+        if resource not in resources:
             print(
                 f"[{counter}/{total}] Preço de compra de [{resource}]: ",
                 end="",

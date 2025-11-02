@@ -285,12 +285,12 @@ def search_store() -> None:
 
     # Move to the search box and click
     move_mouse_with_randomness(
-        x=687,
-        y=260,
-        x_lower_offset=75,
-        x_upper_offset=75,
-        y_lower_offset=7,
-        y_upper_offset=7,
+        x= 465,
+        y= 175,
+        x_lower_offset=45,
+        x_upper_offset=45,
+        y_lower_offset=4,
+        y_upper_offset=4,
         duration=uniform(0.4, 0.75),
     )
     sleep(uniform(0.33, 0.5))
@@ -301,12 +301,12 @@ def search_store() -> None:
 
     # Move to the item in the store and click
     move_mouse_with_randomness(
-        x=1070,
-        y=320,
-        x_lower_offset=215,
-        x_upper_offset=215,
-        y_lower_offset=25,
-        y_upper_offset=25,
+        x=715,
+        y=210,
+        x_lower_offset=140,
+        x_upper_offset=140,
+        y_lower_offset=10,
+        y_upper_offset=10,
         duration=uniform(0.33, 0.75),
     )
     click_mouse()
@@ -317,7 +317,7 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (320, 340, 115, 30)
+    region: tuple[int, int, int, int] = (230, 225, 75, 15)  # (320, 340, 115, 30)
 
     # Capture the screen once
     shot = capture_screen(region)
@@ -338,7 +338,7 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
 
     if not price:
         # Define the region to capture (x1, y1, width, height)
-        region = (325, 320, 110, 28)
+        region = (235, 205, 70, 13)
 
         # Capture the screen once
         shot = capture_screen(region)
@@ -367,7 +367,7 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (320, 320, 116, 144)  # Captures the entire column containing all four prices
+    region: tuple[int, int, int, int] = (214, 214, 92, 92)  # Captures the entire column containing all four prices
 
     # Capture the screen once
     shot = capture_screen(region)
@@ -377,7 +377,7 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     # imwrite(f"debug_images/debug_prices_{resource_name}.png", shot)  # Save the full region
 
     # Split the screenshot into four subregions (manually define y-coordinates for each price)
-    height = 36
+    height = 23
     subregions: list[Img] = [shot[i : i + height, :] for i in range(0, 4 * height, height)]
 
     # Preprocess the images and save them for debugging

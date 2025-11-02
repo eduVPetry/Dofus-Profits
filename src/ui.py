@@ -108,4 +108,4 @@ def get_profession_input(professions: list[str]) -> str | None:
     return professions[prof_option - 1]
 
 def display_equipments(info: str) -> None:
-    print(info)
+    rprint(info)
