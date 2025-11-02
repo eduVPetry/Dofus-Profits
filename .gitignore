@@ -131,3 +131,6 @@ dmypy.json
 # JSON files
 src/recipes/*.json
 src/servers/*/*.json
+
+# Debug screenshots
+debug_images/*.png

@@ -19,11 +19,11 @@ professions:
   - faz-tudo
 
 thresholds:
-  equipment_update_hours: 8
-  resource_update_hours: 2
+  equipment_update_hours: 0
+  resource_update_hours: 0
   scraping_update_hours: 24
 
-last_scraped: '2025-11-01T00:16:43.231242'
+last_scraped: '2025-11-02T15:33:49.756908'
 
 resource_blacklist:
   - Âmbar
