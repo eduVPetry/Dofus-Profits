@@ -4,6 +4,8 @@ from contextlib import AbstractContextManager
 from typing import TypedDict, cast
 
 from cv2 import (
+    COLOR_BGR2GRAY,
+    INTER_CUBIC,
     boundingRect,
     findNonZero,
     resize,
@@ -64,94 +66,30 @@ def capture_screen(region: tuple[int, int, int, int] | None = None) -> Img:
 
 
 def preprocess_image(img: Img, upscale: int = 2) -> Img:
-    """
-    Returns a binarized (black digits on white) single-channel image
-    robust to white and reddish text on dark UI backgrounds.
-    """
-    # Upscale gently
-    h, w = img.shape[:2]
-    img = resize(img, (w * upscale, h * upscale), interpolation=INTER_LINEAR).astype(np.uint8)
+    """Preprocess the image for better OCR results."""
+    # Upscale the image by a factor (e.g., 2x)
+    upscale_factor = 2  # Adjust this factor as needed
+    height, width = img.shape[:2]
+    upscaled_image = resize(img, (width * upscale_factor, height * upscale_factor), interpolation=INTER_CUBIC)
 
-    # HSV segmentation
-    hsv = cvtColor(img, COLOR_BGR2HSV)
-    _, S, V = split(hsv)
-    B, G, R = split(img)
+    # Convert to grayscale
+    gray = cvtColor(upscaled_image, COLOR_BGR2GRAY)
 
-    # White text (tolerant to antialiasing): score = V - 0.66*S
-    white_score = subtract(V, (2 * S) // 3)
-    _, white_mask = threshold(white_score, 180, 255, THRESH_BINARY)
+    # Binarize the image
+    _, thresh = threshold(gray, 0, 255, THRESH_BINARY + THRESH_OTSU)
 
-    # Red text: two hue bands + R-channel dominance (avoids orange leaks)
-    lower_h1 = np.array((0, 80, 120), dtype=np.uint8)
-    upper_h1 = np.array((10, 255, 255), dtype=np.uint8)
-    red_h1 = inRange(hsv, lower_h1, upper_h1)
-    lower_h2 = np.array((170, 80, 120), dtype=np.uint8)
-    upper_h2 = np.array((180, 255, 255), dtype=np.uint8)
-    red_h2 = inRange(hsv, lower_h2, upper_h2)
-    red_h = bitwise_or(red_h1, red_h2)
-    diff = subtract(R, cv_max(G, B))
-    lower = np.full_like(diff, 20, dtype=np.uint8)
-    upper = np.full_like(diff, 255, dtype=np.uint8)
-    r_dom = inRange(diff, lower, upper)
-    red_mask = bitwise_and(red_h, r_dom)
-
-    # Combine + light cleanup (keep strokes sharp)
-    mask = bitwise_or(white_mask, red_mask)
-    k = getStructuringElement(0, (3, 3))  # MORPH_RECT == 0
-    mask = morphologyEx(mask, MORPH_CLOSE, k, iterations=1)
-
-    # Fallback: if too sparse (pale reds etc.), use fused luminance + Otsu
-    if countNonZero(mask) < 20:
-        lumin = ((R.astype(np.uint16) * 2 + G + B) // 4).astype(np.uint8)
-        redness = np.clip(subtract(R, cv_max(G, B)), 0, 255).astype(np.uint8)
-        fused = np.maximum(lumin, redness)
-        _, mask = threshold(fused, 0, 255, THRESH_BINARY | THRESH_OTSU)
-
-    # Black digits on white for Tesseract
-    bin_img = 255 - mask
-    bin_img = copyMakeBorder(bin_img, 8, 8, 8, 8, BORDER_CONSTANT, value=255).astype(np.uint8)
-    return cast(Img, bin_img)
-
-
-def tight_crop(bin_img: Img) -> Img:
-    nz = findNonZero(255 - bin_img)  # black pixels
-    if nz is None:
-        return bin_img
-    x, y, w, h = boundingRect(nz)
-    cropped = bin_img[y : y + h, x : x + w]
-    return copyMakeBorder(cropped, 4, 4, 4, 4, BORDER_CONSTANT, value=255).astype(np.uint8)
-
-
-OCR_CFGS: list[str] = [
-    # Try single word first; LSTM only; no auto-invert; no dictionaries
-    (
-        "--oem 1 --psm 8 -c user_defined_dpi=300 "
-        "-c tessedit_do_invert=0 "
-        "-c tessedit_char_whitelist=0123456789., "
-        "-c classify_bln_numeric_mode=1 "
-        "-c load_system_dawg=0 -c load_freq_dawg=0"
-    ),
-    # Fallback to single line
-    (
-        "--oem 1 --psm 7 -c user_defined_dpi=300 "
-        "-c tessedit_do_invert=0 "
-        "-c tessedit_char_whitelist=0123456789., "
-        "-c classify_bln_numeric_mode=1 "
-        "-c load_system_dawg=0 -c load_freq_dawg=0"
-    ),
-]
+    return thresh.astype(np.uint8)
 
 
 def extract_numbers(img: Img) -> int:
-    img = tight_crop(img)
-    text: str = ""
-    for cfg in OCR_CFGS:
-        text = image_to_string(img, config=cfg)
-        if text.strip():
-            break
-    s = sub(r"[^0-9\.,]", "", text)
-    s = s.replace(".", "").replace(",", "")
-    return int(s) if s.isdigit() else 0
+    """Use Tesseract to extract numbers from the image and remove dots."""
+    custom_config = r'--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789.'
+    text = image_to_string(img, config=custom_config)
+    cleaned_text = sub(r'\.', '', text)  # Remove all dots
+    try:
+        return int(cleaned_text)  # Convert to integer
+    except ValueError:
+        return 0  # Handle cases where conversion to integer fails
 
 
 # Initialize mouse and keyboard controllers
@@ -323,15 +261,15 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     shot = capture_screen(region)
 
     # Debug image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_try1_{equipment_name}.png", shot)
+    makedirs("debug_images", exist_ok=True)
+    imwrite(f"debug_images/debug_prices_try1_{equipment_name}.png", shot)
 
     # Preprocess the image
     processed_image = preprocess_image(shot)
 
     # Debug processed image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_processed_prices_try1_{equipment_name}.png", processed_image)
+    makedirs("debug_images", exist_ok=True)
+    imwrite(f"debug_images/debug_processed_prices_try1_{equipment_name}.png", processed_image)
 
     # Extract numbers from the region
     price = extract_numbers(processed_image)
@@ -344,15 +282,15 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
         shot = capture_screen(region)
 
         # Debug image
-        # makedirs("debug_images", exist_ok=True)
-        # imwrite(f"debug_images/debug_prices_try2_{equipment_name}.png", shot)
+        makedirs("debug_images", exist_ok=True)
+        imwrite(f"debug_images/debug_prices_try2_{equipment_name}.png", shot)
 
         # Preprocess the image
         processed_image = preprocess_image(shot)
 
         # Debug processed image
-        # makedirs("debug_images", exist_ok=True)
-        # imwrite(f"debug_images/debug_processed_prices_try2_{equipment_name}.png", processed_image)
+        makedirs("debug_images", exist_ok=True)
+        imwrite(f"debug_images/debug_processed_prices_try2_{equipment_name}.png", processed_image)
 
         # Extract numbers from the region
         price = extract_numbers(processed_image)
@@ -373,8 +311,8 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     shot = capture_screen(region)
 
     # Debug image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_{resource_name}.png", shot)  # Save the full region
+    makedirs("debug_images", exist_ok=True)
+    imwrite(f"debug_images/debug_prices_{resource_name}.png", shot)  # Save the full region
 
     # Split the screenshot into four subregions (manually define y-coordinates for each price)
     height = 23
@@ -384,8 +322,8 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     processed_images: list[Img] = list(map(preprocess_image, subregions))
 
     # Debug processed images
-    # for i in range(len(processed_images)):
-    #     imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
+    for i in range(len(processed_images)):
+        imwrite(f"debug_images/debug_prices_{resource_name}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
     prices: list[float] = [

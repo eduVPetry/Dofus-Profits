@@ -254,27 +254,26 @@ def option1(config: Config) -> None:
     counter = 1
     total = len(resources_blacklisted)
     for resource in resources_blacklisted:
-        if resource not in resources:
-            print(
-                f"[{counter}/{total}] Preço de compra de [{resource}]: ",
-                end="",
-                flush=True,
-            )
-            counter += 1
+        print(
+            f"[{counter}/{total}] Preço de compra de [{resource}]: ",
+            end="",
+            flush=True,
+        )
+        counter += 1
 
-            time_str = resources.get(resource, {}).get("time_updated", "")
-            last_update = datetime.fromisoformat(time_str) if time_str else None
+        time_str = resources.get(resource, {}).get("time_updated", "")
+        last_update = datetime.fromisoformat(time_str) if time_str else None
 
-            if ensure_fresh(last_update, thresholds.resource_update_hours):
-                price = resources[resource]["price"]
-                print(f"{price:,}".replace(",", "."))
-            else:
-                copy(resource)
-                resources[resource] = {
-                    "price": get_integer_input(end=""),
-                    "time_updated": datetime.now().isoformat(),
-                }
-            need_new_line = True
+        if ensure_fresh(last_update, thresholds.resource_update_hours):
+            price = resources[resource]["price"]
+            print(f"{price:,}".replace(",", "."))
+        else:
+            copy(resource)
+            resources[resource] = {
+                "price": get_integer_input(end=""),
+                "time_updated": datetime.now().isoformat(),
+            }
+        need_new_line = True
 
     if need_new_line:
         print()
@@ -285,31 +284,30 @@ def option1(config: Config) -> None:
     counter = 1
     total = len(resources_not_blacklisted)
     for resource in resources_not_blacklisted:
-        if resource not in resources:
-            print(
-                f"[{counter}/{total}] Preço de compra de [{resource}]: ",
-                end="",
-                flush=True,
-            )
-            counter += 1
+        print(
+            f"[{counter}/{total}] Preço de compra de [{resource}]: ",
+            end="",
+            flush=True,
+        )
+        counter += 1
 
-            time_str = resources.get(resource, {}).get("time_updated", "")
-            last_update = datetime.fromisoformat(time_str) if time_str else None
+        time_str = resources.get(resource, {}).get("time_updated", "")
+        last_update = datetime.fromisoformat(time_str) if time_str else None
 
-            if ensure_fresh(last_update, thresholds.resource_update_hours):
-                price = resources[resource]["price"]
-            else:
-                copy(resource)
-                price = fetch_resource_price(resource, config.current_city)
-                if price == -1:
-                    price = 0
-                    price_not_found_resources.append(resource)
-                resources[resource] = {
-                    "price": price,
-                    "time_updated": datetime.now().isoformat(),
-                }
-            print(f"{price:,}".replace(",", "."))
-            need_new_line = True
+        if ensure_fresh(last_update, thresholds.resource_update_hours):
+            price = resources[resource]["price"]
+        else:
+            copy(resource)
+            price = fetch_resource_price(resource, config.current_city)
+            if price == -1:
+                price = 0
+                price_not_found_resources.append(resource)
+            resources[resource] = {
+                "price": price,
+                "time_updated": datetime.now().isoformat(),
+            }
+        print(f"{price:,}".replace(",", "."))
+        need_new_line = True
 
     if need_new_line:
         print()
