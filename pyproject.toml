@@ -5,5 +5,29 @@ target-version = "py311"
 [tool.ruff.lint]
 # E, F = basic Flake8, B = bugbear, I = import sorting
 select = ["E", "F", "B", "I"]
-# Black-compat ignore
+# Black-compatible ignores
 ignore = ["E203", "E501"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_configs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+strict_optional = true
+no_implicit_optional = true
+show_error_codes = true
+pretty = true
+ignore_missing_imports = true
+
+# Tell mypy where your source code lives
+mypy_path = "src"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-q --strict-markers --tb=short"
+testpaths = ["tests"]
+pythonpath = ["src"]
