@@ -154,7 +154,7 @@ def test_update_all_skips_non_dict_recipe(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(logic, "get_recipes_path", lambda p: Path(f"recipes-{p}.json"))
 
     files: dict[Path, dict[str, Any]] = {
-        Path("draco-alfaiate.json"): {"chapeu": {"sell_price": 1000}},
+        Path("talkasha-alfaiate.json"): {"chapeu": {"sell_price": 1000}},
         Path("recipes-alfaiate.json"): {"chapeu": None},  # triggers `else` branch
     }
 
@@ -163,7 +163,7 @@ def test_update_all_skips_non_dict_recipe(monkeypatch: pytest.MonkeyPatch) -> No
     logic.update_all_equipments_given_resources(
         resources={"madeira": {"price": 100}},
         updated_resources={"madeira"},
-        server="draco",
+        server="talkasha",
         PROFESSIONS=["alfaiate"],
         load_data_func=lambda p: files[p],
         save_data_func=lambda d, p: saved.append(p),
