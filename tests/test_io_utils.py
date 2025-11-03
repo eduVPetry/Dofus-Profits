@@ -1,10 +1,14 @@
+from __future__ import annotations
+
 import json
 from pathlib import Path
+
+import pytest
 
 from src import io_utils
 
 
-def test_load_data_creates_file_if_missing(monkeypatch, tmp_path: Path) -> None:
+def test_load_data_creates_file_if_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # make io_utils write/read inside tmp dir
     monkeypatch.chdir(tmp_path)
 
@@ -21,7 +25,7 @@ def test_load_data_creates_file_if_missing(monkeypatch, tmp_path: Path) -> None:
     assert json.loads(created_file.read_text(encoding="utf-8")) == {}
 
 
-def test_load_data_reads_existing_file(monkeypatch, tmp_path: Path) -> None:
+def test_load_data_reads_existing_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     filename = tmp_path / "data.json"
@@ -33,7 +37,7 @@ def test_load_data_reads_existing_file(monkeypatch, tmp_path: Path) -> None:
     assert result == payload
 
 
-def test_save_data_writes_json(monkeypatch, tmp_path: Path) -> None:
+def test_save_data_writes_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     target = Path("out.json")
@@ -48,7 +52,7 @@ def test_save_data_writes_json(monkeypatch, tmp_path: Path) -> None:
     assert loaded == data
 
 
-def test_load_equipments_just_returns_typed_dict(monkeypatch, tmp_path: Path) -> None:
+def test_load_equipments_just_returns_typed_dict(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     # what the JSON will look like on disk
@@ -69,7 +73,7 @@ def test_load_equipments_just_returns_typed_dict(monkeypatch, tmp_path: Path) ->
     assert "sword_1" in result
 
 
-def test_load_recipes_and_resources(monkeypatch, tmp_path: Path) -> None:
+def test_load_recipes_and_resources(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     recipes_json = {
