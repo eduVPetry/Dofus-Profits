@@ -1,0 +1,133 @@
+# tests/test_config.py
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from src.config import Config, Thresholds, _serialize_dataclass, load_config, save_config
+
+
+def test_from_dict_builds_config_and_sets_runtime_fields() -> None:
+    data = {
+        "servers": ["talkasha", "rafal"],
+        "cities": ["Brakmar", "Bonta"],
+        "default_city": "Brakmar",
+        "professions": ["alfaiate", "ferreiro"],
+        "thresholds": {
+            "equipment_update_hours": 12,
+            "resource_update_hours": 24,
+            "scraping_update_hours": 6,
+        },
+        "last_scraped": "2025-01-02T03:04:05",
+        "resource_blacklist": ["madeira-podre"],
+        "equipment_blacklist": ["chapeu-ruim"],
+    }
+
+    cfg = Config.from_dict(data)
+
+    assert cfg.servers == ["talkasha", "rafal"]
+    assert cfg.cities == ["Brakmar", "Bonta"]
+    assert cfg.default_city == "Brakmar"
+    assert cfg.professions == ["alfaiate", "ferreiro"]
+    assert isinstance(cfg.thresholds, Thresholds)
+    assert cfg.thresholds.equipment_update_hours == 12
+    assert cfg.last_scraped == datetime(2025, 1, 2, 3, 4, 5)
+    assert cfg.resource_blacklist == ["madeira-podre"]
+    assert cfg.equipment_blacklist == ["chapeu-ruim"]
+    assert cfg.current_city == "Brakmar"
+    assert cfg.current_server == ""
+
+
+def test_to_dict_does_not_persist_runtime_fields() -> None:
+    cfg = Config(
+        servers=["talkasha"],
+        cities=["Brakmar"],
+        default_city="Brakmar",
+        professions=["ferreiro"],
+        thresholds=Thresholds(12, 24, 6),
+        last_scraped=datetime(2025, 1, 1, 0, 0, 0),
+        resource_blacklist=["madeira-podre"],
+        equipment_blacklist=["chapeu-ruim"],
+    )
+
+    cfg.current_city = "Bonta"
+    cfg.current_server = "talkasha"
+
+    as_dict = cfg.to_dict()
+
+    assert "current_city" not in as_dict
+    assert "current_server" not in as_dict
+    assert as_dict["servers"] == ["talkasha"]
+    assert as_dict["cities"] == ["Brakmar"]
+    assert as_dict["default_city"] == "Brakmar"
+    assert as_dict["professions"] == ["ferreiro"]
+    assert as_dict["thresholds"] == {
+        "equipment_update_hours": 12,
+        "resource_update_hours": 24,
+        "scraping_update_hours": 6,
+    }
+    assert as_dict["last_scraped"] == "2025-01-01T00:00:00"
+    assert as_dict["resource_blacklist"] == ["madeira-podre"]
+    assert as_dict["equipment_blacklist"] == ["chapeu-ruim"]
+
+
+def test_save_and_load_roundtrip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # make cwd the temp dir, so get_absolute_path(...) writes there
+    monkeypatch.chdir(tmp_path)
+
+    # create the directory that config.py expects
+    config_dir = tmp_path / "config"
+    config_dir.mkdir(parents=True, exist_ok=True)
+
+    cfg = Config(
+        servers=["talkasha", "rafal"],
+        cities=["Brakmar"],
+        default_city="Brakmar",
+        professions=["ferreiro"],
+        thresholds=Thresholds(10, 20, 30),
+        last_scraped=datetime(2025, 2, 3, 4, 5, 6),
+        resource_blacklist=["trash"],
+        equipment_blacklist=["bad-item"],
+    )
+    cfg.current_server = "talkasha"
+    cfg.current_city = "Brakmar"
+
+    # act: save
+    save_config(cfg)
+
+    saved_file = config_dir / "config.yaml"
+    assert saved_file.exists()
+    text = saved_file.read_text(encoding="utf-8")
+    assert "talkasha" in text
+    assert "current_server" not in text
+
+    # act: load back
+    loaded = load_config()
+
+    assert loaded.servers == ["talkasha", "rafal"]
+    assert loaded.cities == ["Brakmar"]
+    assert loaded.default_city == "Brakmar"
+    assert loaded.professions == ["ferreiro"]
+    assert loaded.thresholds is not None
+    assert loaded.thresholds.equipment_update_hours == 10
+    assert loaded.resource_blacklist == ["trash"]
+    assert loaded.equipment_blacklist == ["bad-item"]
+    # runtime should be re-initialized
+    assert loaded.current_city == "Brakmar"
+    assert loaded.current_server == ""
+
+
+def test_serialize_dict() -> None:
+    data = {
+        "a": 1,
+        "b": {
+            "c": 2,
+        },
+        "list": [1, 2, 3],
+    }
+
+    result = _serialize_dataclass(data)
+
+    assert result == data
