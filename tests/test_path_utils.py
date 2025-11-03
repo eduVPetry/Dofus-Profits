@@ -1,4 +1,3 @@
-# tests/test_path_utils.py
 from pathlib import Path
 
 from src import path_utils
