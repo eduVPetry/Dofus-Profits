@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml/badge.svg)](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![License](https://img.shields.io/github/license/eduVPetry/Dofus-Profits)](./LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
 **Dofus Profits** é uma ferramenta de linha de comando (CLI) que auxilia jogadores do jogo **Dofus** a calcular o **lucro de equipamentos** com base nos preços de recursos e receitas.  
 Ela permite visualizar, atualizar e comparar valores de equipamentos e recursos em diferentes servidores — tudo de forma prática pelo terminal.
