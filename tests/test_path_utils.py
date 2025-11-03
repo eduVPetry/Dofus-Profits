@@ -1,9 +1,13 @@
+from __future__ import annotations
+
 from pathlib import Path
+
+import pytest
 
 from src import path_utils
 
 
-def test_get_absolute_path_uses_cwd(monkeypatch, tmp_path: Path) -> None:
+def test_get_absolute_path_uses_cwd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # Arrange: fake the current working directory
     monkeypatch.chdir(tmp_path)
 
@@ -17,7 +21,7 @@ def test_get_absolute_path_uses_cwd(monkeypatch, tmp_path: Path) -> None:
     assert result.is_absolute()
 
 
-def test_get_profession_path(monkeypatch, tmp_path: Path) -> None:
+def test_get_profession_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     server = "talkasha"
@@ -29,7 +33,7 @@ def test_get_profession_path(monkeypatch, tmp_path: Path) -> None:
     assert result == expected
 
 
-def test_get_recipes_path(monkeypatch, tmp_path: Path) -> None:
+def test_get_recipes_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     profession = "joalheiro"
@@ -40,7 +44,7 @@ def test_get_recipes_path(monkeypatch, tmp_path: Path) -> None:
     assert result == expected
 
 
-def test_get_resources_path(monkeypatch, tmp_path: Path) -> None:
+def test_get_resources_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
 
     server = "talkasha"

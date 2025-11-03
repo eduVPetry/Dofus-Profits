@@ -83,7 +83,7 @@ def test_update_equipment_creates_entry_if_missing() -> None:
     assert equipments["bastao"]["profit"] == -150
 
 
-def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatch):
+def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatch: pytest.MonkeyPatch):
     # patch paths
     monkeypatch.setattr(logic, "get_profession_path", lambda s, p: Path(f"{s}-{p}.json"))
     monkeypatch.setattr(logic, "get_recipes_path", lambda p: Path(f"recipes-{p}.json"))
@@ -118,7 +118,7 @@ def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatc
     assert Path("talkasha-ferreiro.json") not in saved
 
 
-def test_update_all_recomputes_equipment_when_resource_used(monkeypatch):
+def test_update_all_recomputes_equipment_when_resource_used(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(logic, "get_profession_path", lambda s, p: Path(f"{s}-{p}.json"))
     monkeypatch.setattr(logic, "get_recipes_path", lambda p: Path(f"recipes-{p}.json"))
 

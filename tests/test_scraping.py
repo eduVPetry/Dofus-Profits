@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 import requests
 
 from src import scraping
@@ -106,7 +107,7 @@ def test_build_recipes_skips_items_with_unknown_type() -> None:
     assert all(len(v) == 0 for v in recipes.values())
 
 
-def test_fetch_json_uses_session_and_returns_json(monkeypatch) -> None:
+def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatch) -> None:
     session = requests.Session()
 
     called: dict[str, Any] = {}
@@ -137,7 +138,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch) -> None:
     assert result == {"hello": "world"}
 
 
-def test_scrape_writes_one_file_per_profession(monkeypatch, tmp_path: Path) -> None:
+def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # 1) force output dir to be inside tmp
     monkeypatch.setattr(
         scraping, "Path", lambda p="src/recipes": tmp_path / "src" / "recipes" if p == "src/recipes" else Path(p)
