@@ -31,3 +31,12 @@ minversion = "8.0"
 addopts = "-q --strict-markers --tb=short"
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.deptry]
+
+[tool.deptry.package_module_name_map]
+"opencv-python" = ["cv2"]
+"ruamel.yaml" = ["ruamel", "ruamel.yaml"]
+
+# optional: if you still have some false positives, you can ignore them like this:
+# ignore = ["DEP002"]
