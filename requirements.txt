@@ -1,9 +1,11 @@
+keyring
 numpy
 opencv-python
 pyautogui
 pynput
 pyperclip
 pytesseract
-PyYAML
 requests
 rich
+ruamel.yaml
+urllib3

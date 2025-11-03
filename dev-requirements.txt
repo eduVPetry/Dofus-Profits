@@ -1,0 +1,4 @@
+deptry
+mypy
+pytest
+ruff
