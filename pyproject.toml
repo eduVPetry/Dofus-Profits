@@ -28,7 +28,7 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "-q --strict-markers --tb=short"
+addopts = "-q --strict-markers --tb=short --cov=src --cov-report=term-missing"
 testpaths = ["tests"]
 pythonpath = ["src"]
 
@@ -40,3 +40,11 @@ pythonpath = ["src"]
 
 # optional: if you still have some false positives, you can ignore them like this:
 # ignore = ["DEP002"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+  "src/auto.py",
+  "src/ui.py",
+  "src/mailer.py",
+]
