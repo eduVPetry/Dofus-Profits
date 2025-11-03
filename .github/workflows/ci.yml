@@ -8,68 +8,32 @@ on:
 jobs:
   ruff:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
       - name: Install Ruff
         run: |
           python -m pip install --upgrade pip
           pip install ruff
-
       - name: Run Ruff
         run: ruff check .
 
   mypy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install deps
-        run: |
-          python -m pip install --upgrade pip
-          # your project deps
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          # tooling
-          pip install mypy
-
-      - name: Run mypy
-        run: |
-          mypy .
-
-  tests:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install deps
+      - name: Install dependencies for type checking
         run: |
           python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install pytest
-
-      - name: Run pytest
-        run: pytest -q
+          pip install mypy types-requests
+      - name: Run Mypy
+        run: mypy .
 
   deptry:
     runs-on: ubuntu-latest
@@ -78,5 +42,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install deptry
-      - run: deptry .
+      - name: Install project deps + Deptry
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install deptry
+      - name: Run Deptry
+        run: deptry .
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies for testing
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pytest
+      - name: Run Pytest
+        run: pytest -q
