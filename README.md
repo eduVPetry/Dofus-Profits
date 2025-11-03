@@ -1,6 +1,6 @@
 # 🪙 Dofus Profits
 
-[![Lint](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/lint.yml/badge.svg)](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/lint.yml)
+[![CI](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml/badge.svg)](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
 
