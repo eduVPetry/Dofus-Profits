@@ -24,13 +24,13 @@ pretty = true
 ignore_missing_imports = true
 
 # Tell mypy where your source code lives
-mypy_path = "src"
+mypy_path = "app"
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "-q --strict-markers --tb=short --cov=src --cov-report=term-missing"
+addopts = "--maxfail=1 --disable-warnings --cov=app --cov-report=term-missing -q"
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["app"]
 
 [tool.deptry]
 
@@ -42,9 +42,25 @@ pythonpath = ["src"]
 # ignore = ["DEP002"]
 
 [tool.coverage.run]
-source = ["src"]
+source = ["app"]
 omit = [
-  "src/auto.py",
-  "src/ui.py",
-  "src/mailer.py",
+  "app/auto.py",
+  "app/ui.py",
+  "app/mailer.py",
+]
+
+[tool.mutmut]
+paths_to_mutate = ["app"]
+runner="pytest --maxfail=1 --disable-warnings -q tests"
+backup = false
+dict_synonyms = ["dict", "struct", "mapping"]
+use_coverage = false
+exceptions_to_ignore = ["KeyboardInterrupt"]
+tests_timeout = 20
+runner_timeout = 30
+exclude = [
+    "app/ui.py",
+    "app/auto.py",
+    "app/mailer.py",
+    "app/dofus_types.py",
 ]

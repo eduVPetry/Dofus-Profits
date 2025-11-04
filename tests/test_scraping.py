@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import requests
 
-from src import scraping
+from app import scraping
 
 
 def test_build_id_name_map_merges_and_skips_missing() -> None:
@@ -141,7 +141,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
 def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # 1) force output dir to be inside tmp
     monkeypatch.setattr(
-        scraping, "Path", lambda p="src/recipes": tmp_path / "src" / "recipes" if p == "src/recipes" else Path(p)
+        scraping, "Path", lambda p="app/recipes": tmp_path / "app" / "recipes" if p == "app/recipes" else Path(p)
     )
 
     # 2) fake fetch data: we return minimal payloads
@@ -176,7 +176,7 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
     # act
     scraping.scrape()
 
-    outdir = tmp_path / "src" / "recipes"
+    outdir = tmp_path / "app" / "recipes"
     assert outdir.exists()
     # we know only alfaiate will get data
     alf_file = outdir / "alfaiate.json"

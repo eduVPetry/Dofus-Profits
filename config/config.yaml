@@ -20,10 +20,10 @@ professions:
 
 thresholds:
   equipment_update_hours: 12
-  resource_update_hours: 3
+  resource_update_hours: 2
   scraping_update_hours: 24
 
-last_scraped: '2025-11-02T15:33:49.756908'
+last_scraped: '2025-11-03T21:09:58.965625'
 
 resource_blacklist:
   - Âmbar

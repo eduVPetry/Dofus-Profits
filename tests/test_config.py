@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src.config import Config, Thresholds, _serialize_dataclass, load_config, save_config
+from app.config import Config, Thresholds, _serialize_dataclass, load_config, save_config
 
 
 def test_from_dict_builds_config_and_sets_runtime_fields() -> None:
@@ -73,48 +73,44 @@ def test_to_dict_does_not_persist_runtime_fields() -> None:
 
 
 def test_save_and_load_roundtrip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    # make cwd the temp dir, so get_absolute_path(...) writes there
     monkeypatch.chdir(tmp_path)
-
     # create the directory that config.py expects
     config_dir = tmp_path / "config"
     config_dir.mkdir(parents=True, exist_ok=True)
-
     cfg = Config(
         servers=["talkasha", "rafal"],
-        cities=["Brakmar"],
-        default_city="Brakmar",
+        cities=["Brâkmàr", "Bõñtä"],  # Unicode characters
+        default_city="Brâkmàr",  # Unicode
         professions=["ferreiro"],
         thresholds=Thresholds(10, 20, 30),
         last_scraped=datetime(2025, 2, 3, 4, 5, 6),
-        resource_blacklist=["trash"],
-        equipment_blacklist=["bad-item"],
+        resource_blacklist=["madeira-podrë"],  # Unicode
+        equipment_blacklist=["chapéu-rüim"],  # Unicode
     )
     cfg.current_server = "talkasha"
-    cfg.current_city = "Brakmar"
+    cfg.current_city = "Brâkmàr"  # Unicode (match default_city)
 
     # act: save
     save_config(cfg)
-
     saved_file = config_dir / "config.yaml"
     assert saved_file.exists()
     text = saved_file.read_text(encoding="utf-8")
     assert "talkasha" in text
+    assert "Brâkmàr" in text  # Check Unicode is in file
     assert "current_server" not in text
 
     # act: load back
     loaded = load_config()
-
     assert loaded.servers == ["talkasha", "rafal"]
-    assert loaded.cities == ["Brakmar"]
-    assert loaded.default_city == "Brakmar"
+    assert loaded.cities == ["Brâkmàr", "Bõñtä"]  # Unicode
+    assert loaded.default_city == "Brâkmàr"  # Unicode
     assert loaded.professions == ["ferreiro"]
     assert loaded.thresholds is not None
     assert loaded.thresholds.equipment_update_hours == 10
-    assert loaded.resource_blacklist == ["trash"]
-    assert loaded.equipment_blacklist == ["bad-item"]
+    assert loaded.resource_blacklist == ["madeira-podrë"]  # Unicode
+    assert loaded.equipment_blacklist == ["chapéu-rüim"]  # Unicode
     # runtime should be re-initialized
-    assert loaded.current_city == "Brakmar"
+    assert loaded.current_city == "Brâkmàr"  # Unicode
     assert loaded.current_server == ""
 
 

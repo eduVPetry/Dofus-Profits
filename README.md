@@ -52,7 +52,7 @@ O menu principal será exibido no terminal, permitindo selecionar o servidor, vi
 
 ```text
 Dofus-Profits/
-├── src/
+├── app/
 │   ├── config.py        # Carregamento e salvamento de configurações
 │   ├── io_utils.py      # Funções de entrada e saída
 │   ├── logic.py         # Regras de cálculo e processamento

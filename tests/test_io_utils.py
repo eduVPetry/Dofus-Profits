@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from src import io_utils
+from app import io_utils
 
 
 def test_load_data_creates_file_if_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

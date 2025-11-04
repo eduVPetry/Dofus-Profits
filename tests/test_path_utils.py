@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from src import path_utils
+from app import path_utils
 
 
 def test_get_absolute_path_uses_cwd(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -29,7 +29,7 @@ def test_get_profession_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
 
     result = path_utils.get_profession_path(server, profession)
 
-    expected = tmp_path / "src" / "servers" / server / f"{profession}.json"
+    expected = tmp_path / "app" / "servers" / server / f"{profession}.json"
     assert result == expected
 
 
@@ -40,7 +40,7 @@ def test_get_recipes_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
 
     result = path_utils.get_recipes_path(profession)
 
-    expected = tmp_path / "src" / "recipes" / f"{profession}.json"
+    expected = tmp_path / "app" / "recipes" / f"{profession}.json"
     assert result == expected
 
 
@@ -51,5 +51,5 @@ def test_get_resources_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> 
 
     result = path_utils.get_resources_path(server)
 
-    expected = tmp_path / "src" / "servers" / server / "recursos.json"
+    expected = tmp_path / "app" / "servers" / server / "recursos.json"
     assert result == expected

@@ -6,24 +6,24 @@ from typing import Callable, cast
 
 from pyperclip import copy
 
-from src.auto import fetch_equipment_price, fetch_resource_price
-from src.config import Config, Thresholds, load_config, save_config
-from src.dofus_types import EquipmentEntry, Recipe, RecipeEntry, ResourceEntry
-from src.io_utils import load_data, load_equipments, load_recipes, load_resources, save_data
-from src.logic import (
+from app.auto import fetch_equipment_price, fetch_resource_price
+from app.config import Config, Thresholds, load_config, save_config
+from app.dofus_types import EquipmentEntry, Recipe, RecipeEntry, ResourceEntry
+from app.io_utils import load_data, load_equipments, load_recipes, load_resources, save_data
+from app.logic import (
     ensure_fresh,
     get_multiple_equipments_info_str,
     update_all_equipments_given_resources,
     update_equipment,
 )
-from src.mailer import SMTPConfig, send_email_in_background
-from src.path_utils import (
+from app.mailer import SMTPConfig, send_email_in_background
+from app.path_utils import (
     get_profession_path,
     get_recipes_path,
     get_resources_path,
 )
-from src.scraping import scrape
-from src.ui import (
+from app.scraping import scrape
+from app.ui import (
     display_equipments,
     get_bool_input,
     get_integer_input,

@@ -104,6 +104,7 @@ celerybeat.pid
 # Environments
 .env
 .venv
+.venv-mut
 env/
 venv/
 ENV/
@@ -120,6 +121,11 @@ venv.bak/
 # mkdocs documentation
 /site
 
+# mutmut
+mutants/
+mutmut.ini
+setup.cfg
+
 # mypy
 .mypy_cache/
 .dmypy.json
@@ -129,8 +135,8 @@ dmypy.json
 .pyre/
 
 # JSON files
-src/recipes/*.json
-src/servers/*/*.json
+app/recipes/*.json
+app/servers/*/*.json
 
 # Debug screenshots
 debug_images/*.png
