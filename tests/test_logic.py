@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from src import logic
-from src.dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
+from app import logic
+from app.dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
 
 
 def test_ensure_fresh_with_none() -> None:
@@ -29,6 +29,17 @@ def test_ensure_fresh_false_when_stale(monkeypatch: pytest.MonkeyPatch) -> None:
 
     ts = fixed_now - timedelta(hours=5)
     assert logic.ensure_fresh(ts, 3) is False  # 5h > 3h
+
+
+def test_ensure_fresh_boundary_case(monkeypatch: pytest.MonkeyPatch):
+    """Test that data exactly at the threshold boundary is considered stale."""
+    threshold_hours = 24
+    fixed_now = datetime(2025, 1, 1, 12, 0, 0)
+    monkeypatch.setattr(logic, "datetime", _FrozenDatetime(fixed_now))
+
+    exactly_at_threshold = fixed_now - timedelta(hours=threshold_hours)
+
+    assert logic.ensure_fresh(exactly_at_threshold, threshold_hours) is False
 
 
 def test_calculate_profit_and_roi() -> None:
@@ -81,6 +92,25 @@ def test_update_equipment_creates_entry_if_missing() -> None:
     # sell_price was missing -> default 0 → profit negative
     assert equipments["bastao"]["sell_price"] == 0
     assert equipments["bastao"]["profit"] == -150
+
+
+def test_update_equipment_handles_missing_resource_price():
+    """Test that equipment with missing ingredient prices are handled gracefully."""
+    recipes: dict[str, RecipeEntry] = {
+        "sword": {
+            "recipe": {"iron": 5, "wood": 2},
+            "level": 10,
+        }
+    }
+    resources: dict[str, ResourceEntry] = {
+        "iron": {"price": 100},
+        # "wood" is missing - no price data
+    }
+    equipments: dict[str, EquipmentEntry] = {"sword": {}}
+
+    logic.update_equipment(resources, recipes, equipments, "sword")
+
+    assert equipments["sword"]["craft_cost"] == 500  # 5*100 + 2*0
 
 
 def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatch: pytest.MonkeyPatch):

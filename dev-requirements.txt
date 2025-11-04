@@ -1,4 +1,5 @@
 deptry
+mutmut
 mypy
 pytest
 pytest-cov
