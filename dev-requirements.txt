@@ -3,4 +3,5 @@ mutmut
 mypy
 pytest
 pytest-cov
+pytest-mock
 ruff

@@ -45,7 +45,6 @@ pythonpath = ["app"]
 source = ["app"]
 omit = [
   "app/auto.py",
-  "app/ui.py",
   "app/mailer.py",
 ]
 
@@ -59,7 +58,6 @@ exceptions_to_ignore = ["KeyboardInterrupt"]
 tests_timeout = 20
 runner_timeout = 30
 exclude = [
-    "app/ui.py",
     "app/auto.py",
     "app/mailer.py",
     "app/dofus_types.py",
