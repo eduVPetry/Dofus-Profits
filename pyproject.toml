@@ -22,9 +22,10 @@ no_implicit_optional = true
 show_error_codes = true
 pretty = true
 ignore_missing_imports = true
+exclude = "mutants"
 
 # Tell mypy where your source code lives
-mypy_path = "app"
+mypy_path = "typings"
 
 [tool.pytest.ini_options]
 minversion = "8.0"

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +31,7 @@ def test_ensure_fresh_false_when_stale(monkeypatch: pytest.MonkeyPatch) -> None:
     assert logic.ensure_fresh(ts, 3) is False  # 5h > 3h
 
 
-def test_ensure_fresh_boundary_case(monkeypatch: pytest.MonkeyPatch):
+def test_ensure_fresh_boundary_case(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test that data exactly at the threshold boundary is considered stale."""
     threshold_hours = 24
     fixed_now = datetime(2025, 1, 1, 12, 0, 0)
@@ -94,7 +94,7 @@ def test_update_equipment_creates_entry_if_missing() -> None:
     assert equipments["bastao"]["profit"] == -150
 
 
-def test_update_equipment_handles_missing_resource_price():
+def test_update_equipment_handles_missing_resource_price() -> None:
     """Test that equipment with missing ingredient prices are handled gracefully."""
     recipes: dict[str, RecipeEntry] = {
         "sword": {
@@ -113,7 +113,7 @@ def test_update_equipment_handles_missing_resource_price():
     assert equipments["sword"]["craft_cost"] == 500  # 5*100 + 2*0
 
 
-def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatch: pytest.MonkeyPatch):
+def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatch: pytest.MonkeyPatch) -> None:
     # patch paths
     monkeypatch.setattr(logic, "get_profession_path", lambda s, p: Path(f"{s}-{p}.json"))
     monkeypatch.setattr(logic, "get_recipes_path", lambda p: Path(f"recipes-{p}.json"))
@@ -148,7 +148,7 @@ def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatc
     assert Path("talkasha-ferreiro.json") not in saved
 
 
-def test_update_all_recomputes_equipment_when_resource_used(monkeypatch: pytest.MonkeyPatch):
+def test_update_all_recomputes_equipment_when_resource_used(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(logic, "get_profession_path", lambda s, p: Path(f"{s}-{p}.json"))
     monkeypatch.setattr(logic, "get_recipes_path", lambda p: Path(f"recipes-{p}.json"))
 
@@ -254,7 +254,7 @@ class _FrozenDatetime:
     def __init__(self, fixed_now: datetime):
         self._fixed_now = fixed_now
 
-    def now(self, tz=None) -> datetime:
+    def now(self, tz: tzinfo | None = None) -> datetime:
         if tz:
             return self._fixed_now.replace(tzinfo=tz)
         return self._fixed_now
