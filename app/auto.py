@@ -32,10 +32,8 @@ Img: TypeAlias = NDArray[np.uint8]
 class StoreData(TypedDict):
     x_center: int
     y_center: int
-    x_lower_offset: int
-    x_upper_offset: int
-    y_lower_offset: int
-    y_upper_offset: int
+    x_offset: int
+    y_offset: int
 
 
 class StoreEntry(TypedDict):
@@ -115,15 +113,13 @@ def press_esc() -> None:
 def move_mouse_with_randomness(
     x: int,
     y: int,
-    x_lower_offset: int,
-    x_upper_offset: int,
-    y_lower_offset: int,
-    y_upper_offset: int,
+    x_offset: int,
+    y_offset: int,
     duration: float,
 ) -> None:
     """Move the mouse to a position with added human-like randomness."""
-    target_x = x + randint(-x_lower_offset, x_upper_offset)
-    target_y = y + randint(-y_lower_offset, y_upper_offset)
+    target_x = x + randint(-x_offset, x_offset)
+    target_y = y + randint(-y_offset, y_offset)
     start_x, start_y = mouse.position
 
     # Calculate steps for smooth movement
@@ -149,36 +145,28 @@ STORES: dict[str, StoreEntry] = {
         "resource": {
             "x_center": 1475,
             "y_center": 447,
-            "x_lower_offset": 53,
-            "x_upper_offset": 53,
-            "y_lower_offset": 55,
-            "y_upper_offset": 55,
+            "x_offset": 53,
+            "y_offset": 55,
         },
         "equipment": {
             "x_center": 605,
             "y_center": 301,
-            "x_lower_offset": 88,
-            "x_upper_offset": 88,
-            "y_lower_offset": 54,
-            "y_upper_offset": 27,
+            "x_offset": 88,
+            "y_offset": 27,
         },
     },
     "Brakmar": {
         "resource": {
             "x_center": 1229,
             "y_center": 240,
-            "x_lower_offset": 30,
-            "x_upper_offset": 30,
-            "y_lower_offset": 60,
-            "y_upper_offset": 60,
+            "x_offset": 30,
+            "y_offset": 60,
         },
         "equipment": {
             "x_center": 1140,
             "y_center": 612,
-            "x_lower_offset": 35,
-            "x_upper_offset": 35,
-            "y_lower_offset": 75,
-            "y_upper_offset": 75,
+            "x_offset": 35,
+            "y_offset": 75,
         },
     },
 }
@@ -193,10 +181,8 @@ def open_store(store_data: StoreData, duration: float) -> None:
     move_mouse_with_randomness(
         store_data["x_center"],
         store_data["y_center"],
-        store_data["x_lower_offset"],
-        store_data["x_upper_offset"],
-        store_data["y_lower_offset"],
-        store_data["y_upper_offset"],
+        store_data["x_offset"],
+        store_data["y_offset"],
         duration,
     )
     double_click_with_hold()
@@ -209,10 +195,8 @@ def search_store() -> None:
     move_mouse_with_randomness(
         x=465,
         y=175,
-        x_lower_offset=45,
-        x_upper_offset=45,
-        y_lower_offset=4,
-        y_upper_offset=4,
+        x_offset=45,
+        y_offset=4,
         duration=uniform(0.4, 0.75),
     )
     sleep(uniform(0.33, 0.5))
@@ -225,10 +209,8 @@ def search_store() -> None:
     move_mouse_with_randomness(
         x=715,
         y=210,
-        x_lower_offset=140,
-        x_upper_offset=140,
-        y_lower_offset=10,
-        y_upper_offset=10,
+        x_offset=140,
+        y_offset=10,
         duration=uniform(0.33, 0.75),
     )
     click_mouse()
@@ -245,7 +227,7 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (230, 225, 75, 15)  # (320, 340, 115, 30)
+    region: tuple[int, int, int, int] = (230, 230, 76, 18)  # (320, 340, 115, 30)
 
     # Capture the screen once
     shot = capture_screen(region)
@@ -264,9 +246,10 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     # Extract numbers from the region
     price = extract_numbers(processed_image)
 
+    # Fallback
     if not price:
         # Define the region to capture (x1, y1, width, height)
-        region = (235, 205, 70, 13)
+        region = (230, 218, 76, 18)
 
         # Capture the screen once
         shot = capture_screen(region)
@@ -295,12 +278,7 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (
-        214,
-        214,
-        92,
-        92,
-    )  # Captures the entire column containing all four prices
+    region: tuple[int, int, int, int] = (225, 221, 80, 94)
 
     # Capture the screen once
     shot = capture_screen(region)
@@ -309,8 +287,8 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     # makedirs("debug_images", exist_ok=True)
     # imwrite(f"debug_images/debug_prices_{safe_filename(resource_name)}.png", shot)  # Save the full region
 
-    # Split the screenshot into four subregions (manually define y-coordinates for each price)
-    height = 23
+    # Split the screenshot into four subregions
+    height = region[3] // 4
     subregions: list[Img] = [shot[i : i + height, :] for i in range(0, 4 * height, height)]
 
     # Preprocess the images and save them for debugging

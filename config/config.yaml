@@ -11,19 +11,25 @@ default_city: Brakmar
 
 professions:
   - alfaiate
+  - alquimista
+  - caçador
   - escultor
   - fabricante
+  - faz-tudo
+  - fazendeiro
   - ferreiro
   - joalheiro
+  - lenhador
+  - mineiro
+  - pescador
   - sapateiro
-  - faz-tudo
 
 thresholds:
   equipment_update_hours: 12
   resource_update_hours: 2
   scraping_update_hours: 24
 
-last_scraped: '2025-11-03T21:09:58.965625'
+last_scraped: '2025-11-05T23:40:59.936376'
 
 resource_blacklist:
   - Âmbar
@@ -49,6 +55,7 @@ equipment_blacklist:
   - Koloss
   - Observador
   - Pá do Professor Xa
+  - Poção de lembrança
   - Sortudo
   - Tanganiglu
   - Viajante
