@@ -198,7 +198,3 @@ def scrape() -> None:  # pragma: no mutate
         )
 
     print("Scraping finalizado com sucesso.", end="\n\n")
-
-
-if __name__ == "__main__":
-    scrape()

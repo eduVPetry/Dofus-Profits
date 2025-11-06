@@ -61,7 +61,7 @@ def test_get_level_interval_input_valid(mocker: MockerFixture) -> None:
     assert get_level_interval_input("Interval: ", 1, 50) == (10, 20)
 
 
-def test_get_level_interval_input_invalid_then_valid(mocker: MockerFixture):
+def test_get_level_interval_input_invalid_then_valid(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["30-10", "5-15"])
     mock_rprint = mocker.patch("app.ui.rprint")
     result = get_level_interval_input("Interval: ", 1, 50)
@@ -101,7 +101,7 @@ def test_get_profession_input_choice(mocker: MockerFixture) -> None:
     assert get_profession_input(professions) == "warrior"
 
 
-def test_get_profession_input_back(mocker: MockerFixture):
+def test_get_profession_input_back(mocker: MockerFixture) -> None:
     professions = ["warrior", "mage"]
     mocker.patch("app.ui.get_integer_input", return_value=3)
     assert get_profession_input(professions) is None

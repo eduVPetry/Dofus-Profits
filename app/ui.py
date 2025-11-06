@@ -1,5 +1,6 @@
 from re import findall
 from sys import maxsize
+from typing import Any
 
 from rich.console import Console
 
@@ -7,7 +8,7 @@ from rich.console import Console
 console = Console(highlight=False)
 
 
-def rprint(*args, **kwargs):
+def rprint(*args: Any, **kwargs: Any) -> None:
     console.print(*args, **kwargs)
 
 

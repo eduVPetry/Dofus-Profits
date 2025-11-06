@@ -55,7 +55,7 @@ def option1(config: Config) -> None:
 
     # Prompt user for option
     input_option = get_integer_input(
-        "========== Entrada ==========\n" "1. Manual\n" "2. Intervalo de level\n" "3. Voltar\n\n",
+        "========== Entrada ==========\n1. Manual\n2. Intervalo de level\n3. Voltar\n\n",
         low=1,
         high=3,
     )
@@ -555,7 +555,7 @@ def option3(config: Config) -> None:
     (3) Ver recursos
     """
     sort_option = get_integer_input(
-        "========== Ordenar por ==========\n" "1. Ordem alfabética\n" "2. Preço\n" "3. Voltar\n\n",
+        "========== Ordenar por ==========\n1. Ordem alfabética\n2. Preço\n3. Voltar\n\n",
         low=1,
         high=3,
     )

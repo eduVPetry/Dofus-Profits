@@ -62,7 +62,7 @@ def test_build_recipes_creates_per_profession_dicts() -> None:
         11: "Pó de Eniripsa",
     }
 
-    recipes = scraping.build_recipes(equipments, id_to_name)
+    recipes = scraping.build_recipes(id_to_name, equipments)
 
     # build_recipes always returns every profession as a key
     assert "alfaiate" in recipes
@@ -97,7 +97,7 @@ def test_build_recipes_skips_items_with_unknown_type() -> None:
         10: "Madeira",
     }
 
-    recipes = scraping.build_recipes(equipments, id_to_name)
+    recipes = scraping.build_recipes(id_to_name, equipments)
 
     # all professions should still exist (the function pre-fills them)
     for prof in scraping.PROFESSION_TO_ITEM_TYPE:
@@ -112,7 +112,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
 
     called: dict[str, Any] = {}
 
-    def fake_get(url: str, params: dict[str, Any], timeout: int):
+    def fake_get(url: str, params: dict[str, Any], timeout: int) -> Any:
         called["url"] = url
         called["params"] = params
         called["timeout"] = timeout
@@ -145,7 +145,9 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
     )
 
     # 2) fake fetch data: we return minimal payloads
-    def fake_fetch_json(session, url, params):
+    def fake_fetch_json(
+        session: requests.Session, url: str, params: dict[str, Any]
+    ) -> dict[str, list[dict[str, Any]]] | None:
         if "equipment" in url:
             # return 1 equipment with a recipe
             return {
@@ -188,6 +190,6 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
     assert saved["Chapéu Teste"]["recipe"] == {"Lã de Papatudo": 3}
 
 
-def test_make_session_sets_headers():
+def test_make_session_sets_headers() -> None:
     s = scraping.make_session()
     assert s.headers["accept"] == "application/json"

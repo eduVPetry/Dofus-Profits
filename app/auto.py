@@ -6,7 +6,7 @@ from contextlib import AbstractContextManager
 from random import randint, random, uniform
 from re import sub
 from time import sleep
-from typing import TypedDict, cast
+from typing import TypeAlias, TypedDict, cast
 
 import numpy as np
 from cv2 import (
@@ -18,8 +18,6 @@ from cv2 import (
     resize,
     threshold,
 )
-
-# Type aliases
 from numpy.typing import NDArray
 from pyautogui import screenshot
 from pynput.keyboard import Controller as KeyboardController
@@ -28,7 +26,7 @@ from pynput.mouse import Button
 from pynput.mouse import Controller as MouseController
 from pytesseract import image_to_string
 
-Img = NDArray[np.uint8]
+Img: TypeAlias = NDArray[np.uint8]
 
 
 class StoreData(TypedDict):
@@ -53,10 +51,8 @@ def capture_screen(region: tuple[int, int, int, int] | None = None) -> Img:
     return np_shot[:, :, ::-1]
 
 
-def preprocess_image(img: Img, upscale: int = 2) -> Img:
+def preprocess_image(img: Img, upscale_factor: int = 2) -> Img:
     """Preprocess the image for better OCR results."""
-    # Upscale the image by a factor (e.g., 2x)
-    upscale_factor = 2  # Adjust this factor as needed
     height, width = img.shape[:2]
     upscaled_image = resize(img, (width * upscale_factor, height * upscale_factor), interpolation=INTER_CUBIC)
 

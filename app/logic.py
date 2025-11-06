@@ -114,7 +114,7 @@ def get_equipment_info_str(
     return (
         f"[{eq_color}][{equipment_name}][/{eq_color}] (Level {level})\n"
         f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".")
-        + "\n" f"Custo de Craft: {equipment['craft_cost']:,}".replace(",", ".")
+        + f"\nCusto de Craft: {equipment['craft_cost']:,}".replace(",", ".")
         + "\n"
         f"Lucro: [{profit_color}]{profit_str}[/{profit_color}] Kamas {roi_str}"
     )
