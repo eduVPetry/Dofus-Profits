@@ -24,13 +24,47 @@ CATEGORIES: dict[str, str] = {
 }
 
 PROFESSION_TO_ITEM_TYPE: dict[str, list[str]] = {
-    "alfaiate": ["Capa", "Chapéu", "Túnica de Coletor"],
-    "escultor": ["Arco", "Bastão", "Estandarte de Coletor", "Varinha"],
-    "fabricante": ["Couraças de Coletor", "Escudo", "Prismaradita", "Troféu"],
-    "faz-tudo": ["Baús de Coletor", "Chave", "Item de criação"],
+    "alfaiate": [
+        "Capa",
+        "Chapéu",
+    ],
+    "alquimista": [
+        "Bebida",
+        "Essência de guardião de calabouço",
+        "Material de alquimia",
+        "Poção",
+        "Poção de forjamagia",
+        "Poção de teletransporte",
+        "Preparação",
+        "Tintura",
+    ],
+    "caçador": [
+        "Carne comestível",
+    ],
+    "escultor": [
+        "Arco",
+        "Bastão",
+        "Varinha",
+    ],
+    "fabricante": [
+        "Escudo",
+        "Prismaradita",
+        "Troféu",
+    ],
+    "fazendeiro": [
+        "Guloseima",
+        "Pão",
+        "Óleo",
+    ],
+    "faz-tudo": [
+        "Chave",
+        "Fragmalma",
+        "Item de criação",
+        "Prisma",
+        "Rede de captura",
+    ],
     "ferreiro": [
         "Adaga",
-        "Adagas de Coletor",
         "Espada",
         "Gadanha",
         "Lança",
@@ -39,8 +73,29 @@ PROFESSION_TO_ITEM_TYPE: dict[str, list[str]] = {
         "Pá",
         "Picareta",
     ],
-    "joalheiro": ["Amuleto", "Anel", "Ferros de Coletor"],
-    "sapateiro": ["Alforjes de Coletor", "Botas", "Cinto"],
+    "joalheiro": [
+        "Amuleto",
+        "Anel",
+    ],
+    "lenhador": [
+        "Extrato",
+        "Gravura de forjamagia",
+        "Tábua",
+    ],
+    "mineiro": [
+        "Liga",
+        "Orbe de forjamagia",
+        "Pedra de alma",
+        "Pedra preciosa",
+    ],
+    "pescador": [
+        "Peixe comestível",
+        "Líquido",
+    ],
+    "sapateiro": [
+        "Botas",
+        "Cinto",
+    ],
 }
 ITEM_TYPE_TO_PROFESSION: dict[str, str] = {
     item_type: prof for prof, types in PROFESSION_TO_ITEM_TYPE.items() for item_type in types
@@ -84,34 +139,35 @@ def build_id_name_map(*collections: dict[str, Any]) -> dict[int, str]:
     return id_to_name
 
 
-def build_recipes(equipments: dict[str, Any], id_to_name: dict[int, str]) -> dict[str, Any]:
-    """Build recipes per profession from equipment list."""
+def build_recipes(id_to_name: dict[int, str], *collections: dict[str, Any]) -> dict[str, Any]:
+    """Build recipes per profession from multiple item collections."""
     recipes: dict[str, dict[str, Any]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE.keys()}
 
-    for item in equipments.get("items", []):
-        recipe = item.get("recipe")
-        if not recipe:
-            continue
+    for coll in collections:
+        for item in coll.get("items", []):
+            recipe = item.get("recipe")
+            if not recipe:
+                continue
 
-        # Determine profession by the equipment's type
-        item_type = (item.get("type") or {}).get("name", "")
-        profession = ITEM_TYPE_TO_PROFESSION.get(item_type)
-        if not profession:
-            continue
+            # Determine profession by the equipment's type
+            item_type = (item.get("type") or {}).get("name", "")
+            profession = ITEM_TYPE_TO_PROFESSION.get(item_type)
+            if not profession:
+                continue
 
-        # Translate recipe component IDs -> names
-        recipe_dict: dict[str, int] = {}
-        for component in recipe:
-            rid = component.get("item_ankama_id")
-            qty = component.get("quantity", 0)
-            rname = id_to_name.get(rid)
-            if rname:  # skip if we couldn't resolve the name
-                recipe_dict[rname] = qty
+            # Translate recipe component IDs -> names
+            recipe_dict: dict[str, int] = {}
+            for component in recipe:
+                rid = component.get("item_ankama_id")
+                qty = component.get("quantity", 0)
+                rname = id_to_name.get(rid)
+                if rname:  # skip if we couldn't resolve the name
+                    recipe_dict[rname] = qty
 
-        eq_name = item.get("name")
-        level = item.get("level")
-        if eq_name and recipe_dict:
-            recipes[profession][eq_name] = {"level": level, "recipe": recipe_dict}
+            eq_name = item.get("name")
+            level = item.get("level")
+            if eq_name and recipe_dict:
+                recipes[profession][eq_name] = {"level": level, "recipe": recipe_dict}
 
     return recipes
 
@@ -122,15 +178,15 @@ def scrape() -> None:  # pragma: no mutate
     session = make_session()
 
     # Fetch all categories
-    data = {}
+    data: dict[str, Any] = {}
     for key, url in CATEGORIES.items():
         data[key] = fetch_json(session, url, PARAMS)
 
     # Build a global ID -> name map from all categories
-    id_to_name = build_id_name_map(data["equipments"], data["resources"], data["consumables"])
+    id_to_name = build_id_name_map(*data.values())
 
     # Build recipes and write to files
-    recipes = build_recipes(data["equipments"], id_to_name)
+    recipes = build_recipes(id_to_name, *data.values())
 
     outdir = Path("app/recipes")
     outdir.mkdir(parents=True, exist_ok=True)
@@ -142,3 +198,7 @@ def scrape() -> None:  # pragma: no mutate
         )
 
     print("Scraping finalizado com sucesso.", end="\n\n")
+
+
+if __name__ == "__main__":
+    scrape()
