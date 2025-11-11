@@ -14,7 +14,7 @@ from .path_utils import get_absolute_path
 
 @dataclass(slots=True)
 class Thresholds:
-    equipment_update_hours: int
+    item_update_hours: int
     resource_update_hours: int
     scraping_update_hours: int
 
@@ -28,8 +28,9 @@ class Config:
     professions: list[str] = field(default_factory=list)
     thresholds: Thresholds | None = field(default=None)
     last_scraped: datetime | None = None
-    resource_blacklist: list[str] = field(default_factory=list)
+    resources_blacklist: list[str] = field(default_factory=list)
     equipment_blacklist: list[str] = field(default_factory=list)
+    consumables_blacklist: list[str] = field(default_factory=list)
 
     # Runtime only
     current_server: str = field(default="", metadata={"persist": False})
@@ -50,8 +51,9 @@ class Config:
             professions=list(data.get("professions", [])),
             thresholds=thresholds,
             last_scraped=last_scraped,
-            resource_blacklist=list(data.get("resource_blacklist", [])),
+            resources_blacklist=list(data.get("resources_blacklist", [])),
             equipment_blacklist=list(data.get("equipment_blacklist", [])),
+            consumables_blacklist=list(data.get("consumables_blacklist", [])),
         )
 
         # Initialize runtime defaults

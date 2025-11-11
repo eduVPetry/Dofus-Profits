@@ -3,23 +3,23 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
-from .dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
+from .dofus_types import ItemEntry, RecipeEntry, ResourceEntry
 
 
 # ------------ JSON ------------
-def load_json_equipments(path: Path) -> dict[str, EquipmentEntry]:
-    return cast(dict[str, EquipmentEntry], load_json_data(path))
+def load_items(path: Path) -> dict[str, ItemEntry]:
+    return cast(dict[str, ItemEntry], load_data(path))
 
 
-def load_json_recipes(path: Path) -> dict[str, RecipeEntry]:
-    return cast(dict[str, RecipeEntry], load_json_data(path))
+def load_recipes(path: Path) -> dict[str, RecipeEntry]:
+    return cast(dict[str, RecipeEntry], load_data(path))
 
 
-def load_json_resources(path: Path) -> dict[str, ResourceEntry]:
-    return cast(dict[str, ResourceEntry], load_json_data(path))
+def load_resources(path: Path) -> dict[str, ResourceEntry]:
+    return cast(dict[str, ResourceEntry], load_data(path))
 
 
-def load_json_data(filename: Path) -> dict[str, Any]:
+def load_data(filename: Path) -> dict[str, Any]:
     """
     Load JSON data from the given filename.
     If the file does not exist, create an empty JSON object.
@@ -39,7 +39,7 @@ def load_json_data(filename: Path) -> dict[str, Any]:
         return {}
 
 
-def save_json_data(data: dict[str, Any], filename: Path) -> None:
+def save_data(data: dict[str, Any], filename: Path) -> None:
     """
     Save the given data to a JSON file.
     """
@@ -50,23 +50,25 @@ def save_json_data(data: dict[str, Any], filename: Path) -> None:
 
 
 # ------------ CSV ------------
-def load_csv_data(filename: Path) -> list[dict[str, Any]]:
+def load_csv_data(filename: Path) -> list[str]:
     """
-    Load CSV data from the given filename.
-    If the file does not exist, create an empty CSV with no rows and return [].
+    Load CSV data from the given filename as a list of strings.
+    If the file does not exist, create an empty CSV and return [].
     """
     if not filename.exists():
-        # Ensure directory exists before creating an empty file
         filename.parent.mkdir(parents=True, exist_ok=True)
-        with open(filename, "w", newline="", encoding="utf-8") as f:
-            f.write("")  # create empty CSV
+        filename.write_text("", encoding="utf-8")
         return []
 
     with open(filename, "r", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
-        data = [row for row in reader]
+        # Assuming a single column CSV with header (e.g., "name")
+        fieldnames = reader.fieldnames
+        if not fieldnames:
+            return []
 
-    return data
+        column = fieldnames[0]
+        return [row[column] for row in reader if row.get(column)]
 
 
 def save_csv_data(items: list[dict[str, Any]], filename: Path, *, fields: list[str] | None = None) -> None:

@@ -15,13 +15,14 @@ def test_from_dict_builds_config_and_sets_runtime_fields() -> None:
         "default_city": "Brakmar",
         "professions": ["alfaiate", "ferreiro"],
         "thresholds": {
-            "equipment_update_hours": 12,
+            "item_update_hours": 12,
             "resource_update_hours": 24,
             "scraping_update_hours": 6,
         },
         "last_scraped": "2025-01-02T03:04:05",
-        "resource_blacklist": ["madeira-podre"],
+        "resources_blacklist": ["madeira-podre"],
         "equipment_blacklist": ["chapeu-ruim"],
+        "consumables_blacklist": ["pocao-estragada"],
     }
 
     cfg = Config.from_dict(data)
@@ -31,10 +32,11 @@ def test_from_dict_builds_config_and_sets_runtime_fields() -> None:
     assert cfg.default_city == "Brakmar"
     assert cfg.professions == ["alfaiate", "ferreiro"]
     assert isinstance(cfg.thresholds, Thresholds)
-    assert cfg.thresholds.equipment_update_hours == 12
+    assert cfg.thresholds.item_update_hours == 12
     assert cfg.last_scraped == datetime(2025, 1, 2, 3, 4, 5)
-    assert cfg.resource_blacklist == ["madeira-podre"]
+    assert cfg.resources_blacklist == ["madeira-podre"]
     assert cfg.equipment_blacklist == ["chapeu-ruim"]
+    assert cfg.consumables_blacklist == ["pocao-estragada"]
     assert cfg.current_city == "Brakmar"
     assert cfg.current_server == ""
 
@@ -47,8 +49,9 @@ def test_to_dict_does_not_persist_runtime_fields() -> None:
         professions=["ferreiro"],
         thresholds=Thresholds(12, 24, 6),
         last_scraped=datetime(2025, 1, 1, 0, 0, 0),
-        resource_blacklist=["madeira-podre"],
+        resources_blacklist=["madeira-podre"],
         equipment_blacklist=["chapeu-ruim"],
+        consumables_blacklist=["pocao-estragada"],
     )
 
     cfg.current_city = "Bonta"
@@ -63,13 +66,14 @@ def test_to_dict_does_not_persist_runtime_fields() -> None:
     assert as_dict["default_city"] == "Brakmar"
     assert as_dict["professions"] == ["ferreiro"]
     assert as_dict["thresholds"] == {
-        "equipment_update_hours": 12,
+        "item_update_hours": 12,
         "resource_update_hours": 24,
         "scraping_update_hours": 6,
     }
     assert as_dict["last_scraped"] == "2025-01-01T00:00:00"
-    assert as_dict["resource_blacklist"] == ["madeira-podre"]
+    assert as_dict["resources_blacklist"] == ["madeira-podre"]
     assert as_dict["equipment_blacklist"] == ["chapeu-ruim"]
+    assert as_dict["consumables_blacklist"] == ["pocao-estragada"]
 
 
 def test_save_and_load_roundtrip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -84,8 +88,9 @@ def test_save_and_load_roundtrip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
         professions=["ferreiro"],
         thresholds=Thresholds(10, 20, 30),
         last_scraped=datetime(2025, 2, 3, 4, 5, 6),
-        resource_blacklist=["madeira-podrë"],  # Unicode
+        resources_blacklist=["madeira-podrë"],  # Unicode
         equipment_blacklist=["chapéu-rüim"],  # Unicode
+        consumables_blacklist=["poção-estragada"],  # Unicode
     )
     cfg.current_server = "talkasha"
     cfg.current_city = "Brâkmàr"  # Unicode (match default_city)
@@ -106,9 +111,10 @@ def test_save_and_load_roundtrip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     assert loaded.default_city == "Brâkmàr"  # Unicode
     assert loaded.professions == ["ferreiro"]
     assert loaded.thresholds is not None
-    assert loaded.thresholds.equipment_update_hours == 10
-    assert loaded.resource_blacklist == ["madeira-podrë"]  # Unicode
+    assert loaded.thresholds.item_update_hours == 10
+    assert loaded.resources_blacklist == ["madeira-podrë"]  # Unicode
     assert loaded.equipment_blacklist == ["chapéu-rüim"]  # Unicode
+    assert loaded.consumables_blacklist == ["poção-estragada"]  # Unicode
     # runtime should be re-initialized
     assert loaded.current_city == "Brâkmàr"  # Unicode
     assert loaded.current_server == ""

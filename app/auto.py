@@ -227,7 +227,7 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (230, 230, 76, 18)  # (320, 340, 115, 30)
+    region: tuple[int, int, int, int] = (222, 230, 81, 18)  # (320, 340, 115, 30)
 
     # Capture the screen once
     shot = capture_screen(region)
@@ -249,7 +249,7 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
     # Fallback
     if not price:
         # Define the region to capture (x1, y1, width, height)
-        region = (230, 218, 76, 18)
+        region = (222, 218, 81, 18)
 
         # Capture the screen once
         shot = capture_screen(region)
@@ -278,7 +278,14 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     search_store()
 
     # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = (225, 221, 80, 94)
+    region: tuple[int, int, int, int] = (222, 220, 81, 94)
+    if resource_name in {
+        "Fragmento de Anomalia",
+        "Loop Atemporal",
+        "Loop Temporal",
+        "Relíquia de Bebemoth",
+    } or resource_name.startswith("Essência d"):
+        region = (222, 230, 81, 94)
 
     # Capture the screen once
     shot = capture_screen(region)
@@ -297,6 +304,45 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     # Debug processed images
     # for i in range(len(processed_images)):
     #     imwrite(f"debug_images/debug_prices_{safe_filename(resource_name)}_{i}.png", processed_images[i])
+
+    # Extract prices from each region and calculate unitary price
+    prices: list[float] = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
+
+    # Filter out non-positive values and perform rounding
+    valid_prices: list[int] = list(map(round, filter(lambda price: price > 9, prices)))
+
+    if not valid_prices:
+        return -1
+
+    press_esc()  # Close item window
+    # open_store(STORES[city]['resource'], uniform(0.33, 0.5))
+
+    return min(valid_prices)
+
+
+def fetch_consumable_price(consumable_name: str, city: str) -> int:
+    search_store()
+
+    # Define the region to capture (x1, y1, width, height)
+    region: tuple[int, int, int, int] = (222, 218, 81, 94)
+
+    # Capture the screen once
+    shot = capture_screen(region)
+
+    # Debug image
+    # makedirs("debug_images", exist_ok=True)
+    # imwrite(f"debug_images/debug_prices_{safe_filename(consumable_name)}.png", shot)  # Save the full region
+
+    # Split the screenshot into four subregions
+    height = region[3] // 4
+    subregions: list[Img] = [shot[i : i + height, :] for i in range(0, 4 * height, height)]
+
+    # Preprocess the images and save them for debugging
+    processed_images: list[Img] = list(map(preprocess_image, subregions))
+
+    # Debug processed images
+    # for i in range(len(processed_images)):
+    #     imwrite(f"debug_images/debug_prices_{safe_filename(consumable_name)}_{i}.png", processed_images[i])
 
     # Extract prices from each region and calculate unitary price
     prices: list[float] = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]

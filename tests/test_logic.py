@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from app import logic
-from app.dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
+from app.dofus_types import ItemEntry, RecipeEntry, ResourceEntry
 
 
 def test_ensure_fresh_with_none() -> None:
@@ -48,7 +48,7 @@ def test_calculate_profit_and_roi() -> None:
     assert logic.calculate_roi(0, 0) == 0  # guard
 
 
-def test_update_equipment_populates_fields() -> None:
+def test_update_item_populates_fields() -> None:
     resources: dict[str, ResourceEntry] = {
         "madeira": {"price": 100},
         "ferro": {"price": 200},
@@ -62,20 +62,20 @@ def test_update_equipment_populates_fields() -> None:
             "level": 10,
         }
     }
-    equipments: dict[str, EquipmentEntry] = {
+    items: dict[str, ItemEntry] = {
         "machado": {
             "sell_price": 700,
         }
     }
 
-    logic.update_equipment(resources, recipes, equipments, "machado")
+    logic.update_item(resources, recipes, items, "machado")
 
-    assert equipments["machado"]["craft_cost"] == 400
-    assert equipments["machado"]["profit"] == 300
-    assert equipments["machado"]["roi"] == pytest.approx(75.0)
+    assert items["machado"]["craft_cost"] == 400
+    assert items["machado"]["profit"] == 300
+    assert items["machado"]["roi"] == pytest.approx(75.0)
 
 
-def test_update_equipment_creates_entry_if_missing() -> None:
+def test_update_item_creates_entry_if_missing() -> None:
     resources: dict[str, ResourceEntry] = {"madeira": {"price": 50}}
     recipes: dict[str, RecipeEntry] = {
         "bastao": {
@@ -83,19 +83,19 @@ def test_update_equipment_creates_entry_if_missing() -> None:
             "level": 5,
         }
     }
-    equipments: dict[str, EquipmentEntry] = {}
+    items: dict[str, ItemEntry] = {}
 
-    logic.update_equipment(resources, recipes, equipments, "bastao")
+    logic.update_item(resources, recipes, items, "bastao")
 
-    assert "bastao" in equipments
-    assert equipments["bastao"]["craft_cost"] == 150
+    assert "bastao" in items
+    assert items["bastao"]["craft_cost"] == 150
     # sell_price was missing -> default 0 → profit negative
-    assert equipments["bastao"]["sell_price"] == 0
-    assert equipments["bastao"]["profit"] == -150
+    assert items["bastao"]["sell_price"] == 0
+    assert items["bastao"]["profit"] == -150
 
 
-def test_update_equipment_handles_missing_resource_price() -> None:
-    """Test that equipment with missing ingredient prices are handled gracefully."""
+def test_update_item_handles_missing_resource_price() -> None:
+    """Test that items with missing ingredient prices are handled gracefully."""
     recipes: dict[str, RecipeEntry] = {
         "sword": {
             "recipe": {"iron": 5, "wood": 2},
@@ -106,11 +106,11 @@ def test_update_equipment_handles_missing_resource_price() -> None:
         "iron": {"price": 100},
         # "wood" is missing - no price data
     }
-    equipments: dict[str, EquipmentEntry] = {"sword": {}}
+    items: dict[str, ItemEntry] = {"sword": {}}
 
-    logic.update_equipment(resources, recipes, equipments, "sword")
+    logic.update_item(resources, recipes, items, "sword")
 
-    assert equipments["sword"]["craft_cost"] == 500  # 5*100 + 2*0
+    assert items["sword"]["craft_cost"] == 500  # 5*100 + 2*0
 
 
 def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -135,7 +135,7 @@ def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatc
     files[Path("talkasha-ferreiro.json")] = {"espada": {"sell_price": 2000}}
     files[Path("recipes-ferreiro.json")] = {"espada": {"recipe": {"ferro": 3}, "level": 20}}
 
-    logic.update_all_equipments_given_resources(
+    logic.update_all_items_given_resources(
         resources={"madeira": {"price": 100}, "ferro": {"price": 999}},
         updated_resources={"madeira"},
         server="talkasha",
@@ -148,7 +148,7 @@ def test_update_all_saves_only_professions_that_use_updated_resources(monkeypatc
     assert Path("talkasha-ferreiro.json") not in saved
 
 
-def test_update_all_recomputes_equipment_when_resource_used(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_update_all_recomputes_items_when_resource_used(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(logic, "get_profession_path", lambda s, p: Path(f"{s}-{p}.json"))
     monkeypatch.setattr(logic, "get_recipes_path", lambda p: Path(f"recipes-{p}.json"))
 
@@ -163,7 +163,7 @@ def test_update_all_recomputes_equipment_when_resource_used(monkeypatch: pytest.
     def fake_save(data: dict, path: Path) -> None:
         files[path] = data
 
-    logic.update_all_equipments_given_resources(
+    logic.update_all_items_given_resources(
         resources={"madeira": {"price": 100}},
         updated_resources={"madeira"},
         server="talkasha",
@@ -190,7 +190,7 @@ def test_update_all_skips_non_dict_recipe(monkeypatch: pytest.MonkeyPatch) -> No
 
     saved: list[Path] = []
 
-    logic.update_all_equipments_given_resources(
+    logic.update_all_items_given_resources(
         resources={"madeira": {"price": 100}},
         updated_resources={"madeira"},
         server="talkasha",
@@ -203,9 +203,9 @@ def test_update_all_skips_non_dict_recipe(monkeypatch: pytest.MonkeyPatch) -> No
     assert saved == []
 
 
-def test_get_equipment_info_str_formats_correctly() -> None:
-    equipments: dict[str, EquipmentEntry] = {
-        "chapeu": {
+def test_get_item_info_str_formats_correctly() -> None:
+    items: dict[str, ItemEntry] = {
+        "pocao": {
             "sell_price": 2000,
             "craft_cost": 500,
             "profit": 1500,
@@ -213,23 +213,23 @@ def test_get_equipment_info_str_formats_correctly() -> None:
         }
     }
     recipes: dict[str, RecipeEntry] = {
-        "chapeu": {
+        "pocao": {
             "level": 10,
             "recipe": {},
         }
     }
 
-    s = logic.get_equipment_info_str(equipments, recipes, "chapeu")
+    s = logic.get_item_info_str(items, recipes, "pocao")
 
-    assert "chapeu" in s
-    assert "Level 10" in s
+    assert "pocao" in s
+    assert "Nível 10" in s
     assert "Preço de Venda: 2.000" in s  # thousands with dot
     assert "Custo de Craft: 500" in s
     assert "Lucro: [#00FF00]1.500[/#00FF00] Kamas (ROI: 300.00%)" in s
 
 
-def test_get_multiple_equipments_info_str_joins_with_blank_line() -> None:
-    equipments: dict[str, EquipmentEntry] = {
+def test_get_multiple_items_info_str_joins_with_blank_line() -> None:
+    items: dict[str, ItemEntry] = {
         "a": {"sell_price": 1000, "craft_cost": 400, "profit": 600, "roi": 150.0},
         "b": {"sell_price": 2000, "craft_cost": 1200, "profit": 800, "roi": 66.66},
     }
@@ -238,7 +238,7 @@ def test_get_multiple_equipments_info_str_joins_with_blank_line() -> None:
         "b": {"level": 20, "recipe": {}},
     }
 
-    s = logic.get_multiple_equipments_info_str(equipments, recipes, ["a", "b"])
+    s = logic.get_multiple_items_info_str(items, recipes, ["a", "b"])
 
     # two blocks, separated by blank line
     parts = s.split("\n\n")

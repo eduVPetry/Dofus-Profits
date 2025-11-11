@@ -1,7 +1,7 @@
 from typing import TypedDict
 
 
-class EquipmentEntry(TypedDict, total=False):
+class ItemEntry(TypedDict, total=False):
     sell_price: int
     craft_cost: int
     profit: int
