@@ -29,7 +29,7 @@ thresholds:
   resource_update_hours: 2
   scraping_update_hours: 24
 
-last_scraped: '2025-11-05T23:40:59.936376'
+last_scraped: '2025-11-10T23:00:05.718558'
 
 resource_blacklist:
   - Âmbar
@@ -46,6 +46,7 @@ resource_blacklist:
 
 equipment_blacklist:
   - Amuleto
+  - Amuleto Ementar
   - Asas de madeira
   - Astuto
   - Corvocapa

@@ -87,10 +87,11 @@ def load_config() -> Config:
     Carrega a configuração do YAML e retorna um objeto Config.
     Usa ruamel.yaml (modo seguro) e UTF-8.
     """
-    path = get_absolute_path(Path("config/config.yaml"))
-
     yaml = YAML(typ="safe")
     yaml.allow_unicode = True
+
+    path = get_absolute_path(Path("config/config.yaml"))
+    path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(path, "r", encoding="utf-8") as f:
         raw = yaml.load(f) or {}
@@ -103,8 +104,6 @@ def save_config(config: Config) -> None:
     Salva o objeto Config no arquivo YAML.
     Mantém formatação legível e suporte a Unicode.
     """
-    path = get_absolute_path(Path("config/config.yaml"))
-
     yaml = YAML()
     yaml.indent(mapping=2, sequence=4, offset=2)
     yaml.allow_unicode = True
@@ -121,6 +120,9 @@ def save_config(config: Config) -> None:
     text = stream.getvalue()
 
     text = re.sub(r"(?m)(?<=\n)(?=\w)", "\n", text)
+
+    path = get_absolute_path(Path("config/config.yaml"))
+    path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)

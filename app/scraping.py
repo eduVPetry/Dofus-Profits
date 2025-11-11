@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+from .io_utils import save_csv_data, save_json_data
 
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 
@@ -173,28 +174,39 @@ def build_recipes(id_to_name: dict[int, str], *collections: dict[str, Any]) -> d
 
 
 def scrape() -> None:  # pragma: no mutate
-    print("Iniciando scraping das receitas...")
+    print("Iniciando scraping das receitas.")
 
     session = make_session()
 
     # Fetch all categories
-    data: dict[str, Any] = {}
-    for key, url in CATEGORIES.items():
-        data[key] = fetch_json(session, url, PARAMS)
+    print("→ Baixando categorias...")
+    data: dict[str, Any] = {key: fetch_json(session, url, PARAMS) for key, url in CATEGORIES.items()}
 
     # Build a global ID -> name map from all categories
+    print("→ Construindo mapa de IDs e receitas...")
     id_to_name = build_id_name_map(*data.values())
 
-    # Build recipes and write to files
+    # Build recipes
     recipes = build_recipes(id_to_name, *data.values())
 
-    outdir = Path("app/recipes")
-    outdir.mkdir(parents=True, exist_ok=True)
+    # Save all JSON to recipes/
+    print("→ Salvando arquivos...")
+    recipes_dir = Path("app/recipes")
 
     for profession, payload in recipes.items():
-        (outdir / f"{profession}.json").write_text(
-            json.dumps(payload, indent=4, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        recipe_filename = recipes_dir / f"{profession}.json"
+        save_json_data(payload, recipe_filename)
+
+    # Save item names CSVs to game_data/
+    game_data_dir = Path("app/game_data")
+
+    for category in CATEGORIES.keys():
+        csv_path = game_data_dir / f"{category}.csv"
+        items = data.get(category, {}).get("items", [])
+        save_csv_data(items, csv_path, fields=["name"])
 
     print("Scraping finalizado com sucesso.", end="\n\n")
+
+
+if __name__ == "__main__":
+    scrape()
