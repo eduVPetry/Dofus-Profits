@@ -9,7 +9,7 @@ from pyperclip import copy
 from app.auto import fetch_equipment_price, fetch_resource_price
 from app.config import Config, Thresholds, load_config, save_config
 from app.dofus_types import EquipmentEntry, Recipe, RecipeEntry, ResourceEntry
-from app.io_utils import load_data, load_equipments, load_recipes, load_resources, save_data
+from app.io_utils import load_json_data, load_json_equipments, load_json_recipes, load_json_resources, save_json_data
 from app.logic import (
     ensure_fresh,
     get_multiple_equipments_info_str,
@@ -49,9 +49,9 @@ def option1(config: Config) -> None:
     recipes_path = get_recipes_path(profession)
     resources_path = get_resources_path(config.current_server)
 
-    equipments: dict[str, EquipmentEntry] = load_equipments(profession_path)
-    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
-    resources: dict[str, ResourceEntry] = load_resources(resources_path)
+    equipments: dict[str, EquipmentEntry] = load_json_equipments(profession_path)
+    recipes: dict[str, RecipeEntry] = load_json_recipes(recipes_path)
+    resources: dict[str, ResourceEntry] = load_json_resources(resources_path)
 
     # Prompt user for option
     input_option = get_integer_input(
@@ -329,14 +329,14 @@ def option1(config: Config) -> None:
         resources_to_update,
         config.current_server,
         config.professions,
-        load_data,
-        save_data,
+        load_json_data,
+        save_json_data,
     )
 
     # Save all changes
-    save_data(equipments, profession_path)
-    save_data(recipes, recipes_path)
-    save_data(resources, resources_path)
+    save_json_data(equipments, profession_path)
+    save_json_data(recipes, recipes_path)
+    save_json_data(resources, resources_path)
 
     # Display results
     info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
@@ -355,8 +355,8 @@ def option2(config: Config) -> None:
     profession_path = get_profession_path(config.current_server, profession)
     recipes_path = get_recipes_path(profession)
 
-    equipments: dict[str, EquipmentEntry] = load_equipments(profession_path)
-    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
+    equipments: dict[str, EquipmentEntry] = load_json_equipments(profession_path)
+    recipes: dict[str, RecipeEntry] = load_json_recipes(recipes_path)
 
     # Ensure that levels and recipes are available
     for equipment_name in equipments:
@@ -563,7 +563,7 @@ def option3(config: Config) -> None:
         return  # User chose to go back to main menu
 
     resources_path = get_resources_path(config.current_server)
-    resources: dict[str, ResourceEntry] = load_resources(resources_path)
+    resources: dict[str, ResourceEntry] = load_json_resources(resources_path)
 
     # Sort by name or price
     resource_items: list[tuple[str, ResourceEntry]] = list(resources.items())
@@ -592,9 +592,9 @@ def option4(config: Config) -> None:
     resource_path = get_resources_path(config.current_server)
 
     # Load data
-    equipments: dict[str, EquipmentEntry] = load_equipments(profession_path)
-    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
-    resources: dict[str, ResourceEntry] = load_resources(resource_path)
+    equipments: dict[str, EquipmentEntry] = load_json_equipments(profession_path)
+    recipes: dict[str, RecipeEntry] = load_json_recipes(recipes_path)
+    resources: dict[str, ResourceEntry] = load_json_resources(resource_path)
 
     # Ask for equipments to update
     equipment_names: list[str] = get_names_input(
@@ -687,7 +687,7 @@ def option4(config: Config) -> None:
     if equipments_not_blacklisted:
         print()
 
-    save_data(equipments, profession_path)
+    save_json_data(equipments, profession_path)
 
     info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
     display_equipments(info_str)
@@ -698,7 +698,7 @@ def option5(config: Config) -> None:
     (5) Atualizar recursos
     """
     resources_path = get_resources_path(config.current_server)
-    resources: dict[str, ResourceEntry] = load_resources(resources_path)
+    resources: dict[str, ResourceEntry] = load_json_resources(resources_path)
 
     resources_to_update: set[str] = set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))
     resources_blacklisted: set[str] = resources_to_update & set(config.resource_blacklist)
@@ -765,10 +765,10 @@ def option5(config: Config) -> None:
         resources_to_update,
         config.current_server,
         config.professions,
-        load_data,
-        save_data,
+        load_json_data,
+        save_json_data,
     )
-    save_data(resources, resources_path)
+    save_json_data(resources, resources_path)
 
 
 def quit(config: Config) -> None:
