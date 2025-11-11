@@ -6,25 +6,28 @@ from typing import Callable, cast
 
 from pyperclip import copy
 
-from app.auto import fetch_equipment_price, fetch_resource_price
+from app.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from app.config import Config, Thresholds, load_config, save_config
-from app.dofus_types import EquipmentEntry, Recipe, RecipeEntry, ResourceEntry
-from app.io_utils import load_json_data, load_json_equipments, load_json_recipes, load_json_resources, save_json_data
+from app.dofus_types import ItemEntry, Recipe, RecipeEntry, ResourceEntry
+from app.io_utils import load_csv_data, load_data, load_items, load_recipes, load_resources, save_data
 from app.logic import (
     ensure_fresh,
-    get_multiple_equipments_info_str,
-    update_all_equipments_given_resources,
-    update_equipment,
+    get_multiple_items_info_str,
+    update_all_items_given_resources,
+    update_item,
 )
 from app.mailer import SMTPConfig, send_email_in_background
 from app.path_utils import (
+    get_game_data_consumables_path,
+    get_game_data_equipment_path,
+    get_game_data_resources_path,
     get_profession_path,
     get_recipes_path,
     get_resources_path,
 )
 from app.scraping import scrape
 from app.ui import (
-    display_equipments,
+    display_items,
     get_bool_input,
     get_integer_input,
     get_level_interval_input,
@@ -49,13 +52,13 @@ def option1(config: Config) -> None:
     recipes_path = get_recipes_path(profession)
     resources_path = get_resources_path(config.current_server)
 
-    equipments: dict[str, EquipmentEntry] = load_json_equipments(profession_path)
-    recipes: dict[str, RecipeEntry] = load_json_recipes(recipes_path)
-    resources: dict[str, ResourceEntry] = load_json_resources(resources_path)
+    items: dict[str, ItemEntry] = load_items(profession_path)
+    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
+    resources: dict[str, ResourceEntry] = load_resources(resources_path)
 
     # Prompt user for option
     input_option = get_integer_input(
-        "========== Entrada ==========\n1. Manual\n2. Intervalo de level\n3. Voltar\n\n",
+        "========== Entrada ==========\n1. Manual\n2. Intervalo de nível\n3. Voltar\n\n",
         low=1,
         high=3,
     )
@@ -63,284 +66,313 @@ def option1(config: Config) -> None:
         return  # User chose to go back to main menu
 
     if input_option == 1:
-        # Ask user for equipments
-        equipment_names: list[str] = get_names_input('Equipamentos ("[equip1] [equip2] [equip3] ...") para calcular: ')
+        # Ask user for item names
+        item_names: list[str] = get_names_input('Itens ("[item1] [item2] [item3] ...") para calcular: ')
     else:  # input_option == 2
         # Ask user for level interval
         start_level, end_level = get_level_interval_input()
-        equipment_names = [
-            equipment_name for equipment_name in recipes if start_level <= recipes[equipment_name]["level"] <= end_level
-        ]
-        if not equipment_names:
-            print(f"Não há equipamentos de {profession} de level {start_level}-{end_level}.")
-            return  # No equipments in this level range
-        print(f"Há {len(equipment_names)} equipamentos de {profession} de level {start_level}-{end_level}.")
+        item_names = [item_name for item_name in recipes if start_level <= recipes[item_name]["level"] <= end_level]
+        if not item_names:
+            print(f"Não há itens de {profession} de nível {start_level}-{end_level}.")
+            return  # No items in this level range
+        print(f"Há {len(item_names)} itens de {profession} de nível {start_level}-{end_level}.")
         if not get_bool_input("Deseja prosseguir? [S/N] "):
             return  # User chose not to procceed
 
     # Ensure recipes exist
-    for equipment_name in equipment_names:
-        if equipment_name not in recipes:
-            print(f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.")
+    for item_name in item_names:
+        if item_name not in recipes:
+            print(f"A receita de [{item_name}] está faltando. É necessário adicionar sua receita.")
             print(
                 f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n"
             )
 
             # Get the recipe from the user
             recipe_resources: list[str] = get_names_input(
-                f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{equipment_name}]: '
+                f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{item_name}]: '
             )
 
             # Get the quantity of each resource
             while True:
                 quantities = (
-                    input(f"Quantidades (separadas por espaço) de recursos da receita de [{equipment_name}]: ")
+                    input(f"Quantidades (separadas por espaço) de recursos da receita de [{item_name}]: ")
                     .strip()
                     .split(" ")
                 )
                 if len(quantities) == len(recipe_resources):
                     break
                 print("O número de quantidades não corresponde ao número de recursos. Tente novamente.")
-            # Get the level of the equipment
-            level = get_integer_input(f"Level de [{equipment_name}]: ", low=1, high=200)
+            # Get the level of the item
+            level = get_integer_input(f"Nível de [{item_name}]: ", low=1, high=200)
             # Update the recipe
-            recipes[equipment_name] = {
+            recipes[item_name] = {
                 "level": level,
                 "recipe": {resource: int(qty) for resource, qty in zip(recipe_resources, quantities, strict=False)},
             }
             print()
 
-    # Build equipments data structure
-    for equipment_name in equipment_names:
-        if equipment_name not in equipments:
-            equipments[equipment_name] = {}
+    # Build items data structure
+    for item_name in item_names:
+        if item_name not in items:
+            items[item_name] = {}
 
-    # Update equipment prices
-    print(f"Vá para o mercado de equipamentos de {config.current_city}.")
-    get_ready_input("Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ")
+    # Load game data
+    all_equipment_names = load_csv_data(get_game_data_equipment_path())
+    all_consumable_names = load_csv_data(get_game_data_consumables_path())
+    all_resource_names = load_csv_data(get_game_data_resources_path())
 
-    equipments_to_update: set[str] = set(equipment_names)
-    equipments_blacklisted: set[str] = equipments_to_update & set(config.equipment_blacklist)
-    equipments_not_blacklisted: set[str] = equipments_to_update - equipments_blacklisted
+    # Items to be extracted by category
+    items_to_extract: dict[str, set[str]] = {
+        "equipamentos": set(item_names) & set(all_equipment_names),
+        "recursos": set(item_names) & set(all_resource_names),
+        "consumíveis": set(item_names) & set(all_consumable_names),
+    }
 
-    # Ask user to manually input prices of blacklisted equipments
-    if equipments_blacklisted:
-        print("Alguns equipamentos estão na blacklist e talvez precisem ser atualizados manualmente.")
+    # Blacklisted items by category
+    blacklisted_items: dict[str, set[str]] = {
+        "equipamentos": set(config.equipment_blacklist),
+        "recursos": set(config.resources_blacklist),
+        "consumíveis": set(config.consumables_blacklist),
+    }
 
-    counter = 1
-    total = len(equipments_blacklisted)
-    for equipment_name in equipments_blacklisted:
-        print(
-            f"[{counter}/{total}] Preço de venda de [{equipment_name}]: ",
-            end="",
-            flush=True,
-        )
-        counter += 1
+    # Price fetching function by category
+    fetch_funcs: dict[str, Callable[[str, str], int]] = {
+        "equipamentos": fetch_equipment_price,
+        "recursos": fetch_resource_price,
+        "consumíveis": fetch_consumable_price,
+    }
 
-        time_str = equipments.get(equipment_name, {}).get("time_updated", "")
-        last_update = datetime.fromisoformat(time_str) if time_str else None
+    # Extract item prices
+    print("Iniciando a extração de preços de itens craftáveis.", end="\n\n")
+    for category in items_to_extract.keys():
+        to_extract: set[str] = items_to_extract.get(category, set())
+        if not to_extract:
+            continue
 
-        if ensure_fresh(last_update, thresholds.equipment_update_hours):
-            price = equipments[equipment_name]["sell_price"]
-            print(f"{price:,}".replace(",", "."))
-        else:
-            copy(equipment_name)
-            price = get_integer_input(end="")
-            equipments[equipment_name]["sell_price"] = price
-            equipments[equipment_name]["time_updated"] = datetime.now().isoformat()
+        print(f"Vá para o mercado de {category} de {config.current_city}.")
+        get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
 
-    if equipments_blacklisted:
-        print()
+        blacklisted: set[str] = to_extract & blacklisted_items.get(category, set())
+        not_blacklisted: set[str] = to_extract - blacklisted
 
-    # Automatically extract equipments that are not blacklisted
-    price_not_found_equipments: list[str] = []
-    counter = 1
-    total = len(equipments_not_blacklisted)
-    for equipment_name in equipments_not_blacklisted:
-        print(
-            f"[{counter}/{total}] Preço de venda de [{equipment_name}]: ",
-            end="",
-            flush=True,
-        )
-        counter += 1
+        # Ask user to manually input prices of blacklisted items
+        if blacklisted:
+            print(f"Alguns {category} estão na blacklist e precisam ser atualizados manualmente.")
 
-        time_str = equipments.get(equipment_name, {}).get("time_updated", "")
-        last_update = datetime.fromisoformat(time_str) if time_str else None
-
-        if ensure_fresh(last_update, thresholds.equipment_update_hours):
-            price = equipments[equipment_name]["sell_price"]
-            print(f"{price:,}".replace(",", "."))
-        else:
-            copy(equipment_name)
-            price = fetch_equipment_price(equipment_name, config.current_city)
-            if price == -1:
-                price = 0
-                price_not_found_equipments.append(equipment_name)
-            print(f"{price:,}".replace(",", "."))
-            equipments[equipment_name]["sell_price"] = price
-            equipments[equipment_name]["time_updated"] = datetime.now().isoformat()
-
-    if equipments_not_blacklisted:
-        print()
-
-    # Send mail notifying sucess of equipment extraction
-    should_send: bool = len(equipments_not_blacklisted) > 20
-    mail_text = f"Os preços dos equipamentos de {profession} foram extraídos com sucesso."
-    if input_option == 2:
-        mail_text = f"Os preços dos equipamentos de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
-
-    if should_send:
-        send_email_in_background(
-            config=SMTPConfig(),
-            to=["eduvp97@gmail.com"],
-            subject=f"[Dofus Profits] Preços de equipamentos de {profession} extraídos com sucesso",
-            text=mail_text,
-        )
-
-    if price_not_found_equipments and get_bool_input(
-        "O preço de alguns equipamentos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
-    ):
-        counter = 1
-        total = len(price_not_found_equipments)
-        for equipment_name in price_not_found_equipments:
+        for count, item_name in enumerate(blacklisted, start=1):
             print(
-                f"[{counter}/{total}] Preço de compra de [{equipment_name}]: ",
+                f"[{count}/{len(blacklisted)}] Preço de venda de [{item_name}]: ",
                 end="",
                 flush=True,
             )
-            counter += 1
-            copy(equipment_name)
-            equipments[equipment_name] = {
-                "sell_price": get_integer_input(end=""),
-                "time_updated": datetime.now().isoformat(),
-            }
-        print()
+
+            time_str = items.get(item_name, {}).get("time_updated", "")
+            last_update = datetime.fromisoformat(time_str) if time_str else None
+
+            if ensure_fresh(last_update, thresholds.item_update_hours):
+                price = items[item_name]["sell_price"]
+                print(f"{price:,}".replace(",", "."))
+            else:
+                copy(item_name)
+                price = get_integer_input(end="")
+                items[item_name]["sell_price"] = price
+                items[item_name]["time_updated"] = datetime.now().isoformat()
+
+        if blacklisted:
+            print()
+
+        # Automatically extract items that are not blacklisted
+        fetch_price: Callable[[str, str], int] = fetch_funcs[category]
+        price_not_found_items: list[str] = []
+
+        for count, item_name in enumerate(not_blacklisted, start=1):
+            print(
+                f"[{count}/{len(not_blacklisted)}] Preço de venda de [{item_name}]: ",
+                end="",
+                flush=True,
+            )
+
+            time_str = items.get(item_name, {}).get("time_updated", "")
+            last_update = datetime.fromisoformat(time_str) if time_str else None
+
+            if ensure_fresh(last_update, thresholds.item_update_hours):
+                price = items[item_name]["sell_price"]
+                print(f"{price:,}".replace(",", "."))
+            else:
+                copy(item_name)
+                price = fetch_price(item_name, config.current_city)
+                if price == -1:
+                    price = 0
+                    price_not_found_items.append(item_name)
+                print(f"{price:,}".replace(",", "."))
+                items[item_name]["sell_price"] = price
+                items[item_name]["time_updated"] = datetime.now().isoformat()
+
+        if not_blacklisted:
+            print()
+
+        # Send mail notifying success of item extraction
+        mail_text = f"Os preços dos {category} craftáveis de {profession} foram extraídos com sucesso."
+        if input_option == 2:
+            mail_text = f"Os preços dos {category} craftáveis de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
+
+        if len(not_blacklisted) > 20:
+            send_email_in_background(
+                config=SMTPConfig(),
+                to=["eduvp97@gmail.com"],
+                subject=f"[Dofus Profits] Preços de {category} craftáveis de {profession} extraídos com sucesso",
+                text=mail_text,
+            )
+
+        # Ask user to manually input the prices of missing items
+        if price_not_found_items and get_bool_input(
+            f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
+        ):
+            for count, item_name in enumerate(price_not_found_items, start=1):
+                print(
+                    f"[{count}/{len(price_not_found_items)}] Preço de compra de [{item_name}]: ",
+                    end="",
+                    flush=True,
+                )
+                copy(item_name)
+                items[item_name] = {
+                    "sell_price": get_integer_input(end=""),
+                    "time_updated": datetime.now().isoformat(),
+                }
+            print()
+
+    # Resources to be extracted by category
+    target_resources = set(resource for item_name in item_names for resource in recipes[item_name]["recipe"])
+
+    resources_to_extract: dict[str, set[str]] = {
+        "equipamentos": target_resources & set(all_equipment_names),
+        "recursos": target_resources & set(all_resource_names),
+        "consumíveis": target_resources & set(all_consumable_names),
+    }
 
     # Update resource prices
-    print(f"Vá para o mercado de recursos de {config.current_city}.")
-    get_ready_input("Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ")
+    print("Iniciando a extração de preços de recursos para o craft.", end="\n\n")
+    for category in resources_to_extract.keys():
+        to_extract = resources_to_extract.get(category, set())
+        if not to_extract:
+            continue
 
-    resources_to_update: set[str] = set(
-        resource for equipment_name in equipment_names for resource in recipes[equipment_name]["recipe"]
-    )
-    resources_blacklisted = resources_to_update & set(config.resource_blacklist)
-    resources_not_blacklisted = resources_to_update - resources_blacklisted
+        print(f"Vá para o mercado de {category} de {config.current_city}.")
+        get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
 
-    # Ask user to manually input prices of blacklisted resources
-    if resources_blacklisted:
-        print("Alguns recursos estão na blacklist e talvez precisem ser atualizados manualmente.")
+        blacklisted = to_extract & blacklisted_items.get(category, set())
+        not_blacklisted = to_extract - blacklisted
 
-    need_new_line = False
-    counter = 1
-    total = len(resources_blacklisted)
-    for resource in resources_blacklisted:
-        print(
-            f"[{counter}/{total}] Preço de compra de [{resource}]: ",
-            end="",
-            flush=True,
-        )
-        counter += 1
+        # Ask user to manually input prices of blacklisted resources
+        if blacklisted:
+            print(f"Alguns {category} estão na blacklist e precisam ser atualizados manualmente.")
 
-        time_str = resources.get(resource, {}).get("time_updated", "")
-        last_update = datetime.fromisoformat(time_str) if time_str else None
-
-        if ensure_fresh(last_update, thresholds.resource_update_hours):
-            price = resources[resource]["price"]
-            print(f"{price:,}".replace(",", "."))
-        else:
-            copy(resource)
-            resources[resource] = {
-                "price": get_integer_input(end=""),
-                "time_updated": datetime.now().isoformat(),
-            }
-        need_new_line = True
-
-    if need_new_line:
-        print()
-
-    # Automatically extract resources that are not blacklisted
-    price_not_found_resources: list[str] = []
-    need_new_line = False
-    counter = 1
-    total = len(resources_not_blacklisted)
-    for resource in resources_not_blacklisted:
-        print(
-            f"[{counter}/{total}] Preço de compra de [{resource}]: ",
-            end="",
-            flush=True,
-        )
-        counter += 1
-
-        time_str = resources.get(resource, {}).get("time_updated", "")
-        last_update = datetime.fromisoformat(time_str) if time_str else None
-
-        if ensure_fresh(last_update, thresholds.resource_update_hours):
-            price = resources[resource]["price"]
-        else:
-            copy(resource)
-            price = fetch_resource_price(resource, config.current_city)
-            if price == -1:
-                price = 0
-                price_not_found_resources.append(resource)
-            resources[resource] = {
-                "price": price,
-                "time_updated": datetime.now().isoformat(),
-            }
-        print(f"{price:,}".replace(",", "."))
-        need_new_line = True
-
-    if need_new_line:
-        print()
-
-    # Send mail notifying sucess of resource extraction
-    if should_send:
-        send_email_in_background(
-            config=SMTPConfig(),
-            to=["eduvp97@gmail.com"],
-            subject=f"[Dofus Profits] Preços de recursos de {profession} extraídos com sucesso",
-            text=mail_text,
-        )
-
-    if price_not_found_resources and get_bool_input(
-        "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
-    ):
-        counter = 1
-        total = len(price_not_found_resources)
-        for resource in price_not_found_resources:
+        for count, resource_name in enumerate(blacklisted, start=1):
             print(
-                f"[{counter}/{total}] Preço de compra de [{resource}]: ",
+                f"[{count}/{len(blacklisted)}] Preço de compra de [{resource_name}]: ",
                 end="",
                 flush=True,
             )
-            counter += 1
-            copy(resource)
-            resources[resource] = {
-                "price": get_integer_input(end=""),
-                "time_updated": datetime.now().isoformat(),
-            }
-        print()
 
-    for equipment_name in equipment_names:
-        update_equipment(resources, recipes, equipments, equipment_name)
+            time_str = resources.get(resource_name, {}).get("time_updated", "")
+            last_update = datetime.fromisoformat(time_str) if time_str else None
 
-    # Update all equipments that depend on updated resources
-    update_all_equipments_given_resources(
+            if ensure_fresh(last_update, thresholds.resource_update_hours):
+                price = resources[resource_name]["price"]
+                print(f"{price:,}".replace(",", "."))
+            else:
+                copy(resource_name)
+                price = get_integer_input(end="")
+                resources[resource_name] = {
+                    "price": price,
+                    "time_updated": datetime.now().isoformat(),
+                }
+
+        if blacklisted:
+            print()
+
+        # Automatically extract resources that are not blacklisted
+        fetch_price = fetch_funcs[category]
+        price_not_found_resources: list[str] = []
+
+        for count, resource_name in enumerate(not_blacklisted, start=1):
+            print(
+                f"[{count}/{len(not_blacklisted)}] Preço de compra de [{resource_name}]: ",
+                end="",
+                flush=True,
+            )
+
+            time_str = resources.get(resource_name, {}).get("time_updated", "")
+            last_update = datetime.fromisoformat(time_str) if time_str else None
+
+            if ensure_fresh(last_update, thresholds.resource_update_hours):
+                price = resources[resource_name]["price"]
+            else:
+                copy(resource_name)
+                price = fetch_price(resource_name, config.current_city)
+                if price == -1:
+                    price = 0
+                    price_not_found_resources.append(resource_name)
+                resources[resource_name] = {
+                    "price": price,
+                    "time_updated": datetime.now().isoformat(),
+                }
+            print(f"{price:,}".replace(",", "."))
+
+        if not_blacklisted:
+            print()
+
+        # Send mail notifying sucess of resource extraction
+        mail_text = f"Os preços dos {category} de {profession} foram extraídos com sucesso."
+        if input_option == 2:
+            mail_text = f"Os preços dos {category} de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
+
+        if len(not_blacklisted) > 20:
+            send_email_in_background(
+                config=SMTPConfig(),
+                to=["eduvp97@gmail.com"],
+                subject=f"[Dofus Profits] Preços de {category} de {profession} extraídos com sucesso",
+                text=mail_text,
+            )
+
+        if price_not_found_resources and get_bool_input(
+            f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
+        ):
+            for count, resource_name in enumerate(price_not_found_resources, start=1):
+                print(
+                    f"[{count}/{len(price_not_found_resources)}] Preço de compra de [{resource_name}]: ",
+                    end="",
+                    flush=True,
+                )
+                copy(resource_name)
+                resources[resource_name] = {
+                    "price": get_integer_input(end=""),
+                    "time_updated": datetime.now().isoformat(),
+                }
+            print()
+
+    # Update item prices
+    for item_name in item_names:
+        update_item(resources, recipes, items, item_name)
+
+    # Update all items that depend on updated resources
+    update_all_items_given_resources(
         resources,
-        resources_to_update,
+        target_resources,
         config.current_server,
         config.professions,
-        load_json_data,
-        save_json_data,
+        load_data,
+        save_data,
     )
 
     # Save all changes
-    save_json_data(equipments, profession_path)
-    save_json_data(recipes, recipes_path)
-    save_json_data(resources, resources_path)
+    save_data(items, profession_path)
+    save_data(recipes, recipes_path)
+    save_data(resources, resources_path)
 
     # Display results
-    info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
-    display_equipments(info_str)
+    info_str = get_multiple_items_info_str(items, recipes, item_names)
+    display_items(info_str)
 
 
 def option2(config: Config) -> None:
@@ -355,14 +387,14 @@ def option2(config: Config) -> None:
     profession_path = get_profession_path(config.current_server, profession)
     recipes_path = get_recipes_path(profession)
 
-    equipments: dict[str, EquipmentEntry] = load_json_equipments(profession_path)
-    recipes: dict[str, RecipeEntry] = load_json_recipes(recipes_path)
+    equipment: dict[str, ItemEntry] = load_items(profession_path)
+    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
 
     # Ensure that levels and recipes are available
-    for equipment_name in equipments:
+    for equipment_name in equipment:
         recipe = recipes.get(equipment_name)
         if recipe is None or "level" not in recipe:
-            level = get_integer_input(f"Level de [{equipment_name}]: ", low=1, high=200)
+            level = get_integer_input(f"Nível de [{equipment_name}]: ", low=1, high=200)
             recipes[equipment_name] = {
                 "level": level,
                 "recipe": recipe.get("recipe", {}) if recipe is not None else {},
@@ -372,7 +404,7 @@ def option2(config: Config) -> None:
     sort_option = get_integer_input(
         "========== Ordenar por ==========\n"
         "1. Lucro\n"
-        "2. Level\n"
+        "2. Nível\n"
         "3. Retorno sobre investimento (ROI)\n"
         "4. Custo de Craft\n"
         "5. min(Preço de Venda, Custo de Craft)\n"
@@ -387,16 +419,16 @@ def option2(config: Config) -> None:
 
     # XP-based sorts
     if sort_option == 6 or sort_option == 7:
-        user_level = get_integer_input(f"Qual é seu level de {profession}? ", low=1, high=200)
+        user_level = get_integer_input(f"Qual é seu nível de {profession}? ", low=1, high=200)
 
-        # Filter equipments to only those within user's level window
+        # Filter equipment to only those within user's level window
         min_level = max(0, user_level - 24)
-        filtered_equipments: dict[str, EquipmentEntry] = {}
-        for equipment_name, data in equipments.items():
+        filtered_equipment: dict[str, ItemEntry] = {}
+        for equipment_name, data in equipment.items():
             eq_level = recipes[equipment_name]["level"]
             if min_level <= eq_level <= user_level:
-                filtered_equipments[equipment_name] = data
-        equipments = filtered_equipments
+                filtered_equipment[equipment_name] = data
+        equipment = filtered_equipment
 
         # XP tables (index by ~50, ~100, ~150) -> each has 25 entries
         xp: list[list[float]] = [
@@ -497,57 +529,57 @@ def option2(config: Config) -> None:
             xp_factor = xp[xp_idx][user_level - eq_level] * (user_level * 20)
             if sort_option == 6:
                 # cost per XP -> ascending
-                return equipments[eq_name]["craft_cost"] / xp_factor
+                return equipment[eq_name]["craft_cost"] / xp_factor
             # cost per XP -> descending
-            return equipments[eq_name]["profit"] * xp_factor
+            return equipment[eq_name]["profit"] * xp_factor
 
         # 6 = descending, 7 = ascending
         reverse = sort_option == 6
-        sorted_equipment_names = sorted(equipments, key=xp_key, reverse=reverse)
+        sorted_equipment_names = sorted(equipment, key=xp_key, reverse=reverse)
 
         # Generate and show information
-        info_str = get_multiple_equipments_info_str(equipments, recipes, sorted_equipment_names)
-        display_equipments(info_str)
+        info_str = get_multiple_items_info_str(equipment, recipes, sorted_equipment_names)
+        display_items(info_str)
         return
 
     # Normal sorts
-    # Filter equipments by level interval
+    # Filter equipment by level interval
     start_level, end_level = get_level_interval_input()
-    filtered_equipments = {}
-    for equipment_name, data in equipments.items():
+    filtered_equipment = {}
+    for equipment_name, data in equipment.items():
         eq_level = recipes[equipment_name]["level"]
         if start_level <= eq_level <= end_level:
-            filtered_equipments[equipment_name] = data
-    equipments = filtered_equipments
+            filtered_equipment[equipment_name] = data
+    equipment = filtered_equipment
 
-    # Sort equipments
+    # Sort equipment
     def build_sort_key(option: int) -> tuple[Callable[[str], float | int], bool]:
         # returns (key_func, reverse)
         return [
             # 1. profit -> ascending
-            (lambda eq_name: equipments[eq_name]["profit"], False),
+            (lambda eq_name: equipment[eq_name]["profit"], False),
             # 2. level -> ascending
             (lambda eq_name: recipes[eq_name]["level"], False),
             # 3. roi -> ascending
-            (lambda eq_name: float(equipments[eq_name].get("roi", 0.0)), False),
+            (lambda eq_name: float(equipment[eq_name].get("roi", 0.0)), False),
             # 4. craft_cost -> descending
-            (lambda eq_name: equipments[eq_name]["craft_cost"], True),
+            (lambda eq_name: equipment[eq_name]["craft_cost"], True),
             # 5. min(sell_price, craft_cost) -> descending
             (
                 lambda eq_name: min(
-                    equipments[eq_name]["sell_price"],
-                    equipments[eq_name]["craft_cost"],
+                    equipment[eq_name]["sell_price"],
+                    equipment[eq_name]["craft_cost"],
                 ),
                 True,
             ),
         ][option - 1]
 
     key_func, reverse = build_sort_key(sort_option)
-    sorted_equipment_names = sorted(equipments, key=key_func, reverse=reverse)
+    sorted_equipment_names = sorted(equipment, key=key_func, reverse=reverse)
 
     # Generate and show information
-    info_str = get_multiple_equipments_info_str(equipments, recipes, sorted_equipment_names)
-    display_equipments(info_str)
+    info_str = get_multiple_items_info_str(equipment, recipes, sorted_equipment_names)
+    display_items(info_str)
 
 
 def option3(config: Config) -> None:
@@ -563,7 +595,7 @@ def option3(config: Config) -> None:
         return  # User chose to go back to main menu
 
     resources_path = get_resources_path(config.current_server)
-    resources: dict[str, ResourceEntry] = load_json_resources(resources_path)
+    resources: dict[str, ResourceEntry] = load_resources(resources_path)
 
     # Sort by name or price
     resource_items: list[tuple[str, ResourceEntry]] = list(resources.items())
@@ -592,11 +624,11 @@ def option4(config: Config) -> None:
     resource_path = get_resources_path(config.current_server)
 
     # Load data
-    equipments: dict[str, EquipmentEntry] = load_json_equipments(profession_path)
-    recipes: dict[str, RecipeEntry] = load_json_recipes(recipes_path)
-    resources: dict[str, ResourceEntry] = load_json_resources(resource_path)
+    equipment: dict[str, ItemEntry] = load_items(profession_path)
+    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
+    resources: dict[str, ResourceEntry] = load_resources(resource_path)
 
-    # Ask for equipments to update
+    # Ask for equipment to update
     equipment_names: list[str] = get_names_input(
         'Equipamentos ("[equip1] [equip2] [equip3] ...") a serem atualizados: '
     )
@@ -622,7 +654,7 @@ def option4(config: Config) -> None:
                 print("O número de quantidades não corresponde ao número de recursos. Tente novamente.")
 
             # Get the level of the equipment
-            level = get_integer_input(f"Level de [{equipment_name}]: ", low=1, high=200)
+            level = get_integer_input(f"Nível de [{equipment_name}]: ", low=1, high=200)
 
             # Update the recipe
             recipe: Recipe = {resource: int(qty) for resource, qty in zip(recipe_resources, quantities, strict=False)}
@@ -637,60 +669,54 @@ def option4(config: Config) -> None:
     print(f"Vá para o mercado de equipamentos de {config.current_city}.")
     get_ready_input("Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ")
 
-    equipments_to_update: set[str] = set(equipment_names)
-    equipments_blacklisted: set[str] = equipments_to_update & set(config.equipment_blacklist)
-    equipments_not_blacklisted: set[str] = equipments_to_update - equipments_blacklisted
+    equipment_to_extract: set[str] = set(equipment_names)
+    equipment_blacklisted: set[str] = equipment_to_extract & set(config.equipment_blacklist)
+    equipment_not_blacklisted: set[str] = equipment_to_extract - equipment_blacklisted
 
-    # Ask user to manually input prices of blacklisted equipments
-    if equipments_blacklisted:
+    # Ask user to manually input prices of blacklisted equipment
+    if equipment_blacklisted:
         print("Alguns equipamentos estão na blacklist e precisam ser atualizados manualmente.")
 
-    counter = 1
-    total = len(equipments_blacklisted)
-    for equipment_name in equipments_blacklisted:
+    for count, equipment_name in enumerate(equipment_blacklisted, start=1):
         print(
-            f"[{counter}/{total}] Preço de venda de [{equipment_name}]: ",
+            f"[{count}/{len(equipment_blacklisted)}] Preço de venda de [{equipment_name}]: ",
             end="",
             flush=True,
         )
-        counter += 1
         copy(equipment_name)
         price = get_integer_input(end="")
-        equipments[equipment_name]["sell_price"] = price
-        equipments[equipment_name]["time_updated"] = datetime.now().isoformat()
+        equipment[equipment_name]["sell_price"] = price
+        equipment[equipment_name]["time_updated"] = datetime.now().isoformat()
 
         # Update equipment profit
-        update_equipment(resources, recipes, equipments, equipment_name)
-    if equipments_blacklisted:
+        update_item(resources, recipes, equipment, equipment_name)
+    if equipment_blacklisted:
         print()
 
-    # Automatically extract equipments that are not blacklisted
-    counter = 1
-    total = len(equipments_not_blacklisted)
-    for equipment_name in equipments_not_blacklisted:
+    # Automatically extract equipment that are not blacklisted
+    for count, equipment_name in enumerate(equipment_not_blacklisted, start=1):
         print(
-            f"[{counter}/{total}] Preço de venda de [{equipment_name}]: ",
+            f"[{count}/{len(equipment_not_blacklisted)}] Preço de venda de [{equipment_name}]: ",
             end="",
             flush=True,
         )
-        counter += 1
         copy(equipment_name)
         price = fetch_equipment_price(equipment_name, config.current_city)
         if price == -1:
             price = 0
         print(f"{price:,}".replace(",", "."))
-        equipments[equipment_name]["sell_price"] = price
-        equipments[equipment_name]["time_updated"] = datetime.now().isoformat()
+        equipment[equipment_name]["sell_price"] = price
+        equipment[equipment_name]["time_updated"] = datetime.now().isoformat()
 
         # Update equipment profit
-        update_equipment(resources, recipes, equipments, equipment_name)
-    if equipments_not_blacklisted:
+        update_item(resources, recipes, equipment, equipment_name)
+    if equipment_not_blacklisted:
         print()
 
-    save_json_data(equipments, profession_path)
+    save_data(equipment, profession_path)
 
-    info_str = get_multiple_equipments_info_str(equipments, recipes, equipment_names)
-    display_equipments(info_str)
+    info_str = get_multiple_items_info_str(equipment, recipes, equipment_names)
+    display_items(info_str)
 
 
 def option5(config: Config) -> None:
@@ -698,21 +724,18 @@ def option5(config: Config) -> None:
     (5) Atualizar recursos
     """
     resources_path = get_resources_path(config.current_server)
-    resources: dict[str, ResourceEntry] = load_json_resources(resources_path)
+    resources: dict[str, ResourceEntry] = load_resources(resources_path)
 
     resources_to_update: set[str] = set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))
-    resources_blacklisted: set[str] = resources_to_update & set(config.resource_blacklist)
+    resources_blacklisted: set[str] = resources_to_update & set(config.resources_blacklist)
     resources_not_blacklisted: set[str] = resources_to_update - resources_blacklisted
 
     # Ask user to manually input prices of blacklisted resources
     if resources_blacklisted:
         print("Alguns recursos estão na blacklist e precisam ser atualizados manualmente.")
 
-    counter = 1
-    total = len(resources_blacklisted)
-    for resource in resources_blacklisted:
-        print(f"[{counter}/{total}] Preço de compra de [{resource}]: ", end="", flush=True)
-        counter += 1
+    for count, resource in enumerate(resources_blacklisted, start=1):
+        print(f"[{count}/{len(resources_blacklisted)}] Preço de compra de [{resource}]: ", end="", flush=True)
         copy(resource)
         resources[resource] = {
             "price": get_integer_input(end=""),
@@ -723,11 +746,9 @@ def option5(config: Config) -> None:
 
     # Automatically extract resources that are not blacklisted
     price_not_found_resources: list[str] = []
-    counter = 1
-    total = len(resources_not_blacklisted)
-    for resource in resources_not_blacklisted:
-        print(f"[{counter}/{total}] Preço de compra de [{resource}]: ", end="", flush=True)
-        counter += 1
+
+    for count, resource in enumerate(resources_not_blacklisted, start=1):
+        print(f"[{count}/{len(resources_not_blacklisted)}] Preço de compra de [{resource}]: ", end="", flush=True)
         copy(resource)
         price = fetch_resource_price(resource, config.current_city)
         if price == -1:
@@ -744,15 +765,12 @@ def option5(config: Config) -> None:
     if price_not_found_resources and get_bool_input(
         "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
     ):
-        counter = 1
-        total = len(price_not_found_resources)
-        for resource in price_not_found_resources:
+        for count, resource in enumerate(price_not_found_resources, start=1):
             print(
-                f"[{counter}/{total}] Preço de compra de [{resource}]: ",
+                f"[{count}/{len(price_not_found_resources)}] Preço de compra de [{resource}]: ",
                 end="",
                 flush=True,
             )
-            counter += 1
             copy(resource)
             resources[resource] = {
                 "price": get_integer_input(end=""),
@@ -760,15 +778,15 @@ def option5(config: Config) -> None:
             }
         print()
 
-    update_all_equipments_given_resources(
+    update_all_items_given_resources(
         resources,
         resources_to_update,
         config.current_server,
         config.professions,
-        load_json_data,
-        save_json_data,
+        load_data,
+        save_data,
     )
-    save_json_data(resources, resources_path)
+    save_data(resources, resources_path)
 
 
 def quit(config: Config) -> None:
@@ -802,10 +820,10 @@ def menu(config: Config) -> int:
     print(
         "========== Menu ==========\n"
         "1. Calcular lucros\n"
-        "2. Ver equipamentos\n"
-        "3. Ver recursos\n"
-        "4. Atualizar equipamentos\n"
-        "5. Atualizar recursos\n"
+        "2. Ver preços de itens\n"
+        "3. Ver preços de recursos\n"
+        "4. Atualizar preços de itens\n"
+        "5. Atualizar preços de recursos\n"
         "6. Escolher cidade\n"
         "7. Escolher servidor\n"
         "8. Encerrar\n"

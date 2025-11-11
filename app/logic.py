@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, cast
 
-from .dofus_types import EquipmentEntry, RecipeEntry, ResourceEntry
+from .dofus_types import ItemEntry, RecipeEntry, ResourceEntry
 from .path_utils import get_profession_path, get_recipes_path
 
 # Type alias for JSON data
@@ -18,34 +18,32 @@ def ensure_fresh(timestamp: datetime | None, threshold_hours: int) -> bool:
     return (datetime.now() - timestamp) < timedelta(hours=threshold_hours)
 
 
-def update_equipment(
+def update_item(
     resources: dict[str, ResourceEntry],
     recipes: dict[str, RecipeEntry],
-    equipments: dict[str, EquipmentEntry],
-    equipment_name: str,
+    items: dict[str, ItemEntry],
+    item_name: str,
 ) -> None:
     """
-    Update the craft cost and profit of a single equipment based on its recipe and resource prices.
+    Update the craft cost and profit of a single item based on its recipe and resource prices.
     """
-    if equipment_name not in equipments:
-        equipments[equipment_name] = {}
-    equipment = equipments[equipment_name]
+    if item_name not in items:
+        items[item_name] = {}
+    item = items[item_name]
 
-    craft_cost = sum(
-        resources.get(res, {}).get("price", 0) * qty for res, qty in recipes[equipment_name]["recipe"].items()
-    )
+    craft_cost = sum(resources.get(res, {}).get("price", 0) * qty for res, qty in recipes[item_name]["recipe"].items())
 
-    if "sell_price" not in equipment:
-        equipment["sell_price"] = 0
+    if "sell_price" not in item:
+        item["sell_price"] = 0
 
-    profit = calculate_profit(equipment["sell_price"], craft_cost)
+    profit = calculate_profit(item["sell_price"], craft_cost)
 
-    equipment["craft_cost"] = craft_cost
-    equipment["profit"] = profit
-    equipment["roi"] = calculate_roi(profit, craft_cost)
+    item["craft_cost"] = craft_cost
+    item["profit"] = profit
+    item["roi"] = calculate_roi(profit, craft_cost)
 
 
-def update_all_equipments_given_resources(
+def update_all_items_given_resources(
     resources: dict[str, ResourceEntry],
     updated_resources: set[str],
     server: str,
@@ -54,29 +52,29 @@ def update_all_equipments_given_resources(
     save_data_func: Callable[[JSONDict, Path], None],
 ) -> None:
     """
-    Update equipments across all professions that depend on the given updated_resources.
+    Update items across all professions that depend on the given updated_resources.
     This function uses injected load_data_func and dump_data_func to avoid direct file I/O.
     """
     for profession in PROFESSIONS:
         profession_filename = get_profession_path(server, profession)
         recipes_filename = get_recipes_path(profession)
-        equipments = cast(dict[str, EquipmentEntry], load_data_func(profession_filename))
+        items = cast(dict[str, ItemEntry], load_data_func(profession_filename))
         recipes = cast(dict[str, RecipeEntry], load_data_func(recipes_filename))
 
         updated = False
-        for equipment_name in equipments:
-            recipe_entry = recipes.get(equipment_name)
+        for item_name in items:
+            recipe_entry = recipes.get(item_name)
             if isinstance(recipe_entry, dict):
                 needed_resources = recipe_entry.get("recipe", {})
             else:
                 needed_resources = {}
 
             if any(r in updated_resources for r in needed_resources):
-                update_equipment(resources, recipes, equipments, equipment_name)
+                update_item(resources, recipes, items, item_name)
                 updated = True
 
         if updated:
-            save_data_func(equipments, profession_filename)
+            save_data_func(items, profession_filename)
 
 
 def calculate_profit(sell_price: int, craft_cost: int) -> int:
@@ -87,53 +85,56 @@ def calculate_roi(profit: int, craft_cost: int) -> float:
     return 100 * profit / craft_cost if craft_cost > 0 else 0
 
 
-def get_equipment_info_str(
-    equipments: dict[str, EquipmentEntry],
+def get_item_info_str(
+    items: dict[str, ItemEntry],
     recipes: dict[str, RecipeEntry],
-    equipment_name: str,
+    item_name: str,
 ) -> str:
     """
-    Retorna uma string formatada com as informações do equipamento, com o nome destacado.
+    Retorna uma string formatada com as informações do item, com o nome destacado.
 
     Parâmetros:
-        equipments (dict): Dicionário contendo os dados dos equipamentos.
-        equipment_name (str): Nome do equipamento.
+        items (dict): Dicionário contendo os dados dos itens.
+        recipes (dict): Dicionário contendo as receitas dos itens.
+        item_name (str): Nome do item.
 
     Retorna:
-        str: String formatada com informações do equipamento.
+        str: String formatada com informações do item.
     """
-    equipment = equipments[equipment_name]
-    level = recipes[equipment_name]["level"]
-    profit = equipment["profit"]
+    item = items[item_name]
+    level = recipes[item_name]["level"]
+    profit = item["profit"]
     profit_color = "#00FF00" if profit > 0 else "#FF0000"
     profit_str = f"{profit:,}".replace(",", ".")
-    roi = equipment.get("roi")
+    roi = item.get("roi")
     roi_str = f"(ROI: {roi:.2f}%)" if roi is not None else ""
 
-    eq_color = "#00AAFF"
+    item_color = "#00AAFF"
     return (
-        f"[{eq_color}][{equipment_name}][/{eq_color}] (Level {level})\n"
-        f"Preço de Venda: {equipment['sell_price']:,}".replace(",", ".")
-        + f"\nCusto de Craft: {equipment['craft_cost']:,}".replace(",", ".")
+        f"[{item_color}][{item_name}][/{item_color}] (Nível {level})\nPreço de Venda: {item['sell_price']:,}".replace(
+            ",", "."
+        )
+        + f"\nCusto de Craft: {item['craft_cost']:,}".replace(",", ".")
         + "\n"
         f"Lucro: [{profit_color}]{profit_str}[/{profit_color}] Kamas {roi_str}"
     )
 
 
-def get_multiple_equipments_info_str(
-    equipments: dict[str, EquipmentEntry],
+def get_multiple_items_info_str(
+    items: dict[str, ItemEntry],
     recipes: dict[str, RecipeEntry],
-    equipment_names: list[str],
+    item_names: list[str],
 ) -> str:
     """
-    Return a formatted string containing info for multiple equipments.
+    Return a formatted string containing info for multiple items.
 
     Parameters:
-        equipments (dict): Dictionary of equipments.
-        equipment_names (list[str]): List of equipment names to include.
+        items (dict): Dictionary of items.
+        item_names (list[str]): List of item names to include.
 
     Returns:
-        str: Formatted string containing info for each equipment separated by a blank line.
+        str: Formatted string containing info for each item.
+        Each item is separated by a blank line.
     """
-    info_strings = [get_equipment_info_str(equipments, recipes, name) for name in equipment_names]
+    info_strings = [get_item_info_str(items, recipes, name) for name in item_names]
     return "\n\n".join(info_strings)

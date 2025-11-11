@@ -7,7 +7,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from .io_utils import save_csv_data, save_json_data
+from .io_utils import save_csv_data, save_data
 
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 
@@ -195,7 +195,7 @@ def scrape() -> None:  # pragma: no mutate
 
     for profession, payload in recipes.items():
         recipe_filename = recipes_dir / f"{profession}.json"
-        save_json_data(payload, recipe_filename)
+        save_data(payload, recipe_filename)
 
     # Save item names CSVs to game_data/
     game_data_dir = Path("app/game_data")

@@ -4,7 +4,7 @@ import pytest
 from pytest_mock import MockerFixture
 
 from app.ui import (
-    display_equipments,
+    display_items,
     get_bool_input,
     get_integer_input,
     get_level_interval_input,
@@ -122,11 +122,11 @@ def test_get_profession_input_prints_menu(mocker: MockerFixture) -> None:
 
 
 # -------------------------
-# display_equipments
+# display_items
 # -------------------------
-def test_display_equipments(mocker: MockerFixture) -> None:
+def test_display_items(mocker: MockerFixture) -> None:
     mock_print = mocker.patch("app.ui.console.print")
-    display_equipments("Sword")
+    display_items("Sword")
     mock_print.assert_called_with("Sword")
 
 

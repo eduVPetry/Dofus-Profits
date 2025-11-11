@@ -25,19 +25,22 @@ professions:
   - sapateiro
 
 thresholds:
-  equipment_update_hours: 12
+  item_update_hours: 12
   resource_update_hours: 2
   scraping_update_hours: 24
 
-last_scraped: '2025-11-10T23:00:05.718558'
+last_scraped: '2025-11-11T04:57:46.901930'
 
-resource_blacklist:
+resources_blacklist:
   - Âmbar
+  - Beladona
   - Concentrado de floresta
   - Ferro
   - Kola
   - Kralamor
   - Lã de Papamute
+  - Limão
+  - Linho
   - Ouro
   - Pedra do Smagador
   - Pepita
@@ -56,7 +59,9 @@ equipment_blacklist:
   - Koloss
   - Observador
   - Pá do Professor Xa
-  - Poção de lembrança
   - Sortudo
   - Tanganiglu
   - Viajante
+
+consumables_blacklist:
+  - Poção de lembrança
