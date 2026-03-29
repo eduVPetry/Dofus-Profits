@@ -29,30 +29,39 @@ thresholds:
   resource_update_hours: 2
   scraping_update_hours: 24
 
-last_scraped: '2025-11-11T04:57:46.901930'
+last_scraped: '2026-03-29T13:06:46.355855'
 
 resources_blacklist:
+  - Ágata
+  - Água-marinha
   - Âmbar
+  - Aveia
   - Beladona
+  - Cevada
   - Concentrado de floresta
   - Ferro
+  - Floco de neve
   - Kola
   - Kralamor
   - Lã de Papamute
   - Limão
   - Linho
+  - Lúpulo
   - Ouro
   - Pedra do Smagador
   - Pepita
   - Rubi
   - Safira
+  - Trigo
 
 equipment_blacklist:
   - Amuleto
   - Amuleto Ementar
+  - Arakapacete
   - Asas de madeira
   - Astuto
   - Corvocapa
+  - Dragolira
   - Entravador
   - Fugitivo
   - Jogador
