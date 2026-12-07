@@ -123,8 +123,10 @@ LIST_MIN_HEIGHT = 300
 FIRST_RESULT_SLOT = (0.045, 0.078, 0.955, 0.182)  # left, top, right, bottom, as fractions of the list
 EMPTY_SLOT_BACKGROUND = 0.5  # share of plain background above which the slot is empty
 # Click targets as fractions of the result list (measured on both systems)
-SEARCH_BOX = (-0.25, 0.033, 0.08, 0.008)  # centre x, centre y, jitter x, jitter y
-FIRST_RESULT_JITTER = (0.15, 0.2)  # fraction of the slot
+# Jitter: the widest random spread that keeps every click inside its target
+# (the search box's clear button and the neighbouring rows stay out of reach).
+SEARCH_BOX = (-0.25, 0.033, 0.14, 0.012)  # centre x, centre y, jitter x, jitter y
+FIRST_RESULT_JITTER = (0.35, 0.3)  # fraction of the slot
 
 
 @dataclass(frozen=True)

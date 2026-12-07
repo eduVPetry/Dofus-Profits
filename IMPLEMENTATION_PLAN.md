@@ -508,4 +508,15 @@ Evidence: 14 owner screenshots (`screenshots/`, git-ignored), Fedora and Windows
 
 **Not verified:** names long enough to wrap onto two lines in the item window (none in the screenshots); the Windows Tesseract install with `por`.
 
+### Screen capture on KDE, and the click spread (owner request) — **done**
+
+Review of the human-like input (owner question): smooth movement at about 100 steps/s, random durations (0.4–0.75 s, 0.5–0.75 s), the 20 % chance of a ±2 px correction with its 0.05–0.1 s pause, every random wait (0.33–0.5, 0.5–0.75, 0.75–1.0, 0.6–0.75 s) and the 0.05 s hold are **unchanged** from `main`; pauses are now abortable but last the same. The checkpoint on every step measured 0.3 ms per call on the owner's Fedora machine (step: 10 ms).
+
+| Change | Files |
+|---|---|
+| **Fedora/KDE: automation was unavailable.** pyautogui's screenshot needs `gnome-screenshot` on Linux, which KDE does not have, so the capability probe failed and every price would have gone to manual entry. Screenshots now come from Pillow's `ImageGrab.grab()` directly: through X (XWayland included) on Linux, and the same call pyautogui already made on Windows. Measured on the owner's machine: full 2560×1440 capture in about 0.4 s; the probe now reports no problem. `pillow` declared in `requirements.txt` (already pinned in `constraints.txt`). Not verified: that the game window appears in the capture | `app/auto.py`, `app/desktop.py`, `requirements.txt` |
+| **Click spread widened** to the largest that keeps every click inside its target. The Phase 7 spread was smaller than on `main`, whose first-result spread (±37 px vertically on a 70 px row) could land on the header or the second result (a wrong item), and whose search-box spread exceeded the box. Now: search box ±74 × ±8 px (Fedora), ±93 × ±10 px (Windows), clear of the magnifier and the clear (x) button; first result ±169 × ±20 px (Fedora), ±212 × ±26 px (Windows). The screenshot test checks that the whole spread stays inside the target on both systems | `app/market_screen.py`, `tests/test_market_screen.py` |
+
+**Verification:** 436 passed on 3.11 and 3.10, coverage 97.8 %; ruff, format, mypy (strict) and deptry clean.
+
 ### Next: in-game smoke test (README "Teste manual") on Fedora and Windows
