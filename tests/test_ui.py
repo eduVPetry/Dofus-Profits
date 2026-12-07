@@ -9,7 +9,9 @@ from app.ui import (
     get_integer_input,
     get_level_interval_input,
     get_names_input,
+    get_price_input,
     get_profession_input,
+    get_quantities_input,
     get_ready_input,
     rprint,
 )
@@ -137,3 +139,88 @@ def test_rprint_calls_console_print(mocker: MockerFixture) -> None:
     mock_print = mocker.patch("app.ui.console.print")
     rprint("Hello World")
     mock_print.assert_called_with("Hello World")
+
+
+# -------------------------
+# get_price_input (D-8, UI-01)
+# -------------------------
+@pytest.mark.parametrize(
+    "answers, expected",
+    [
+        (["1500"], 1500),
+        (["1.500"], 1500),
+        (["1.234.567"], 1234567),
+        ([" 7 "], 7),
+        ([""], None),  # skip
+        (["0", "5"], 5),  # zero is not a price
+        (["1.5", "15"], 15),  # used to become 15 silently; now rejected
+        (["-3", "abc", "12.34", ""], None),
+    ],
+)
+def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: int | None) -> None:
+    mocker.patch("builtins.input", side_effect=answers)
+    mock_rprint = mocker.patch("app.ui.rprint")
+
+    assert get_price_input("Preço: ") == expected
+    assert mock_rprint.call_count == len(answers) - 1  # one message per rejected answer
+
+
+# -------------------------
+# UI-01: rejected answers are explained, never silently changed
+# -------------------------
+@pytest.mark.parametrize(
+    "answers, expected, message",
+    [
+        (["1.5", "2"], 2, "entre 1 e 8"),  # used to become 15
+        (["9", "0", "abc", "", "8"], 8, "entre 1 e 8"),
+    ],
+)
+def test_integer_input_explains_and_never_strips_dots(
+    mocker: MockerFixture, answers: list[str], expected: int, message: str
+) -> None:
+    mocker.patch("builtins.input", side_effect=answers)
+    shown = mocker.patch("app.ui.rprint")
+
+    assert get_integer_input("", 1, 8) == expected
+    assert shown.call_count == len(answers) - 1
+    assert message in shown.call_args.args[0]
+
+
+def test_integer_input_without_upper_bound(mocker: MockerFixture) -> None:
+    mocker.patch("builtins.input", side_effect=["-1", "3"])
+    shown = mocker.patch("app.ui.rprint")
+    assert get_integer_input("", 1) == 3
+    assert "a partir de 1" in shown.call_args.args[0]
+
+
+def test_bool_input_explains(mocker: MockerFixture) -> None:
+    mocker.patch("builtins.input", side_effect=["talvez", "N"])
+    shown = mocker.patch("app.ui.rprint")
+    assert get_bool_input() is False
+    assert "S (sim) ou N (não)" in shown.call_args.args[0]
+
+
+def test_names_input_explains_the_brackets(mocker: MockerFixture) -> None:
+    mocker.patch("builtins.input", side_effect=["Espada", "[Espada] [Machado]"])
+    shown = mocker.patch("app.ui.rprint")
+    assert get_names_input() == ["Espada", "Machado"]
+    assert "colchetes" in shown.call_args.args[0]
+
+
+@pytest.mark.parametrize(
+    "answers, expected, errors",
+    [
+        (["2 1"], [2, 1], 0),
+        (["  2   1 "], [2, 1], 0),  # extra spaces used to create empty quantities
+        (["2"], None, 1),
+        (["2 x"], None, 1),  # used to crash with ValueError
+        (["2 0"], None, 1),
+        (["2 -1"], None, 1),
+    ],
+)
+def test_quantities_input(mocker: MockerFixture, answers: list[str], expected: list[int] | None, errors: int) -> None:
+    mocker.patch("builtins.input", side_effect=[*answers, "3 4"])
+    shown = mocker.patch("app.ui.rprint")
+
+    assert get_quantities_input("", 2) == (expected or [3, 4])
+    assert shown.call_count == errors

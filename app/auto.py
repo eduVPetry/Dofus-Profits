@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from random import randint, random, uniform
 from re import sub
 from time import sleep
-from typing import TypeAlias, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Callable, TypeAlias
 
 import numpy as np
 from cv2 import (
@@ -19,29 +19,20 @@ from cv2 import (
     threshold,
 )
 from numpy.typing import NDArray
-from pyautogui import screenshot, size
-from pynput.keyboard import Controller as KeyboardController
-from pynput.keyboard import Key
-from pynput.mouse import Button
-from pynput.mouse import Controller as MouseController
 from pytesseract import image_to_string
+
+from . import automation
+from .automation import pause
+
+if TYPE_CHECKING:
+    from pynput.keyboard import Controller as KeyboardController
+    from pynput.keyboard import Key
+    from pynput.mouse import Button
+    from pynput.mouse import Controller as MouseController
 
 Img: TypeAlias = NDArray[np.uint8]
 
 
-class StoreData(TypedDict):
-    x_center: float
-    y_center: float
-    x_offset: float
-    y_offset: float
-
-
-class StoreEntry(TypedDict):
-    resource: StoreData
-    equipment: StoreData
-
-
-SCREEN_WIDTH, SCREEN_HEIGHT = size()
 REFERENCE_WIDTH = 1360
 REFERENCE_HEIGHT = 768
 
@@ -90,44 +81,53 @@ BASE_CONSUMABLE_PRICE_REGION = (
     100 / REFERENCE_HEIGHT,
 )
 
-STORES: dict[str, StoreEntry] = {
-    "Bonta": {
-        "resource": {
-            "x_center": 1475 / REFERENCE_WIDTH,
-            "y_center": 447 / REFERENCE_HEIGHT,
-            "x_offset": 53 / REFERENCE_WIDTH,
-            "y_offset": 55 / REFERENCE_HEIGHT,
-        },
-        "equipment": {
-            "x_center": 605 / REFERENCE_WIDTH,
-            "y_center": 301 / REFERENCE_HEIGHT,
-            "x_offset": 88 / REFERENCE_WIDTH,
-            "y_offset": 27 / REFERENCE_HEIGHT,
-        },
-    },
-    "Brakmar": {
-        "resource": {
-            "x_center": 1229 / REFERENCE_WIDTH,
-            "y_center": 240 / REFERENCE_HEIGHT,
-            "x_offset": 30 / REFERENCE_WIDTH,
-            "y_offset": 60 / REFERENCE_HEIGHT,
-        },
-        "equipment": {
-            "x_center": 1140 / REFERENCE_WIDTH,
-            "y_center": 612 / REFERENCE_HEIGHT,
-            "x_offset": 35 / REFERENCE_WIDTH,
-            "y_offset": 75 / REFERENCE_HEIGHT,
-        },
-    },
-}
 
-mouse = MouseController()
-keyboard = KeyboardController()
+@dataclass(frozen=True)
+class _Gui:
+    """GUI handles, created on first use (ARC-04).
+
+    pyautogui and pynput connect to the display server when they are imported,
+    so they must not be imported at module load: that made ``import main``
+    impossible without a graphical session.
+    """
+
+    mouse: MouseController
+    keyboard: KeyboardController
+    key: type[Key]
+    button: type[Button]
+    screenshot: Callable[..., Any]
+    screen_width: int
+    screen_height: int
+
+
+_gui: _Gui | None = None
+
+
+def _get_gui() -> _Gui:
+    global _gui
+    if _gui is None:
+        from pyautogui import screenshot, size
+        from pynput.keyboard import Controller as KeyboardController
+        from pynput.keyboard import Key
+        from pynput.mouse import Button
+        from pynput.mouse import Controller as MouseController
+
+        width, height = size()
+        _gui = _Gui(
+            mouse=MouseController(),
+            keyboard=KeyboardController(),
+            key=Key,
+            button=Button,
+            screenshot=screenshot,
+            screen_width=width,
+            screen_height=height,
+        )
+    return _gui
 
 
 def capture_screen(region: tuple[int, int, int, int] | None = None) -> Img:
     """Capture a screenshot of the defined region using OpenCV."""
-    shot = screenshot(region=region)  # region = (x1, y1, width, height)
+    shot = _get_gui().screenshot(region=region)  # region = (x1, y1, width, height)
     np_shot = np.array(shot)
     # Convert RGB to BGR for OpenCV compatibility
     return np_shot[:, :, ::-1]
@@ -158,16 +158,16 @@ def extract_numbers(img: Img) -> int:
         return 0  # Handle cases where conversion to integer fails
 
 
-def denorm_x(x: float, screen_w: int = SCREEN_WIDTH) -> int:
-    return round(x * screen_w)
+def denorm_x(x: float, screen_w: int | None = None) -> int:
+    return round(x * (screen_w if screen_w is not None else _get_gui().screen_width))
 
 
-def denorm_y(y: float, screen_h: int = SCREEN_HEIGHT) -> int:
-    return round(y * screen_h)
+def denorm_y(y: float, screen_h: int | None = None) -> int:
+    return round(y * (screen_h if screen_h is not None else _get_gui().screen_height))
 
 
 def denorm_click_target(
-    target: dict[str, float], screen_w: int = SCREEN_WIDTH, screen_h: int = SCREEN_HEIGHT
+    target: dict[str, float], screen_w: int | None = None, screen_h: int | None = None
 ) -> dict[str, int]:
     return {
         "x": denorm_x(target["x"], screen_w),
@@ -182,8 +182,8 @@ def denorm_region(
     y: float,
     w: float,
     h: float,
-    screen_w: int = SCREEN_WIDTH,
-    screen_h: int = SCREEN_HEIGHT,
+    screen_w: int | None = None,
+    screen_h: int | None = None,
 ) -> tuple[int, int, int, int]:
     return (
         denorm_x(x, screen_w),
@@ -195,33 +195,41 @@ def denorm_region(
 
 def click_mouse() -> None:
     """Perform a left click with the mouse."""
-    mouse.click(Button.left)
+    automation.checkpoint()
+    gui = _get_gui()
+    gui.mouse.click(gui.button.left)
 
 
 def double_click_with_hold(hold_duration: float = 0.05, interval: float = 0.1) -> None:
     """Perform a double-click with a hold duration."""
+    automation.checkpoint()
+    gui = _get_gui()
     # First click with hold
-    mouse.press(Button.left)
-    sleep(hold_duration)
-    mouse.release(Button.left)
-    sleep(interval)
+    gui.mouse.press(gui.button.left)
+    sleep(hold_duration)  # not abortable on purpose: never leave the button held down
+    gui.mouse.release(gui.button.left)
+    pause(interval)
     # Second click with hold
-    mouse.press(Button.left)
+    gui.mouse.press(gui.button.left)
     sleep(hold_duration)
-    mouse.release(Button.left)
+    gui.mouse.release(gui.button.left)
 
 
 def press_ctrl_v() -> None:
     """Simulate Ctrl+V (paste) using the keyboard."""
-    with cast(AbstractContextManager, keyboard.pressed(Key.ctrl)):
+    automation.checkpoint()
+    keyboard = _get_gui().keyboard
+    with keyboard.pressed(_get_gui().key.ctrl):
         keyboard.press("v")
         keyboard.release("v")
 
 
 def press_esc() -> None:
     """Simulate ESC using the keyboard."""
-    keyboard.press(Key.esc)
-    keyboard.release(Key.esc)
+    automation.checkpoint()
+    gui = _get_gui()
+    gui.keyboard.press(gui.key.esc)
+    gui.keyboard.release(gui.key.esc)
 
 
 def move_mouse_with_randomness(
@@ -234,11 +242,13 @@ def move_mouse_with_randomness(
     """Move the mouse to a position with added human-like randomness."""
     target_x = x + randint(-x_offset, x_offset)
     target_y = y + randint(-y_offset, y_offset)
+    mouse = _get_gui().mouse
     start_x, start_y = mouse.position
 
     # Calculate steps for smooth movement
     steps = max(1, int(duration * 100))  # Assume 100 steps per second
     for i in range(1, steps + 1):
+        automation.checkpoint()
         intermediate_x = start_x + (target_x - start_x) * (i / steps)
         intermediate_y = start_y + (target_y - start_y) * (i / steps)
         mouse.position = (int(intermediate_x), int(intermediate_y))
@@ -248,21 +258,12 @@ def move_mouse_with_randomness(
     if random() > 0.8:  # 20% chance to add a correction movement
         correction_x = target_x + randint(-2, 2)
         correction_y = target_y + randint(-2, 2)
+        automation.checkpoint()
         mouse.position = (correction_x, correction_y)
-        sleep(uniform(0.05, 0.1))
+        pause(uniform(0.05, 0.1))
     else:
+        automation.checkpoint()
         mouse.position = (target_x, target_y)
-
-
-def open_store(store_data: StoreData, duration: float) -> None:
-    move_mouse_with_randomness(
-        denorm_x(store_data["x_center"]),
-        denorm_y(store_data["y_center"]),
-        max(1, denorm_x(store_data["x_offset"])),
-        max(1, denorm_y(store_data["y_offset"])),
-        duration,
-    )
-    double_click_with_hold()
 
 
 def search_store() -> None:
@@ -278,11 +279,11 @@ def search_store() -> None:
         y_offset=search_box["y_offset"],
         duration=uniform(0.4, 0.75),
     )
-    sleep(uniform(0.33, 0.5))
+    pause(uniform(0.33, 0.5))
     click_mouse()
-    sleep(uniform(0.5, 0.75))
+    pause(uniform(0.5, 0.75))
     press_ctrl_v()
-    sleep(uniform(0.75, 1.0))
+    pause(uniform(0.75, 1.0))
 
     # Move to the item in the store and click
     move_mouse_with_randomness(
@@ -293,7 +294,7 @@ def search_store() -> None:
         duration=uniform(0.5, 0.75),
     )
     click_mouse()
-    sleep(uniform(0.6, 0.75))
+    pause(uniform(0.6, 0.75))
 
 
 def safe_filename(name: str) -> str:
@@ -304,6 +305,12 @@ def safe_filename(name: str) -> str:
 
 def fetch_equipment_price(equipment_name: str, city: str) -> int:
     search_store()
+    price = _read_equipment_price()
+    press_esc()  # Close item window
+    return price
+
+
+def _read_equipment_price() -> int:
 
     # Define the region to capture (x1, y1, width, height)
     region = denorm_region(*BASE_EQUIPMENT_PRICE_REGION)
@@ -347,14 +354,18 @@ def fetch_equipment_price(equipment_name: str, city: str) -> int:
         # Extract numbers from the region
         price = extract_numbers(processed_image)
 
-    press_esc()  # Close item window
-    # open_store(STORES[city]['equipment'], uniform(0.33, 0.5))
-
     return price if price > 9 else -1
 
 
 def fetch_resource_price(resource_name: str, city: str) -> int:
     search_store()
+    price = _read_resource_price(resource_name)
+    if price != -1:
+        press_esc()  # Close item window (not pressed when nothing was read, as before: see D-10)
+    return price
+
+
+def _read_resource_price(resource_name: str) -> int:
 
     # Define the region to capture (x1, y1, width, height)
     region_key: tuple[float, float, float, float] = BASE_RESOURCE_PRICE_REGION
@@ -395,14 +406,18 @@ def fetch_resource_price(resource_name: str, city: str) -> int:
     if not valid_prices:
         return -1
 
-    press_esc()  # Close item window
-    # open_store(STORES[city]['resource'], uniform(0.33, 0.5))
-
     return min(valid_prices)
 
 
 def fetch_consumable_price(consumable_name: str, city: str) -> int:
     search_store()
+    price = _read_consumable_price(consumable_name)
+    if price != -1:
+        press_esc()  # Close item window (not pressed when nothing was read, as before: see D-10)
+    return price
+
+
+def _read_consumable_price(consumable_name: str) -> int:
 
     # Define the region to capture (x1, y1, width, height)
     region: tuple[int, int, int, int] = denorm_region(*BASE_CONSUMABLE_PRICE_REGION)
@@ -433,8 +448,5 @@ def fetch_consumable_price(consumable_name: str, city: str) -> int:
 
     if not valid_prices:
         return -1
-
-    press_esc()  # Close item window
-    # open_store(STORES[city]['resource'], uniform(0.33, 0.5))
 
     return min(valid_prices)
