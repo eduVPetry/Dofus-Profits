@@ -667,7 +667,7 @@ The code follows "functional core, imperative shell": pricing, ranking and lot p
 
 The window itself is classes (Qt's widgets and table models), over the same pure functions.
 
-### Phase 9 — Packaging proof — **built and passing on Fedora; Windows not yet tested**
+### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |
 |---|---|
@@ -695,7 +695,17 @@ Size: about 237 MB unpacked.
 - `libGL` and `libEGL` are left out of the build on purpose (they belong to the graphics driver), and the system's fonts are used: every desktop has them, bare containers do not.
 - **Later, for Linux players:** an **AppImage** or a **Flatpak** would be more familiar than a zipped folder. They are packaging formats and do not lift the glibc floor.
 
-**Next:** build and run it on Windows following `packaging/proof/README.md`, on a machine or Windows Sandbox without Python or Tesseract; report the window's text, whether SmartScreen warned, and the size.
+**Postponed (owner, 2026-12-07):** Phase 10 goes ahead first; it helps any interface, whatever toolkit the Windows test leads to. **Still to do:** build and run it on Windows following `packaging/proof/README.md`, on a machine or Windows Sandbox without Python or Tesseract; report the window's text, whether SmartScreen warned, and the size.
+
+### Phase 10 — Separate the logic from the terminal — **in progress**
+
+Done in small pull requests, smallest first: the mouse and keyboard protocol, one reading routine, the profession object, progress events.
+
+| Change | Files |
+|---|---|
+| **Mouse and keyboard protocols:** `Mouse` and `Keyboard` in `app/auto.py` list the calls it makes; `_Gui.mouse` and `_Gui.keyboard` use them instead of `Any`. mypy now checks that pynput's controllers and the Wayland devices (`app/uinput_input.py`) both have those calls (shown by renaming `Mouse.click` in `uinput_input.py`: mypy reports it). The test's fake keyboard accepted only text keys; widened to match | `app/auto.py`, `tests/test_auto.py` |
+
+**Verification:** 490 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. No change in behaviour, so nothing to check in the game.
 
 ### Risks
 
