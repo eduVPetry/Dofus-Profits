@@ -1,7 +1,7 @@
 # 🪙 Dofus Profits
 
 [![CI](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml/badge.svg)](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.15%2B-blue)](https://www.python.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
 **Dofus Profits** é uma ferramenta de linha de comando para calcular o **lucro de craft** no *Dofus*: quanto custa produzir um item com os preços atuais dos recursos e quanto ele rende ao ser vendido no mercado.
@@ -14,7 +14,9 @@ Os preços são lidos do mercado do jogo por automação (mouse, teclado e OCR) 
 
 ## ⚙️ Requisitos
 
-- **Python 3.10 ou mais recente** (a CI roda os testes em 3.10 a 3.13, Linux e Windows).
+- **Python 3.15 ou mais recente** (a CI roda os testes em 3.15, Linux e Windows). Com uma versão anterior o programa não inicia.
+  - Fedora: o Python do sistema já é 3.15. Instale também `sudo dnf install python3-devel gcc`: o `evdev` (teclado no Linux, usado pelo `pynput`) é compilado na instalação.
+  - Windows: instalador do [python.org](https://www.python.org/downloads/) (3.15). Se houver outras versões instaladas, crie o ambiente com `py -3.15` (abaixo).
 - **Tesseract OCR**, para ler os preços da tela, com o **modelo de português** (lê os nomes dos itens com acentos):
   - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
@@ -30,7 +32,8 @@ Sem Tesseract, ou sem acesso a mouse, teclado e tela, o programa continua funcio
 git clone https://github.com/eduVPetry/Dofus-Profits.git
 cd Dofus-Profits
 
-python -m venv .venv
+python3 -m venv .venv          # Linux/macOS
+py -3.15 -m venv .venv         # Windows
 source .venv/bin/activate      # Linux/macOS
 .venv\Scripts\activate         # Windows
 

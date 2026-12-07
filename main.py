@@ -513,7 +513,7 @@ def main() -> None:
     except DataFileError as error:
         report_data_file_error(error)
         exit(1)
-    except (KeyboardInterrupt, EOFError):
+    except KeyboardInterrupt, EOFError:
         # Ctrl+C outside an operation, or input closed (Ctrl+D / Ctrl+Z): leave cleanly.
         print("\nEncerrando...")
         exit(130)
