@@ -28,7 +28,8 @@ from app.market_reading import Outcome, Reading, price
 PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
 RESULT_BGR = (90, 60, 55)  # a result row in the market list
 # On the synthetic screen (1600x1000): where app/market_screen.py puts the click targets
-SEARCH_BOX = ms.Target(667, 222, 74, 8)
+# Where app/market_screen.py aims on these screens (the search box spread narrowed in pull request #7)
+SEARCH_BOX = ms.Target(649, 222, 58, 8)
 FIRST_RESULT = ms.Target(1065, 285, 169, 20)
 
 
