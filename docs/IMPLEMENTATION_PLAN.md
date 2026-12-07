@@ -180,6 +180,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-15 | **The API is trusted (owner, 2026-12-07):** no guard against ingredients it fails to name | No change |
 | D-16 | **Players are the future audience (owner, 2026-12-07):** the project is to be open sourced, mostly for players, with a **desktop window** instead of the terminal menu. The owner mostly browses rankings with different filters, and uses the level range to update prices. Tab completion of names is not wanted | Planned, not started: §7 |
 | D-20 | **Translation (owner, 2026-12-07):** the interface and the game language are to support **English, French and Spanish** besides Portuguese. Portuguese stays the default. This extends Q-11 (code in English, interface in Portuguese) | Planned, not started: §7 |
+| D-22 | **Automation is opt-in (owner, 2026-12-07):** when the project is open sourced, it ships with **manual price entry as the default**; automated price reading is an explicit opt-in, because it may break Ankama's terms of service. Applies **everywhere**, the owner's own setup included: the owner opts in like any player | Planned, not started: §7 |
 
 ### Still open
 
@@ -617,7 +618,7 @@ No code has been written for this. The goal (a desktop window, for players) is t
 
 - **Filters:** profession, level range, sort (the seven of option 2). The XP sorts ask for the profession level instead of a range, as today.
 - **Ranking table** that updates when a filter changes. Best item **first** (the terminal puts it last, next to the prompt). Incomplete items and items of unknown level stay clearly separated (D-7, D-9).
-- **"Atualizar preços"** for the same profession and level range, with progress and a stop button. F8, the mouse corner and loss of focus still abort (Q-09). As in option 1, it covers every **recipe** in the range, including items with no stored price that the ranking does not list yet.
+- **"Atualizar preços"** for the same profession and level range, with progress and a stop button. It asks for each price by hand unless the player has turned automation on (D-22). F8, the mouse corner and loss of focus still abort (Q-09). As in option 1, it covers every **recipe** in the range, including items with no stored price that the ranking does not list yet.
 - Then the rest of the menu: resource prices, updating chosen items and resources, manual price and recipe entry, server choice, notifications.
 
 Unchanged: the business rules (unknown ≠ 0, cheapest unit lot, 2 % tax), the data files and their location, English code (Q-11). The interface stays in Portuguese until Phase 15 (D-20).
@@ -677,7 +678,7 @@ The window itself is classes (Qt's widgets and table models), over the same pure
 
 | ID | Question | Proposed default |
 |---|---|---|
-| D-17 | What do Ankama's current terms say about price-reading automation? **Not checked.** Players could risk their accounts | Read them before publishing. Manual entry by default, automation as an explicit opt-in with a warning |
+| D-17 | What do Ankama's current terms say about price-reading automation? **Not checked.** Players could risk their accounts | Read them before publishing, to word the opt-in warning (manual entry by default is decided: D-22) |
 | D-18 | What happens to e-mail notifications for other players? | Hide them unless configured |
 | D-19 | Is the Git history safe to publish (personal data, e-mail addresses on commits)? | Review before making the repository public; any history rewrite needs the owner's explicit approval |
 | D-21 | Who writes and checks the English, French and Spanish texts? | Translations reviewed by a speaker before release; the game texts copied from the game itself |
