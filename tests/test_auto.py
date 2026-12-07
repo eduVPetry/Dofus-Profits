@@ -75,15 +75,15 @@ class FakeKeyboard:
         self.modifier = ""
 
     @contextmanager
-    def pressed(self, key: str) -> Iterator[None]:
-        self.modifier = f"{key}+"
+    def pressed(self, *keys: object) -> Iterator[None]:
+        self.modifier = "".join(f"{key}+" for key in keys)
         yield
         self.modifier = ""
 
-    def press(self, key: str) -> None:
+    def press(self, key: object) -> None:
         self.log.append(("key", f"{self.modifier}{key}"))
 
-    def release(self, key: str) -> None:
+    def release(self, key: object) -> None:
         pass
 
 
