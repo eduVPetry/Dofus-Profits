@@ -490,6 +490,22 @@ Evidence: 14 owner screenshots (`screenshots/`, git-ignored), Fedora and Windows
 
 **Verification:** `pytest` **422 passed** on 3.11 and 3.10, coverage 97.8 %. `ruff check`, `ruff format --check`, `mypy .` (strict) and `deptry .` clean.
 
-**Not verified (needs the game):** clicks and typing, screen capture under Wayland/XWayland and on Windows, the 2 s panel wait, Esc behaviour, OCR at other resolutions or interface sizes. Possible follow-up, not done: OCR the item panel's title to confirm the item read is the one searched (feasible: the title sits at a fixed place above the rows).
+**Not verified (needs the game):** clicks and typing, screen capture under Wayland/XWayland and on Windows, the 2 s panel wait, Esc behaviour, OCR at other resolutions or interface sizes. The item-title follow-up was done next (below).
+
+### Item title check (owner request, after Phase 7) — **done (offline)**
+
+**Decision (owner):** when the opened item's title is not the searched name, or cannot be read, the reading is **not found**: the price is not stored and the old price stays (same handling as any OCR failure: option 4 asks at once, options 1 and 5 offer manual entry after the batch).
+
+| Change | Files |
+|---|---|
+| The title is cut above the first price row, in row units (−4.6 to −3.6 row heights; 0.18 to 1.04 of the row width). On the screenshots it reads exactly from −4.65..−3.55 to −4.55..−3.65 on both systems; the middle is used | `app/market_screen.py` |
+| OCR with Tesseract's Portuguese model (`por`), English when it is not installed. With `por`, all 12 titles read exactly, accents included | `app/auto.py`, `typings/pytesseract.pyi` |
+| `title_matches`: equal after ignoring case, accents, punctuation and spacing. **No fuzzy match**: a single letter can be another item. `wrong_item(title)` is `NOT_FOUND` with a note; the line reads `não encontrado (item aberto: "…")` | `app/market_reading.py`, `app/refresh.py` |
+| Checked for equipment, resources and consumables before any price is used; the title also goes to the `DOFUS_PROFITS_OCR_DEBUG` output. Esc behaviour unchanged | `app/auto.py` |
+| README: Portuguese model in the requirements (Fedora `tesseract-langpack-por`, Debian `tesseract-ocr-por`, Windows installer option), the check, a troubleshooting row | `README.md` |
+
+**Tests:** 10 title-matching cases (case, lost accents, punctuation, spacing, "Astuto" vs "Astuto maior", one-letter difference, unreadable); title position on both systems' row sizes; the title of every real screenshot matches its item; the refresh line shows which item opened and keeps the old price.
+
+**Not verified:** names long enough to wrap onto two lines in the item window (none in the screenshots); the Windows Tesseract install with `por`.
 
 ### Next: in-game smoke test (README "Teste manual") on Fedora and Windows

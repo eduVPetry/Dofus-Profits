@@ -166,7 +166,7 @@ def refresh_prices(
                         report.suspicious.append(name)
                         print("leitura suspeita (preço de um dígito sem confirmação de outro lote)")
                         continue
-                    print("não encontrado")
+                    print(f"não encontrado ({reading.note})" if reading.note else "não encontrado")
                     if policy.on_read_failure is OnReadFailure.ASK_NOW:
                         # The user types in the terminal: focus checks pause, and input resumes
                         # only once the game has the focus again.

@@ -14,11 +14,17 @@ the cheapest unit price across the lots (Q-02). A unit price below 10 is accepte
 only when another lot's unit price is also below 10 (D-11 a): OCR sometimes
 loses digits, and one reading alone cannot tell a real 7 from a misread 7.000.
 Equipment is sold one at a time; a single-digit price is an OCR failure (D-11 c).
+
+Before any price is used, the item window's title must be the name that was
+searched for (owner decision): the market's first result can be another item
+("Astuto" also finds "Astuto maior"). A title that differs or cannot be read
+makes the reading ``NOT_FOUND``: nothing is stored and the old price stays.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -74,6 +80,7 @@ class Outcome(Enum):
 class Reading:
     outcome: Outcome
     price: int | None = None  # set only for Outcome.PRICE
+    note: str | None = None  # why nothing was read, for the user (e.g. which item opened)
 
     def __post_init__(self) -> None:
         if (self.outcome is Outcome.PRICE) != (self.price is not None and self.price > 0):
@@ -102,6 +109,24 @@ def lots_reading(lots: Sequence[Lot]) -> Reading:
     cheapest = min(lot.unit_price for lot in lots)
     # A unit price under 1 kama (a large lot sold very cheaply) still costs something
     return price(max(1, round(cheapest)))
+
+
+def normalize_name(name: str) -> str:
+    """Case, accents and punctuation do not count: 'Poção de Cura-Superior' -> 'pocao de cura superior'."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", plain.casefold()).split())
+
+
+def title_matches(searched: str, title: str) -> bool:
+    """The opened item is the one searched for. Exact after normalisation: no fuzzy match,
+    since names of different items can differ by a single letter or word."""
+    expected = normalize_name(searched)
+    return bool(expected) and normalize_name(title) == expected
+
+
+def wrong_item(title: str) -> Reading:
+    shown = " ".join(title.split())
+    return Reading(Outcome.NOT_FOUND, note=f'item aberto: "{shown}"' if shown else "título do item ilegível")
 
 
 def equipment_reading(price_text: str | None) -> Reading:

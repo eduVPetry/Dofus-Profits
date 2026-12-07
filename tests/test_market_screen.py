@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from app import market_screen as ms
-from app.market_reading import Lot, Reading, equipment_reading, lots_reading, parse_amount, parse_lot
+from app.market_reading import Lot, Reading, equipment_reading, lots_reading, parse_amount, parse_lot, title_matches
 
 PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
 
@@ -70,6 +70,11 @@ def test_cells_scale_with_the_row() -> None:
     assert ms.lot_cell(row) == ms.Box(493, 520, 64, 36)
     assert ms.price_cell(row) == ms.Box(569, 520, 152, 36)
     assert ms.price_cell(row).crop(_canvas()).shape == (36, 152, 3)
+
+
+def test_title_is_above_the_first_row_and_scales_with_it() -> None:
+    assert ms.title_cell(ms.Box(449, 520, 399, 36)) == ms.Box(521, 354, 343, 36)
+    assert ms.title_cell(ms.Box(241, 471, 499, 45)) == ms.Box(331, 264, 429, 45)
 
 
 def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
@@ -186,12 +191,15 @@ def _expected_prices() -> dict[str, list[int]]:
 @needs_tesseract
 @pytest.mark.parametrize("path", SHOTS, ids=lambda p: p.stem)
 def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
-    from app.auto import _ocr
+    from app.auto import _ocr, _ocr_title
 
     img = _load(path)
     rows = ms.find_price_rows(img)
     _, kind = _kind(path)
     texts = [(_ocr(ms.lot_cell(row).crop(img)), _ocr(ms.price_cell(row).crop(img))) for row in rows]
+    if rows:  # the item window's title is the searched name (the file name, without accents)
+        searched = kind.split("_", 1)[1].replace("_", " ")
+        assert title_matches(searched, _ocr_title(ms.title_cell(rows[0]).crop(img)))
     want = _expected_prices()[path.name]
 
     reading: Reading
