@@ -15,6 +15,7 @@ from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level
 
 import main
 from app.automation import AutomationAborted
+from app.market_reading import Reading
 
 # ----------------------------------------------------------------------------- fixtures
 
@@ -587,7 +588,7 @@ def test_abort_mid_batch_keeps_prices_already_read(app: App) -> None:
     app.market.prices = {"Couro": 30, "Ferro": 120, "Madeira": 60}
     original_fetch = app.market._fetch
 
-    def fetch_then_move_to_corner(category: str, name: str) -> int:
+    def fetch_then_move_to_corner(category: str, name: str) -> Reading:
         if len(app.market.calls) == 2:
             app.desktop.position = (0, 0)  # the user throws the mouse into the corner
         return original_fetch(category, name)

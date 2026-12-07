@@ -7,6 +7,7 @@ class ItemEntry(TypedDict, total=False):
     profit: int
     roi: float
     time_updated: str
+    suspicious_reading: str  # D-11: the stored price is not used while this is set
 
 
 Recipe = dict[str, int]
@@ -25,3 +26,4 @@ class RecipeEntry(_RecipeRequired, total=False):
 class ResourceEntry(TypedDict, total=False):
     price: int
     time_updated: str
+    suspicious_reading: str  # D-11: the stored price is not used while this is set

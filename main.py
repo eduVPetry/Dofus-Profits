@@ -21,6 +21,7 @@ from app.io_utils import (
     save_data,
 )
 from app.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
+from app.market_reading import Reading
 from app.path_utils import (
     get_game_data_consumables_path,
     get_game_data_equipment_path,
@@ -30,7 +31,7 @@ from app.path_utils import (
     get_resources_path,
 )
 from app.price_book import PriceBook
-from app.pricing import Valuation, is_fresh, known_price, value_item
+from app.pricing import Valuation, is_fresh, value_item
 from app.ranking import XP_SORTS, Entry, rank
 from app.refresh import OPTION4_POLICY, OPTION5_POLICY, RefreshIO, enter_manually, option1_policy, refresh_prices
 from app.render import format_price, render_items, render_ranking
@@ -47,8 +48,8 @@ from app.ui import (
     get_ready_input,
 )
 
-# Market price readers by category. They return -1 when OCR fails (app/auto.py).
-FetchPrice = Callable[[str, str], int]
+# Market price readers by category (app/auto.py): each returns a Reading.
+FetchPrice = Callable[[str], Reading]
 
 # Notify by email when more than this many prices were read by OCR in one category.
 NOTIFY_AFTER_READS = 20
@@ -82,11 +83,6 @@ def report_unavailable(error: AutomationUnavailable) -> None:
     print("Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente.\n")
 
 
-def read_market_price(fetch: FetchPrice, name: str, city: str) -> int | None:
-    """Read a price by OCR. The -1 failure sentinel (and any non-positive value) becomes None (Q-01)."""
-    return known_price(fetch(name, city))
-
-
 def prompt_recipe(item_name: str) -> RecipeEntry:
     """Ask the user for a recipe. The level is not asked: it stays unknown (owner decision D-9)."""
     recipe_resources: list[str] = get_names_input(f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{item_name}]: ')
@@ -117,12 +113,12 @@ def item_rows(
     return [(name, level_of(name, recipes), valuation_of(name, recipes, items, resources)) for name in names]
 
 
-def refresh_io(fetch: FetchPrice, city: str) -> RefreshIO:
+def refresh_io(fetch: FetchPrice) -> RefreshIO:
     """The CLI's side effects for the refresh service, looked up at call time (tests replace them here)."""
     return RefreshIO(
         copy=copy,
         ask_price=lambda: get_price_input(end=""),
-        read_price=lambda name: read_market_price(fetch, name, city),
+        read_price=fetch,
         session=automated_reading,
         report_unavailable=report_unavailable,
     )
@@ -239,7 +235,7 @@ def option1(config: Config) -> None:
             print(f"Vá para o mercado de {category} de {config.current_city}.")
             get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
 
-            io = refresh_io(fetcher(category), config.current_city)
+            io = refresh_io(fetcher(category))
             report = refresh_prices(
                 book,
                 to_extract,
@@ -413,7 +409,7 @@ def option4(config: Config) -> None:
         label="Preço de venda",
         category="equipamentos",
         policy=OPTION4_POLICY,
-        io=refresh_io(fetch_equipment_price, config.current_city),
+        io=refresh_io(fetch_equipment_price),
     )
 
     display_items(render_items(item_rows(equipment_names, recipes, items, resources)))
@@ -427,7 +423,7 @@ def option5(config: Config) -> None:
 
     resources_to_update: set[str] = set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))
 
-    io = refresh_io(fetcher("recursos"), config.current_city)
+    io = refresh_io(fetcher("recursos"))
     report = refresh_prices(
         resources,
         resources_to_update,

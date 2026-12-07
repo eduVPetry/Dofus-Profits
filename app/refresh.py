@@ -13,6 +13,8 @@ Rules common to all options:
 * blacklisted names are always typed by the user (Q-06);
 * a price is saved as soon as it is known (REL-02);
 * an OCR failure is never stored and never replaces a stored price (Q-01);
+* a suspicious reading (D-5, D-11) is not stored and not asked for: the stored
+  price is set aside and the item is incomplete until a price is read or typed;
 * automated input only runs inside a checked automation session (Q-09); when
   automation is unavailable, nothing is sent and the names go to manual entry (Q-08).
 """
@@ -25,6 +27,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .automation import AutomationUnavailable, Session
+from .market_reading import Outcome, Reading
 from .price_book import PriceBook
 from .render import format_kamas, format_price
 
@@ -54,7 +57,7 @@ class RefreshIO:
 
     copy: Callable[[str], None]  # put the name on the clipboard for the market search
     ask_price: Callable[[], int | None]  # read a price typed by the user; None = skipped
-    read_price: Callable[[str], int | None]  # OCR for one name; None = could not read
+    read_price: Callable[[str], Reading]  # OCR for one name
     session: Callable[[], AbstractContextManager[Session]]
     report_unavailable: Callable[[AutomationUnavailable], None]
 
@@ -66,6 +69,7 @@ class RefreshReport:
     manual: list[str] = field(default_factory=list)  # typed by the user and saved
     skipped: list[str] = field(default_factory=list)  # the user left the answer empty
     not_found: list[str] = field(default_factory=list)  # OCR failed, nothing asked yet (COLLECT)
+    suspicious: list[str] = field(default_factory=list)  # read, but not trusted (D-11): now incomplete
     automated: list[str] = field(default_factory=list)  # names handled by the automatic step
     automation_unavailable: bool = False
 
@@ -150,11 +154,17 @@ def refresh_prices(
                         report.cached.append(name)
                         continue
                     io.copy(name)
-                    price = io.read_price(name)
-                    if price is not None:
-                        book.set_price(name, price)  # saved at once: an abort keeps it (REL-02)
+                    reading = io.read_price(name)
+                    if reading.outcome is Outcome.PRICE and reading.price is not None:
+                        book.set_price(name, reading.price)  # saved at once: an abort keeps it (REL-02)
                         report.read.append(name)
-                        print(format_kamas(price))
+                        print(format_kamas(reading.price))
+                        continue
+                    if reading.outcome is Outcome.SUSPICIOUS:
+                        # D-11: not stored, not asked; the item is incomplete until a trusted price comes
+                        book.mark_suspicious(name)
+                        report.suspicious.append(name)
+                        print("leitura suspeita (preço de um dígito sem confirmação de outro lote)")
                         continue
                     print("não encontrado")
                     if policy.on_read_failure is OnReadFailure.ASK_NOW:
