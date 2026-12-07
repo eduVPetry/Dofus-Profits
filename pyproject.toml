@@ -40,6 +40,7 @@ per_rule_ignores = { DEP002 = ["pygetwindow", "python-xlib"] }
 [tool.deptry.package_module_name_map]
 "opencv-python" = ["cv2"]
 "ruamel.yaml" = ["ruamel", "ruamel.yaml"]
+"pyside6-essentials" = ["PySide6"]
 
 
 [tool.coverage.report]
