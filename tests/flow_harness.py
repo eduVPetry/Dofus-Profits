@@ -44,7 +44,6 @@ from app.path_utils import (
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 SERVER = "draco"
-CITY = "Brakmar"
 
 Step = str | Callable[[str], str]
 
@@ -244,14 +243,11 @@ class App:
         self.displayed: list[str] = []
         self.config = Config(
             servers=[SERVER],
-            cities=[CITY, "Bonta"],
-            default_city=CITY,
             professions=["ferreiro", "alfaiate"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, scraping_update_hours=24),
         )
         self.config.notifications = NotificationSettings(recipients=("dono@example.com",))
         self.config.current_server = SERVER
-        self.config.current_city = CITY
 
         monkeypatch.setattr(builtins, "input", self.input)
         monkeypatch.setattr(main, "copy", self.clipboard)
@@ -288,7 +284,7 @@ class App:
             return "".join(f"\n  - {v}" for v in values) or " []"
 
         text = (
-            f"servers:{items(c.servers)}\ncities:{items(c.cities)}\ndefault_city: {c.default_city}\n"
+            f"servers:{items(c.servers)}\n"
             f"professions:{items(c.professions)}\nthresholds:\n"
             f"  item_update_hours: {c.thresholds.item_update_hours}\n"
             f"  resource_update_hours: {c.thresholds.resource_update_hours}\n"

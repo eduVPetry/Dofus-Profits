@@ -69,7 +69,7 @@ def get_config_path() -> Path:
 
 
 def get_local_config_path() -> Path:
-    """Per-user settings written by the user (git-ignored): e-mail addresses, default city."""
+    """Per-user settings written by the user (git-ignored): e-mail addresses."""
     return get_absolute_path(Path("config/local.yaml"))
 
 
