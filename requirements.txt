@@ -5,6 +5,7 @@ pillow
 pyautogui
 pynput
 pyperclip
+pyside6-essentials  # the window (window.py): QtCore, QtGui and QtWidgets only
 pytesseract
 pygetwindow ; sys_platform == "win32"
 python-xlib ; sys_platform == "linux"

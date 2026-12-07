@@ -17,10 +17,19 @@ from .io_utils import load_recipes, save_data
 from .path_utils import get_profession_path, get_recipes_path, get_resources_path
 from .price_book import PriceBook
 from .pricing import Valuation, value_item
-from .ranking import Entry
+from .ranking import Entry, Sort, rank
 
 # (name, level, valuation): what the renderer shows for one item
 Row = tuple[str, int | None, Valuation]
+
+
+@dataclass(frozen=True)
+class Ranking:
+    """Option 2's result, for the terminal and the window alike."""
+
+    ranked: list[Row]  # best item last (app/ranking.py)
+    incomplete: list[Row]  # lack a value the sort needs: not ranked (D-7)
+    unknown_level: list[Row]  # no level filter or level-based sort can place them (D-9)
 
 
 @dataclass
@@ -95,3 +104,17 @@ class Profession:
             else:
                 entries.append(Entry(item, level, valuation))
         return entries, unknown_level
+
+    def ranking(self, sort: Sort, *, levels: tuple[int, int] | None = None, user_level: int | None = None) -> Ranking:
+        """Rank the stored items. ``levels`` (first, last) filters the other sorts; the XP sorts
+        take ``user_level`` instead and keep only the items within reach of it."""
+        entries, unknown_level = self.ranking_entries()
+        if levels is not None and not sort.uses_xp:
+            first, last = levels
+            entries = [e for e in entries if first <= e.level <= last]
+        ranked, unrankable = rank(entries, sort, user_level)
+        return Ranking(_rows(ranked), _rows(unrankable), unknown_level)
+
+
+def _rows(entries: Iterable[Entry]) -> list[Row]:
+    return [(e.name, e.level, e.valuation) for e in entries]

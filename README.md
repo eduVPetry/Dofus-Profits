@@ -74,6 +74,17 @@ Nomes de itens são digitados entre colchetes: `[Espada] [Machado]`. Preços ace
 
 **Ctrl+C** durante uma operação volta ao menu. Os preços já obtidos continuam salvos.
 
+### Janela (em desenvolvimento)
+
+```bash
+uv run python window.py        # com uv
+python window.py               # com o ambiente ativado
+```
+
+Mostra a **classificação da opção 2** numa janela: escolha servidor, profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
+
+Por enquanto a janela só **mostra** os preços: para atualizá-los, use o menu do terminal (`main.py`) e clique em **Recarregar**. A janela também não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
+
 ---
 
 ## 📐 Regras de cálculo
@@ -235,10 +246,14 @@ Os testes nunca tocam os dados reais: cada teste roda numa pasta temporária (`D
 ```text
 Dofus-Profits/
 ├── main.py              # Menu e fluxos das opções
+├── window.py            # Abre a janela (classificação da opção 2)
 ├── app/
 │   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
 │   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
+│   ├── profession.py    # Dados de uma profissão num servidor e a classificação
+│   ├── window.py        # A janela (PySide6)
 │   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
+│   ├── refresh_cli.py   # Mostra no terminal o andamento da atualização
 │   ├── price_book.py    # Preços salvos (grava cada preço na hora)
 │   ├── render.py        # Formatação da saída no terminal
 │   ├── ui.py            # Leitura e validação da entrada do usuário
