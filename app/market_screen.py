@@ -135,7 +135,7 @@ EMPTY_SLOT_BACKGROUND = 0.5  # share of plain background above which the slot is
 # Click targets as fractions of the result list (measured on both systems)
 # Jitter: the widest random spread that keeps every click inside its target
 # (the search box's clear button and the neighbouring rows stay out of reach).
-SEARCH_BOX = (-0.25, 0.033, 0.14, 0.012)  # centre x, centre y, jitter x, jitter y
+SEARCH_BOX = (-0.285, 0.033, 0.11, 0.012)  # centre x, centre y, jitter x, jitter y
 FIRST_RESULT_JITTER = (0.35, 0.3)  # fraction of the slot
 
 
