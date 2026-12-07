@@ -13,7 +13,7 @@ from flow_harness import FakeDesktop
 from app import automation, clock
 from app.automation import AutomationUnavailable, Session
 from app.io_utils import save_data
-from app.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
+from app.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price, wrong_item
 from app.price_book import PriceBook
 from app.refresh import (
     OPTION4_POLICY,
@@ -202,3 +202,14 @@ def test_a_later_trusted_price_clears_the_suspicion(book: PriceBook) -> None:
     _run(book, FakeIO({"Velho": SUSPICIOUS}), ["Velho"], OPTION5_POLICY)
     _run(book, FakeIO({"Velho": 22}), ["Velho"], OPTION5_POLICY)
     assert book.price("Velho") == 22 and not book.is_suspicious("Velho")
+
+
+def test_wrong_item_is_a_failure_that_keeps_the_old_price_and_says_what_opened(
+    book: PriceBook, capsys: pytest.CaptureFixture[str]
+) -> None:
+    io = FakeIO({"Velho": wrong_item("Velho maior")})
+
+    report = _run(book, io, ["Velho"], OPTION5_POLICY)
+
+    assert report.not_found == ["Velho"] and book.price("Velho") == 20
+    assert 'não encontrado (item aberto: "Velho maior")' in capsys.readouterr().out

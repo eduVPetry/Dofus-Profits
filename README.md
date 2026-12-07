@@ -15,10 +15,11 @@ Os preços são lidos do mercado do jogo por automação (mouse, teclado e OCR) 
 ## ⚙️ Requisitos
 
 - **Python 3.10 ou mais recente** (a CI roda os testes em 3.10 a 3.13, Linux e Windows).
-- **Tesseract OCR**, para ler os preços da tela:
-  - Fedora: `sudo dnf install tesseract`
-  - Debian/Ubuntu: `sudo apt install tesseract-ocr`
-  - Windows: instalador do [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki). Adicione a pasta de instalação ao `PATH`.
+- **Tesseract OCR**, para ler os preços da tela, com o **modelo de português** (lê os nomes dos itens com acentos):
+  - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
+  - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
+  - Windows: instalador do [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki); em *Additional language data*, marque **Portuguese**. Adicione a pasta de instalação ao `PATH`.
+  - Sem o modelo de português, o inglês é usado; os acentos são ignorados na comparação, mas a leitura dos nomes é menos confiável.
 - **Linux: área de transferência.** Instale `wl-clipboard` (Wayland), ou `xclip`/`xsel` (X11).
 
 Sem Tesseract, ou sem acesso a mouse, teclado e tela, o programa continua funcionando: os preços são digitados à mão (veja [Automação](#-automação)).
@@ -109,7 +110,7 @@ A área de transferência é restaurada ao final.
 
 Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
 
-**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Se a busca não encontrar nada, nenhum clique é feito no resultado. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
+**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Se a busca não encontrar nada, nenhum clique é feito no resultado. Depois de abrir o item, o programa **lê o título da janela do item** e confere se é o nome buscado (sem diferenciar maiúsculas, acentos e pontuação): o primeiro resultado pode ser outro item ("Astuto" também encontra "Astuto maior"). Se o título for outro ou não puder ser lido, o preço **não é gravado** e o preço anterior fica; é uma falha de leitura como as outras (a opção 4 pede o preço na hora; as opções 1 e 5 oferecem a digitação no fim). A linha mostra qual item foi aberto. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
 
 Verificado com capturas de tela dos dois sistemas a 2560 × 1440; outras resoluções e escalas ainda não foram testadas.
 
@@ -177,6 +178,7 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 | "a janela do Dofus não recebeu o foco" | Você não clicou no jogo em 30 s, ou o jogo roda nativamente em Wayland |
 | Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
 | "leitura suspeita" | Um preço de um dígito sem confirmação de outro lote. Confira no jogo; se o preço estiver certo e só houver um lote, coloque o item na blacklist ou leia de novo quando houver mais lotes |
+| "não encontrado (item aberto: …)" | O primeiro resultado da busca era outro item, ou o título não foi lido. Se acontecer sempre com o mesmo nome, coloque-o na blacklist. Nomes longos que quebram em duas linhas na janela do item ainda não foram testados |
 | Preço lido errado ou "não encontrado" com o item no mercado | Use `DOFUS_PROFITS_OCR_DEBUG` (veja [Automação](#-automação)) e confira a captura salva |
 | Nenhum e-mail chega | Falta `config/local.yaml` ou a senha no chaveiro. Veja os avisos no terminal |
 

@@ -12,9 +12,12 @@ from app.market_reading import (
     Reading,
     equipment_reading,
     lots_reading,
+    normalize_name,
     parse_amount,
     parse_lot,
     price,
+    title_matches,
+    wrong_item,
 )
 
 
@@ -122,3 +125,32 @@ def test_equipment_reading(text: str | None, expected: Reading) -> None:
 def test_inconsistent_readings_are_refused(outcome: Outcome, value: int | None) -> None:
     with pytest.raises(ValueError, match="inconsistent"):
         Reading(outcome, value)
+
+
+# ---------------------------------------------------------------- the opened item is the one searched for
+@pytest.mark.parametrize(
+    ("searched", "title", "expected"),
+    [
+        ("Poção de Cura Superior", "Poção de cura superior", True),  # case
+        ("Poção de Cura Superior", "Pocao de cura superior", True),  # accents lost by OCR
+        ("Amuleto do Quebra-Cabeça da Garra", "Amuleto do Quebra Cabeça da Garra", True),  # punctuation
+        ("Osso de Chafer", "  Osso  de Chafer\n", True),  # spacing
+        ("Astuto", "Astuto maior", False),  # the reason for the check: a longer name found first
+        ("Astuto maior", "Astuto", False),
+        ("Pepita", "Penita", False),  # no fuzzy match: one letter can be another item
+        ("Pepita", "", False),  # unreadable
+        ("Pepita", ". |", False),
+        ("", "", False),
+    ],
+)
+def test_title_matches(searched: str, title: str, expected: bool) -> None:
+    assert title_matches(searched, title) is expected
+
+
+def test_normalize_name() -> None:
+    assert normalize_name("Carapaça  Amarela!") == "carapaca amarela"
+
+
+def test_wrong_item_is_not_found_and_says_what_opened() -> None:
+    assert wrong_item("Astuto  maior") == Reading(Outcome.NOT_FOUND, note='item aberto: "Astuto maior"')
+    assert wrong_item(" ") == Reading(Outcome.NOT_FOUND, note="título do item ilegível")

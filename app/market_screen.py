@@ -32,6 +32,11 @@ ALIGN_TOLERANCE = 3
 
 LOT_CELL = (0.11, 0.27)  # horizontal span within the row
 PRICE_CELL = (0.30, 0.68)  # right-aligned digits, before the kama icon
+# The item window's title, above the first price row: horizontal span as fractions
+# of the row width, vertical span in row heights from the row's top. The title
+# reads exactly from -4.65..-3.55 to -4.55..-3.65 on both systems; the middle is used.
+TITLE_SPAN_X = (0.18, 1.04)
+TITLE_SPAN_Y = (-4.6, -3.6)
 
 
 @dataclass(frozen=True)
@@ -88,6 +93,17 @@ def lot_cell(row: Box) -> Box:
 
 def price_cell(row: Box) -> Box:
     return row.part(PRICE_CELL)
+
+
+def title_cell(first_row: Box) -> Box:
+    left, right = TITLE_SPAN_X
+    top, bottom = TITLE_SPAN_Y
+    return Box(
+        first_row.x + round(left * first_row.w),
+        first_row.y + round(top * first_row.h),
+        round((right - left) * first_row.w),
+        round((bottom - top) * first_row.h),
+    )
 
 
 def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:

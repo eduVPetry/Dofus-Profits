@@ -24,12 +24,20 @@ from typing import TYPE_CHECKING, Any
 
 import cv2
 import numpy as np
-from pytesseract import image_to_string
+from pytesseract import get_languages, image_to_string
 
 from . import automation
 from .automation import pause
-from .market_reading import Reading, equipment_reading, lots_reading, parse_lot
+from .market_reading import (
+    Reading,
+    equipment_reading,
+    lots_reading,
+    parse_lot,
+    title_matches,
+    wrong_item,
+)
 from .market_screen import (
+    Box,
     Img,
     Target,
     find_price_rows,
@@ -39,6 +47,7 @@ from .market_screen import (
     prepare_for_ocr,
     price_cell,
     search_box,
+    title_cell,
 )
 
 if TYPE_CHECKING:
@@ -48,6 +57,8 @@ if TYPE_CHECKING:
     from pynput.mouse import Controller as MouseController
 
 OCR_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789.,"  # one line of digits and separators
+TITLE_CONFIG = "--psm 7"  # one line of text
+TITLE_LANGUAGE = "por"  # accents read correctly; without it, English is used (accents are ignored anyway)
 PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
@@ -226,6 +237,23 @@ def _ocr(cell: Img) -> str:
     return str(image_to_string(prepare_for_ocr(cell), config=OCR_CONFIG)).strip()
 
 
+_title_language: str | None = None
+
+
+def _ocr_title(cell: Img) -> str:
+    global _title_language
+    if _title_language is None:
+        _title_language = TITLE_LANGUAGE if TITLE_LANGUAGE in get_languages(config="") else "eng"
+    return str(image_to_string(prepare_for_ocr(cell), lang=_title_language, config=TITLE_CONFIG)).strip()
+
+
+def _opened_title(shot: Img | None, rows: list[Box]) -> str | None:
+    """The opened item's title; None when no price panel is open."""
+    if shot is None or not rows:
+        return None
+    return _ocr_title(title_cell(rows[0]).crop(shot))
+
+
 def safe_filename(name: str) -> str:
     name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^A-Za-z0-9_.-]", "_", name)
@@ -247,9 +275,13 @@ def _debug_save(name: str, shot: Img | None, texts: list[tuple[str, str]], readi
 def fetch_equipment_price(equipment_name: str) -> Reading:
     shot = _open_item()
     rows = find_price_rows(shot) if shot is not None else []
+    title = _opened_title(shot, rows)
     text = _ocr(price_cell(rows[0]).crop(shot)) if shot is not None and rows else None
-    reading = equipment_reading(text)
-    _debug_save(equipment_name, shot, [("1", text)] if text is not None else [], reading)
+    if title is not None and not title_matches(equipment_name, title):
+        reading = wrong_item(title)  # another item opened: its price is not this one's
+    else:
+        reading = equipment_reading(text)
+    _debug_save(equipment_name, shot, [("título", title or ""), ("1", text or "")], reading)
     press_esc()  # Close item window (always, as before: see D-10)
     return reading
 
@@ -258,12 +290,16 @@ def _fetch_lots_price(name: str) -> Reading:
     """Resources and consumables: every lot is read and cross-checked (Q-02, D-5)."""
     shot = _open_item()
     rows = find_price_rows(shot) if shot is not None else []
+    title = _opened_title(shot, rows)
     texts = (
         [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows] if shot is not None else []
     )
-    lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
-    reading = lots_reading(lots)
-    _debug_save(name, shot, texts, reading)
+    if title is not None and not title_matches(name, title):
+        reading = wrong_item(title)  # another item opened: its prices are not this one's
+    else:
+        lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
+        reading = lots_reading(lots)
+    _debug_save(name, shot, [("título", title or ""), *texts], reading)
     if rows:
         press_esc()  # Close the item window; with no window open, Esc would close the market (D-10)
     return reading
