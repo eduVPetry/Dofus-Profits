@@ -653,11 +653,14 @@ The interface and the game language could differ, but players usually use the sa
 
 ### Code structure (owner, 2026-12-07)
 
-The code follows "functional core, imperative shell": pricing, ranking and lot parsing are pure functions over frozen dataclasses; objects hold state or wrap the system (`PriceBook`, `automation.Session`, `DesktopBackend`, the uinput devices). **No general rewrite to classes:** the pure core is what makes it easy to test. Three targeted changes, each in the phase that needs it:
+The code follows "functional core, imperative shell": pricing, ranking and lot parsing are pure functions over frozen dataclasses; objects hold state or wrap the system (`PriceBook`, `automation.Session`, `DesktopBackend`, the uinput devices). **No general rewrite to classes:** the pure core is what makes it easy to test. Targeted changes, each in the phase that needs it:
 
 | Phase | Change | Why |
 |---|---|---|
 | 10 | One object for **a profession on a server**: its items, recipes and resource prices, loaded once | Options 1, 2 and 4 each load the same three files and pass them around in loose variables; the window needs one place that holds what it shows |
+| 10 | **Progress events (Observer)** from `refresh_prices` (`app/refresh.py`): each step is reported as an event ("item 12/37 read: 1.500", "not found", "suspicious") instead of being printed; the manual-entry prompt becomes a request the caller answers | Today the function decides what happens to each price and prints about it in about a dozen places. With events, the terminal prints them and the window shows a progress bar, from the same logic. Qt signals carry them from the OCR thread to the window. The largest of these simplifications |
+| 10 | **One reading routine** in `app/auto.py`: `fetch_equipment_price` and `_fetch_lots_price` share open the item → read the title → read the prices → save debug images → Esc; only "read the prices" differs, so it is passed in as a function | A fix such as the "not on sale" one is made once. Only tested offline: check in the game afterwards (equipment, resources, consumables) |
+| 10 | A **typed protocol for the mouse and keyboard** used by `app/auto.py`, met by pynput's controllers and by `Mouse`/`Keyboard` in `app/uinput_input.py` | `_Gui.mouse` and `_Gui.keyboard` are typed `Any`, so mypy cannot check that the Wayland devices offer the same calls as pynput. Independent of the window: can be done at any time |
 | 11 | A small record per **sort**: label, key function, direction (replacing the numbers 1–7 in `app/ranking.py` and the labels written in the menu prompt) | The window fills a list from it, and the labels can be translated. A dataclass, not a class hierarchy |
 | 15 | A **price reader object** created for one game language and screen | Today the OCR language is a module constant in `app/auto.py`, cached in module variables; several languages need it per reader |
 
