@@ -88,9 +88,15 @@ _gui: _Gui | None = None
 def _get_gui() -> _Gui:
     global _gui
     if _gui is None:
-        # pyautogui first: on Windows it makes the process DPI-aware, so mouse
-        # coordinates and screenshots are both in physical pixels
-        from pyautogui import screenshot, size
+        # Importing pyautogui makes the process DPI-aware on Windows, so mouse
+        # coordinates and screenshots are both in physical pixels (this happens
+        # at import, before any capture).
+        # Screenshots come from Pillow directly: pyautogui's own screenshot needs
+        # gnome-screenshot on Linux, which KDE does not have. Pillow reads the
+        # screen through X (XWayland included); on Windows it is the call
+        # pyautogui makes anyway.
+        from PIL.ImageGrab import grab
+        from pyautogui import size
         from pynput.keyboard import Controller as KeyboardController
         from pynput.keyboard import Key
         from pynput.mouse import Button
@@ -102,7 +108,7 @@ def _get_gui() -> _Gui:
             keyboard=KeyboardController(),
             key=Key,
             button=Button,
-            screenshot=screenshot,
+            screenshot=grab,
             screen_width=width,
             screen_height=height,
         )

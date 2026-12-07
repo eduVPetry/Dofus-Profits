@@ -1,6 +1,7 @@
 keyring
 numpy
 opencv-python
+pillow
 pyautogui
 pynput
 pyperclip

@@ -43,7 +43,7 @@ class DesktopBackend:
         else:
             try:
                 gui = auto._get_gui()
-                gui.screenshot(region=(0, 0, 1, 1))
+                gui.screenshot(bbox=(0, 0, 1, 1))
             except Exception as exc:  # any backend failure means "unavailable", never a crash
                 problems.append(f"mouse, teclado ou captura de tela indisponíveis ({exc.__class__.__name__}: {exc})")
         try:
