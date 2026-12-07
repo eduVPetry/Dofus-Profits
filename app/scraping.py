@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from .dofus_types import RecipeEntry
 from .io_utils import save_csv_data, save_data
+from .path_utils import get_game_data_dir, get_recipes_dir
 
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 
@@ -103,6 +104,10 @@ ITEM_TYPE_TO_PROFESSION: dict[str, str] = {
 }
 
 
+class ScrapeError(Exception):
+    """The API refresh failed or returned unusable data. Nothing was written (REL-01, INT-01)."""
+
+
 def make_session() -> requests.Session:
     """Create a requests session with retry/backoff."""
     session = requests.Session()
@@ -121,10 +126,38 @@ def make_session() -> requests.Session:
     return session
 
 
-def fetch_json(session: requests.Session, url: str, params: dict[str, Any]) -> dict[str, Any]:
+def fetch_json(session: requests.Session, url: str, params: dict[str, Any]) -> object:
+    """The decoded JSON body, not yet trusted: ``validate_payload`` checks its shape."""
     r = session.get(url, params=params, timeout=30)
     r.raise_for_status()
-    return r.json()
+    body: object = r.json()
+    return body
+
+
+def validate_payload(category: str, payload: object) -> dict[str, Any]:
+    """Reject a response that cannot be a full item list, so it never replaces local data."""
+    if not isinstance(payload, dict):
+        raise ScrapeError(f"resposta inesperada da API para {category}: esperado um objeto")
+    items = payload.get("items")
+    if not isinstance(items, list) or not items:
+        raise ScrapeError(f"resposta inesperada da API para {category}: lista de itens ausente ou vazia")
+    unnamed = sum(1 for item in items if not (isinstance(item, dict) and isinstance(item.get("name"), str)))
+    if unnamed:
+        raise ScrapeError(f"resposta inesperada da API para {category}: {unnamed} item(ns) sem nome")
+    return payload
+
+
+def download_all(session: requests.Session) -> dict[str, dict[str, Any]]:
+    data: dict[str, dict[str, Any]] = {}
+    for category, url in CATEGORIES.items():
+        try:
+            payload = fetch_json(session, url, PARAMS)
+        except requests.RequestException as exc:
+            raise ScrapeError(f"falha ao baixar {category} ({exc.__class__.__name__}: {exc})") from exc
+        except ValueError as exc:  # the body is not JSON
+            raise ScrapeError(f"resposta da API para {category} não é JSON válido") from exc
+        data[category] = validate_payload(category, payload)
+    return data
 
 
 def build_id_name_map(*collections: dict[str, Any]) -> dict[int, str]:
@@ -168,7 +201,10 @@ def build_recipes(id_to_name: dict[int, str], *collections: dict[str, Any]) -> d
             eq_name = item.get("name")
             level = item.get("level")
             if eq_name and recipe_dict:
-                recipes[profession][eq_name] = {"level": level, "recipe": recipe_dict}
+                entry: RecipeEntry = {"recipe": recipe_dict}
+                if isinstance(level, int) and not isinstance(level, bool):
+                    entry["level"] = level  # an unknown level is left out, never stored as null or 0
+                recipes[profession][eq_name] = entry
 
     return recipes
 
@@ -178,9 +214,9 @@ def scrape() -> None:  # pragma: no mutate
 
     session = make_session()
 
-    # Fetch all categories
+    # Fetch and validate all categories before writing anything (REL-01, INT-01)
     print("→ Baixando categorias...")
-    data: dict[str, Any] = {key: fetch_json(session, url, PARAMS) for key, url in CATEGORIES.items()}
+    data = download_all(session)
 
     # Build a global ID -> name map from all categories
     print("→ Construindo mapa de IDs e receitas...")
@@ -188,22 +224,23 @@ def scrape() -> None:  # pragma: no mutate
 
     # Build recipes
     recipes = build_recipes(id_to_name, *data.values())
+    if not any(recipes.values()):
+        raise ScrapeError("a API não retornou nenhuma receita reconhecível")
 
     # Save all JSON to recipes/
     print("→ Salvando arquivos...")
-    recipes_dir = Path("app/recipes")
+    recipes_dir = get_recipes_dir()
 
     for profession, payload in recipes.items():
         recipe_filename = recipes_dir / f"{profession}.json"
         save_data(payload, recipe_filename)
 
     # Save item names CSVs to game_data/
-    game_data_dir = Path("app/game_data")
+    game_data_dir = get_game_data_dir()
 
     for category in CATEGORIES.keys():
         csv_path = game_data_dir / f"{category}.csv"
-        items = data.get(category, {}).get("items", [])
-        save_csv_data(items, csv_path, fields=["name"])
+        save_csv_data(data[category]["items"], csv_path, fields=["name"])
 
     print("Scraping finalizado com sucesso.", end="\n\n")
 

@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+from rich.console import Console
+
+from app.pricing import Valuation, value_item
+from app.render import format_kamas, format_price, render_item, render_items, render_ranking
+
+
+def _plain(markup: str) -> str:
+    console = Console(width=200, color_system=None, highlight=False)
+    with console.capture() as capture:
+        console.print(markup)
+    return capture.get()
+
+
+def test_format_kamas_uses_dot_thousands() -> None:
+    assert format_kamas(1_234_567) == "1.234.567"
+    assert format_kamas(-1500) == "-1.500"
+    assert format_price(None) == "desconhecido"
+
+
+def test_complete_item_block() -> None:
+    v = Valuation(sell_price=2000, craft_cost=500)  # profit 2000 - 40 - 500 = 1460
+
+    s = render_item("pocao", 10, v)
+
+    assert "pocao" in s
+    assert "Nível 10" in s
+    assert "Preço de Venda: 2.000" in s
+    assert "Custo de Craft: 500" in s
+    assert "Lucro: [#00FF00]1.460[/#00FF00] Kamas (ROI: 292.00%)" in s
+
+
+def test_loss_is_red() -> None:
+    assert "Lucro: [#FF0000]-110[/#FF0000]" in render_item("x", 1, Valuation(sell_price=500, craft_cost=600))
+
+
+def test_incomplete_item_lists_every_missing_input() -> None:
+    v = value_item({"Ferro": 1, "Couro": 2}, {"Ferro": 10}.get, sell_price=None)
+
+    s = _plain(render_item("Espada", 10, v))
+
+    assert "Preço de Venda: desconhecido" in s
+    assert "Custo de Craft: desconhecido" in s
+    assert "Lucro: cálculo incompleto (faltando: preço de venda, preço de Couro)" in s
+    assert "Kamas" not in s  # no number presented as a profit
+
+
+def test_unknown_recipe_is_reported() -> None:
+    s = _plain(render_item("Lança", None, value_item(None, lambda name: None, sell_price=900)))
+    assert "faltando: receita" in s
+    assert "(Nível desconhecido)" in s
+
+
+def test_names_that_look_like_markup_stay_visible() -> None:
+    # UI-02: "bold" used to be swallowed as a Rich style tag
+    assert _plain(render_item("bold", 1, Valuation(sell_price=10, craft_cost=1))).startswith("[bold] (Nível 1)")
+
+
+def test_multiple_items_are_separated_by_a_blank_line() -> None:
+    v = Valuation(sell_price=10, craft_cost=1)
+    parts = render_items([("a", 1, v), ("b", 2, v)]).split("\n\n")
+    assert len(parts) == 2
+    assert "a" in parts[0] and "b" in parts[1]
+
+
+def test_ranking_puts_unrankable_items_in_a_separate_block() -> None:
+    complete = Valuation(sell_price=10, craft_cost=1)
+    incomplete = Valuation(sell_price=None, craft_cost=1)
+
+    s = render_ranking([("a", 1, complete)], [("b", 1, incomplete)])
+
+    head, _, tail = s.partition("Cálculo incompleto")
+    assert "a" in head and "[b]" not in head
+    assert "[b]" in tail
+
+
+def test_ranking_without_unrankable_items_has_no_header() -> None:
+    s = render_ranking([("a", 1, Valuation(10, 1))], [])
+    assert "Cálculo incompleto" not in s
+    assert "Nível desconhecido" not in s
+
+
+def test_unknown_level_items_come_last_in_their_own_block() -> None:
+    v = Valuation(10, 1)
+    s = render_ranking([("a", 1, v)], [("b", 1, Valuation(None, 1))], [("c", None, v)])
+    assert (
+        s.index("[a]") < s.index("Cálculo incompleto") < s.index("[b]") < s.index("Nível desconhecido") < s.index("[c]")
+    )

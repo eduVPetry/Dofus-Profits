@@ -4,112 +4,233 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
-**Dofus Profits** é uma ferramenta de linha de comando (CLI) que auxilia jogadores do jogo **Dofus** a calcular o **lucro de equipamentos** com base nos preços de recursos e receitas.  
-Ela permite visualizar, atualizar e comparar valores de equipamentos e recursos em diferentes servidores — tudo de forma prática pelo terminal.
+**Dofus Profits** é uma ferramenta de linha de comando para calcular o **lucro de craft** no *Dofus*: quanto custa produzir um item com os preços atuais dos recursos e quanto ele rende ao ser vendido no mercado.
+
+Os preços são lidos do mercado do jogo por automação (mouse, teclado e OCR) ou digitados à mão. As receitas vêm da API pública [dofusdu.de](https://api.dofusdu.de).
+
+> Ferramenta de uso pessoal. A automação do jogo pode violar os termos de uso do *Dofus*; use por sua conta e risco.
 
 ---
 
-## ⚙️ Pré-requisitos
+## ⚙️ Requisitos
 
-- Python **3.10+**
-- `pip` (gerenciador de pacotes do Python)
+- **Python 3.10 ou mais recente** (a CI roda os testes em 3.10 a 3.13, Linux e Windows).
+- **Tesseract OCR**, para ler os preços da tela:
+  - Fedora: `sudo dnf install tesseract`
+  - Debian/Ubuntu: `sudo apt install tesseract-ocr`
+  - Windows: instalador do [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki). Adicione a pasta de instalação ao `PATH`.
+- **Linux: área de transferência.** Instale `wl-clipboard` (Wayland), ou `xclip`/`xsel` (X11).
 
----
+Sem Tesseract, ou sem acesso a mouse, teclado e tela, o programa continua funcionando: os preços são digitados à mão (veja [Automação](#-automação)).
 
-## 📦 Instalação das Dependências
-
-O projeto utiliza o arquivo `requirements.txt` para listar as dependências necessárias.
+## 📦 Instalação
 
 ```bash
-# Clone o repositório
 git clone https://github.com/eduVPetry/Dofus-Profits.git
 cd Dofus-Profits
 
-# Crie um ambiente virtual (opcional, mas recomendado)
 python -m venv .venv
-source .venv/bin/activate   # Linux/macOS
-.venv\Scripts\activate      # Windows
+source .venv/bin/activate      # Linux/macOS
+.venv\Scripts\activate         # Windows
 
-# Instale as dependências
-pip install -r requirements.txt
+# As versões testadas estão fixadas em constraints.txt
+pip install -r requirements.txt -c constraints.txt
 ```
 
----
-
-## ▶️ Execução
-
-Para iniciar o programa:
+## ▶️ Uso
 
 ```bash
 python main.py
 ```
 
-O menu principal será exibido no terminal, permitindo selecionar o servidor, visualizar e atualizar preços de recursos e calcular lucros de equipamentos.
+Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `scraping_update_hours`). Sem internet, aparece um aviso e os dados locais são usados.
+
+| Opção | O que faz |
+|---|---|
+| 1. Calcular lucros | Escolhe itens (por nome ou intervalo de nível), lê os preços que estão velhos e mostra custo, lucro e ROI |
+| 2. Ver preços de itens | Lista os itens de uma profissão, ordenados por lucro, nível, ROI, custo, min(venda, custo), custo/XP ou lucro×XP |
+| 3. Ver preços de recursos | Lista os recursos, em ordem alfabética ou por preço |
+| 4. Atualizar preços de itens | **Correção manual**: relê o preço dos itens indicados, mesmo que sejam recentes |
+| 5. Atualizar preços de recursos | Relê o preço dos recursos indicados, mesmo que sejam recentes |
+| 6/7 | Troca a cidade ou o servidor |
+
+Nomes de itens são digitados entre colchetes: `[Espada] [Machado]`. Preços aceitam `1500` ou `1.500`; deixe vazio para pular.
+
+**Ctrl+C** durante uma operação volta ao menu. Os preços já obtidos continuam salvos.
 
 ---
 
-## 📁 Estrutura do Projeto
+## 📐 Regras de cálculo
 
-```text
-Dofus-Profits/
-├── app/
-│   ├── config.py        # Carregamento e salvamento de configurações
-│   ├── io_utils.py      # Funções de entrada e saída
-│   ├── logic.py         # Regras de cálculo e processamento
-│   ├── mailer.py        # Envio de notificações
-│   ├── scraping.py      # Extração de preços e dados
-│   ├── ui.py            # Interface de linha de comando
-│   └── dofus_types.py   # Tipos e dataclasses usados pelo sistema
-├── typings/             # Tipos auxiliares e stubs
-├── config/              # Arquivos de configuração YAML
-├── requirements.txt     # Dependências do projeto
-├── pyproject.toml       # Configuração de linting (Ruff)
-├── .pre-commit-config.yaml  # Hooks locais de qualidade
-└── .github/workflows/   # Workflows de CI (GitHub Actions)
+- **Taxa de venda:** 2 % sobre o preço de venda, arredondada para cima.
+  `lucro = (venda − taxa) − custo de craft`; `ROI = lucro / custo × 100`.
+- **Custo de craft:** soma de `quantidade × preço` dos recursos da receita.
+- **Preço de recursos e consumíveis:** o mercado mostra lotes ×1, ×10, ×100 e ×1000. Vale o **menor preço por unidade** entre os lotes lidos.
+- **Preço desconhecido não é zero.** Se faltar o preço de venda, o preço de algum recurso ou a receita, o item aparece como **"cálculo incompleto"** com a lista do que falta. Nenhum custo, lucro ou ROI enganoso é mostrado.
+  - Na opção 2, itens incompletos ficam num bloco separado ("Cálculo incompleto") e não entram em classificações que dependem do valor ausente. Na ordenação por nível eles aparecem no lugar normal.
+  - Itens sem nível conhecido ficam num bloco "Nível desconhecido", fora de filtros e ordenações por nível.
+- **Falha de leitura (OCR)** nunca é gravada e nunca substitui um preço já salvo. Preços menores que 10 kamas são descartados como leitura suspeita.
+- **Ordenações por XP (6 e 7)** consideram só itens até 24 níveis abaixo do seu nível na profissão.
+
+## 🚫 Blacklist
+
+Alguns nomes não podem ser buscados com segurança no mercado. Por exemplo, buscar "Astuto" também mostra "Astuto maior", e o primeiro resultado pode ser o item errado. Os itens em `equipment_blacklist`, `resources_blacklist` e `consumables_blacklist` (em `config/config.yaml`) **sempre têm o preço digitado à mão**. O nome é copiado para a área de transferência para facilitar a busca.
+
+## ✏️ Opção 4: correção manual
+
+Use a opção 4 quando um preço salvo estiver errado. Ela relê o preço de cada item indicado, mesmo que seja recente, e não envia notificações. Se a leitura falhar, o programa avisa, **mantém o preço anterior** e pede o preço na hora:
+- um inteiro positivo é salvo;
+- deixar vazio mantém o preço anterior (ou deixa o preço desconhecido, se não havia um).
+
+Se um item não tiver receita, as opções 1 e 4 pedem os recursos e as quantidades e salvam a receita. Uma atualização futura da API pode substituí-la.
+
+---
+
+## 🤖 Automação
+
+Antes de enviar qualquer clique ou tecla, o programa:
+1. **Verifica** se mouse, teclado, captura de tela, Tesseract e área de transferência estão disponíveis. Se algo faltar, lista o problema, **não envia nada** e pede os preços à mão.
+2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus").
+
+**Para interromper** a qualquer momento:
+- tecla **F8**;
+- mouse no **canto superior esquerdo** da tela;
+- clicar em **outra janela**: o jogo perde o foco.
+
+A área de transferência é restaurada ao final.
+
+| Sistema | Situação |
+|---|---|
+| Windows | Suportado: detecção de janela com pygetwindow. **Ainda não testado com o jogo** |
+| Linux X11 | Suportado: detecção de janela com python-xlib. **Ainda não testado com o jogo** |
+| Linux Wayland | Só funciona se o jogo rodar via **XWayland**. Mouse, teclado, F8 e captura de tela ainda não foram verificados com o jogo. Em Wayland puro, use a entrada manual |
+
+Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
+
+---
+
+## 🔧 Configuração
+
+Os arquivos ficam em `config/`:
+
+| Arquivo | Conteúdo | Versionado |
+|---|---|---|
+| `config.yaml` | Servidores, cidades, cidade padrão, profissões, intervalos de atualização (`thresholds`), blacklists | Sim. **O programa nunca o altera** |
+| `local.yaml` | Suas configurações pessoais: endereços de e-mail e, se quiser, outra `default_city` | Não (`.gitignore`) |
+| `state.yaml` | Gravado pelo programa: data da última atualização da API | Não (`.gitignore`) |
+
+A configuração é validada ao iniciar. Se houver um problema, o programa mostra o arquivo e o motivo, e não altera nada.
+
+### Notificações por e-mail (opcional)
+
+A opção 1 pode avisar por e-mail quando terminar de ler mais de 20 preços.
+1. Copie `config/local.example.yaml` para `config/local.yaml` e preencha `recipients`. O remetente é sempre `dofusprofits@gmail.com`.
+2. Guarde a senha SMTP dessa conta (uma *senha de app* do Gmail) no chaveiro do sistema, uma vez em cada computador:
+   ```bash
+   keyring set dofusprofits.smtp password
+   ```
+
+Sem `local.yaml`, nenhum e-mail é enviado. Falhas no envio aparecem como aviso e não interrompem o programa.
+
+### Onde ficam os dados
+
+Os dados ficam no próprio repositório, seja qual for a pasta de onde o programa é iniciado:
+- `app/servers/<servidor>/`: preços;
+- `app/recipes/`: receitas;
+- `app/game_data/`: catálogo de itens.
+
+Para usar outra pasta (com a mesma estrutura, incluindo `config/`), defina `DOFUS_PROFITS_DATA`:
+
+```bash
+DOFUS_PROFITS_DATA=/caminho/para/dados python main.py     # Linux
 ```
+```powershell
+$env:DOFUS_PROFITS_DATA = "C:\caminho\para\dados"; python main.py   # Windows (PowerShell)
+```
+
+### Backup
+
+```bash
+python scripts/backup_data.py                # cria ~/DofusProfits-backups/<data-hora>
+python scripts/backup_data.py --dest /outro/lugar
+```
+
+O backup copia preços, receitas, catálogo e configurações, verifica cada arquivo (SHA-256) e nunca sobrescreve um backup existente. **Faça um backup antes de atualizar o programa.**
+
+---
+
+## 🩺 Solução de problemas
+
+| Sintoma | Causa provável |
+|---|---|
+| "Erro em um arquivo de dados" ao iniciar | Arquivo JSON/YAML corrompido ou com formato inesperado. A mensagem mostra o arquivo e o problema. Corrija-o ou restaure de um backup; o programa não o altera |
+| "não foi possível atualizar as receitas pela API" | Sem internet ou API fora do ar. Os dados locais são usados; nova tentativa na próxima execução |
+| "A leitura automática de preços não está disponível" | Veja a lista mostrada: Tesseract fora do `PATH`, área de transferência sem `wl-clipboard`/`xclip`, ou sessão Wayland sem XWayland |
+| "a janela do Dofus não recebeu o foco" | Você não clicou no jogo em 30 s, ou o jogo roda nativamente em Wayland |
+| Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
+| Nenhum e-mail chega | Falta `config/local.yaml` ou a senha no chaveiro. Veja os avisos no terminal |
+
+## ✅ Teste manual (antes de usar uma versão nova)
+
+1. Faça um backup (`python scripts/backup_data.py`).
+2. Inicie o programa e escolha o servidor. Confira se o menu aparece.
+3. **Opção 5** com um recurso conhecido, com o mercado de recursos aberto:
+   - clique no jogo quando pedido;
+   - confira o preço lido no jogo.
+4. Repita e, no meio da leitura, mova o mouse para o canto superior esquerdo:
+   - deve aparecer "Automação interrompida";
+   - os preços já lidos ficam salvos.
+5. Repita com **F8**, e clicando no terminal durante a leitura.
+6. **Opção 4** com um item cujo preço não pode ser lido: o programa deve pedir o preço na hora.
+7. **Opção 2**, ordenada por lucro: itens incompletos aparecem no bloco separado.
 
 ---
 
 ## 🧹 Desenvolvimento
 
-O projeto utiliza ferramentas modernas de qualidade de código:
-
-### 🔍 Linting e formatação
 ```bash
-# Verificar o código
-ruff check .
+pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt
 
-# Corrigir automaticamente problemas simples
-ruff check . --fix
-
-# Formatar o código
-ruff format .
+pytest                 # testes + cobertura (mínimo de 95 %)
+ruff check .           # lint
+ruff format .          # formatação
+mypy .                 # tipos (modo strict)
+deptry .               # dependências declaradas x usadas
+pre-commit install     # hooks antes de cada commit
 ```
 
-### 🪶 Hooks automáticos (pre-commit)
-Os hooks são executados automaticamente antes de cada commit, garantindo consistência:
+Os testes nunca tocam os dados reais: cada teste roda numa pasta temporária (`DOFUS_PROFITS_DATA`), e a suíte falha se algum arquivo real for alterado.
 
-```bash
-# Instalar o pre-commit (apenas uma vez)
-pre-commit install
-
-# Executar manualmente em todos os arquivos
-pre-commit run --all-files
+```text
+Dofus-Profits/
+├── main.py              # Menu e fluxos das opções
+├── app/
+│   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
+│   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
+│   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
+│   ├── price_book.py    # Preços salvos (grava cada preço na hora)
+│   ├── render.py        # Formatação da saída no terminal
+│   ├── ui.py            # Leitura e validação da entrada do usuário
+│   ├── automation.py    # Segurança da automação (foco, F8, canto do mouse)
+│   ├── desktop.py       # Adaptador por sistema (Windows, X11/XWayland)
+│   ├── auto.py          # Mouse, teclado e OCR
+│   ├── scraping.py      # Receitas e catálogo pela API
+│   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
+│   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV
+│   ├── path_utils.py    # Localização dos dados
+│   ├── mailer.py        # Notificações por e-mail
+│   └── clock.py         # Relógio (substituível nos testes)
+├── config/              # Configuração (ver acima)
+├── scripts/backup_data.py
+├── tests/
+└── typings/             # Stubs de tipos para bibliotecas sem tipos
 ```
-
----
-
-## 🧠 Futuras Melhorias
-- Adicionar testes automatizados (pytest)
-- Suporte a múltiplos idiomas (PT/EN)
 
 ---
 
 ## 📜 Licença
-Este projeto é distribuído sob a licença [MIT](./LICENSE).
-
----
+Distribuído sob a licença [GNU GPL v3](./LICENSE).
 
 ## 💡 Créditos
-Desenvolvido por **Eduardo Petry** — Bacharel em Ciência da Computação (UFSC).  
+Desenvolvido por **Eduardo Petry**, bacharel em Ciência da Computação (UFSC).
 Inspirado pela economia do universo de *Dofus*.

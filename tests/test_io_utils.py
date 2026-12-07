@@ -1,93 +1,338 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
+import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from app import io_utils
+from app.io_utils import (
+    CorruptDataFileError,
+    DataFileReadError,
+    DataFileWriteError,
+    InvalidDataError,
+)
+
+POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
 
 
-def test_load_data_creates_file_if_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    # make io_utils write/read inside tmp dir
-    monkeypatch.chdir(tmp_path)
-
-    missing = Path("missing.json")
-
-    # Act
-    data = io_utils.load_data(missing)
-
-    # Assert
-    assert data == {}
-    created_file = tmp_path / "missing.json"
-    assert created_file.exists()
-    # file should actually contain {}
-    assert json.loads(created_file.read_text(encoding="utf-8")) == {}
+def _tmp_files(directory: Path) -> list[Path]:
+    return [p for p in directory.iterdir() if p.name.endswith(".tmp")]
 
 
-def test_load_data_reads_existing_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.chdir(tmp_path)
+# ---------------------------------------------------------------- load_data
+def test_load_data_missing_file_returns_empty_without_creating_anything(tmp_path: Path) -> None:
+    missing = tmp_path / "nested" / "missing.json"
 
+    assert io_utils.load_data(missing) == {}
+
+    # PER-02: reads must not create files or directories
+    assert not missing.exists()
+    assert not missing.parent.exists()
+
+
+def test_load_data_reads_existing_file(tmp_path: Path) -> None:
     filename = tmp_path / "data.json"
     payload = {"x": 1, "y": {"z": 2}}
     filename.write_text(json.dumps(payload), encoding="utf-8")
 
-    result = io_utils.load_data(Path("data.json"))
-
-    assert result == payload
+    assert io_utils.load_data(Path("data.json")) == payload
 
 
-def test_save_data_writes_json(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.chdir(tmp_path)
+@pytest.mark.parametrize(
+    "content",
+    [
+        '{"Espada": {"sell_price": 10',  # truncated mid-write
+        '{"a": 1,}',  # invalid JSON
+        "",  # empty file: what an interrupted legacy write leaves behind
+        "   \n",
+    ],
+    ids=["truncated", "invalid", "empty", "whitespace"],
+)
+def test_load_data_corrupt_file_raises_and_leaves_file_untouched(tmp_path: Path, content: str) -> None:
+    path = tmp_path / "ferreiro.json"
+    path.write_text(content, encoding="utf-8")
 
-    target = Path("out.json")
+    with pytest.raises(CorruptDataFileError) as excinfo:
+        io_utils.load_data(path)
+
+    assert excinfo.value.path == path
+    assert path.read_text(encoding="utf-8") == content
+
+
+def test_load_data_non_object_root_is_corrupt(tmp_path: Path) -> None:
+    path = tmp_path / "data.json"
+    path.write_text("[1, 2]", encoding="utf-8")
+    with pytest.raises(CorruptDataFileError):
+        io_utils.load_data(path)
+
+
+def test_load_data_invalid_utf8_is_corrupt(tmp_path: Path) -> None:
+    path = tmp_path / "data.json"
+    path.write_bytes(b'{"Ferro": "\xff\xfe"}')
+    with pytest.raises(CorruptDataFileError):
+        io_utils.load_data(path)
+
+
+def test_load_data_unreadable_path_raises_read_error(tmp_path: Path) -> None:
+    directory = tmp_path / "is_a_directory.json"
+    directory.mkdir()
+    with pytest.raises(DataFileReadError):
+        io_utils.load_data(directory)
+
+
+@POSIX_ONLY
+def test_load_data_permission_denied_raises_read_error(tmp_path: Path) -> None:
+    path = tmp_path / "secret.json"
+    path.write_text("{}", encoding="utf-8")
+    path.chmod(0)
+    try:
+        if os.access(path, os.R_OK):  # running as root
+            pytest.skip("permissions are not enforced for this user")
+        with pytest.raises(DataFileReadError):
+            io_utils.load_data(path)
+    finally:
+        path.chmod(0o644)
+
+
+# ---------------------------------------------------------------- save_data
+def test_save_data_writes_json_and_creates_parent_directories(tmp_path: Path) -> None:
+    target = tmp_path / "app" / "servers" / "draco" / "recursos.json"
     data = {"name": "Dofus", "level": 200}
 
     io_utils.save_data(data, target)
 
-    saved_path = tmp_path / "out.json"
-    assert saved_path.exists()
-
-    loaded = json.loads(saved_path.read_text(encoding="utf-8"))
-    assert loaded == data
+    assert json.loads(target.read_text(encoding="utf-8")) == data
+    assert _tmp_files(target.parent) == []
 
 
-def test_load_items_just_returns_typed_dict(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.chdir(tmp_path)
+def test_unicode_names_round_trip(tmp_path: Path) -> None:
+    target = tmp_path / "servers" / "talkasha" / "caçador.json"
+    data = {"Lã de Papatudo": {"price": 12}, "Poção de lembrança": {"price": 7}}
 
-    # what the JSON will look like on disk
-    json_items = {
-        "sword_1": {"name": "Sword of Testing", "level": 50},
-        "hat_1": {"name": "Hat of QA", "level": 10},
+    io_utils.save_data(data, target)
+
+    assert io_utils.load_data(target) == data
+    assert "Lã de Papatudo" in target.read_text(encoding="utf-8")  # not \u-escaped
+
+
+def test_save_data_replaces_atomically_from_same_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "data.json"
+    target.write_text('{"old": 1}', encoding="utf-8")
+    calls: list[tuple[str, Path]] = []
+    real_replace = os.replace
+
+    def spy_replace(src: str, dst: Path) -> None:
+        calls.append((src, dst))
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", spy_replace)
+
+    io_utils.save_data({"new": 2}, target)
+
+    assert len(calls) == 1
+    src, dst = calls[0]
+    assert Path(src).parent == target.parent  # same filesystem, so the rename is atomic
+    assert dst == target
+    assert io_utils.load_data(target) == {"new": 2}
+
+
+def test_unserialisable_data_never_touches_the_file(tmp_path: Path) -> None:
+    target = tmp_path / "data.json"
+    target.write_text('{"keep": 1}', encoding="utf-8")
+
+    with pytest.raises(TypeError):
+        io_utils.save_data({"bad": object()}, target)
+
+    assert target.read_text(encoding="utf-8") == '{"keep": 1}'
+    assert _tmp_files(tmp_path) == []
+
+
+@pytest.mark.parametrize("failing", ["fsync", "replace"])
+def test_failure_during_write_keeps_previous_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    target = tmp_path / "data.json"
+    target.write_text('{"keep": 1}', encoding="utf-8")
+
+    def boom(*args: Any, **kwargs: Any) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, failing, boom)
+
+    with pytest.raises(DataFileWriteError) as excinfo:
+        io_utils.save_data({"new": 2}, target)
+
+    assert excinfo.value.path == target
+    assert target.read_text(encoding="utf-8") == '{"keep": 1}'
+    assert _tmp_files(tmp_path) == []
+
+
+def test_keyboard_interrupt_during_write_keeps_previous_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "data.json"
+    target.write_text('{"keep": 1}', encoding="utf-8")
+
+    def interrupt(fd: int) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "fsync", interrupt)
+
+    with pytest.raises(KeyboardInterrupt):
+        io_utils.save_data({"new": 2}, target)
+
+    assert target.read_text(encoding="utf-8") == '{"keep": 1}'
+    assert _tmp_files(tmp_path) == []
+
+
+@POSIX_ONLY
+def test_overwrite_preserves_file_permissions(tmp_path: Path) -> None:
+    target = tmp_path / "data.json"
+    target.write_text("{}", encoding="utf-8")
+    target.chmod(0o640)
+
+    io_utils.save_data({"a": 1}, target)
+
+    assert target.stat().st_mode & 0o777 == 0o640
+
+
+def test_windows_sharing_violation_is_retried(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "data.json"
+    real_replace = os.replace
+    attempts: list[int] = []
+
+    def flaky_replace(src: str, dst: Path) -> None:
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise PermissionError("file in use")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(io_utils, "_IS_WINDOWS", True)
+    monkeypatch.setattr(os, "replace", flaky_replace)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+
+    io_utils.save_data({"a": 1}, target)
+
+    assert len(attempts) == 3
+    assert io_utils.load_data(target) == {"a": 1}
+
+
+def test_permission_error_is_not_retried_outside_windows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    attempts: list[int] = []
+
+    def denied(src: str, dst: Path) -> None:
+        attempts.append(1)
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(io_utils, "_IS_WINDOWS", False)
+    monkeypatch.setattr(os, "replace", denied)
+
+    with pytest.raises(DataFileWriteError):
+        io_utils.save_data({"a": 1}, tmp_path / "data.json")
+    assert len(attempts) == 1
+
+
+# ---------------------------------------------------------------- typed loaders + validation
+def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
+    items = {
+        "Espada": {
+            "sell_price": 1000,
+            "craft_cost": 400,
+            "profit": 600,
+            "roi": 150.0,
+            "time_updated": "2026-03-29T13:06:46.355855",
+        },
+        "Chapéu": {},  # created by option 1 before pricing
     }
-
-    (tmp_path / "items.json").write_text(
-        json.dumps(json_items),
-        encoding="utf-8",
-    )
-
-    result = io_utils.load_items(Path("items.json"))
-
-    # at runtime it's just a dict[str, dict[str, Any]] because of cast()
-    assert result == json_items
-    assert "sword_1" in result
-
-
-def test_load_recipes_and_resources(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.chdir(tmp_path)
-
-    recipes_json = {
-        "bread": {"ingredients": ["flour", "water"], "time": 5},
+    recipes = {
+        "Espada": {"level": 10, "recipe": {"Ferro": 3}},
+        "Sem nível": {"recipe": {}},  # level unknown (typed recipe)
+        "Nível null": {"level": None, "recipe": {"Ferro": 1}},  # written by older API refreshes
     }
-    resources_json = {
-        "flour": {"id": 1, "price": 100},
-    }
+    resources = {"Ferro": {"price": 100, "time_updated": "2026-03-29T13:06:46"}, "Extra": {"price": 1, "id": 7}}
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    (tmp_path / "recipes.json").write_text(json.dumps(recipes), encoding="utf-8")
+    (tmp_path / "resources.json").write_text(json.dumps(resources), encoding="utf-8")
 
-    (tmp_path / "recipes.json").write_text(json.dumps(recipes_json), encoding="utf-8")
-    (tmp_path / "resources.json").write_text(json.dumps(resources_json), encoding="utf-8")
+    assert io_utils.load_items(Path("items.json")) == items
+    assert io_utils.load_recipes(Path("recipes.json")) == recipes
+    assert io_utils.load_resources(Path("resources.json")) == resources
 
-    recipes = io_utils.load_recipes(Path("recipes.json"))
-    resources = io_utils.load_resources(Path("resources.json"))
 
-    assert recipes == recipes_json
-    assert resources == resources_json
+@pytest.mark.parametrize(
+    "loader, payload, fragment",
+    [
+        (io_utils.load_items, {"Espada": {"sell_price": "1.000"}}, "[Espada].sell_price"),
+        (io_utils.load_items, {"Espada": {"sell_price": True}}, "[Espada].sell_price"),
+        (io_utils.load_items, {"Espada": {"time_updated": "ontem"}}, "[Espada].time_updated"),
+        (io_utils.load_items, {"Espada": 5}, "[Espada]: esperado um objeto"),
+        (io_utils.load_resources, {"Ferro": {"price": 1.5}}, "[Ferro].price"),
+        (io_utils.load_recipes, {"Espada": {"level": 10}}, "campo 'recipe' ausente"),
+        (io_utils.load_recipes, {"Espada": {"level": "10", "recipe": {}}}, "[Espada].level"),
+        (io_utils.load_recipes, {"Espada": {"level": 10, "recipe": {"Ferro": "3"}}}, "[Espada].recipe"),
+    ],
+)
+def test_typed_loaders_reject_unexpected_structure(
+    tmp_path: Path, loader: Any, payload: dict[str, Any], fragment: str
+) -> None:
+    path = tmp_path / "data.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(InvalidDataError) as excinfo:
+        loader(path)
+
+    assert fragment in excinfo.value.detail
+    assert excinfo.value.path == path
+
+
+def test_validation_reports_a_bounded_number_of_problems(tmp_path: Path) -> None:
+    path = tmp_path / "resources.json"
+    path.write_text(json.dumps({f"R{i}": {"price": "x"} for i in range(25)}), encoding="utf-8")
+
+    with pytest.raises(InvalidDataError) as excinfo:
+        io_utils.load_resources(path)
+
+    assert "e mais 15 problema(s)" in excinfo.value.detail
+
+
+# ---------------------------------------------------------------- CSV
+def test_load_csv_missing_returns_empty_without_creating(tmp_path: Path) -> None:
+    path = tmp_path / "game_data" / "equipments.csv"
+    assert io_utils.load_csv_data(path) == []
+    assert not path.parent.exists()
+
+
+def test_load_csv_empty_file_returns_empty(tmp_path: Path) -> None:
+    path = tmp_path / "equipments.csv"
+    path.write_text("", encoding="utf-8")
+    assert io_utils.load_csv_data(path) == []
+
+
+def test_csv_round_trip_unicode_and_line_endings(tmp_path: Path) -> None:
+    path = tmp_path / "game_data" / "resources.csv"
+
+    io_utils.save_csv_data([{"name": "Lã de Papatudo", "level": 1}, {"name": "Ágata"}], path, fields=["name"])
+
+    # same bytes as the previous csv.writer(newline="") implementation
+    assert path.read_bytes() == "name\r\nLã de Papatudo\r\nÁgata\r\n".encode()
+    assert io_utils.load_csv_data(path) == ["Lã de Papatudo", "Ágata"]
+    assert _tmp_files(path.parent) == []
+
+
+def test_save_csv_with_no_items_keeps_existing_file(tmp_path: Path) -> None:
+    path = tmp_path / "consumables.csv"
+    path.write_text("name\nPoção\n", encoding="utf-8")
+
+    io_utils.save_csv_data([], path)
+
+    assert path.read_text(encoding="utf-8") == "name\nPoção\n"
+
+
+def test_load_csv_invalid_utf8_is_corrupt(tmp_path: Path) -> None:
+    path = tmp_path / "equipments.csv"
+    path.write_bytes(b"name\n\xff\n")
+    with pytest.raises(CorruptDataFileError):
+        io_utils.load_csv_data(path)
