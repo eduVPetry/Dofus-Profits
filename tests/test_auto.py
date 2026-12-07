@@ -1,0 +1,510 @@
+"""Reading one item in the market (app/auto.py), with the screen, mouse, keyboard and clock faked.
+
+The real flow runs: the automation session's checkpoints, the search, the waits, the
+clicks and the OCR rules. Synthetic screens test it everywhere. The owner's debug
+captures (git-ignored, ``screenshots/replay/<categoria>/``: the ``.png`` and ``.txt``
+pairs that ``DOFUS_PROFITS_OCR_DEBUG`` saves) are replayed too when they are present,
+with Tesseract: each must give the reading recorded next to it.
+"""
+
+from __future__ import annotations
+
+import shutil
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, cast
+
+import cv2
+import numpy as np
+import pytest
+from flow_harness import FakeDesktop
+
+from app import auto, automation
+from app import market_screen as ms
+from app.automation import AutomationAborted, Session, Window
+from app.market_reading import Outcome, Reading, price
+
+PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
+RESULT_BGR = (90, 60, 55)  # a result row in the market list
+# On the synthetic screen (1600x1000): where app/market_screen.py puts the click targets
+SEARCH_BOX = ms.Target(667, 222, 74, 8)
+FIRST_RESULT = ms.Target(1065, 285, 169, 20)
+
+
+# ---------------------------------------------------------------- fakes
+class FakeTime:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+class FakeScreen:
+    """Returns the scripted screens in order, then keeps returning the last one."""
+
+    def __init__(self, screens: list[ms.Img], time: FakeTime, log: list[Any]) -> None:
+        self.screens = screens
+        self.time = time
+        self.log = log
+        self.captures = 0
+
+    def __call__(self) -> ms.Img:
+        img = self.screens[min(self.captures, len(self.screens) - 1)]
+        self.captures += 1
+        self.log.append(("capture", self.time.now))
+        return np.ascontiguousarray(img[:, :, ::-1])  # the screenshot is RGB; capture_screen turns it to BGR
+
+
+class FakeMouse:
+    def __init__(self, log: list[Any]) -> None:
+        self.position: tuple[int, int] = (10, 10)
+        self.log = log
+
+    def click(self, button: object) -> None:
+        self.log.append(("click", self.position))
+
+
+class FakeKeyboard:
+    def __init__(self, log: list[Any]) -> None:
+        self.log = log
+        self.modifier = ""
+
+    @contextmanager
+    def pressed(self, key: str) -> Iterator[None]:
+        self.modifier = f"{key}+"
+        yield
+        self.modifier = ""
+
+    def press(self, key: str) -> None:
+        self.log.append(("key", f"{self.modifier}{key}"))
+
+    def release(self, key: str) -> None:
+        pass
+
+
+class FakeKey:
+    ctrl = "ctrl"
+    esc = "esc"
+
+
+class FakeButton:
+    left = "left"
+
+
+class Rig:
+    """An automation session with the game focused, and a fake desktop under app/auto.py."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, screen_size: tuple[int, int] = (1600, 1000)) -> None:
+        self.time = FakeTime()
+        self.log: list[Any] = []
+        self.desktop = FakeDesktop()
+        self.screen = FakeScreen([], self.time, self.log)
+        self.titles: list[str] = []  # OCR of the title cells, in order (the last one repeats)
+        self.cells: list[str] = []  # OCR of the lot and price cells, in order
+        width, height = screen_size
+        gui = auto._Gui(
+            mouse=FakeMouse(self.log),
+            keyboard=FakeKeyboard(self.log),
+            key=cast(Any, FakeKey),
+            button=cast(Any, FakeButton),
+            screenshot=self.screen,
+            screen_width=width,
+            screen_height=height,
+        )
+        monkeypatch.setattr(auto, "_gui", gui)
+        monkeypatch.setattr(auto, "sleep", self.time.sleep)  # the mouse path's small steps
+        monkeypatch.setattr(auto, "random", lambda: 0.0)  # no extra correction movement
+        monkeypatch.setattr(
+            auto, "_ocr_title", lambda cell, scale=3: self.titles.pop(0) if len(self.titles) > 1 else self.titles[0]
+        )
+        monkeypatch.setattr(auto, "_ocr", lambda cell: self.cells.pop(0))
+        self.page = ""  # text OCR finds left of the market
+        monkeypatch.setattr(auto, "_ocr_page", lambda img: self.page)
+        session = Session(self.desktop, say=lambda text: None, sleep=self.time.sleep, monotonic=self.time.monotonic)
+        session.start(lambda: True)
+        monkeypatch.setattr(automation, "_current", session)
+        self.log.clear()
+
+    def show(self, *screens: ms.Img) -> None:
+        self.screen.screens = list(screens)
+
+    def actions(self) -> list[str]:
+        """Clicks and keys, in order (captures left out)."""
+        return [event[0] if event[0] == "click" else event[1] for event in self.log if event[0] != "capture"]
+
+    def clicks(self) -> list[tuple[int, int]]:
+        return [event[1] for event in self.log if event[0] == "click"]
+
+    def capture_times(self) -> list[float]:
+        return [event[1] for event in self.log if event[0] == "capture"]
+
+
+@pytest.fixture(autouse=True)
+def _no_debug_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The owner may have it set: tests must not write their captures into the real debug folder
+    monkeypatch.delenv(auto.DEBUG_DIR_ENV, raising=False)
+
+
+# ---------------------------------------------------------------- synthetic screens
+def _screen(market: bool = True, result: bool = False, price_rows: int = 0) -> ms.Img:
+    img = np.zeros((1000, 1600, 3), np.uint8)
+    img[:] = PANEL_BGR
+
+    def band(box: ms.Box, bgr: tuple[int, int, int]) -> None:
+        img[box.y : box.y + box.h, box.x : box.x + box.w] = bgr
+
+    if market:
+        band(ms.Box(800, 200, 531, 657), ms.LIST_BGR)
+        if result:
+            band(ms.Box(822, 251, 487, 70), RESULT_BGR)
+    for i in range(price_rows):
+        row = ms.Box(100, 400 + i * 42, 400, 36)
+        band(row, ms.ROW_BGR)
+        band(ms.Box(row.x + 50, row.y + 6, 60, row.h - 12), (65, 38, 36))  # the lot box
+    return img
+
+
+EMPTY = _screen()  # market open, no result: before the search runs, or when it finds nothing
+RESULT = _screen(result=True)
+PANEL = _screen(result=True, price_rows=1)
+PANEL_3_LOTS = _screen(result=True, price_rows=3)
+
+
+def _inside(point: tuple[int, int], target: ms.Target, scale: float = 1.0) -> bool:
+    x, y = point
+    return (
+        abs(x - target.x * scale) <= target.jitter_x * scale + 1
+        and abs(y - target.y * scale) <= target.jitter_y * scale + 1
+    )
+
+
+# ---------------------------------------------------------------- the search
+def test_reads_an_equipment_price(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Martelo de Fenrigor"]
+    rig.cells = ["990"]
+
+    assert auto.fetch_equipment_price("Martelo de Fenrigor") == price(990)
+
+    # Click the search box, replace its text with the clipboard, open the first result, close it
+    assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
+    search, result = rig.clicks()
+    assert _inside(search, SEARCH_BOX) and _inside(result, FIRST_RESULT)
+
+
+def test_waits_for_the_search_results(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Windows run: 0.75-1 s after the paste the market still showed no result for items on sale
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, EMPTY, EMPTY, EMPTY, RESULT, PANEL)
+    rig.titles = ["Adagas de graveto"]
+    rig.cells = ["1.197"]
+
+    assert auto.fetch_equipment_price("Adagas de graveto") == price(1197)
+    assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
+    assert _inside(rig.clicks()[1], FIRST_RESULT)
+
+
+def test_gives_up_when_the_search_finds_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY)
+
+    reading = auto.fetch_equipment_price("Mangual")
+
+    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_SEARCH_RESULT)
+    assert rig.actions() == ["click", "ctrl+a", "ctrl+v"]  # no result clicked, and no Esc (it would close the market)
+    times = rig.capture_times()
+    after_paste = times[1:]  # the first capture finds the market, before the search
+    assert after_paste[-1] - after_paste[0] == pytest.approx(auto.SEARCH_WAIT_SECONDS)
+
+
+def test_no_market_on_screen_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(_screen(market=False))
+
+    assert auto.fetch_resource_price("Urtiga") == Reading(Outcome.NOT_FOUND, note=auto.MARKET_NOT_FOUND)
+    assert rig.actions() == []
+
+
+def test_stops_before_the_first_capture_when_the_game_lost_the_focus(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Windows run: with the terminal in front, Osso de Chafer was reported as "market not found"
+    rig = Rig(monkeypatch)
+    rig.show(_screen(market=False))
+    rig.desktop.focused = Window(handle=1, title="Administrador: Windows PowerShell")
+
+    with pytest.raises(AutomationAborted, match="perdeu o foco"):
+        auto.fetch_resource_price("Osso de Chafer")
+    assert rig.screen.captures == 0 and rig.actions() == []
+
+
+def test_price_panel_that_never_opens(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT)
+
+    reading = auto.fetch_equipment_price("Espada de graveto")
+
+    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_PRICE_PANEL)
+    assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click"]  # no Esc: no item window to close
+
+
+def test_item_nobody_is_selling(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Windows run: Aclou Mallet's window opened without price rows and was left open
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT)
+    rig.page = "Aclou Mallet\n\nEste item não está à venda no momento\n"
+
+    reading = auto.fetch_equipment_price("Aclou Mallet")
+
+    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
+    assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
+    # Two reads of the notice are enough: the whole wait for price rows is not spent
+    assert rig.screen.captures == 2 + auto.NOTICE_READS  # market, results, then the notice
+
+
+def test_a_notice_seen_once_is_not_believed(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, RESULT, PANEL)  # the window says it for a moment, then shows the offers
+    pages = iter(["Este item não está à venda no momento"])
+    monkeypatch.setattr(auto, "_ocr_page", lambda img: next(pages, ""))
+    rig.titles = ["Aclou Mallet"]
+    rig.cells = ["2.660"]
+
+    assert auto.fetch_equipment_price("Aclou Mallet") == price(2660)
+
+
+def test_notice_outside_the_expected_area_is_found_after_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT)
+    # Only the whole side of the screen (the full height) has it, e.g. the window was moved
+    monkeypatch.setattr(
+        auto, "_ocr_page", lambda img: "Este item não está à venda" if img.shape[0] == RESULT.shape[0] else ""
+    )
+
+    assert auto.fetch_equipment_price("Aclou Mallet") == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
+    assert rig.actions()[-1] == "esc"
+
+
+def test_title_read_again_at_another_scale(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    monkeypatch.setattr(auto, "_ocr_title", lambda cell, scale=3: "Machado Vôr'Om" if scale == 4 else "Machado Vôr'0Om")
+    rig.cells = ["3.200"]
+
+    assert auto.fetch_equipment_price("Machado Vôr'Om") == price(3200)
+
+
+def test_stale_result_of_the_previous_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Fedora run: the list still showed the previous search's result, which was clicked;
+    # the panel did not open and the list is empty now, so the search found nothing
+    rig = Rig(monkeypatch)
+    rig.show(RESULT, RESULT, EMPTY)
+
+    reading = auto.fetch_equipment_price("Mangual")
+
+    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_SEARCH_RESULT)
+    assert "esc" not in rig.actions()
+
+
+def test_clicks_follow_the_screen_scale(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Screenshots may be larger than the mouse's coordinate space
+    rig = Rig(monkeypatch, screen_size=(800, 500))
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Machado de Hemal"]
+    rig.cells = ["275"]
+
+    assert auto.fetch_equipment_price("Machado de Hemal") == price(275)
+    search, result = rig.clicks()
+    assert _inside(search, SEARCH_BOX, scale=0.5) and _inside(result, FIRST_RESULT, scale=0.5)
+
+
+# ---------------------------------------------------------------- the item window
+def test_another_item_opened(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Astuto maior"]
+    rig.cells = ["5.000"]
+
+    reading = auto.fetch_equipment_price("Astuto")
+
+    assert reading.outcome is Outcome.NOT_FOUND and reading.price is None
+    assert "Astuto maior" in (reading.note or "")
+    assert rig.actions()[-1] == "esc"  # the window that opened is closed
+
+
+def test_set_item_title_one_line_higher(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Nív. 1 · Espada", "Boonihime"]  # the plain item's place reads the line under the title
+    rig.cells = ["889"]
+
+    assert auto.fetch_equipment_price("Boonihime") == price(889)
+
+
+def test_unreadable_equipment_price(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Pá de graveto"]
+    rig.cells = ["7"]  # one digit: a misread
+
+    reading = auto.fetch_equipment_price("Pá de graveto")
+
+    assert reading == Reading(Outcome.NOT_FOUND, note="preço ilegível ou de um dígito")
+    assert rig.actions()[-1] == "esc"
+
+
+def test_resource_lots_are_cross_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL_3_LOTS)
+    rig.titles = ["Lã celeste"]
+    rig.cells = ["1", "110", "10", "1.187", "100", "19.900"]  # lot, price for each row
+
+    assert auto.fetch_resource_price("Lã celeste") == price(110)
+    assert rig.actions()[-1] == "esc"
+
+
+def test_another_resource_opened(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Madeira de freixo"]
+    rig.cells = ["1", "76"]
+
+    reading = auto.fetch_resource_price("Madeira de castanheiro")
+
+    assert reading.outcome is Outcome.NOT_FOUND and "Madeira de freixo" in (reading.note or "")
+    assert rig.actions()[-1] == "esc"
+
+
+def test_correction_movement_stays_inside_the_target(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    monkeypatch.setattr(auto, "random", lambda: 0.9)  # the 20 % case: a small extra movement at the end
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Urtiga"]
+    rig.cells = ["1", "87"]
+
+    assert auto.fetch_resource_price("Urtiga") == price(87)
+    search, result = rig.clicks()
+    assert _inside(search, ms.Target(SEARCH_BOX.x, SEARCH_BOX.y, SEARCH_BOX.jitter_x + 2, SEARCH_BOX.jitter_y + 2))
+    assert _inside(
+        result, ms.Target(FIRST_RESULT.x, FIRST_RESULT.y, FIRST_RESULT.jitter_x + 2, FIRST_RESULT.jitter_y + 2)
+    )
+
+
+def test_unreadable_lots(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Óleo de Gergelim"]
+    rig.cells = ["", "?"]
+
+    assert auto.fetch_consumable_price("Óleo de Gergelim") == Reading(Outcome.NOT_FOUND, note=auto.UNREADABLE_PRICES)
+
+
+# ---------------------------------------------------------------- debug output and helpers
+def test_debug_output_saves_the_capture_and_the_text(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    folder = tmp_path / "Área de depuração"  # accents: cv2.imwrite fails there on Windows
+    monkeypatch.setenv(auto.DEBUG_DIR_ENV, str(folder))
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Faca de caça"]
+    rig.cells = ["1.199"]
+
+    auto.fetch_equipment_price("Faca de caça")
+
+    (png,) = folder.glob("*_Faca_de_caca.png")
+    image = cv2.imdecode(np.fromfile(png, np.uint8), cv2.IMREAD_COLOR)
+    assert image is not None and image.shape == PANEL.shape
+    lines = png.with_suffix(".txt").read_text(encoding="utf-8").splitlines()
+    assert lines == ["'título' 'Faca de caça'", "'1' '1.199'", repr(price(1199))]
+
+
+def test_no_debug_output_unless_asked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY)
+    auto.fetch_equipment_price("Mangual")
+    assert list(tmp_path.rglob("*.png")) == []
+
+
+def test_safe_filename() -> None:
+    assert auto.safe_filename("Pá de graveto") == "Pa_de_graveto"
+    assert auto.safe_filename("Martelo/Martel: 2") == "Martelo_Martel__2"
+
+
+def test_title_ocr_falls_back_to_english(monkeypatch: pytest.MonkeyPatch) -> None:
+    used: list[str] = []
+
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+        used.append(lang)
+        return " Urtiga \n"
+
+    monkeypatch.setattr(auto, "_title_language", None)
+    monkeypatch.setattr(auto, "get_languages", lambda config: ["eng", "osd"])
+    monkeypatch.setattr(auto, "image_to_string", image_to_string)
+
+    assert auto._ocr_title(np.zeros((36, 343, 3), np.uint8)) == "Urtiga"
+    assert used == ["eng"]
+
+
+def test_page_ocr_reads_scattered_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    configs: list[str] = []
+
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+        configs.append(config)
+        return "Este item"
+
+    monkeypatch.setattr(auto, "_title_language", "por")
+    monkeypatch.setattr(auto, "image_to_string", image_to_string)
+
+    assert auto._ocr_page(np.zeros((40, 80, 3), np.uint8)) == "Este item"
+    assert configs == [auto.PAGE_CONFIG]
+
+
+def test_price_ocr_reads_digits_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    configs: list[str] = []
+
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+        configs.append(config)
+        return "1.199\n"
+
+    monkeypatch.setattr(auto, "image_to_string", image_to_string)
+
+    assert auto._ocr(np.zeros((36, 152, 3), np.uint8)) == "1.199"
+    assert configs == [auto.OCR_CONFIG]
+
+
+def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(PANEL)
+    assert np.array_equal(auto.capture_screen(), PANEL)
+
+
+# ---------------------------------------------------------------- the owner's captures
+REPLAY = Path(__file__).resolve().parent.parent / "screenshots" / "replay"
+FETCH: dict[str, Callable[[str], Reading]] = {
+    "equipamento": auto.fetch_equipment_price,
+    "recurso": auto.fetch_resource_price,
+    "consumivel": auto.fetch_consumable_price,
+}
+CAPTURES = sorted(REPLAY.glob("*/*.png")) if REPLAY.is_dir() else []
+
+
+@pytest.mark.skipif(not CAPTURES, reason="owner captures not present (git-ignored)")
+@pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")
+@pytest.mark.parametrize("path", CAPTURES, ids=lambda p: f"{p.parent.name}/{p.stem}")
+def test_replay_owner_capture(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
+    """The whole flow on a capture the game really showed: the same reading as in the run."""
+    ocr, ocr_title, ocr_page = auto._ocr, auto._ocr_title, auto._ocr_page
+    rig = Rig(monkeypatch)
+    monkeypatch.setattr(auto, "_ocr", ocr)
+    monkeypatch.setattr(auto, "_ocr_title", ocr_title)
+    monkeypatch.setattr(auto, "_ocr_page", ocr_page)
+    image = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)  # imread fails on accented paths
+    assert image is not None, path
+    rig.show(np.asarray(image, dtype=np.uint8))
+    name = path.stem.partition("_")[2].replace("_", " ")  # "20261207-070958_Martelo_de_Fenrigor"; accents are lost
+    recorded = path.with_suffix(".txt").read_text(encoding="utf-8").splitlines()[-1]
+
+    assert repr(FETCH[path.parent.name](name)) == recorded

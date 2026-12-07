@@ -144,7 +144,7 @@ FIRST_RESULT_SPAN = {"fedora": ((1162, 1649), (451, 521)), "windows": ((1130, 17
 
 
 def _load(path: Path) -> ms.Img:
-    img = cv2.imread(str(path))
+    img = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)  # imread fails on accented paths
     assert img is not None, path
     return np.asarray(img, dtype=np.uint8)
 
