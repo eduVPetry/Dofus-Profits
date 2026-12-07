@@ -667,6 +667,36 @@ The code follows "functional core, imperative shell": pricing, ranking and lot p
 
 The window itself is classes (Qt's widgets and table models), over the same pure functions.
 
+### Phase 9 — Packaging proof — **built and passing on Fedora; Windows not yet tested**
+
+| Change | Files |
+|---|---|
+| A minimal PySide6 window that renders a sample title (`Machado Vôr'Om`) and price (`1.500`), saves them under an accented folder name, reads them back and runs Tesseract with the application's settings; `--self-test` prints the same checks without a window | `packaging/proof/proof.py` |
+| Build script: PyInstaller folder build (`--windowed`) with Tesseract and only the `eng` and `por` models inside it. Windows: the Tesseract folder from `--tesseract`, the `PATH` or the UB Mannheim default; Linux: the `tesseract` on the `PATH`, with the libraries it links to | `packaging/proof/build.py` |
+| Its own pinned environment: `pyside6-essentials` (Core, Gui, Widgets; the full `pyside6` adds the web engine), PyInstaller, and the application's `pytesseract` and `pillow` versions. The project's `mypy` and `deptry` skip `packaging/`; the proof passes `mypy --strict` for Linux and Windows against its own environment | `packaging/proof/requirements.txt`, `pyproject.toml` |
+| Linux build for distribution inside a **Debian 12 container** (glibc 2.36, Tesseract 5.3; Python 3.15 from uv), with Podman or Docker. The image only builds if the checks pass inside it | `packaging/proof/linux/Dockerfile`, `packaging/proof/linux/build.sh`, `packaging/proof/.dockerignore` |
+| Windows and Linux instructions, and what to report | `packaging/proof/README.md` |
+
+**Verified on Fedora (Python 3.15.2, PySide6 6.12.1, PyInstaller 6.22.3, Tesseract 5.5.5):** the build passes every check; the bundled `tesseract` loads its own `libtesseract` and `libleptonica` (seen with `LD_DEBUG`) and the bundled models (`TESSDATA_PREFIX`). The window opens. Size: about 206 MB unpacked. The project's checks are unchanged: 490 passed, 1 skipped.
+
+**Container build (Debian 12), checked in clean containers without Tesseract or Python:**
+
+| System | glibc | Result |
+|---|---|---|
+| Fedora 45 (this machine) | 2.44 | All checks pass. Prints `Fontconfig warning` lines: the bundled font library (Debian 12's) is older than Fedora's font settings. Harmless here; to look at before a release |
+| Debian 12, with `libGL`, `libEGL` and a font package | 2.36 | All checks pass |
+| Ubuntu 24.04, with `libGL`, `libEGL` and a font package | 2.39 | All checks pass |
+| Ubuntu 22.04 | 2.35 | Does not start: needs glibc 2.36 (expected) |
+
+Size: about 237 MB unpacked.
+
+**Findings:**
+- A Linux build needs a `glibc` at least as new as the build system's: built on Fedora 45 it needs 2.44. Built in Debian 12 it needs 2.36, which covers Debian 12, Ubuntu 23.04, Fedora 37 and newer. Qt sets the floor anyway (PySide6 6.12 needs 2.34); Ubuntu 22.04 would need a build on Ubuntu 22.04 with Tesseract 5 from outside its repositories (it ships 4).
+- `libGL` and `libEGL` are left out of the build on purpose (they belong to the graphics driver), and the system's fonts are used: every desktop has them, bare containers do not.
+- **Later, for Linux players:** an **AppImage** or a **Flatpak** would be more familiar than a zipped folder. They are packaging formats and do not lift the glibc floor.
+
+**Next:** build and run it on Windows following `packaging/proof/README.md`, on a machine or Windows Sandbox without Python or Tesseract; report the window's text, whether SmartScreen warned, and the size.
+
 ### Risks
 
 - **Packaging** is the largest unknown, which is why it comes first: bundling Tesseract and its Portuguese data, the Linux input libraries, the download size, and Windows warnings about an unsigned program.
