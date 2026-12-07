@@ -119,15 +119,15 @@ A área de transferência é restaurada ao final.
 
 | Sistema | Situação |
 |---|---|
-| Windows | Suportado: detecção de janela com pygetwindow. **Ainda não testado com o jogo** |
+| Windows | **Testado com o jogo** (Windows 11, 2560 × 1440). O jogo é reconhecido pelo processo `Dofus.exe`, porque o título da janela do Dofus 3 não contém "Dofus". F8 e a interrupção ao perder o foco funcionaram; o canto do mouse ainda não foi confirmado no jogo |
 | Linux X11 | Suportado: detecção de janela com python-xlib. **Ainda não testado com o jogo** |
-| Linux Wayland | O jogo precisa rodar via **XWayland** (no Fedora/KDE ele roda). Em Wayland **não é possível saber qual janela está em foco**: o sistema continua informando o jogo como ativo mesmo com o terminal em foco. Por isso o programa pede confirmação, dá 5 segundos para você clicar no jogo e **não interrompe ao perder o foco**: use F8 ou o canto do mouse. O mouse e o teclado são simulados por dispositivos virtuais do kernel (`/dev/uinput`; no Fedora o usuário já tem acesso), porque o mouse simulado pelo X não move o cursor real em Wayland. Ainda não verificado com o jogo |
+| Linux Wayland | O jogo precisa rodar via **XWayland** (no Fedora/KDE ele roda). Em Wayland **não é possível saber qual janela está em foco**: o sistema continua informando o jogo como ativo mesmo com o terminal em foco. Por isso o programa pede confirmação, dá 5 segundos para você clicar no jogo e **não interrompe ao perder o foco**: use F8 ou o canto do mouse. O mouse e o teclado são simulados por dispositivos virtuais do kernel (`/dev/uinput`; no Fedora o usuário já tem acesso), porque o mouse simulado pelo X não move o cursor real em Wayland. **Leitura de preços testada com o jogo** no Fedora/KDE, e F8 funcionou; o canto do mouse ainda não foi confirmado |
 
 Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
 
-**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Se a busca não encontrar nada, nenhum clique é feito no resultado. Depois de abrir o item, o programa **lê o título da janela do item** e confere se é o nome buscado (sem diferenciar maiúsculas, acentos e pontuação): o primeiro resultado pode ser outro item ("Astuto" também encontra "Astuto maior"). Se o título for outro ou não puder ser lido, o preço **não é gravado** e o preço anterior fica; é uma falha de leitura como as outras (a opção 4 pede o preço na hora; as opções 1 e 5 oferecem a digitação no fim). A linha mostra qual item foi aberto. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
+**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Depois de buscar, o programa espera o resultado aparecer; se nada aparecer em alguns segundos, nenhum clique é feito. Se o item abrir com o aviso "Este item não está à venda no momento", esse é o motivo informado e a janela é fechada. Depois de abrir o item, o programa **lê o título da janela do item** e confere se é o nome buscado (sem diferenciar maiúsculas, acentos e pontuação): o primeiro resultado pode ser outro item ("Astuto" também encontra "Astuto maior"). Se o título for outro ou não puder ser lido, o preço **não é gravado** e o preço anterior fica; é uma falha de leitura como as outras (a opção 4 pede o preço na hora; as opções 1 e 5 oferecem a digitação no fim). A linha mostra qual item foi aberto. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
 
-Verificado com capturas de tela dos dois sistemas a 2560 × 1440; outras resoluções e escalas ainda não foram testadas.
+Testado com o jogo no Fedora e no Windows a 2560 × 1440; outras resoluções e escalas ainda não foram testadas.
 
 **Diagnóstico.** Defina `DOFUS_PROFITS_OCR_DEBUG` com uma pasta (`export DOFUS_PROFITS_OCR_DEBUG=~/ocr-debug`, ou `$env:DOFUS_PROFITS_OCR_DEBUG="C:\ocr-debug"` no PowerShell). Para cada item lido, o programa salva a captura de tela e o texto que o OCR encontrou. A captura mostra a tela inteira: não compartilhe se houver algo privado nela.
 
@@ -194,7 +194,7 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 | Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
 | "leitura suspeita" | Um preço de um dígito sem confirmação de outro lote. Confira no jogo; se o preço estiver certo e só houver um lote, coloque o item na blacklist ou leia de novo quando houver mais lotes |
 | "não encontrado (item aberto: …)" | O primeiro resultado da busca era outro item, ou o título não foi lido. Se acontecer sempre com o mesmo nome, coloque-o na blacklist. Nomes longos que quebram em duas linhas na janela do item ainda não foram testados |
-| "o item não está à venda no momento" | Ninguém está vendendo o item agora. Digite um preço de referência (opção 4 ou 5) ou leia de novo depois |
+| "o item não está à venda no momento" | Ninguém está vendendo o item agora. Digite um preço de referência ou leia de novo depois: opção 4 para itens craftáveis, opção 5 para recursos (a opção 5 grava um preço de **compra**, mesmo que o nome seja de um equipamento) |
 | Preço lido errado ou "não encontrado" com o item no mercado | Use `DOFUS_PROFITS_OCR_DEBUG` (veja [Automação](#-automação)) e confira a captura salva |
 | Nenhum e-mail chega | Falta `config/local.yaml` ou a senha no chaveiro. Veja os avisos no terminal |
 
@@ -256,6 +256,7 @@ Dofus-Profits/
 │   ├── mailer.py        # Notificações por e-mail
 │   └── clock.py         # Relógio (substituível nos testes)
 ├── config/              # Configuração (ver acima)
+├── docs/                # Auditoria do código e plano de implementação
 ├── scripts/backup_data.py
 ├── tests/
 └── typings/             # Stubs de tipos para bibliotecas sem tipos

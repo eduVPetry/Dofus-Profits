@@ -6,6 +6,8 @@ Living document. It is updated as each phase progresses. The source of the findi
 
 ## 1. Verified current state (2026-12-07)
 
+*This section is the state **before** the work started. What happened since is in the progress log (§6).*
+
 | Item | Verified state |
 |---|---|
 | Branch / HEAD | `main` @ `da0a496` (the audited revision) |
@@ -56,7 +58,7 @@ Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.
 | REL-01 offline startup | **Fixed (Phase 4)** | |
 | REL-02 no incremental saves | **Fixed (Phase 3)** | |
 | INT-01 unvalidated API refresh | **Fixed (Phase 4)** | |
-| INT-02 automation safety/portability | **Safety layer done (Phase 4); OCR in Phase 7** | Not yet tested with the game on either machine (see Phase 4 log) |
+| INT-02 automation safety/portability | **Safety layer done (Phase 4); OCR in Phase 7** | Tested with the game on Fedora/KDE Wayland and Windows 11 (see §6). F8 works on both (confirmed by the owner); the mouse corner is not confirmed in the game; Linux X11 not tested |
 | INT-03 mailer | **Fixed (Phase 4)** | |
 | UI-01 input validation | **Fixed (Phases 3 and 8)** | |
 | UI-02 Rich markup escaping | **Fixed (Phase 3)** | Item names escaped in `render.py` |
@@ -182,6 +184,8 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | ~~D-8~~ | *(decided, see above)* Option 4: when OCR fails for a non-blacklisted item, what should happen? Today it silently stores 0 (BL-01). Option 4 is the correction workflow (Q-05), so one option is: **keep the previous valid price, say that OCR failed, and ask for the price manually right away**. The alternative is to keep the previous price and only report the failure | Ask for the price manually right away (Q-01 forbids storing the failure; manual entry is option 4's purpose). **Needed for Phase 3.4** |
 
 ## 6. Progress log
+
+*The paragraph below describes the first phases, on the Fedora machine. The work has since been committed and merged (pull requests #1 to #3).*
 
 All commands below ran on this machine in throwaway virtualenvs under the session scratchpad (Python 3.11.18 and 3.10.22, dependencies at the versions in `constraints.txt`). Caches and coverage data went to the scratchpad, so the repository received no cache files. Nothing was installed system-wide. **No commits were made.** The deletion of `mypy.ini` is left unstaged.
 
@@ -554,4 +558,27 @@ Feasibility first: in a scratch virtualenv with a uv-managed Python 3.15.2, ever
 
 **Verification:** 461 passed on 3.15.2; all checks clean. Dry run on the screenshots: same prices; Ctrl+A now precedes every paste.
 
-### Next: in-game smoke test (README "Teste manual") on Fedora and Windows
+### First in-game tests on Windows 11 (owner, 2026-12-07) — done
+
+2560×1440, Dofus 3.7.14.18, Python 3.15.2, Tesseract with `por`.
+
+| Finding | Fix | Files |
+|---|---|---|
+| "a janela do Dofus não recebeu o foco em 30 s": the window title is "Character - Class - version - Release", without "Dofus" | The focused window carries its process name on Windows; `Dofus.exe` identifies the game | `app/automation.py`, `app/desktop.py` |
+| 30 of 37 prices read. Items on sale skipped without being opened: one capture 0.75–1 s after the paste came before the results | The results are polled for up to 3 s more. 3 of the 7 misses were then read; Mangual, Minério Encantado and Fragmento de pedra pontuda are not on sale (confirmed by the owner, which also settles the Fedora sixth run's question) | `app/auto.py` |
+| With the terminal in front, an item was reported as "mercado não encontrado" instead of the run stopping | Focus checkpoint before the first capture of each item | `app/auto.py` |
+| Level 11–15 run: 28 of 31 read. "Machado Vôr'Om" rejected: its title read as "Vôr'0Om" | The title is read again at a larger scale; the match stays exact | `app/auto.py` |
+| Same run: "Aclou Mallet" has no offers; reported as "the price window did not open", window left open | The notice "não está à venda" is recognised, reported and the window closed. Confirmed in the game | `app/auto.py`, `app/market_reading.py` |
+| That detection took about 4.4 s after the click | The notice is looked for during the wait (two reads in a row): 1.49 s measured on the saved capture, **not confirmed in the game**. A window that never opens now takes about 2 s longer to report | `app/auto.py` |
+| `cv2.imwrite` / `imread` fail silently on Windows paths with accents | Images are encoded and written (read and decoded) through Python's file I/O | `app/auto.py`, tests |
+
+**Tests for `app/auto.py`** (`tests/test_auto.py`): the whole flow with the screen, mouse, keyboard and clock faked. The module now counts towards coverage and mutation testing (this supersedes the earlier omit list). Debug captures in `screenshots/replay/` (git-ignored) are replayed with Tesseract; CI skips them.
+
+**Verification:** 476 passed, 16 skipped on Windows, including 30 replays; coverage 97.7 %; CI (ruff, mypy, deptry, tests on Ubuntu and Windows) passed.
+
+### Next
+
+- In the game: the faster not-for-sale detection; the mouse-corner abort (README "Teste manual"). F8 works on both systems (confirmed by the owner).
+- mypy is clean only for Linux with `evdev` installed (CI). On Windows it reports 3 errors, so a platform error can pass locally (it did once, in pull request #2): check both platforms.
+- Option 5 accepts equipment names without a warning and stores a purchase price.
+- Not tested: Linux X11, resolutions other than 2560×1440, names that wrap onto two lines.

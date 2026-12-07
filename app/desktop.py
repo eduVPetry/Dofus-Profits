@@ -1,7 +1,7 @@
 """Platform adapter for app/automation.py (Q-08).
 
 Each capability is detected at run time; nothing here claims to work where it
-was not verified. Status (see IMPLEMENTATION_PLAN.md §1):
+was not verified. Status (see docs/IMPLEMENTATION_PLAN.md §1):
 
 * Windows: focused window via pygetwindow. Not yet tested on a real machine.
 * Linux X11 session: focused window via python-xlib (EWMH ``_NET_ACTIVE_WINDOW``).
