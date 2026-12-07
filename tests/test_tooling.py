@@ -26,3 +26,12 @@ def test_single_mypy_configuration() -> None:
     # mypy reads mypy.ini before pyproject.toml; two configs silently disable one of them (TST-03).
     assert not (ROOT / "mypy.ini").exists()
     assert "[tool.mypy]" in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_old_xlib_fork_is_never_installed() -> None:
+    # python3-xlib (required by pyautogui) overwrites part of python-xlib (pynput's): both install "Xlib".
+    overrides = (ROOT / "overrides.txt").read_text(encoding="utf-8")
+    assert re.search(r"^python3-xlib ; sys_platform == \"never\"", overrides, flags=re.MULTILINE)
+    constraints = (ROOT / "constraints.txt").read_text(encoding="utf-8")
+    assert re.search(r"^python3-xlib==\S+ ; sys_platform == 'never'", constraints, flags=re.MULTILINE)
+    assert _pinned("python-xlib")

@@ -1,0 +1,5 @@
+# Passed to uv as --override (see README). pyautogui and mouseinfo still require python3-xlib,
+# an old fork that installs the same "Xlib" package as python-xlib (required by pynput) and
+# overwrites part of it, which breaks automation on Linux. python-xlib is the maintained
+# version and provides everything pyautogui uses, so python3-xlib is never installed.
+python3-xlib ; sys_platform == "never"

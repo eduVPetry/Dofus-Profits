@@ -77,6 +77,13 @@ def test_title_is_above_the_first_row_and_scales_with_it() -> None:
     assert ms.title_cell(ms.Box(241, 471, 499, 45)) == ms.Box(331, 264, 429, 45)
 
 
+def test_set_items_have_their_title_one_line_higher() -> None:
+    # Boonihime (Fedora): rows 20 px lower than a plain item's, title at the same height
+    plain, set_item = ms.title_cells(ms.Box(449, 540, 399, 36))
+    assert plain == ms.Box(521, 374, 343, 36)  # reads "Nív. 1 · Espada": the line under the title
+    assert set_item == ms.Box(521, 354, 343, 36)  # where a plain item's title is
+
+
 def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
     cell = np.zeros((20, 40, 3), np.uint8)
     cell[:] = PANEL_BGR

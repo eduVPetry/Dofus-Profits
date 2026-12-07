@@ -4,10 +4,14 @@ Each capability is detected at run time; nothing here claims to work where it
 was not verified. Status (see IMPLEMENTATION_PLAN.md §1):
 
 * Windows: focused window via pygetwindow. Not yet tested on a real machine.
-* Linux X11, or an XWayland game under Wayland: focused window via python-xlib
-  (EWMH ``_NET_ACTIVE_WINDOW``). Not yet tested with the game.
-* Anything else (native Wayland, macOS): the focused window is reported as
-  unknown, so the session asks the user to confirm before any input.
+* Linux X11 session: focused window via python-xlib (EWMH ``_NET_ACTIVE_WINDOW``).
+  Not yet tested with the game.
+* Linux Wayland session (even with the game on XWayland), macOS: the focused
+  window is reported as unknown, so the session asks the user to confirm before
+  any input. Measured on KDE Wayland (owner's Fedora): while a native Wayland
+  window such as the terminal has the focus, X keeps reporting the last X window
+  (the game) as active, input-focused and ``_NET_WM_STATE_FOCUSED``, so X cannot
+  tell the terminal from the game.
 
 This module needs a desktop session, so it is excluded from coverage; the
 safety logic itself is in app/automation.py and is fully tested.
@@ -21,11 +25,11 @@ from collections.abc import Callable
 from importlib import import_module
 from typing import Any
 
-import pyperclip
 from pytesseract import get_tesseract_version
 
-from . import auto
+from . import auto, clipboard, uinput_input
 from .automation import Window
+from .display_server import wayland_session
 
 
 class DesktopBackend:
@@ -50,8 +54,15 @@ class DesktopBackend:
             get_tesseract_version()
         except Exception:
             problems.append("Tesseract OCR não encontrado (instale-o e verifique se está no PATH)")
+        if wayland_session():
+            uinput_problem = uinput_input.problem()
+            if uinput_problem is not None:
+                problems.append(uinput_problem)
+        clipboard_problem = clipboard.problem()
+        if clipboard_problem is not None:
+            problems.append(clipboard_problem)
         try:
-            pyperclip.paste()
+            clipboard.paste()
         except Exception as exc:
             problems.append(
                 f"área de transferência indisponível ({exc.__class__.__name__}). "
@@ -63,7 +74,9 @@ class DesktopBackend:
     def active_window(self) -> Window | None:
         if sys.platform == "win32":
             return self._windows_active_window()
-        if sys.platform.startswith("linux") and os.environ.get("DISPLAY"):
+        if (
+            sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not wayland_session()
+        ):  # stale there: see above
             return self._x11_active_window()
         return None
 
@@ -125,12 +138,12 @@ class DesktopBackend:
     # ---- clipboard
     def read_clipboard(self) -> str | None:
         try:
-            return pyperclip.paste()
+            return clipboard.paste()
         except Exception:
             return None
 
     def write_clipboard(self, text: str) -> None:
         try:
-            pyperclip.copy(text)
+            clipboard.copy(text)
         except Exception:
             pass  # restoring the clipboard is best effort
