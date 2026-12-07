@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.pricing import Valuation
-from app.ranking import XP_TABLES, Entry, rank, xp_factor
+from app.ranking import SORTS, XP_TABLES, Entry, rank, sort_by_number, xp_factor
 
 COMPLETE = Entry("complete", 10, Valuation(sell_price=1000, craft_cost=400))
 NO_SELL = Entry("no-sell", 12, Valuation(sell_price=None, craft_cost=300))
@@ -28,31 +28,31 @@ def _names(entries: list[Entry]) -> list[str]:
     ],
 )
 def test_items_missing_the_sort_key_are_not_ranked(option: int, ranked: list[str], unrankable: list[str]) -> None:
-    r, u = rank(ENTRIES, option)
+    r, u = rank(ENTRIES, sort_by_number(option))
     assert _names(r) == ranked
     assert _names(u) == unrankable
 
 
 def test_cost_per_xp_ranks_items_with_known_cost() -> None:
-    r, u = rank(ENTRIES, 6, user_level=20)
+    r, u = rank(ENTRIES, sort_by_number(6), user_level=20)
     assert set(_names(r)) == {"complete", "no-sell"}
     assert _names(u) == ["no-cost"]
 
 
 def test_profit_times_xp_excludes_incomplete_items() -> None:
-    r, u = rank(ENTRIES, 7, user_level=20)
+    r, u = rank(ENTRIES, sort_by_number(7), user_level=20)
     assert _names(r) == ["complete"]
     assert _names(u) == ["no-sell", "no-cost"]
 
 
 def test_xp_sorts_drop_items_outside_the_level_window_entirely() -> None:
     # window for level 40 is 16..40: every entry (levels 10-12) is outside, ranked or not
-    assert rank(ENTRIES, 7, user_level=40) == ([], [])
+    assert rank(ENTRIES, sort_by_number(7), user_level=40) == ([], [])
 
 
 def test_xp_sorts_require_user_level() -> None:
     with pytest.raises(ValueError):
-        rank(ENTRIES, 6)
+        rank(ENTRIES, sort_by_number(6))
 
 
 def test_xp_factor_matches_the_original_formula() -> None:
@@ -65,4 +65,9 @@ def test_xp_factor_matches_the_original_formula() -> None:
 
 def test_unknown_sort_option_is_rejected() -> None:
     with pytest.raises(ValueError):
-        rank(ENTRIES, 9)
+        sort_by_number(9)
+
+
+def test_sorts_are_numbered_1_to_7_in_menu_order() -> None:
+    assert [sort.number for sort in SORTS] == [1, 2, 3, 4, 5, 6, 7]
+    assert [sort.number for sort in SORTS if sort.uses_xp] == [6, 7]
