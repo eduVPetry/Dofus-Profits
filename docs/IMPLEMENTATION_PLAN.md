@@ -704,8 +704,9 @@ Done in small pull requests, smallest first: the mouse and keyboard protocol, on
 | Change | Files |
 |---|---|
 | **Mouse and keyboard protocols:** `Mouse` and `Keyboard` in `app/auto.py` list the calls it makes; `_Gui.mouse` and `_Gui.keyboard` use them instead of `Any`. mypy now checks that pynput's controllers and the Wayland devices (`app/uinput_input.py`) both have those calls (shown by renaming `Mouse.click` in `uinput_input.py`: mypy reports it). The test's fake keyboard accepted only text keys; widened to match | `app/auto.py`, `tests/test_auto.py` |
+| **One reading routine:** `_read_item` in `app/auto.py` does the steps every market shares (open the item, read the title, save the debug files, Esc); only reading the price rows differs, passed in as `_equipment_prices` or `_lot_prices`. Replaces `fetch_equipment_price`'s and `_fetch_lots_price`'s copies of those steps; the three `fetch_*_price` functions stay. **To check in the game:** one equipment, one resource and one consumable read as before | `app/auto.py` |
 
-**Verification:** 490 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. No change in behaviour, so nothing to check in the game.
+**Verification:** 490 passed, 1 skipped (`app/auto.py` 100 % covered); ruff, mypy (Linux and Windows) and deptry clean. The protocols change no behaviour; the reading routine is meant not to either, but only the game can confirm it.
 
 ### Risks
 
