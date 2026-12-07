@@ -15,12 +15,13 @@ import os
 import re
 import unicodedata
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from random import randint, random, uniform
 from time import sleep
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 import cv2
 import numpy as np
@@ -72,6 +73,24 @@ SEARCH_POLL_SECONDS = 0.25
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
 
 
+class Mouse(Protocol):
+    """The mouse calls this module makes. pynput's controller and app/uinput_input.py's (Wayland) both have them."""
+
+    @property
+    def position(self) -> tuple[int, int]: ...
+    @position.setter
+    def position(self, value: tuple[int, int]) -> None: ...
+    def click(self, button: Button) -> None: ...
+
+
+class Keyboard(Protocol):
+    """The keyboard calls this module makes, met by pynput's controller and app/uinput_input.py's."""
+
+    def press(self, key: Key | str) -> None: ...
+    def release(self, key: Key | str) -> None: ...
+    def pressed(self, *keys: Key | str) -> AbstractContextManager[None]: ...
+
+
 @dataclass(frozen=True)
 class _Gui:
     """GUI handles, created on first use (ARC-04).
@@ -81,8 +100,8 @@ class _Gui:
     impossible without a graphical session.
     """
 
-    mouse: Any  # pynput's controllers, or app/uinput_input.py's under Wayland (same calls)
-    keyboard: Any
+    mouse: Mouse  # pynput's controllers, or app/uinput_input.py's under Wayland
+    keyboard: Keyboard
     key: type[Key]
     button: type[Button]
     screenshot: Callable[..., Any]
@@ -111,8 +130,8 @@ def _get_gui() -> _Gui:
         from pynput.mouse import Controller as MouseController
 
         width, height = size()
-        mouse: Any = MouseController()
-        keyboard: Any = KeyboardController()
+        mouse: Mouse = MouseController()
+        keyboard: Keyboard = KeyboardController()
         if wayland_session():
             # X input (pynput) does not move the compositor's pointer under Wayland: use
             # kernel virtual devices instead. The X pointer still tells where the cursor starts.
