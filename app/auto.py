@@ -377,23 +377,27 @@ def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Rea
     (folder / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def fetch_equipment_price(equipment_name: str) -> Reading:
+# What a market's price rows say: (the OCR texts, for the debug file; the reading)
+PriceRule = Callable[[Img, list[Box]], tuple[list[tuple[str, str]], Reading]]
+
+
+def _read_item(name: str, read_prices: PriceRule) -> Reading:
+    """Search ``name``, open the first result and read its price with ``read_prices``.
+
+    The same steps for every market; only how the price rows are read differs.
+    """
     shot, problem = _open_item()
     texts: list[tuple[str, str]] = []
     if problem is not None:
         reading = _not_found(problem)
     else:
         rows = find_price_rows(shot)
-        title, matches = _read_title(equipment_name, shot, rows[0])
-        text = _ocr(price_cell(rows[0]).crop(shot))
-        texts = [("título", title), ("1", text)]
-        if not matches:
-            reading = wrong_item(title)  # another item opened: its price is not this one's
-        else:
-            reading = equipment_reading(text)
-            if reading.outcome is Outcome.NOT_FOUND:
-                reading = _not_found("preço ilegível ou de um dígito")
-    _debug_save(equipment_name, shot, texts, reading)
+        title, matches = _read_title(name, shot, rows[0])
+        price_texts, prices = read_prices(shot, rows)
+        texts = [("título", title), *price_texts]
+        # Another item opened (or the title was not read): its prices are not this one's
+        reading = prices if matches else wrong_item(title)
+    _debug_save(name, shot, texts, reading)
     if problem is None or problem == NOT_FOR_SALE:
         # Close the item window. Only when one opened: with none open, Esc closes the market
         # (seen in the owner's first Fedora run). Before, the first result was always clicked,
@@ -402,34 +406,32 @@ def fetch_equipment_price(equipment_name: str) -> Reading:
     return reading
 
 
-def _fetch_lots_price(name: str) -> Reading:
+def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
+    """Equipment: the first row's price; a single-digit price is an OCR failure (D-11 c)."""
+    text = _ocr(price_cell(rows[0]).crop(shot))
+    reading = equipment_reading(text)
+    if reading.outcome is Outcome.NOT_FOUND:
+        reading = _not_found("preço ilegível ou de um dígito")
+    return [("1", text)], reading
+
+
+def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
     """Resources and consumables: every lot is read and cross-checked (Q-02, D-5)."""
-    shot, problem = _open_item()
-    texts: list[tuple[str, str]] = []
-    if problem is not None:
-        reading = _not_found(problem)
-    else:
-        rows = find_price_rows(shot)
-        title, matches = _read_title(name, shot, rows[0])
-        texts = [("título", title)] + [
-            (_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows
-        ]
-        if not matches:
-            reading = wrong_item(title)  # another item opened: its prices are not this one's
-        else:
-            lots = [lot for lot in (parse_lot(size, total) for size, total in texts[1:]) if lot is not None]
-            reading = lots_reading(lots)
-            if reading.outcome is Outcome.NOT_FOUND:
-                reading = _not_found(UNREADABLE_PRICES)
-    _debug_save(name, shot, texts, reading)
-    if problem is None or problem == NOT_FOR_SALE:
-        press_esc()  # Close the item window; with no window open, Esc would close the market (D-10)
-    return reading
+    texts = [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows]
+    lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
+    reading = lots_reading(lots)
+    if reading.outcome is Outcome.NOT_FOUND:
+        reading = _not_found(UNREADABLE_PRICES)
+    return texts, reading
+
+
+def fetch_equipment_price(equipment_name: str) -> Reading:
+    return _read_item(equipment_name, _equipment_prices)
 
 
 def fetch_resource_price(resource_name: str) -> Reading:
-    return _fetch_lots_price(resource_name)
+    return _read_item(resource_name, _lot_prices)
 
 
 def fetch_consumable_price(consumable_name: str) -> Reading:
-    return _fetch_lots_price(consumable_name)
+    return _read_item(consumable_name, _lot_prices)
