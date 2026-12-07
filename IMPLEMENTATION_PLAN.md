@@ -1,0 +1,557 @@
+# Dofus Profits — Implementation Plan
+
+Living document. It is updated as each phase progresses. The source of the findings is `CODEBASE_AUDIT.md` (audit of `da0a496`). Finding IDs (BL-01, PER-01, …) refer to that report.
+
+---
+
+## 1. Verified current state (2026-12-07)
+
+| Item | Verified state |
+|---|---|
+| Branch / HEAD | `main` @ `da0a496` (the audited revision) |
+| Working tree | Clean before this work. Only untracked files: `CODEBASE_AUDIT.md` and this plan |
+| Code vs. audit | `git diff da0a496` is empty for tracked files. **Every audit finding is still present exactly as described** |
+| Runtime data on this machine | `app/servers/`, `app/recipes/`, `app/game_data/` **do not exist** (an earlier check in this session wrongly reported them as existing but empty). `config/config.yaml` is tracked. **The real runtime data lives on another machine** (the one used to play) and must be backed up there with `scripts/backup_data.py` before running a version that includes these changes |
+| Python | Tests and mypy pass on **3.10.22** and **3.11.18** (scratch virtualenvs outside the repo). All runtime and dev dependencies resolve for 3.10–3.13. The only version splits are `numpy` (2.2.6 on 3.10) and `pillow` (12.3.0 on 3.10). **Decision: keep Python 3.10+** and test 3.10–3.13 in CI |
+| Dev session used for this work | Fedora, `XDG_SESSION_TYPE=wayland` (XWayland available). No game client. GUI automation cannot be exercised here |
+
+### Automation capability investigation (inputs to Phases 4 and 7)
+
+Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.9.54, pyscreeze 1.0.1, pygetwindow 0.0.9):
+
+| Capability | Windows | Linux X11 | Linux Wayland (native session) |
+|---|---|---|---|
+| Mouse/keyboard injection (`pynput`) | `win32` backend (SendInput): works | `xorg` backend (XTest): works | Only the `xorg` backend for the mouse. It talks to **XWayland**, so input can reach XWayland windows only. Whether the compositor accepts XTest events depends on the compositor and its version (**unverified**). The keyboard-only `uinput` backend needs root |
+| Global hotkey listener (`pynput`) | Works. Reports `injected` | Works | Sees keys only while an XWayland window has focus (**unverified per compositor**) |
+| Screenshots (`pyscreeze` → Pillow `ImageGrab`) | Works. **DPI scaling** can make logical and physical pixels disagree | Works (xcb) | Falls back to the `gnome-screenshot` CLI (one subprocess per shot, flash effect). Otherwise an X11 grab of the XWayland root, which does not include native Wayland windows |
+| Window detection / focus (`pygetwindow`) | Supported | **Not implemented** (`NotImplementedError`). Feasible with `python-xlib` (already installed as a pynput dependency) via `_NET_ACTIVE_WINDOW` | Not possible for native Wayland windows. Possible only if the game runs under XWayland |
+| Screen size (`pyautogui.size`) | Primary monitor | X root window (all monitors combined) | XWayland root (affected by fractional scaling) |
+
+**Conclusion.** On Windows, and on Linux X11 (or a game running under XWayland), the current approach is supportable with explicit capability checks. **Native Wayland cannot be supported reliably with the current libraries.** The practical paths there are: (a) run the game under XWayland and verify on the owner's actual compositor; (b) use an X11 session where the distribution still ships one; (c) fall back to manual price entry. Calling the xdg-desktop-portal RemoteDesktop/Screenshot APIs would need new dependencies and per-session user consent. That is **not** proposed unless (a) fails on the owner's setup.
+
+---
+
+## 2. Audit findings: status after the owner's decisions
+
+| Finding | Status | Notes |
+|---|---|---|
+| BL-01 unknown prices → 0 | **Fixed (Phase 3)** | Q-01, D-2, D-8 |
+| BL-02 option1 lost update | **Fixed (Phase 3)** | Values computed on read |
+| BL-03 option4 `KeyError` | **Fixed (Phase 3)** | |
+| BL-04 recipes/levels not saved | **Fixed (D-9)** | Option 4 saves a typed recipe. Levels are no longer asked; missing levels are "desconhecido" |
+| BL-05 names as identity | **Deferred (explicit owner decision)** | No `ankama_id` migration, no ID keys, no migration script. The blacklist remains the safeguard |
+| BL-06 OCR assumptions | **Open → Phase 7** | Q-02 decided: keep the cheapest-unit-price rule. Revisit `price > 9` |
+| BL-07 market fees | **Fixed (Phase 3)** | 2 % sale tax, rounded up (Q-03, D-1) |
+| BL-08 XP ranking | **Preserve semantics** (Q-04) | Move it and add characterization tests only |
+| BL-09 minor inconsistencies | **Open → Phases 3/8** | Deterministic ordering, ROI type |
+| ARC-01/02 god module, duplication | **Fixed (Phases 3–5)** | One refresh service with a policy per option; option 4 keeps its own policy (Q-05). `main.py` keeps only menus and orchestration |
+| ARC-03 domain depends on paths/Rich | **Fixed (Phases 3–5)** | `pricing`/`ranking` import only the standard library; Rich only in `render`/`ui` |
+| ARC-04 import-time GUI init | **Fixed (Phase 2)** | |
+| ARC-05 dead automation code | **Fixed (Phase 8), except `safe_filename`** | `STORES`/`open_store` removed; `safe_filename` and the debug comments stay until Phase 7 replaces them; the unused `city` parameter stays until Phase 7 |
+| PER-01 non-atomic, corrupt → `{}` | **Phase 1** | |
+| PER-02 reads write files | **Phase 1** | |
+| PER-03 scrape erases user recipes | **Accepted (D-9)** | The owner accepts that an API refresh may overwrite a typed recipe. No override store or migration |
+| PER-04/05, CFG-01/02/04 | **Fixed (Phase 6)** | D-4 as decided |
+| CFG-03 hard-coded email addresses | **Fixed (Phase 4)** | Addresses only in git-ignored `config/local.yaml`; no default recipient |
+| REL-01 offline startup | **Fixed (Phase 4)** | |
+| REL-02 no incremental saves | **Fixed (Phase 3)** | |
+| INT-01 unvalidated API refresh | **Fixed (Phase 4)** | |
+| INT-02 automation safety/portability | **Safety layer done (Phase 4); OCR in Phase 7** | Not yet tested with the game on either machine (see Phase 4 log) |
+| INT-03 mailer | **Fixed (Phase 4)** | |
+| UI-01 input validation | **Fixed (Phases 3 and 8)** | |
+| UI-02 Rich markup escaping | **Fixed (Phase 3)** | Item names escaped in `render.py` |
+| TST-01 tests write real data | **Phase 0** | |
+| TST-02 coverage excludes `main.py` | **Fixed (Phases 2 and 8)** | Threshold 95 % |
+| TST-03 conflicting mypy configs | **Phase 0** | |
+| TST-04 no flow tests | **Open → Phase 2** | |
+| TST-05 OCR untestable | **Open → Phase 7** | |
+| TST-06 test nits | **Fixed (Phases 0, 1 and 3)** | |
+| DEP-01 unpinned dependencies | **Phase 0** | Universal constraints file |
+| DEP-02 CI/pre-commit drift | **Phase 0** | |
+| DEP-03 history bloat | **Won't do** | Rewriting history is prohibited |
+| DOC-01/02/03 | **Fixed (Phase 8)** | README rewritten in Portuguese |
+| Audit roadmap 5.4 (packaging/console script) | **Dropped** | Private two-user tool (Q-07) |
+
+---
+
+## 3. Phases, dependencies and required tests
+
+```
+Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase 8
+                         │           └────► Phase 4 ─► Phase 7
+                         └─────────────────► Phase 6 (after 3.5)
+```
+
+### Phase 0 — Safe baseline
+- `scripts/backup_data.py`: timestamped copy **outside the repository**. Refuses to overwrite an existing backup and refuses a destination inside the repository. Verifies every file by SHA-256 and writes a manifest.
+- TST-01: an autouse fixture runs every test in its own `tmp_path` as CWD. Fix the scraping test so both output directories are redirected.
+- TST-03: a single mypy configuration (`pyproject.toml`; `mypy.ini` deleted). `ignore_missing_imports = false`, so the existing stubs stay enforced.
+- DEP-01: universal `constraints.txt` (Windows + Linux + macOS markers, Python ≥ 3.10) generated with `uv pip compile`. Installs: `pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt`.
+- DEP-02: CI installs the same constrained tools as local development, adds `ruff format --check`, and runs tests on a 3.10–3.13 matrix. The pre-commit Ruff `rev` matches the constrained Ruff version, enforced by a test.
+- **Tests:** backup script (copies, verifies, refuses overwrite, refuses in-repo destination, handles absent directories); a guard test that the real repo `app/` data directories are untouched by the suite; the Ruff version-consistency test.
+
+### Phase 1 — Persistence and data integrity (PER-01, PER-02)
+- Atomic writes (temp file in the same directory → flush → `fsync` → `os.replace`, with a short retry for Windows sharing violations) for JSON, CSV and config.
+- Reads never create files. Distinct outcomes: missing file → empty; empty/whitespace JSON file → **corrupt** (that is what a truncated legacy write looks like); invalid JSON or non-object root → corrupt; `OSError` → read error. All failures raise `DataFileError` subclasses that carry the path. `main()` reports them in Portuguese and exits **without writing anything**.
+- Structural validation of items, resources and recipes on load. Every problem is reported with its key.
+- **Tests:** normal round trip, corrupt, truncated, empty, non-object root, missing file, missing parent directory, permission denied (POSIX only), Unicode, failure during serialisation/write/replace (original file intact, no temp file left), CSV and config equivalents, validation errors.
+
+### Phase 2 — Testability (ARC-04, TST-02, TST-04)
+- Lazy GUI initialisation in `auto.py`, so `import main` works headless.
+- Seams: input (`builtins.input` / `ui` helpers), clipboard, price-source callables, data root (CWD for now, see Phase 6), clock.
+- Characterization tests for options 1, 4 and 5 that drive the real `main.py` functions. Where current behaviour contradicts the owner's rules, the test is written for the **intended** behaviour, marked `xfail(strict=True)` with the finding ID, and turned into a normal test by the fix.
+- Coverage includes `main.py`.
+
+### Phase 3 — Calculation correctness
+- 3.1 Q-01: a `Price`/valuation domain type with an explicit unknown state. No `.get(..., 0)`, `or 0`, `-1` sentinels, or defaulting on deserialisation. Incomplete valuations list every missing input and are rendered as incomplete.
+- 3.2 Q-03: a single `SALE_TAX_RATE` and `net_revenue()`. Integer arithmetic; rounding rule per D-1.
+- 3.3 BL-02: one recalculation path (valuations computed from the inputs, not trusted from stored derived fields).
+- 3.4 BL-03/BL-04: option 4 creates missing records and persists prices, recipes and levels.
+- 3.5 PER-03: `recipes/<prof>.json` (API) plus `recipes/<prof>.overrides.json` (user), merged with overrides winning. **Existing hand-entered recipes in the current files cannot be told apart from API ones.** They will survive until the next API refresh rewrites the file, as they do today. See risk R-3.
+- 3.6 REL-02: persist each observed or entered price immediately. Clean exit on `KeyboardInterrupt`/`EOFError`.
+- **Tests:** the regression list in §6 of the brief (missing sell price, missing ingredient price, OCR failure then a second run, valid zero, ranking exclusion, tax boundaries, lot pricing, shared ingredient, option 4 on a new item, manual recipe then refresh, Ctrl+C during a batch, blacklisted items).
+
+### Phase 4 — External integrations (REL-01, INT-01, INT-02, INT-03, CFG-03)
+- Startup refresh failure → warning, keep local data, `last_scraped` unchanged. Validate all three payloads before writing. Stage to a temp directory and swap per file atomically.
+- Automation: `finally` closes the item window; global abort (hotkey **plus** a mouse-in-corner check, because hotkeys are unreliable on Wayland); the abort saves collected prices; focus check (Windows: pygetwindow; X11/XWayland: python-xlib; otherwise reported as "unverifiable" and the user must confirm); save and restore the clipboard; capability probe at batch start with a manual fallback.
+- Mailer: sender and recipient from per-user config, no default recipient; exceptions caught and logged; the thread is joined, with a timeout, at exit; `bool` return value.
+- **Tests:** offline startup, invalid payload keeps the old data, abort mid-batch keeps the prices, capability-unavailable → manual fallback, mailer failure does not crash, no recipient → no send.
+
+### Phase 5 — Consolidation (ARC-01, ARC-02, ARC-03, UI-02)
+- `refresh_prices(...)` with a `PriceSource` callable and explicit policy objects for option 1, option 4 and option 5. Returns a `RefreshReport` (cached / OCR / manual / not found / skipped).
+- Shared recipe-entry function. Pure pricing, freshness and ranking modules (XP tables unchanged). Rendering moved to a CLI module with Rich escaping.
+- **Tests:** existing characterization tests stay green; unit tests for each policy; ranking characterization (all 7 sort options, byte-for-byte order on a fixed fixture).
+
+### Phase 6 — Configuration, paths, portability (PER-04, PER-05, CFG-01, CFG-02, CFG-04)
+- Defaults (tracked) vs. per-user file (git-ignored: `last_scraped`, notification addresses, city choice).
+- One data root resolved independently of the CWD, overridable by an environment variable (location per D-4).
+- Validation with Portuguese errors. The profession list is defined once.
+- **Tests:** launch from another CWD, invalid config messages, legacy config still loads.
+
+### Phase 7 — OCR correctness (TST-05, BL-06, INT-02)
+- Pure functions: text normalisation (spaces, line breaks, `.`/`,`/thin-space separators), row parsing, `unit_price(rows)` keeping the cheapest-unit rule (Q-02), validation that keeps a failure distinct from 0.
+- Replace `price > 9` with the D-5 lot cross-check (resources, consumables), applied to the **per-unit** values, and keep the cheapest-unit rule (Q-02) among the accepted lots.
+- Window-relative regions instead of the full screen. Proportional-scaling assumptions verified with owner screenshots (D-6).
+- Feasibility of OCR'ing the first search result's name (no identity change).
+- **Tests:** table-driven for every case listed in the brief.
+
+### Phase 8 — Quality and documentation
+- Strict mypy, fix the pynput stub, coverage threshold, dead-code removal, deterministic ordering, input validation messages, mailer logging.
+- README in Portuguese: structure, Python 3.10+, setup, Tesseract, Windows/Linux automation requirements and the Wayland limitation, clipboard backends, the option 4 correction workflow, the blacklist's purpose, configuration and keyring, business rules (2 % tax, cheapest unit lot, incomplete calculations), troubleshooting, manual smoke-test checklist.
+
+---
+
+## 4. Risks to existing runtime data and compatibility
+
+| # | Risk | Mitigation |
+|---|---|---|
+| R-1 | The real data lives on another machine and has not been backed up | Run `python scripts/backup_data.py` there **before** pulling these changes |
+| R-2 | Stricter loading (Phase 1) may reject existing files that the old code tolerated, either silently-corrupt files or unexpected field types | No silent repair. A clear error names the file and key, and the app does not write. Validation is limited to fields the code actually uses |
+| R-3 | Legacy recipe files mix API and hand-entered recipes | Phase 3.5 cannot separate them retroactively. Option offered: before the first refresh under the new code, diff the current files against a fresh API build and move entries that do not come from the API into overrides (D-3) |
+| R-4 | Legacy stored `0` prices are indistinguishable from OCR failures | Interpretation needs a decision (D-2) |
+| R-5 | Stored derived fields (`craft_cost`, `profit`, `roi`) become stale or are computed without tax | Phase 3 recomputes on read and ignores stored derived values. They may be left in place or stripped on the next save (no information loss) |
+| R-6 | Moving the data root (Phase 6) could make data "disappear" | Legacy location detected. Moving needs explicit confirmation, a backup first, and is reversible (copy, never move-delete) |
+| R-7 | Windows: `os.replace` fails while antivirus or an editor holds the file | Short bounded retry, then a clear error. The original file is never truncated |
+
+---
+
+## 5. Decisions
+
+### Decided by the owner (2026-12-07)
+
+| ID | Decision | Consequence |
+|---|---|---|
+| D-1 | The 2 % sale tax is **rounded up**: `tax = (price * 2 + 99) // 100` | Never overstates profit. Phase 3.2 |
+| D-2 | A `0` already stored in existing data (`sell_price: 0`, `price: 0`) is **unknown** | No data rewrite is needed. Loaders treat a stored 0 as "no price", so the next run reads it again. Phase 3.1 |
+| D-6 | Setups: **owner on Fedora, Wayland session, 2560×1440**. **Boyfriend on Windows 11**. Screenshots to follow | Windows is the setup most likely to work fully (see §1). For the Fedora/Wayland setup the capability probe (Phase 4) must establish whether input, screenshots and focus detection work with the game under XWayland. Without screenshots, region scaling stays as is (Phase 7) |
+| D-7 | Incomplete items under sorts whose key needs a missing value go into a separate **"Cálculo incompleto"** block after the ranking. Sort 2 (level) keeps them in place, marked as incomplete | Phase 3.1 / 5 |
+| D-8 | Option 4, OCR failure: report it, keep the stored price, ask for the price at once. Only a positive integer is accepted. An empty answer (or an abort) keeps the previous valid price, or leaves it unknown if there was none. No freshness rules and no notifications in option 4 | Done in Phase 3 |
+| D-3 | **Rejected.** No legacy recipe migration. Hand-entered recipes are an obsolete feature, and a recipe missing from the API may have been removed or renamed upstream | See D-9 |
+| D-9 | **Recipes:** keep manual recipe entry in options 1 and 4 when a recipe is missing; save and use it as before. An API refresh may overwrite it. No preservation system, migration or override layer. **Levels:** no manual level prompts. A missing level never blocks a calculation; it is shown as unknown and handled explicitly by level filters and level-based sorts | Done (before Phase 4) |
+| D-4 | Data root: keep `<repo>/app/...`, resolved from the code location instead of the CWD, with a `DOFUS_PROFITS_DATA` override. No data move | Phase 6 |
+| D-5 | **Corrected (owner, 2026-12-07).** A single reading cannot tell a real 7 from a misread, so a second signal is used. **Resources and consumables:** the ×1, ×10, ×100 and ×1000 lots are cross-checked. A single-digit unit price is **accepted when another lot backs it up** (a real 7 comes with ×10 ≈ 70, ×100 ≈ 700) and treated as **suspicious** when none does. The current code is wrong here: it divides each lot by its size and then applies `> 9` to the per-unit result, so a resource that really costs 5 is always rejected, even when the ×10 lot clearly reads 50. Details to settle in Phase 7 (D-11) | Phase 7 |
+| D-10 | Esc asymmetry is **intentional**: equipment always closes the item window; resources and consumables press Esc only when a price was read. Kept as is. **Refined after the first Fedora run:** all three press Esc only when an item window opened (with none open, Esc closes the market; the old "always" relied on always clicking a result) | Done |
+| D-11 | D-5 details, **decided (owner, 2026-12-07)**: (a) "backed up" means another lot's per-unit price is also single-digit (same order of magnitude). (b) A suspicious reading is **not stored and not offered for manual entry**: the item is marked incomplete and the batch carries on. (c) Equipment keeps rejecting single-digit prices as OCR failures. (d) **A suspicious reading overrides an older valid price**: the item becomes incomplete and leaves the rankings. Reason (owner): a lot that cannot be read reliably may simply be missing from the market, so the item cannot be bought and crafted now, and its calculation is not useful. Implementation note: the old price stays in the file (no data deleted) but is ignored while a newer suspicious reading is recorded; this is an exception to "an OCR failure never replaces a stored price", limited to suspicious lot readings | Phase 7 |
+| D-13 | **Python 3.15 is the minimum (owner, 2026-12-07); supersedes Q-10 (3.10+).** Both machines run 3.15 (Fedora's system Python is 3.15.2; Windows installs it from python.org). One version to keep tested for two users. Pins, Ruff, mypy and CI target 3.15 only | Done |
+| D-12 | The notification **sender is always `dofusprofits@gmail.com`** (a constant in `app/mailer.py`, the owner's explicit choice; this supersedes "no default sender" for the sender only). Its keyring entry (`dofusprofits.smtp` / `password`) **must not change**; a test pins both. `local.yaml` holds only `recipients`. A `sender` equal to the fixed address (from the earlier template) is accepted; any other is rejected with a message | Done |
+
+### Still open
+
+| ID | Question | Proposed default |
+|---|---|---|
+| ~~D-8~~ | *(decided, see above)* Option 4: when OCR fails for a non-blacklisted item, what should happen? Today it silently stores 0 (BL-01). Option 4 is the correction workflow (Q-05), so one option is: **keep the previous valid price, say that OCR failed, and ask for the price manually right away**. The alternative is to keep the previous price and only report the failure | Ask for the price manually right away (Q-01 forbids storing the failure; manual entry is option 4's purpose). **Needed for Phase 3.4** |
+
+## 6. Progress log
+
+All commands below ran on this machine in throwaway virtualenvs under the session scratchpad (Python 3.11.18 and 3.10.22, dependencies at the versions in `constraints.txt`). Caches and coverage data went to the scratchpad, so the repository received no cache files. Nothing was installed system-wide. **No commits were made.** The deletion of `mypy.ini` is left unstaged.
+
+### Phase 0 — Safe baseline — **done**
+
+| Change | Finding | Files |
+|---|---|---|
+| Backup script: timestamped destination outside the repo, refuses to overwrite or to back up into the repo, SHA-256 verification, `MANIFEST.json` | Phase 0 / R-1 | `scripts/backup_data.py`, `tests/test_backup_data.py` |
+| Autouse fixture: every test runs with its own `tmp_path` as CWD. Session guard: the run fails if anything under `app/servers`, `app/recipes`, `app/game_data` or `config/` is created, changed or deleted. The scraping test no longer monkeypatches `Path`, and now asserts that the CSVs land in `tmp_path` | TST-01 | `tests/conftest.py`, `tests/test_scraping.py` |
+| `mypy.ini` deleted. `[tool.mypy]` in `pyproject.toml` is now the only config (`ignore_missing_imports = false`, so the stubs stay enforced). Test guards against a second config | TST-03 | `pyproject.toml`, `tests/test_tooling.py` |
+| `constraints.txt`: universal lock (Windows/Linux/macOS markers, Python ≥ 3.10) generated by `uv pip compile` | DEP-01 | `constraints.txt` |
+| `dev-requirements.txt` gains `pre-commit` and `types-requests` (previously installed ad hoc in CI) | DEP-02 | `dev-requirements.txt` |
+| Pre-commit Ruff `v0.14.3` → `v0.17.6`, matching the constraints. Test guards against drift | DEP-02 | `.pre-commit-config.yaml`, `tests/test_tooling.py` |
+| CI: every job installs `-r requirements.txt -r dev-requirements.txt -c constraints.txt`. Adds `ruff format --check`. Tests on Ubuntu with Python 3.10–3.13, plus Windows with 3.10 and 3.13 | DEP-02, Q-10 | `.github/workflows/ci.yml` |
+| pytest `addopts`: dropped `--maxfail=1 --disable-warnings` so failures and warnings are fully visible. Dropped `pythonpath = ["app"]` (it made `app/` modules importable as top-level names) | TST-06 | `pyproject.toml` |
+
+**Verification:**
+- **Red check:** before the fixture, running the suite on a scratch copy failed the guard (`Tests modified real runtime data: added=[…app/game_data/…]`). Green after the fix.
+- **Baseline:** `pytest` 56 passed. `ruff check` clean. `ruff format --check` clean. `mypy .` clean (with the stricter config). `deptry .` clean.
+
+**Not verified:** the new CI workflow has not run on GitHub yet, so the Windows jobs are unexercised until the next push. Line endings: the repository mixes CRLF (most files) and LF. Every edited file kept its original endings, and new files use CRLF.
+
+### Phase 1 — Persistence and data integrity — **done**
+
+| Change | Finding |
+|---|---|
+| `atomic_write_text`: temp file in the destination directory → `flush` → `fsync` → `os.replace` → directory `fsync` (POSIX). Keeps the file mode of an existing file (0644 for new files). The temp file is removed on any failure, including `KeyboardInterrupt`. Bounded retry of `PermissionError` on Windows only | PER-01 |
+| `save_data` serialises before touching the disk. `save_csv_data` builds the CSV in memory, with the same bytes as before (`\r\n` rows). `save_config` uses the same atomic path | PER-01 |
+| `load_data`: missing → `{}` (no file created); empty/whitespace → `CorruptDataFileError`; invalid JSON / non-object root / non-UTF-8 → `CorruptDataFileError`; `OSError` → `DataFileReadError`. All carry `.path` and a Portuguese `.detail` | PER-01, PER-02 |
+| `load_csv_data`: missing → `[]` with no file created. An empty file is still a valid empty catalogue | PER-02 |
+| `load_items` / `load_recipes` / `load_resources` validate the fields the code uses: integer prices, costs, levels and quantities (`bool` rejected); numeric `roi`; ISO `time_updated`; `recipe` required. Unknown extra keys are tolerated. Up to 10 problems are reported per file | Phase 1 "validation", CQ-06 |
+| `load_config`: no `mkdir`. A missing file raises `DataFileReadError`. Invalid YAML or a non-mapping raises `CorruptDataFileError` | PER-02, CFG-01 (partial) |
+| `main()` → `run()`: any `DataFileError` is reported in Portuguese (file, problem, pointer to the backup script) and the program exits with status 1. The problematic file is never written | PER-01 |
+
+**Tests:** `tests/test_io_utils.py` was rewritten, from 5 to 33 tests, and 3 tests were added to `tests/test_config.py`. Covered: normal read/write, corrupt, truncated, empty, whitespace, non-object root, invalid UTF-8, directory instead of file, permission denied (POSIX), missing parent directories, Unicode names, unserialisable data, `fsync` failure, `os.replace` failure, `KeyboardInterrupt` mid-write, same-directory replacement, permission preservation, Windows retry, no retry on POSIX, validation (8 malformed shapes plus the bounded report), and the legacy shapes still accepted. Two old tests that encoded the defects were changed on purpose: "load creates the file", and "loaders accept any shape". The latter now uses realistic shapes.
+
+**Verification:**
+- **Red check:** the new tests were run against the original `io_utils.py`/`config.py` on a scratch copy (only the exception names shimmed in). **31 failed**, covering every changed behaviour. The ones that pass both before and after are deliberate compatibility tests (round trip, Unicode, CSV bytes, permissions).
+- **Green:** `pytest` **90 passed** on 3.11 and on 3.10. Coverage of `app/` is 99 %, but `main.py` is still not measured (TST-02 → Phase 2). `ruff check`, `ruff format --check`, `mypy .` and `deptry .` are all clean.
+
+**Known limitations / deviations:**
+- The new `main()` error path was not covered by a test at the end of Phase 1. *Phase 2 added it (`test_main_reports_corrupt_data_file_and_exits_without_writing`).*
+- A data file that fails validation stops the flow that loads it. Combined with REL-02 (Phase 3.6), an error found late in option 1 (inside the cross-profession recompute) still loses that session's unsaved prices. The corrupt file itself is never overwritten.
+- Validation rejects `level: null` in recipes (not present in the 2025 API snapshot). If the owner's real data has it, the app will name the file and entry rather than load it (R-2).
+- `mypy --strict` still reports the existing `config.py:65` `no-any-return` (CQ-08 → Phase 8). The new code passes `--strict`.
+
+### Phase 2 — Testability — **done**
+
+| Change | Finding | Files |
+|---|---|---|
+| `pyautogui`/`pynput` are imported and their controllers created on first use (`_get_gui()`). Screen size is read lazily. `denorm_*` take an optional explicit size. Behaviour with a display is unchanged | ARC-04 | `app/auto.py` |
+| Clock seam: `app.clock.now()` replaces the 13 `datetime.now()` calls in `main.py` and `logic.py` | Phase 2 "time" seam | `app/clock.py`, `main.py`, `app/logic.py`, `tests/test_logic.py` |
+| `main.py` resolves `sys.stderr` when printing (it used to bind it at import, which also defeated output capture) | testability | `main.py` |
+| Flow harness. Seams: scripted `input` (fails on any unexpected prompt), fake clipboard, fake market (`-1` for unreadable names, optional Ctrl+C on the N-th read), recorded notifications, fake clock, captured and parsed `display_items`, real persistence in the per-test CWD | TST-04 | `tests/flow_harness.py` |
+| `main.py` is measured by coverage. `mypy_path` includes `tests/` for the harness | TST-02 | `pyproject.toml` |
+
+**Tests added (35 passing plus 14 strict-xfail):**
+- `tests/test_flows.py`, option 1:
+  - fetches the item and ingredients;
+  - reuses fresh prices without OCR;
+  - re-reads only stale prices;
+  - blacklisted names are priced manually;
+  - an OCR failure can be entered manually;
+  - level-range selection;
+  - a missing recipe is prompted for and saved;
+  - notification when more than 20 names are read;
+  - items of other professions are recomputed.
+- `tests/test_flows.py`, option 3: listing by name and by price.
+- `tests/test_flows.py`, option 4:
+  - reads the price even when fresh (Q-05 distinction);
+  - blacklisted items are priced manually.
+- `tests/test_flows.py`, option 5:
+  - updates resources and dependent items in all professions;
+  - blacklisted resources are priced manually;
+  - an OCR failure can be entered manually.
+- `tests/test_ranking_characterization.py`: the exact order of all seven option 2 sorts, the level filter and the XP level window. The data is chosen so the 2 % tax will not change any order.
+- `tests/test_main_entry.py`:
+  - headless import (subprocess with no `DISPLAY`/`WAYLAND_DISPLAY`; asserts `pyautogui`/`pynput` were not loaded);
+  - startup skips a recent refresh;
+  - startup refreshes when stale and records the time;
+  - `main()` reports a corrupt config in Portuguese, exits 1 and leaves the file untouched (this covers the Phase 1 error path).
+
+**Intended behaviour pinned as strict xfail (each one must flip when its fix lands):**
+
+| Test | Finding | Current failure, verified with `--runxfail` |
+|---|---|---|
+| option 1 profit includes the tax | Q-03 | `600 == 580` |
+| option 1 declined ingredient OCR failure not stored | BL-01 | stored `0` |
+| option 1 retries an OCR failure on the next run | BL-01 | not re-read (cached 0 is "fresh") |
+| option 1 declined item OCR failure not stored | BL-01 | stored `0` |
+| option 1 legacy stored 0 is re-read | D-2 | not re-read |
+| option 1 recomputes other items of the same profession | BL-02 | `110 == 210` (stale cost) |
+| option 1 Ctrl+C keeps prices already read | REL-02 | nothing saved |
+| option 1 manual recipe survives the API refresh | PER-03 | prompted for the recipe again |
+| option 4 prices an item without a record | BL-03 | `KeyError: 'Espada'` |
+| option 4 saves a recipe entered by the user | BL-04 | prompted for the recipe again |
+| option 4 OCR failure not stored as 0 | BL-01 / D-8 | stored `0` |
+| option 5 declined OCR failure not stored | BL-01 | stored `0` |
+| option 5 Ctrl+C keeps prices already read | REL-02 | nothing saved |
+| startup continues offline, `last_scraped` kept | REL-01 | `ConnectionError` |
+
+**Verification:**
+- **Red check:** the headless-import test, run against the original `auto.py` on a scratch copy, fails with `KeyError: 'DISPLAY'`.
+- **Green:** `pytest` **119 passed, 14 xfailed** on 3.11 and on 3.10. Coverage: `main.py` 92 %, total 95 %. `ruff check`, `ruff format --check`, `mypy .` and `deptry .` are all clean.
+
+**Remaining gaps:**
+- Lines of `main.py` still uncovered: the "Voltar" (back) branches, "no items in that level range", a mismatched quantity count, fresh blacklisted names, accepting manual entry for an item whose OCR failed, option 2's missing-level prompt, and option 1's item-category notification. None of them is on a path the Phase 3 fixes depend on; they will be covered as those paths are touched.
+- No test drives the real `app/auto.py` input or screenshot functions. That needs a display and the game, so it belongs in the manual smoke checklist (Phase 8).
+- The new headless test is the first CI job that imports `cv2`. It works here. If the GitHub Ubuntu image lacks `libGL`, the fix is to switch to `opencv-python-headless` (the code uses no OpenCV GUI functions).
+
+### Phase 3 — Calculation correctness — **done** (3.4 partially, 3.5 on hold: D-9)
+
+| Change | Finding | Files |
+|---|---|---|
+| Domain module: `sale_tax` (2 %, rounded up), `net_revenue`, `known_price` (only a positive int is a price; `None`, legacy `0`, the `-1` sentinel, wrong types → unknown), `is_fresh`/`parse_timestamp`, and the `Valuation` value type. `value_item` returns an incomplete valuation (no craft cost, profit or ROI) whenever the recipe or any price is unknown, and lists the missing ingredients in sorted order | Q-01, D-1, D-2, BL-01, BL-07, BL-09 | `app/pricing.py` |
+| `PriceBook`: write-through store over the existing JSON (same keys). Saves after every price (REL-02), refuses to store non-prices, "fresh" requires a known price. Legacy `craft_cost`/`profit`/`roi` fields are **left in the files and ignored** (no data deleted) | REL-02, BL-01, D-2, R-5 | `app/price_book.py` |
+| Craft cost, profit and ROI are computed when displayed or sorted, never trusted from storage. `update_item` / `update_all_items_given_resources` are removed, which removes the lost update | BL-02 | `main.py`; `app/logic.py` deleted |
+| Option 2 sort logic moved verbatim to `app/ranking.py` (XP tables, 24-level window, `user_level*20`, keys and directions unchanged; the characterization tests are unchanged and green). New: items without the value a sort needs are returned separately (D-7) | Q-04, D-7 | `app/ranking.py` |
+| Rendering moved out of the domain: unknown values shown as "desconhecido"; incomplete items say "cálculo incompleto (faltando: preço de venda, receita, preço de X…)"; item names escaped for Rich; D-7 block "Cálculo incompleto (fora da classificação)" | Q-01, UI-02, ARC-03 (partly) | `app/render.py` |
+| `get_price_input`: positive integer, `1500` or `1.500`; rejects `0`, `1.5`, negatives and text with a message; an empty answer skips. Used for **every** manual price (blacklist, not-found, option 4) | D-8, UI-01 (prices) | `app/ui.py` |
+| Flows. A shared `refresh_prices` serves option 1 (items and ingredients, with freshness) and option 5 (no freshness). Option 4 keeps its own loop: no freshness, no notification, D-8 on OCR failure. OCR failures print "não encontrado" and are never stored. Iteration is sorted, so prompt order is deterministic | ARC-02 (partly), BL-03, D-8, Q-05, BL-09 | `main.py` |
+| Ctrl+C during an operation returns to the menu ("Os preços obtidos até aqui foram salvos"). Ctrl+C at the menu, or closed input (`EOFError`), exits with code 130 and no traceback | REL-02 | `main.py` |
+
+**Deliberate behaviour changes (all from owner decisions or findings):**
+1. Profit and ROI are net of the 2 % tax.
+2. Unknown inputs are shown as an incomplete calculation and excluded from rankings that need them.
+3. An OCR failure is no longer saved as `0`.
+4. Manual price entry rejects 0 and decimals and allows skipping. Before, a blank answer re-prompted forever, `0` was accepted, and `1.5` became `15`.
+5. The not-found prompt for items now says "Preço de venda" (it said "Preço de compra").
+6. Recipes typed in option 1 are saved immediately rather than at the end.
+7. An item with no or empty recipe is "faltando: receita" instead of costing 0.
+8. Prices stored with a time are now re-read when they are 0 (D-2).
+9. Prompt order is alphabetical instead of random.
+
+**Not changed:** prompts and menus otherwise; option 4 still asks for a recipe but does not save it (D-9); BL-05 (names as identity) deferred by the owner; the persisted format (same keys, nothing removed).
+
+**Tests:**
+- `tests/test_logic.py` was ported, not dropped:
+  - freshness → `test_pricing.py`;
+  - profit and ROI → tax-aware `Valuation` tests;
+  - "missing price counts as 0" → "missing price makes the calculation incomplete";
+  - formatting → `test_render.py`;
+  - `update_all…` → covered by the flow tests that recompute on display (cross-profession and same-profession).
+- New modules: `test_pricing.py` (tax boundaries 0, 1, 49, 50, 51, 99, 100, 101, 1000, 1 234 567; non-prices; valuations), `test_ranking.py` (D-7 per sort, XP window, the `xp_factor` formula), `test_render.py` (incomplete wording, escaping, D-7 block), `test_price_book.py` (immediate save, invalid prices refused, legacy 0, freshness, legacy fields untouched).
+- `test_ui.py`: `get_price_input` (8 cases).
+- `test_flows.py` / `test_main_entry.py`:
+  - **10 xfails flipped to normal tests:** tax, three BL-01 cases, retry on the next run, legacy zero, BL-02, Ctrl+C in options 1 and 5, BL-03.
+  - **The option 4 OCR-failure xfail was replaced** by the four D-8 cases the owner asked for: existing price kept when skipped; existing price replaced by a manual one; no record → unknown, with `0` and `1.5` rejected; no record → manual price saved. Also added: option 4 sends no notification.
+  - **Also added:**
+    - option 1 shows an incomplete calculation, and a skipped blacklisted price stays unknown;
+    - D-7 in option 2 (sorts 1, 3, 5, 7 separate the incomplete item; sort 2 keeps it in place);
+    - option 3 lists unknown prices last;
+    - Ctrl+C returns to the menu, and closed input exits cleanly.
+
+**Verification:**
+- **Red check:** the 18 new tests that target changed behaviour fail against the original `main.py`/`logic.py` on a scratch copy. The option 4 no-notification test is characterization and passes on both, as intended.
+- **Green:** `pytest` **206 passed, 3 xfailed** on 3.11 and on 3.10. Coverage: `main.py` 92 %, total 97 %. `ruff check`, `ruff format --check`, `mypy .` and `deptry .` are all clean.
+- **Remaining xfails:** PER-03 and BL-04 (D-9), REL-01 (Phase 4).
+
+**Limitations:**
+- The 2 % tax and "incomplete" figures were verified with unit and flow tests only. No real-data comparison was possible (no runtime data on this machine).
+- `main.py` still holds the hard-coded notification address (CFG-03 → Phase 4).
+
+### D-9 (owner decision, applied before Phase 4)
+
+| Change | Files |
+|---|---|
+| The recipe prompt no longer asks for the level. A typed recipe is saved as `{"recipe": {...}}` in options 1 **and 4** (BL-04) | `main.py` |
+| Option 2 no longer asks for missing levels. Items with an unknown level are valued normally and listed in a separate block, "Nível desconhecido (fora da classificação e do filtro de nível)". This applies to any level filter, the level sort and the XP sorts | `main.py`, `app/render.py` |
+| Option 1, level range: recipes without a level are not included, and the count is printed ("N receita(s) … sem nível conhecido não entram no intervalo") | `main.py` |
+| `RecipeEntry.level` is optional. `"level": null` (as older API refreshes could write) is accepted on load. The API refresh leaves an unknown level out instead of writing `null` | `app/dofus_types.py`, `app/io_utils.py`, `app/scraping.py` |
+| Item titles always show the level: "(Nível desconhecido)" when unknown | `app/render.py` |
+
+PER-03 xfail test removed (behaviour accepted). BL-04 xfail turned into a normal test. Added tests: no level prompt in option 2, unknown-level block for sorts 1, 2 and 7, level range skipping recipes without level, scraping without level, `null` level accepted on load.
+
+### Phase 4 — External integrations — **done** (automation not yet tested with the game)
+
+| Change | Finding | Files |
+|---|---|---|
+| The API refresh downloads and validates all three categories (object, non-empty `items` list, every item named) and requires at least one recipe **before writing anything**. Network, HTTP and JSON errors and invalid payloads raise `ScrapeError`. Each file is then written atomically (Phase 1) | INT-01 | `app/scraping.py` |
+| Startup: when the refresh fails, a Portuguese warning is shown, local data is kept, `last_scraped` is not updated (so the next start retries), and the menu opens | REL-01 | `main.py` |
+| Notification addresses are read only from the **git-ignored** `config/local.yaml` (`notifications.sender`, `notifications.recipients`). Template: `config/local.example.yaml`. No file means no notification and a one-line message. Invalid content is reported like any other data-file error. The addresses are never written to `config/config.yaml`. **Both hard-coded addresses were removed from the code** | CFG-03 | `app/config.py`, `main.py`, `.gitignore` |
+| Mailer: no default sender; `send_email` returns `bool`; keyring, SMTP and network failures are logged (`logging`, Portuguese) and never raised; the password is checked before connecting; background sends are awaited for up to 15 s at exit | INT-03 | `app/mailer.py`, `main.py` |
+| **Automation safety session** around every OCR batch (options 1, 4 and 5). See below | INT-02, Q-08, Q-09 | `app/automation.py` (logic, 100 % covered), `app/desktop.py` (platform adapter), `app/auto.py`, `main.py` |
+
+**Automation safety session:**
+1. **Capability probe** before any input: X server present on Linux, mouse, keyboard and a 1×1 screenshot, Tesseract, clipboard. If anything fails, the problems are listed, the message says nothing was sent, and the names go to the existing manual-entry prompts (option 4: the D-8 prompt for each item).
+2. **Focus.** The window focused when the batch starts is the terminal. No input is sent until a *different* window whose title contains "Dofus" has the focus: the user clicks the game, with a 30 s limit. This excludes the terminal even when its title contains "Dofus-Profits". Where the focused window cannot be determined, the user must confirm, then gets 5 s to click the game.
+3. **Before every click, key press and mouse step** (`automation.checkpoint()` in `app/auto.py`), the batch is aborted if F8 was pressed, the mouse is within 5 px of the top-left corner, or the game no longer has the focus. Waits in `auto.py` became abortable `pause()` calls. The 50 ms button hold stays uninterruptible so a button is never left pressed. Input outside a session raises an error.
+4. **Abort** returns to the menu with "Automação interrompida: <motivo>. Os preços obtidos até aqui foram salvos." Prices are saved one by one (Phase 3), so they are kept.
+5. **Option 4, D-8:** when OCR fails, the session pauses its focus check while the user types the price, then waits for the game to have the focus again before any further input.
+6. **Clipboard:** the content from before the batch is restored afterwards (best effort).
+7. **Esc behaviour unchanged** (see D-10).
+
+**Platform status (honest):**
+- **Fedora/Wayland (this machine):** checked read-only, with no input and no screenshot. With `DISPLAY` set (XWayland), `_NET_ACTIVE_WINDOW` reports an X window while the terminal has focus. So the "terminal first, then the game" logic can work here, **if the game runs under XWayland**. Not tested with the game: input injection, the F8 listener and screenshots under Wayland are still unverified.
+- **Windows 11:** adapter written against pygetwindow's API. **Not run on Windows.**
+
+**Tests (Phase 4):**
+- `test_scraping.py`: refresh writes; 7 failure kinds (offline, HTTP, not JSON, not an object, empty, no `items`, unnamed items) leave every file byte-identical; no recipes → rejected.
+- `test_main_entry.py`: REL-01 xfail turned into a normal test using the real `scrape()` with a failing network (recipes unchanged, `last_scraped` unchanged, warning shown); abort returns to the menu.
+- `test_config.py`: no local file, no section, valid addresses, 5 invalid shapes, corrupt file, addresses never written to `config.yaml`.
+- `test_mailer.py` (mailer now in coverage, 100 %): send path; no recipient; missing password (no connection); keyring error; no STARTTLS; auth, refused and timeout errors logged and not raised; exit waits with a timeout.
+- `test_automation.py` (23 tests): probe failure sends nothing; waits for the game; terminal with "Dofus" in its title is not the game; focus timeout; unverifiable focus needs confirmation and then delays; F8; corner (and just outside it); loss of focus to another window, to the terminal, to nothing or to unknown; abortable pause; `user_turn`; clipboard restored after success and after an abort; unreadable clipboard not overwritten; unsupported hotkey announced; input outside a session refused; no nesting.
+- `test_flows.py`: the harness runs the **real** session on a fake desktop, and the fake market calls `checkpoint()` as `auto.py` does. Unavailable automation → manual fallback with no reads (options 5 and 4); option 4 manual entry mid-batch; abort mid-batch keeps the prices already read, closes the session and restores the clipboard; fresh prices start no session; no recipient → no notification.
+
+**Verification:**
+- `pytest` **274 passed, 0 xfailed**, on Python 3.11 and 3.10. Coverage: total 97 %, `main.py` 93 %, `app/automation.py` and `app/mailer.py` 100 %.
+- `ruff check`, `ruff format --check`, `mypy .` and `deptry .` are all clean. `pygetwindow` and `python-xlib` were already locked in `constraints.txt` as transitive dependencies; they are now declared in `requirements.txt` with platform markers.
+
+**Owner action needed for notifications:** copy `config/local.example.yaml` to `config/local.yaml` on each machine and fill in the addresses. The SMTP password stays in the keyring as before.
+
+### Owner decisions D-4, D-5, D-10 (recorded before Phase 5)
+D-4 approved as proposed (Phase 6). D-5: first recorded as "keep `> 9`", then **corrected by the owner** to the lot cross-check (see §5). D-10: the Esc difference is intentional; unchanged.
+
+### Phase 5 — Consolidation — **done**
+
+Most of the planned Phase 5 work was already done in Phase 3: pure `pricing` and `ranking`, rendering with Rich escaping in `render`, a shared `prompt_recipe`, and the ranking characterization tests. What remained was ARC-02.
+
+| Change | Finding | Files |
+|---|---|---|
+| One price refresh service for options 1, 4 and 5. What differs is a `RefreshPolicy`: `option1_policy(hours)` reuses fresh prices and collects failures; `OPTION4_POLICY` always reads and asks at once (D-8); `OPTION5_POLICY` always reads and collects failures. Side effects (clipboard, typed price, OCR, automation session) come in through `RefreshIO`, so the service is tested without the CLI. Returns a `RefreshReport` (cached / read / manual / skipped / not found / automated / automation unavailable) | ARC-01, ARC-02 | `app/refresh.py` (new, 100 % covered) |
+| `main.py`: option 4's own loop and `enter_prices_manually`/`refresh_prices` were removed; options 1, 4 and 5 call the service. 579 lines (869 in the last commit) | ARC-01, ARC-02 | `main.py` |
+
+**One behaviour change:** option 1 no longer e-mails "preços … extraídos com sucesso" when automation was unavailable and nothing was read (introduced by the Phase 4 fallback). Everything else, including prompts and messages, is unchanged. All 274 earlier tests passed **unmodified** after the move.
+
+**Tests:** `tests/test_refresh.py` (14): per policy (reuse versus re-read, collect versus ask now, no session when everything is fresh, unavailable automation), shared rules (blacklist always typed, for all three policies; fresh blacklisted reused in option 1; a failure never replaces a price; report contents), `enter_manually`. `test_flows.py`: no success notification when nothing could be read.
+
+**Verification:** `pytest` **289 passed** on 3.11 and 3.10. Coverage: total 97 %, `main.py` 91 %. `ruff check`, `ruff format --check`, `mypy .` and `deptry .` are all clean.
+
+### D-5 corrected by the owner (before Phase 6)
+The first record ("keep `> 9`") was wrong. The decision is a **lot cross-check** for resources and consumables: accept a single-digit unit price when another lot backs it up, and treat it as suspicious when none does. See §5 D-5, and D-11 for the details to confirm before Phase 7.
+
+### Phase 6 — Configuration, paths, portability — **done**
+
+| Change | Finding | Files |
+|---|---|---|
+| **One data root** (D-4): the repository containing the code, found from `__file__`, so starting the program from another directory no longer creates an empty data tree there. `DOFUS_PROFITS_DATA` points everything (data **and** `config/`) at another directory with the same layout. Nothing is moved. `scrape()` used bare `Path("app/...")` relative to the CWD; it now uses the same helpers | PER-05 | `app/path_utils.py`, `app/scraping.py` |
+| **The program no longer writes the tracked `config/config.yaml`** (it rewrote it on every API refresh, leaving a dirty working tree and dropping comments). The refresh time goes to `config/state.yaml` (git-ignored, written atomically). A `last_scraped` still in `config.yaml` is read as a fallback until `state.yaml` has one, so existing setups do not refresh again unnecessarily. Per-user settings stay in `config/local.yaml` (git-ignored), which may also set a different `default_city`, e.g. one city per player | PER-04 | `app/config.py`, `main.py`, `.gitignore` |
+| **Validation** on load, every problem at once, in Portuguese, naming the file: non-empty `servers`/`cities`/`professions`; `default_city` in `cities`; `thresholds` with exactly the three keys as positive integers (the `cast(Thresholds, …)` in `main.py` is gone); blacklists as lists of text; ISO timestamps | CFG-01 | `app/config.py` |
+| `last_scraped` is accepted quoted or unquoted (YAML turns an unquoted ISO date into a `datetime`) | CFG-02 | `app/config.py` |
+| Professions are checked against the single list in `scraping.PROFESSION_TO_ITEM_TYPE` | CFG-04 | `app/config.py` |
+| `scripts/backup_data.py` follows `DOFUS_PROFITS_DATA` and also backs up `config/local.yaml` and `config/state.yaml` | R-1 | `scripts/backup_data.py` |
+| Removed `save_config`, `Config.to_dict`, `Config.from_dict` and `_serialize_dataclass` (nothing writes `config.yaml` any more) | PER-04 | `app/config.py` |
+
+**Tests:**
+- `test_config.py` was rewritten for the three-file model:
+  - loads everything, including Unicode;
+  - optional blacklists;
+  - **the real tracked `config.yaml` is valid** (read-only);
+  - missing or corrupt config;
+  - 10 invalid shapes, each with its Portuguese message, plus all problems reported at once;
+  - legacy `last_scraped`, unquoted timestamp, invalid timestamp;
+  - `save_state` leaves `config.yaml` byte-identical, is atomic, and its value wins;
+  - corrupt state;
+  - local file: e-mail, `default_city`, and 7 invalid shapes;
+  - the program never writes addresses.
+- `test_path_utils.py` (new): resolution from another CWD; the override applies to every path; a relative override is resolved.
+- The test isolation now also sets `DOFUS_PROFITS_DATA` to each test's temporary directory.
+
+**Verification:** `pytest` **303 passed** on 3.11 and 3.10; ruff, format, mypy and deptry clean. `git status` shows `config/config.yaml` unchanged.
+
+**Notes for the owner:**
+- After this update, the first API refresh writes `config/state.yaml`. From then on `config/config.yaml` is not modified. The old `last_scraped` line in it can be deleted by hand whenever convenient; it is harmless if left.
+- With `DOFUS_PROFITS_DATA` set, that directory needs its own `config/config.yaml`.
+
+### Phase 8 — Quality and documentation — **done** (run before Phase 7, at the owner's request)
+
+| Change | Finding | Files |
+|---|---|---|
+| `mypy` in **strict** mode for the application and the tests. Fixes: `fetch_json` returns `object` (the body is only trusted after `validate_payload`); the pynput stub declared `Controller.pressed()` as `bool`, but it is a context manager, so the `cast` in `auto.py` is gone; tests patch `os`/`time` directly instead of reaching through `app.io_utils` | CQ-08 | `pyproject.toml`, `app/scraping.py`, `typings/pynput/keyboard.pyi`, `app/auto.py`, tests |
+| Coverage threshold: `fail_under = 95` (currently 97.5 %) | TST-02 | `pyproject.toml` |
+| Dead code removed from `auto.py`: `STORES` (several coordinates off-screen), `open_store`, `StoreData`, `StoreEntry`. **Kept** for Phase 7: `safe_filename` with the commented OCR debug lines, and the unused `city` parameter of `fetch_*_price` | ARC-05 | `app/auto.py` |
+| Input validation with explanations: integer prompts no longer strip dots (`1.5` used to become `15`) and say what range is expected; yes/no and `[nome]` prompts explain the expected form; recipe quantities are validated (positive integers, exactly one per resource, any spacing) instead of crashing on a non-number | UI-01 | `app/ui.py`, `main.py` |
+| README rewritten in Portuguese: requirements (Tesseract, clipboard tools), installation with `constraints.txt`, the menu, business rules (2 % tax rounded up, cheapest unit lot, incomplete calculations, unknown levels, OCR failures), blacklist purpose, option 4 correction workflow, automation safety and the per-platform status (**stated as not yet tested with the game**), configuration files, e-mail with keyring, data root and `DOFUS_PROFITS_DATA`, backup, troubleshooting, a manual test checklist, development commands, module map. The licence text said MIT while `LICENSE` and the badge are GPL v3; corrected to GPL v3 | DOC-01/02/03 | `README.md` |
+
+Deterministic ordering and mailer logging were already done (Phases 3 and 4).
+
+**Tests:** `test_ui.py` (integer input explains and rejects `1.5`; open upper bound; yes/no; names; 6 quantity cases); `test_flows.py` (recipe entry survives bad quantities).
+
+**Verification:** `pytest` **315 passed** on 3.11 and 3.10, coverage 97.5 % (threshold met). `ruff check`, `ruff format --check`, **`mypy .` (strict)** and `deptry .` are all clean.
+
+### D-12 and D-11 (d) (owner, after Phase 8)
+- Sender fixed (D-12): `app/mailer.py`, `app/config.py`, `main.py`, `config/local.example.yaml`, README. Tests: fixed sender and keyring entry pinned; old-template file with the fixed sender loads; a different sender is rejected. 317 passed on 3.11 and 3.10; all checks clean.
+- `.gitignore`: `screenshots/` for the Phase 7 game screenshots (never committed).
+
+### Phase 7 — OCR correctness — **done (offline; not yet run in the game)**
+
+Evidence: 14 owner screenshots (`screenshots/`, git-ignored), Fedora and Windows 11, both 2560×1440 with 125 % system scaling, city Astrub, with the true prices in `screenshots/LEIAME.txt`. Tesseract 5.5.5 installed by the owner on Fedora.
+
+**Findings from the screenshots**
+- The proportional-scaling assumption is **false**. The game draws its interface 1.25× larger on Windows than on Fedora at the same screen size (market list 531×657 vs 665×821; price rows 399×36 vs 499×45). The old screen fractions (from a 1360×768 reference) matched neither price panel. Its search-box and first-result clicks happened to land on Windows but hit the market header on Fedora.
+- `fedora_recurso_pepita.png` first showed Osso de Chafer (a mislabelled file); the owner replaced it and corrected LEIAME.txt. The new file reads correctly.
+
+| Change | Finding | Files |
+|---|---|---|
+| **Pure reading rules** with explicit outcomes `PRICE` / `NOT_FOUND` / `SUSPICIOUS` (no `-1`, no 0): `parse_amount` accepts only one well-formed number (`17.500`, `17500`, `17,500`, spaces); malformed groups such as `17.50` are rejected, not guessed. `parse_lot` reads the lot size from the row (1, 10, 100, 1000), so missing lots (Fragmento de Anomalia has no ×1000) are handled. `lots_reading`: cheapest unit price (Q-02), D-5/D-11 cross-check on **per-unit** values; under 1 kama per unit counts as 1 (owner approved). `equipment_reading`: first row, single digit = failure (D-11 c) | TST-05, BL-06, D-5, D-11 | `app/market_reading.py` (new, 100 %) |
+| **Geometry found on the screenshot, not fixed:** price rows by their background colour (one aligned column of wide 9–13.5:1 bands; anything ambiguous returns nothing); lot and price cells as fractions of each row. The market's result list by its background colour; the search box and the first-result slot relative to it. An empty search is detected **before** clicking, so no blind click. Screenshot pixels are converted to mouse coordinates by the screen/screenshot ratio | INT-02, D-6 | `app/market_screen.py` (new, 100 %) |
+| OCR: each cell is upscaled, inverted to dark-on-white, padded, read with `--psm 7` and a digits/separators whitelist. **All 14 screenshots read exactly the prices in LEIAME.txt on both systems** (lots and equipment) | TST-05 | `app/auto.py` |
+| `auto.py` rewritten around the above. All checkpoints, pauses, movement and the hold sleep kept. The old per-name region exceptions (Fragmento de Anomalia, Essência…) are gone: row detection covers them. After the click, it waits up to 2 s for the price panel. Removed: the fixed regions, `extract_numbers` (returned 0 on failure), `preprocess_image`, `denorm_*`, the commented debug lines and the unused `city` parameter. `DOFUS_PROFITS_OCR_DEBUG=<dir>` saves each screenshot and the text read | INT-02, Phase 7 plan | `app/auto.py`, `main.py` |
+| D-10 refined, same intent: resources and consumables press Esc **when a price panel is open** (before: when a price was read). They differ only when a panel is open but unreadable or suspicious, which previously left the panel open. Equipment still always presses Esc | D-10 | `app/auto.py` |
+| **D-11 (d):** a suspicious reading is not stored, not prompted (option 4 included) and recorded as `suspicious_reading` (time) on the record; `PriceBook.price()` ignores the stored price while it is set (the item is incomplete and leaves the rankings), and the next price set removes it. No data deleted; the validator accepts the new field; older files are unaffected | D-11 | `app/price_book.py`, `app/refresh.py`, `app/io_utils.py`, `app/dofus_types.py` |
+| `RefreshIO.read_price` returns a `Reading`; `RefreshReport.suspicious` lists the suspicious names; the line says "leitura suspeita" | ARC-02 | `app/refresh.py`, `main.py`, `tests/flow_harness.py` |
+| README: the cross-check rule, how the market is found, the debug option, troubleshooting rows, module list | Docs | `README.md` |
+
+**Tests:** `test_market_reading.py` (table-driven: 20 parse cases, lot parsing, every screenshot's lots plus the D-5/D-11 edge cases, equipment, inconsistent readings refused); `test_market_screen.py` (synthetic images for every detection rule; with the owner's screenshots present, the geometry and, with Tesseract, the OCR of all 14 against LEIAME.txt; both skip when absent, e.g. in CI); `test_refresh.py` (suspicious reading under each policy: not stored, not asked, old price set aside; a later price clears it).
+
+**Verification:** `pytest` **422 passed** on 3.11 and 3.10, coverage 97.8 %. `ruff check`, `ruff format --check`, `mypy .` (strict) and `deptry .` clean.
+
+**Not verified (needs the game):** clicks and typing, screen capture under Wayland/XWayland and on Windows, the 2 s panel wait, Esc behaviour, OCR at other resolutions or interface sizes. The item-title follow-up was done next (below).
+
+### Item title check (owner request, after Phase 7) — **done (offline)**
+
+**Decision (owner):** when the opened item's title is not the searched name, or cannot be read, the reading is **not found**: the price is not stored and the old price stays (same handling as any OCR failure: option 4 asks at once, options 1 and 5 offer manual entry after the batch).
+
+| Change | Files |
+|---|---|
+| The title is cut above the first price row, in row units (−4.6 to −3.6 row heights; 0.18 to 1.04 of the row width). On the screenshots it reads exactly from −4.65..−3.55 to −4.55..−3.65 on both systems; the middle is used | `app/market_screen.py` |
+| OCR with Tesseract's Portuguese model (`por`), English when it is not installed. With `por`, all 12 titles read exactly, accents included | `app/auto.py`, `typings/pytesseract.pyi` |
+| `title_matches`: equal after ignoring case, accents, punctuation and spacing. **No fuzzy match**: a single letter can be another item. `wrong_item(title)` is `NOT_FOUND` with a note; the line reads `não encontrado (item aberto: "…")` | `app/market_reading.py`, `app/refresh.py` |
+| Checked for equipment, resources and consumables before any price is used; the title also goes to the `DOFUS_PROFITS_OCR_DEBUG` output. Esc behaviour unchanged | `app/auto.py` |
+| README: Portuguese model in the requirements (Fedora `tesseract-langpack-por`, Debian `tesseract-ocr-por`, Windows installer option), the check, a troubleshooting row | `README.md` |
+
+**Tests:** 10 title-matching cases (case, lost accents, punctuation, spacing, "Astuto" vs "Astuto maior", one-letter difference, unreadable); title position on both systems' row sizes; the title of every real screenshot matches its item; the refresh line shows which item opened and keeps the old price.
+
+**Not verified:** names long enough to wrap onto two lines in the item window (none in the screenshots); the Windows Tesseract install with `por`.
+
+### Screen capture on KDE, and the click spread (owner request) — **done**
+
+Review of the human-like input (owner question): smooth movement at about 100 steps/s, random durations (0.4–0.75 s, 0.5–0.75 s), the 20 % chance of a ±2 px correction with its 0.05–0.1 s pause, every random wait (0.33–0.5, 0.5–0.75, 0.75–1.0, 0.6–0.75 s) and the 0.05 s hold are **unchanged** from `main`; pauses are now abortable but last the same. The checkpoint on every step measured 0.3 ms per call on the owner's Fedora machine (step: 10 ms).
+
+| Change | Files |
+|---|---|
+| **Fedora/KDE: automation was unavailable.** pyautogui's screenshot needs `gnome-screenshot` on Linux, which KDE does not have, so the capability probe failed and every price would have gone to manual entry. Screenshots now come from Pillow's `ImageGrab.grab()` directly: through X (XWayland included) on Linux, and the same call pyautogui already made on Windows. Measured on the owner's machine: full 2560×1440 capture in about 0.4 s; the probe now reports no problem. `pillow` declared in `requirements.txt` (already pinned in `constraints.txt`). Not verified: that the game window appears in the capture | `app/auto.py`, `app/desktop.py`, `requirements.txt` |
+| **Click spread widened** to the largest that keeps every click inside its target. The Phase 7 spread was smaller than on `main`, whose first-result spread (±37 px vertically on a 70 px row) could land on the header or the second result (a wrong item), and whose search-box spread exceeded the box. Now: search box ±74 × ±8 px (Fedora), ±93 × ±10 px (Windows), clear of the magnifier and the clear (x) button; first result ±169 × ±20 px (Fedora), ±212 × ±26 px (Windows). The screenshot test checks that the whole spread stays inside the target on both systems | `app/market_screen.py`, `tests/test_market_screen.py` |
+
+**Verification:** 436 passed on 3.11 and 3.10, coverage 97.8 %; ruff, format, mypy (strict) and deptry clean.
+
+### Python 3.15 (D-13) — **done**
+
+Feasibility first: in a scratch virtualenv with a uv-managed Python 3.15.2, every dependency installed and all 436 tests passed with deprecation warnings as errors. Every compiled package (numpy 2.5.5, opencv-python 5.1.0.95, Pillow 13.0.0) has ready-made 3.15 builds for Windows and Linux. Fedora's own Python 3.15 could not build `evdev` (pulled in by `pynput` on Linux; source only) without `python3-devel`; this is true of any system Python and is now in the README.
+
+| Change | Files |
+|---|---|
+| `constraints.txt` regenerated for 3.15 with `--upgrade`: the versions were already the latest; the pins that only existed for 3.10 (numpy 2.2.6, Pillow 12.3.0, backports, `tomli`, `exceptiongroup`, …) are gone. `evdev` 1.9.3 → 2.0.0 | `constraints.txt` |
+| Ruff `target-version = "py315"`, mypy `python_version = "3.15"`. The rule set has no upgrade rules, so no mass rewrite. The formatter now writes one `except` without parentheses (`except KeyboardInterrupt, EOFError:`, valid from 3.14): one line in `main.py` | `pyproject.toml`, `main.py` |
+| OpenCV 5's type hints: a separate variable for the filtered mask | `app/market_screen.py` |
+| CI: every job on 3.15; tests on Ubuntu and Windows (3.15). Not run yet: needs a push | `.github/workflows/ci.yml` |
+| README: Python 3.15+ badge and requirement, `python3-devel gcc` on Fedora, python.org installer and `py -3.15 -m venv` on Windows | `README.md` |
+| **Dependency review (owner question):** every package in `requirements.txt` and `dev-requirements.txt` is used, nothing imported is missing, and nothing installed is outdated. **mutmut's configuration was stale:** written for mutmut 2, while 3.10 is installed, so `paths_to_mutate` was deprecated and eight settings were silently ignored, including `exclude`: the files meant to be skipped were mutated. Rewritten with mutmut 3's names and the same intent: `source_paths = ["app"]`; `do_not_mutate` for `auto.py`, `mailer.py`, `dofus_types.py` and now `desktop.py` (needs a desktop, as in the coverage omit list); tests in `tests/`; `--no-cov` so the coverage threshold does not apply to a mutant run; `timeout_constant = 20`. Checked: the configuration loads with warnings as errors, and mutmut selects exactly those four files to skip. Dropped with no mutmut 3 equivalent: `backup`, `dict_synonyms`, `use_coverage`, `exceptions_to_ignore`, `runner_timeout`. A full mutation run was not done | `pyproject.toml` |
+
+**Verification:** 436 passed on 3.15.2, coverage 97.8 %; ruff, format, mypy (strict, 3.15) and deptry clean. On older Pythons `main.py` stops at once with a `SyntaxError` (the `except` line), so no partial run is possible.
+
+### First in-game test on Fedora (owner) — two fixes
+
+| Finding | Fix | Files |
+|---|---|---|
+| Automation unavailable: `module 'Xlib.X' has no attribute 'FamilyServerInterpreted'`. `pyautogui`/`mouseinfo` require `python3-xlib` 0.15, an old fork that installs the same `Xlib` package as `python-xlib` 0.33 (required by `pynput`) and overwrote part of it | `overrides.txt` (`python3-xlib ; sys_platform == "never"`), passed to uv as `--override`; `constraints.txt` regenerated with it. Verified with uv on 3.15: complete `Xlib`, pyautogui works, the probe reports no problem. README: uv install commands; for pip on Linux an after-install fix (**not verified**: the command approval check failed repeatedly). Windows unaffected (both are Linux-only). Test: `test_tooling.py` | `overrides.txt`, `constraints.txt`, `README.md`, `tests/test_tooling.py` |
+| "a janela do Dofus não recebeu o foco em 30 s". On KDE Wayland, with the terminal (native Wayland) focused, X keeps reporting the game (last X window) as `_NET_ACTIVE_WINDOW`, as the X input focus and as `_NET_WM_STATE_FOCUSED`. The session took the game for the terminal and waited forever. (The Phase 4 check that "`_NET_ACTIVE_WINDOW` returns an X window while the terminal is focused" was this stale value, misread as working.) | In a Wayland session (`WAYLAND_DISPLAY` or `XDG_SESSION_TYPE=wayland`) the focused window is reported as unknown: the existing unverifiable path asks for confirmation and waits 5 s; F8 and the mouse corner still abort; loss of focus cannot. Checked in the owner's session: focus unknown, no problems. Possible follow-up: query KWin over D-Bus for the real active window | `app/desktop.py`, `main.py` (prompt), `README.md`, `tests/test_desktop.py` |
+
+| Second run: every item "não encontrado", about 1 s each, debug output with text only. The flow stopped at the first step (market result list not found in the capture) and sent no click; the debug option saved no image in that case, so the cause is not known yet. A capture taken later with the terminal in front was full size and not black | Each "não encontrado" now says why: `mercado não encontrado na tela`, `a busca não encontrou nenhum item`, `a janela de preços do item não abriu`, `preços ilegíveis`, `preço ilegível ou de um dígito`, or `item aberto: "…"`. The debug option always saves the last capture. Dry run of the whole flow on the 14 screenshots (capture faked, input stubbed): right clicks, prices, reasons and Esc on both systems | `app/auto.py` |
+
+| Third run, with captures: the first item found the market but the search box was still empty ("Buscar..."): **the name was never pasted**. Then equipment's Esc, sent although no item window had opened, **closed the market**; later Esc presses reopened it now and then (alternating "mercado não encontrado" / "a busca não encontrou"). Measured: pyperclip copies with `wl-copy` under Wayland, and X then has **no clipboard owner** (X sees nothing), while the game, on XWayland, pastes from X. The Esc reached the game, so injected keys work | New `app/clipboard.py`, used by the CLI and the automation: under Wayland with an X server, copies go through **xclip** (pyperclip's xclip backend, chosen once; `main.py` no longer keeps pyperclip's stub, which always re-picked wl-copy). Without xclip the capability probe says so ("Instale o xclip"), so nothing is sent. Equipment presses Esc only when an item window opened, like resources (the old "always" relied on always clicking a result). Not verified yet: the paste with xclip in the game (xclip not installed when written) | `app/clipboard.py`, `app/desktop.py`, `main.py`, `app/auto.py`, `typings/pyperclip.pyi`, `README.md`, `tests/test_clipboard.py` |
+
+| Fourth run (xclip installed): the market stayed open (Esc fix works), but every search found nothing, the search box was never clicked, and the owner saw the cursor vanish and reappear at about the same places. Cause: pynput injects input through X (XTest), which under Wayland moves only XWayland's own pointer, not the compositor's; the click lands wherever the real cursor is. Keys reached the game (Esc worked) because the game had the keyboard focus | New `app/uinput_input.py`: under Wayland, mouse and keyboard are kernel virtual devices (`/dev/uinput`, via evdev, already installed with pynput and now declared): an absolute pointer whose range is the screen, and a keyboard. The compositor treats them like real devices, so the cursor moves smoothly along the same humanlike path. Only the calls `auto.py` makes are provided (move, left click, Ctrl+V, Esc); the events written are unit-tested. The capability probe reports missing access to `/dev/uinput`. New `app/display_server.py` holds the one Wayland check used by focus, clipboard and input. Verified here: both devices are created on the owner's machine (access granted by the seat); not yet verified in the game | `app/uinput_input.py`, `app/display_server.py`, `app/auto.py`, `app/desktop.py`, `app/clipboard.py`, `requirements.txt`, `tests/test_uinput_input.py`, `tests/test_desktop.py` |
+
+| Fifth run (virtual devices): **21 of 37 prices read**, the cursor moved smoothly. Failures, from the captures: (a) the search box kept the previous search and the paste was appended ("MangualMartelo Martel"; the game answered "Nenhum elemento corresponde à sua busca"), which explains the runs of consecutive misses; (b) Boonihime, an item of a set, has an extra line ("Conjunto do Boon") that pushes the rows 0.56 row heights down, so the title cell read "Nív. 1 · Espada" and the item was rejected as another one; (c) the first item's click did not reach the search box (devices just created) | (a) Ctrl+A before Ctrl+V, so the paste replaces the old search (not yet verified in the game). (b) The title is read at both places (`title_cells`); the exact-match rule still decides, so a second place cannot accept another item; verified: 26/26 titles of this run's opened windows match, Boonihime included (reads from -0.45 to -0.7). (c) Devices get 2 s instead of 1 s to settle (not yet verified) | `app/auto.py`, `app/market_screen.py`, `app/uinput_input.py`, `tests/test_market_screen.py`, `tests/test_uinput_input.py` |
+
+| Sixth run: **34 of 37 prices read**; Ctrl+A works (no appended search), the first item's click landed, Boonihime read. The 3 misses (Mangual, Minério Encantado, Fragmento de pedra pontuda): the game itself answers "Nenhum elemento corresponde à sua busca" with the exact name in the box; to be checked by the owner (name in the game, or the market's level filter 1–60). Two of them were reported as "a janela de preços do item não abriu": the list still showed the previous search's results when checked, and that stale result was clicked (the title check would reject it anyway) | When the panel does not open and the list is now empty, the reason is "a busca não encontrou nenhum item" (checked on both captures). Madeira de castanheiro = 4 is correct: lots 10 → 44 and 1000 → 4.998 back each other up (D-5) | `app/auto.py` |
+
+**Verification:** 461 passed on 3.15.2; all checks clean. Dry run on the screenshots: same prices; Ctrl+A now precedes every paste.
+
+### Next: in-game smoke test (README "Teste manual") on Fedora and Windows

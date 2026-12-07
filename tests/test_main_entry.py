@@ -1,0 +1,148 @@
+"""Program entry point: headless import, startup refresh, error reporting."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import requests
+from flow_harness import NOW, App
+
+import main
+from app import scraping
+from app.automation import AutomationAborted
+from app.config import load_config
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_main_imports_without_a_graphical_session() -> None:
+    # ARC-04: importing must not touch the display server (CI has none).
+    env = {k: v for k, v in os.environ.items() if k not in {"DISPLAY", "WAYLAND_DISPLAY"}}
+    code = (
+        "import sys; import main, app.auto; "
+        "assert 'pyautogui' not in sys.modules and 'pynput' not in sys.modules, sorted(sys.modules)"
+    )
+    result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.fixture
+def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    app = App(monkeypatch)
+    app.config.last_scraped = NOW
+    app.write_config()
+    return app
+
+
+def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    refreshed: list[bool] = []
+    monkeypatch.setattr(main, "scrape", lambda: refreshed.append(True))
+    app.input.push(["1", "8"])  # server draco, then "Encerrar"
+
+    with pytest.raises(SystemExit) as excinfo:
+        main.run()
+
+    assert excinfo.value.code == 0
+    assert refreshed == []
+
+
+def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    app.clock.advance(hours=25)
+    refreshed: list[bool] = []
+    monkeypatch.setattr(main, "scrape", lambda: refreshed.append(True))
+    app.input.push(["1", "8"])
+
+    with pytest.raises(SystemExit):
+        main.run()
+
+    assert refreshed == [True]
+    assert load_config().last_scraped == app.clock.current
+
+
+def test_run_continues_offline_and_keeps_last_scraped(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.clock.advance(hours=25)
+    app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": {"Ferro": 3}}})
+    before = Path("app/recipes/ferreiro.json").read_bytes()
+
+    def offline(session: object, url: str, params: object) -> None:
+        raise requests.ConnectionError("no network")
+
+    monkeypatch.setattr(scraping, "make_session", lambda: object())
+    monkeypatch.setattr(scraping, "fetch_json", offline)
+    app.input.push(["1", "8"])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main.run()
+
+    assert excinfo.value.code == 0  # reached the menu and quit normally
+    assert load_config().last_scraped == NOW  # unchanged: retried on the next start
+    assert Path("app/recipes/ferreiro.json").read_bytes() == before
+    assert "não foi possível atualizar as receitas" in capsys.readouterr().out
+
+
+def test_main_reports_corrupt_data_file_and_exits_without_writing(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    config_file = Path("config/config.yaml")
+    config_file.write_text("servers: [draco\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as excinfo:
+        main.main()
+
+    assert excinfo.value.code == 1
+    err = capsys.readouterr().err
+    assert "não foi alterado" in err
+    assert str(config_file.resolve()) in err
+    assert config_file.read_text(encoding="utf-8") == "servers: [draco\n"
+
+
+def test_ctrl_c_during_an_operation_returns_to_the_menu(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def interrupted(config: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(main, "option3", interrupted)
+    app.input.push(["1", "3", "8"])  # server, option 3 (interrupted), then "Encerrar"
+
+    with pytest.raises(SystemExit) as excinfo:
+        main.run()
+
+    assert excinfo.value.code == 0
+    assert main.INTERRUPTED_MESSAGE.strip() in capsys.readouterr().out
+
+
+def test_closed_input_exits_cleanly(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    def closed(prompt: str) -> str:
+        raise EOFError
+
+    app.input.push(["1", closed])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main.main()
+
+    assert excinfo.value.code == 130
+    assert "Encerrando" in capsys.readouterr().out
+
+
+def test_automation_abort_returns_to_the_menu(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def aborted(config: object) -> None:
+        raise AutomationAborted("tecla F8 pressionada")
+
+    monkeypatch.setattr(main, "option5", aborted)
+    app.input.push(["1", "5", "8"])
+
+    with pytest.raises(SystemExit) as excinfo:
+        main.run()
+
+    assert excinfo.value.code == 0
+    assert (
+        "Automação interrompida: tecla F8 pressionada. Os preços obtidos até aqui foram salvos."
+        in capsys.readouterr().out
+    )

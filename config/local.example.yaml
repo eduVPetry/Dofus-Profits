@@ -1,0 +1,10 @@
+# Configuração pessoal (não versionada).
+# Copie este arquivo para config/local.yaml e troque o endereço abaixo.
+# O remetente é sempre dofusprofits@gmail.com (fixo no programa).
+# A senha SMTP NÃO fica aqui: ela é lida do keyring do sistema
+# (serviço "dofusprofits.smtp", usuário "password").
+# Sem config/local.yaml, nenhum e-mail é enviado.
+
+notifications:
+  recipients:
+    - "destinatario@example.com"

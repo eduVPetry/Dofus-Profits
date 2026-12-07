@@ -1,0 +1,147 @@
+"""Mouse and keyboard through kernel virtual devices (Linux ``/dev/uinput``), for Wayland.
+
+Under a Wayland session the game runs on XWayland, but X input injection (XTest,
+used by pynput) only moves XWayland's own pointer: the compositor keeps the real
+one. Seen on the owner's Fedora/KDE: the cursor jumped between two places and the
+search box was never clicked, while keys did arrive. A uinput device is seen by
+the compositor like a real mouse and keyboard, so the cursor really moves and the
+click lands where it is.
+
+The pointer is an absolute device (like a virtual machine's tablet) whose range
+is the screen in pixels; the compositor maps it to the screen. The keyboard is a
+standard keyboard device. Only the calls ``app/auto.py`` makes are provided.
+
+Access to ``/dev/uinput`` is needed: Fedora grants it to the user at the seat.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from typing import Any, Protocol
+
+DEVICE_NAME = "Dofus Profits"
+SETTLE_SECONDS = 2.0  # time for the compositor to pick up new devices (1 s lost the first click once)
+UINPUT_PATH = "/dev/uinput"
+
+# Linux input event codes (linux/input-event-codes.h)
+EV_SYN, EV_KEY, EV_ABS = 0x00, 0x01, 0x03
+SYN_REPORT = 0
+ABS_X, ABS_Y = 0x00, 0x01
+BTN_LEFT, BTN_RIGHT, BTN_MIDDLE = 0x110, 0x111, 0x112
+KEY_ESC, KEY_LEFTCTRL, KEY_A, KEY_V = 1, 29, 30, 47
+
+UINPUT_MISSING = (
+    f"sem acesso a {UINPUT_PATH}: em Wayland o mouse e o teclado são simulados por um dispositivo virtual "
+    "do kernel (no Fedora o usuário na frente do computador já tem acesso)"
+)
+
+
+class Device(Protocol):
+    def write(self, etype: int, code: int, value: int) -> None: ...
+    def syn(self) -> None: ...
+
+
+def problem() -> str | None:
+    if not os.access(UINPUT_PATH, os.W_OK):
+        return UINPUT_MISSING
+    return None
+
+
+def _key_code(key: object) -> int:
+    """pynput's names for the keys auto.py uses -> Linux key codes."""
+    name = key if isinstance(key, str) else getattr(key, "name", None)
+    codes = {"a": KEY_A, "v": KEY_V, "esc": KEY_ESC, "ctrl": KEY_LEFTCTRL, "ctrl_l": KEY_LEFTCTRL}
+    if name not in codes:
+        raise ValueError(f"key not supported by the virtual keyboard: {key!r}")
+    return codes[name]
+
+
+class Mouse:
+    """The subset of pynput's mouse Controller used by auto.py."""
+
+    def __init__(self, device: Device, start: Callable[[], tuple[int, int]]) -> None:
+        self._device = device
+        self._start = start  # where the cursor is before the first move
+        self._position: tuple[int, int] | None = None
+
+    @property
+    def position(self) -> tuple[int, int]:
+        if self._position is None:
+            self._position = self._start()
+        return self._position
+
+    @position.setter
+    def position(self, xy: tuple[int, int]) -> None:
+        x, y = int(xy[0]), int(xy[1])
+        self._device.write(EV_ABS, ABS_X, x)
+        self._device.write(EV_ABS, ABS_Y, y)
+        self._device.syn()
+        self._position = (x, y)
+
+    def press(self, button: object) -> None:
+        self._button(button, 1)
+
+    def release(self, button: object) -> None:
+        self._button(button, 0)
+
+    def click(self, button: object) -> None:
+        self.press(button)
+        self.release(button)
+
+    def _button(self, button: object, value: int) -> None:
+        name = getattr(button, "name", button)
+        code = {"left": BTN_LEFT, "right": BTN_RIGHT, "middle": BTN_MIDDLE}.get(str(name))
+        if code is None:
+            raise ValueError(f"button not supported: {button!r}")
+        self._device.write(EV_KEY, code, value)
+        self._device.syn()
+
+
+class Keyboard:
+    """The subset of pynput's keyboard Controller used by auto.py."""
+
+    def __init__(self, device: Device) -> None:
+        self._device = device
+
+    def press(self, key: object) -> None:
+        self._device.write(EV_KEY, _key_code(key), 1)
+        self._device.syn()
+
+    def release(self, key: object) -> None:
+        self._device.write(EV_KEY, _key_code(key), 0)
+        self._device.syn()
+
+    @contextmanager
+    def pressed(self, *keys: object) -> Iterator[None]:
+        for key in keys:
+            self.press(key)
+        try:
+            yield
+        finally:
+            for key in reversed(keys):
+                self.release(key)
+
+
+def create(width: int, height: int, start: Callable[[], tuple[int, int]]) -> tuple[Mouse, Keyboard]:  # pragma: no cover
+    """Create the two virtual devices (needs /dev/uinput; exercised in the game, not in tests)."""
+    import evdev  # Linux only (installed there with pynput, which needs it too)
+
+    # Absolute axes take (code, AbsInfo) pairs, as evdev documents; its annotation says int only
+    capabilities: dict[int, Any] = {
+        EV_KEY: [BTN_LEFT, BTN_RIGHT, BTN_MIDDLE],
+        EV_ABS: [
+            (ABS_X, evdev.AbsInfo(value=0, min=0, max=width - 1, fuzz=0, flat=0, resolution=0)),
+            (ABS_Y, evdev.AbsInfo(value=0, min=0, max=height - 1, fuzz=0, flat=0, resolution=0)),
+        ],
+    }
+    pointer = evdev.UInput(capabilities, name=f"{DEVICE_NAME} mouse")
+    keyboard = evdev.UInput(name=f"{DEVICE_NAME} keyboard")  # default: a full keyboard
+    import atexit
+    import time
+
+    atexit.register(pointer.close)
+    atexit.register(keyboard.close)
+    time.sleep(SETTLE_SECONDS)
+    return Mouse(pointer, start), Keyboard(keyboard)

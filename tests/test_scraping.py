@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,7 @@ import pytest
 import requests
 
 from app import scraping
+from app.io_utils import load_csv_data, load_data
 
 
 def test_build_id_name_map_merges_and_skips_missing() -> None:
@@ -107,6 +109,23 @@ def test_build_recipes_skips_items_with_unknown_type() -> None:
     assert all(len(v) == 0 for v in recipes.values())
 
 
+def test_build_recipes_leaves_out_an_unknown_level() -> None:
+    equipments = {
+        "items": [
+            {
+                "name": "Chapéu",
+                "level": None,
+                "type": {"name": "Chapéu"},
+                "recipe": [{"item_ankama_id": 10, "quantity": 1}],
+            },
+        ]
+    }
+
+    recipes = scraping.build_recipes({10: "Madeira"}, equipments)
+
+    assert recipes["alfaiate"]["Chapéu"] == {"recipe": {"Madeira": 1}}  # no "level": null
+
+
 def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatch) -> None:
     session = requests.Session()
 
@@ -139,12 +158,10 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
 
 
 def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    # 1) force output dir to be inside tmp
-    monkeypatch.setattr(
-        scraping, "Path", lambda p="app/recipes": tmp_path / "app" / "recipes" if p == "app/recipes" else Path(p)
-    )
+    # The autouse `_isolated_cwd` fixture makes tmp_path the CWD, so both
+    # app/recipes and app/game_data are written inside it (TST-01).
 
-    # 2) fake fetch data: we return minimal payloads
+    # 1) fake fetch data: we return minimal payloads
     def fake_fetch_json(
         session: requests.Session, url: str, params: dict[str, Any]
     ) -> dict[str, list[dict[str, Any]]] | None:
@@ -172,7 +189,7 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
 
     monkeypatch.setattr(scraping, "fetch_json", fake_fetch_json)
 
-    # 3) avoid real HTTP session config
+    # 2) avoid real HTTP session config
     monkeypatch.setattr(scraping, "make_session", lambda: object())
 
     # act
@@ -189,7 +206,92 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
     assert "Chapéu Teste" in saved
     assert saved["Chapéu Teste"]["recipe"] == {"Lã de Papatudo": 3}
 
+    # catalogue CSVs must also land inside tmp_path, never in the real repo
+    game_data = tmp_path / "app" / "game_data"
+    assert (game_data / "equipments.csv").read_text(encoding="utf-8").splitlines() == ["name", "Chapéu Teste"]
+    assert (game_data / "resources.csv").exists()
+    assert (game_data / "consumables.csv").exists()
+
 
 def test_make_session_sets_headers() -> None:
     s = scraping.make_session()
     assert s.headers["accept"] == "application/json"
+
+
+# ---------------------------------------------------------------- refresh safety (REL-01, INT-01)
+GOOD_API: dict[str, Any] = {
+    "equipments": {
+        "items": [
+            {
+                "ankama_id": 1,
+                "name": "Espada",
+                "level": 10,
+                "type": {"name": "Espada"},
+                "recipe": [{"item_ankama_id": 2, "quantity": 3}],
+            }
+        ]
+    },
+    "resources": {"items": [{"ankama_id": 2, "name": "Ferro"}]},
+    "consumables": {"items": [{"ankama_id": 3, "name": "Pão"}]},
+}
+
+
+def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
+    def fetch(session: object, url: str, params: object) -> Any:
+        payload = next(v for k, v in api.items() if f"/{k[:-1]}" in url)
+        if isinstance(payload, BaseException):
+            raise payload
+        return payload
+
+    monkeypatch.setattr(scraping, "make_session", lambda: object())
+    monkeypatch.setattr(scraping, "fetch_json", fetch)
+
+
+def _snapshot() -> dict[str, bytes]:
+    return {str(p): p.read_bytes() for p in sorted(Path("app").rglob("*")) if p.is_file()}
+
+
+def test_scrape_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_api(monkeypatch, GOOD_API)
+
+    scraping.scrape()
+
+    assert load_data(Path("app/recipes/ferreiro.json")) == {"Espada": {"level": 10, "recipe": {"Ferro": 3}}}
+    assert load_csv_data(Path("app/game_data/resources.csv")) == ["Ferro"]
+
+
+@pytest.mark.parametrize(
+    "category, bad, message",
+    [
+        ("consumables", requests.ConnectionError("offline"), "falha ao baixar consumables"),
+        ("resources", requests.HTTPError("503"), "falha ao baixar resources"),
+        ("consumables", ValueError("not json"), "não é JSON válido"),
+        ("equipments", [], "esperado um objeto"),
+        ("resources", {"items": []}, "lista de itens ausente ou vazia"),
+        ("resources", {"data": []}, "lista de itens ausente ou vazia"),
+        ("consumables", {"items": [{"name": "Pão"}, {"id": 4}]}, "1 item(ns) sem nome"),
+    ],
+    ids=["offline", "http-error", "not-json", "not-object", "empty", "no-items", "unnamed"],
+)
+def test_failed_or_invalid_refresh_keeps_local_data(
+    monkeypatch: pytest.MonkeyPatch, category: str, bad: object, message: str
+) -> None:
+    _fake_api(monkeypatch, GOOD_API)
+    scraping.scrape()
+    before = _snapshot()
+
+    _fake_api(monkeypatch, {**GOOD_API, category: bad})
+    with pytest.raises(scraping.ScrapeError, match=re.escape(message)):
+        scraping.scrape()
+
+    assert _snapshot() == before  # nothing written, nothing deleted
+
+
+def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    no_recipes = {**GOOD_API, "equipments": {"items": [{"ankama_id": 1, "name": "Espada", "recipe": None}]}}
+    _fake_api(monkeypatch, no_recipes)
+
+    with pytest.raises(scraping.ScrapeError, match="nenhuma receita"):
+        scraping.scrape()
+
+    assert not Path("app/recipes").exists()

@@ -1,0 +1,631 @@
+"""Characterization tests for the menu flows in ``main.py`` (options 1, 4 and 5).
+
+Tests without a marker pin down current behaviour that agrees with the owner's
+business rules. Tests marked ``xfail(strict=True)`` express the *intended*
+behaviour where the current code contradicts those rules. Each names its audit
+finding and must become a plain test when that finding is fixed.
+"""
+
+from __future__ import annotations
+
+import contextlib
+
+import pytest
+from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
+
+import main
+from app.automation import AutomationAborted
+from app.market_reading import Reading
+
+# ----------------------------------------------------------------------------- fixtures
+
+FERREIRO_RECIPES = {
+    "Espada": {"level": 10, "recipe": {"Ferro": 3, "Madeira": 2}},
+    "Machado": {"level": 20, "recipe": {"Ferro": 1, "Couro": 1}},
+}
+ALFAIATE_RECIPES = {"Chapéu": {"level": 15, "recipe": {"Madeira": 5}}}
+
+
+@pytest.fixture
+def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    app = App(monkeypatch)
+    app.write_catalogue(
+        equipment=["Espada", "Machado", "Lança", "Chapéu"],
+        resources=["Ferro", "Madeira", "Couro"],
+    )
+    app.write_recipes("ferreiro", FERREIRO_RECIPES)
+    app.write_recipes("alfaiate", ALFAIATE_RECIPES)
+    return app
+
+
+# Option 1 answers: profession ferreiro, manual entry, item, equipment market ready, resource market ready
+OPTION1_ESPADA = ["1", "1", "[Espada]", "s", "s"]
+
+
+# ============================================================================= option 1
+def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.market.names("equipamentos") == {"Espada"}
+    assert app.market.names("recursos") == {"Ferro", "Madeira"}
+    assert set(app.clipboard.copied) == {"Espada", "Ferro", "Madeira"}
+    shown = parse_items(app.displayed[-1])
+    assert list(shown) == ["Espada"]
+    assert (shown["Espada"].level, shown["Espada"].sell_price, shown["Espada"].craft_cost) == (10, 1000, 400)
+    assert app.resources()["Ferro"] == {"price": 100, "time_updated": NOW.isoformat()}
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
+    assert app.items("ferreiro")["Espada"]["time_updated"] == NOW.isoformat()
+    assert app.notifications == []
+
+
+def test_option1_reuses_fresh_prices_without_ocr(app: App) -> None:
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.market.calls == []
+    shown = parse_items(app.displayed[-1])["Espada"]
+    assert (shown.sell_price, shown.craft_cost) == (1000, 400)
+
+
+def test_option1_refetches_only_stale_prices(app: App) -> None:
+    # thresholds: items 12h, resources 2h
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(3)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(13)}})
+    app.market.prices = {"Espada": 1100, "Ferro": 120}
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.market.names() == {"Espada", "Ferro"}
+    shown = parse_items(app.displayed[-1])["Espada"]
+    assert (shown.sell_price, shown.craft_cost) == (1100, 3 * 120 + 2 * 50)
+
+
+def test_option1_blacklisted_names_are_priced_manually(app: App) -> None:
+    app.config.equipment_blacklist = ["Espada"]
+    app.config.resources_blacklist = ["Ferro"]
+    app.market.prices = {"Madeira": 50}
+
+    app.run(
+        main.option1,
+        [
+            "1",
+            "1",
+            "[Espada]",
+            "s",
+            app.price_from_clipboard({"Espada": 1000}),
+            "s",
+            app.price_from_clipboard({"Ferro": 100}),
+        ],
+    )
+
+    assert app.market.names() == {"Madeira"}  # blacklisted names never go through OCR (Q-06)
+    shown = parse_items(app.displayed[-1])["Espada"]
+    assert (shown.sell_price, shown.craft_cost) == (1000, 400)
+    assert app.resources()["Ferro"]["price"] == 100
+
+
+def test_option1_ocr_failure_can_be_entered_manually(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100}  # Madeira cannot be read
+
+    app.run(main.option1, [*OPTION1_ESPADA, "s", app.price_from_clipboard({"Madeira": 50})])
+
+    assert parse_items(app.displayed[-1])["Espada"].craft_cost == 400
+    assert app.resources()["Madeira"]["price"] == 50
+
+
+def test_option1_level_range_selects_items_from_recipes(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
+
+    # level range 1-15 matches Espada (10) but not Machado (20); "s" confirms
+    app.run(main.option1, ["1", "2", "1-15", "s", "s", "s"])
+
+    assert list(parse_items(app.displayed[-1])) == ["Espada"]
+
+
+def test_option1_prompts_for_and_saves_a_missing_recipe(app: App) -> None:
+    app.market.prices = {"Lança": 900, "Ferro": 100, "Couro": 30}
+
+    # D-9: the recipe is asked for and saved; the level is not asked
+    app.run(main.option1, ["1", "1", "[Lança]", "[Ferro] [Couro]", "2 1", "s", "s"])
+
+    shown = parse_items(app.displayed[-1])["Lança"]
+    assert (shown.level, shown.sell_price, shown.craft_cost) == (None, 900, 230)
+    assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
+
+    # used as before on the next run: no recipe prompt
+    app.run(main.option1, ["1", "1", "[Lança]", "s", "s"])
+
+
+def test_option1_recipe_entry_survives_bad_quantities(app: App) -> None:
+    app.market.prices = {"Lança": 900, "Ferro": 100, "Couro": 30}
+
+    # "2 x" used to crash the whole flow (UI-01); now it is explained and asked again
+    app.run(main.option1, ["1", "1", "[Lança]", "[Ferro] [Couro]", "2 x", "2", "2  1", "s", "s"])
+
+    assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
+
+
+def test_option1_level_range_skips_recipes_without_a_level(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_recipes("ferreiro", {**FERREIRO_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
+    app.market.prices = {"Espada": 1000, "Machado": 500, "Ferro": 100, "Madeira": 50, "Couro": 30}
+
+    app.run(main.option1, ["1", "2", "1-200", "s", "s", "s"])
+
+    assert list(parse_items(app.displayed[-1])) == ["Espada", "Machado"]
+    assert "1 receita(s) de ferreiro sem nível conhecido" in capsys.readouterr().out
+
+
+def test_option1_notifies_when_more_than_20_names_were_read(app: App) -> None:
+    ingredients = [f"Recurso {i:02d}" for i in range(21)]
+    app.write_catalogue(equipment=["Martelo"], resources=ingredients)
+    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.market.prices = {"Martelo": 5000, **dict.fromkeys(ingredients, 10)}
+
+    app.run(main.option1, ["1", "1", "[Martelo]", "s", "s"])
+
+    assert len(app.notifications) == 1
+    assert "recursos" in app.notifications[0]["subject"]
+    assert app.notifications[0]["to"] == ["dono@example.com"]
+    assert app.notifications[0]["config"].username == "dofusprofits@gmail.com"
+
+
+def test_option1_without_recipient_sends_no_notification(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.config.notifications = None  # no config/local.yaml (CFG-03: no default recipient)
+    names = [f"Recurso {i:02}" for i in range(21)]
+    app.write_catalogue(["Espada"], names)
+    app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": dict.fromkeys(names, 1)}})
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.market.prices = dict.fromkeys(names, 10)
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.notifications == []
+    assert "nenhum destinatário configurado" in capsys.readouterr().out
+
+
+def test_option1_recomputes_items_of_other_professions(app: App) -> None:
+    app.write_items("alfaiate", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(3)}}
+    )
+    app.market.prices = {"Espada": 1000, "Madeira": 60}
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.view(profession_choice="2")["Chapéu"].craft_cost == 5 * 60
+
+
+def test_option1_profit_includes_sale_tax(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    # 1000 - ceil(2% of 1000) - 400
+    assert parse_items(app.displayed[-1])["Espada"].profit == 1000 - 20 - 400
+
+
+def test_option1_declined_ocr_failure_is_not_stored_as_a_price(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100}
+
+    app.run(main.option1, [*OPTION1_ESPADA, "n"])
+
+    assert app.resources().get("Madeira", {}).get("price") is None
+
+
+def test_option1_retries_ocr_failure_on_next_run(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100}
+    app.run(main.option1, [*OPTION1_ESPADA, "n"])
+
+    app.clock.advance(minutes=30)  # well within the 2h resource threshold
+    app.market.calls.clear()
+    app.market.prices["Madeira"] = 50
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.market.names() == {"Madeira"}
+
+
+def test_option1_declined_item_ocr_failure_is_not_stored_as_a_price(app: App) -> None:
+    app.market.prices = {"Ferro": 100, "Madeira": 50}  # Espada cannot be read
+
+    app.run(main.option1, ["1", "1", "[Espada]", "s", "n", "s"])
+
+    assert app.items("ferreiro").get("Espada", {}).get("sell_price") is None
+
+
+def test_option1_legacy_zero_price_is_refetched(app: App) -> None:
+    app.write_resources({"Ferro": {"price": 0, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}})
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.market.prices = {"Ferro": 100}
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.market.names() == {"Ferro"}
+
+
+def test_option1_recomputes_other_items_of_the_same_profession(app: App) -> None:
+    # Machado as the current code stores it: derived values computed with Ferro at 100
+    app.write_items(
+        "ferreiro",
+        {"Machado": {"sell_price": 500, "craft_cost": 110, "profit": 390, "roi": 354.5, "time_updated": ts(1)}},
+    )
+    app.write_resources(
+        {
+            "Ferro": {"price": 100, "time_updated": ts(3)},  # stale -> refetched at 200
+            "Madeira": {"price": 50, "time_updated": ts(1)},
+            "Couro": {"price": 10, "time_updated": ts(1)},
+        }
+    )
+    app.market.prices = {"Espada": 1000, "Ferro": 200}
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.view()["Machado"].craft_cost == 200 + 10
+
+
+def test_option1_interrupt_keeps_prices_already_read(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
+    app.market.interrupt_on_call = 2  # Espada is read, then Ctrl+C during the first ingredient
+
+    with contextlib.suppress(KeyboardInterrupt):
+        app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.items("ferreiro").get("Espada", {}).get("sell_price") == 1000
+
+
+def test_option1_shows_incomplete_calculation_when_an_ingredient_price_is_unknown(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Ferro": 100}  # Madeira cannot be read; the user declines manual entry
+
+    app.run(main.option1, [*OPTION1_ESPADA, "n"])
+
+    shown = parse_items(app.displayed[-1])["Espada"]
+    assert (shown.sell_price, shown.craft_cost, shown.profit) == (1000, None, None)
+    assert shown.missing == ["preço de Madeira"]
+
+
+def test_option1_skipped_blacklisted_price_stays_unknown(app: App) -> None:
+    app.config.equipment_blacklist = ["Espada"]
+    app.market.prices = {"Ferro": 100, "Madeira": 50}
+
+    app.run(main.option1, ["1", "1", "[Espada]", "s", "", "s"])  # empty answer = skip
+
+    assert app.items("ferreiro")["Espada"] == {}  # still listed (Q-01), no price stored
+    assert parse_items(app.displayed[-1])["Espada"].missing == ["preço de venda"]
+
+
+# ============================================================================= option 2 (D-7)
+@pytest.fixture
+def mixed(app: App) -> App:
+    """Espada complete; Machado has a sell price but its ingredient Couro is unknown."""
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+    app.write_items(
+        "ferreiro",
+        {
+            "Machado": {"sell_price": 5000, "time_updated": ts(1)},
+            "Espada": {"sell_price": 1000, "time_updated": ts(1)},
+        },
+    )
+    return app
+
+
+@pytest.mark.parametrize("sort_option", ["1", "3", "5"])
+def test_option2_incomplete_items_are_listed_after_profit_rankings(mixed: App, sort_option: str) -> None:
+    mixed.run(main.option2, ["1", sort_option, "1-200"])
+
+    assert split_ranking(mixed.displayed[-1]) == (["Espada"], ["Machado"])
+    assert parse_items(mixed.displayed[-1])["Machado"].missing == ["preço de Couro"]
+
+
+def test_option2_level_sort_keeps_incomplete_items_in_place(mixed: App) -> None:
+    mixed.run(main.option2, ["1", "2", "1-200"])
+
+    assert split_ranking(mixed.displayed[-1]) == (["Espada", "Machado"], [])
+    assert parse_items(mixed.displayed[-1])["Machado"].profit is None
+
+
+def test_option2_profit_ranking_excludes_incomplete_xp_items(mixed: App) -> None:
+    mixed.run(main.option2, ["1", "7", "25"])
+
+    assert split_ranking(mixed.displayed[-1]) == (["Espada"], ["Machado"])
+
+
+def test_option3_lists_unknown_prices_last(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_resources({"Ferro": {"price": 0, "time_updated": ts(1)}, "Madeira": {"price": 5, "time_updated": ts(1)}})
+
+    app.run(main.option3, ["2"])
+
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("[")]
+    assert lines == ["[Madeira]: 5", "[Ferro]: desconhecido"]
+
+
+@pytest.mark.parametrize("sort_option, extra", [("1", "1-200"), ("2", "1-200"), ("7", "25")])
+def test_option2_items_with_unknown_level_get_their_own_block(mixed: App, sort_option: str, extra: str) -> None:
+    # D-9: no level prompt; the calculation is not blocked, only level placement is
+    mixed.write_recipes("ferreiro", {**FERREIRO_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
+    mixed.write_items("ferreiro", {**mixed.items("ferreiro"), "Lança": {"sell_price": 300, "time_updated": ts(1)}})
+
+    mixed.run(main.option2, ["1", sort_option, extra])
+
+    assert "Lança" not in split_ranking(mixed.displayed[-1])[0]
+    assert unknown_level_names(mixed.displayed[-1]) == ["Lança"]
+    shown = parse_items(mixed.displayed[-1])["Lança"]
+    assert (shown.level, shown.profit) == (None, 300 - 6 - 100)
+
+
+def test_option2_does_not_ask_for_missing_levels(mixed: App) -> None:
+    mixed.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 3, "Madeira": 2}}})
+    mixed.run(main.option2, ["1", "1", "1-200"])  # would fail on an unexpected "Nível de [...]" prompt
+    # Machado has no recipe at all here, so its level is unknown too
+    assert unknown_level_names(mixed.displayed[-1]) == ["Machado", "Espada"]
+
+
+# ============================================================================= option 3
+@pytest.mark.parametrize(
+    "sort_option, expected",
+    [("1", ["Couro", "Ferro", "Madeira"]), ("2", ["Madeira", "Couro", "Ferro"])],
+    ids=["by-name", "by-price"],
+)
+def test_option3_lists_resources(
+    app: App, capsys: pytest.CaptureFixture[str], sort_option: str, expected: list[str]
+) -> None:
+    app.write_resources(
+        {
+            "Ferro": {"price": 1500, "time_updated": ts(1)},
+            "Madeira": {"price": 5, "time_updated": ts(1)},
+            "Couro": {"price": 30, "time_updated": ts(1)},
+        }
+    )
+
+    app.run(main.option3, [sort_option])
+
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("[")]
+    assert [line.split("]")[0][1:] for line in lines] == expected
+    assert "[Ferro]: 1.500" in lines
+
+
+# ============================================================================= option 4
+OPTION4_ESPADA = ["1", "[Espada]", "s"]
+
+
+@pytest.fixture
+def priced(app: App) -> App:
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+    app.write_items("ferreiro", {"Espada": {"sell_price": 900, "time_updated": ts(1)}})
+    return app
+
+
+def test_option4_reads_price_even_when_fresh(priced: App) -> None:
+    # Q-05: option 4 is a correction workflow, it does not apply option 1's freshness rules
+    priced.market.prices = {"Espada": 1000}
+
+    priced.run(main.option4, OPTION4_ESPADA)
+
+    assert priced.market.names() == {"Espada"}
+    assert priced.items("ferreiro")["Espada"]["sell_price"] == 1000
+    assert priced.items("ferreiro")["Espada"]["time_updated"] == NOW.isoformat()
+    shown = parse_items(priced.displayed[-1])["Espada"]
+    assert (shown.sell_price, shown.craft_cost) == (1000, 400)
+
+
+def test_option4_blacklisted_item_is_priced_manually(priced: App) -> None:
+    priced.config.equipment_blacklist = ["Espada"]
+
+    priced.run(main.option4, [*OPTION4_ESPADA, priced.price_from_clipboard({"Espada": 1234})])
+
+    assert priced.market.calls == []
+    assert priced.items("ferreiro")["Espada"]["sell_price"] == 1234
+
+
+def test_option4_prices_an_item_without_a_record(app: App) -> None:
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+    app.market.prices = {"Espada": 1000}
+
+    app.run(main.option4, OPTION4_ESPADA)
+
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
+
+
+def test_option4_saves_a_recipe_entered_by_the_user(priced: App) -> None:
+    priced.write_items("ferreiro", {"Lança": {"sell_price": 800, "time_updated": ts(1)}})
+    priced.market.prices = {"Lança": 900}
+    priced.run(main.option4, ["1", "[Lança]", "[Ferro] [Madeira]", "2 1", "s"])  # BL-04; no level prompt (D-9)
+
+    assert priced.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Madeira": 1}}
+    shown = parse_items(priced.displayed[-1])["Lança"]
+    assert (shown.level, shown.craft_cost) == (None, 2 * 100 + 50)
+
+    # second run: no recipe prompt expected
+    priced.run(main.option4, ["1", "[Lança]", "s"])
+
+
+def test_option4_ocr_failure_keeps_existing_price_when_skipped(priced: App) -> None:
+    # D-8: report the failure, ask right away; an empty answer keeps the previous valid price
+    priced.run(main.option4, [*OPTION4_ESPADA, ""])  # Espada cannot be read
+
+    assert priced.items("ferreiro")["Espada"]["sell_price"] == 900
+    assert priced.items("ferreiro")["Espada"]["time_updated"] == ts(1)  # not touched
+    assert parse_items(priced.displayed[-1])["Espada"].sell_price == 900
+
+
+def test_option4_ocr_failure_saves_the_manual_price(priced: App) -> None:
+    priced.run(main.option4, [*OPTION4_ESPADA, "1.250"])
+
+    assert priced.items("ferreiro")["Espada"] == {"sell_price": 1250, "time_updated": NOW.isoformat()}
+
+
+def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> None:
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+
+    # zero and a decimal are rejected (not stored); then the user skips
+    app.run(main.option4, [*OPTION4_ESPADA, "0", "1.5", ""])
+
+    assert app.items("ferreiro")["Espada"] == {}  # listed, price unknown (Q-01)
+    shown = parse_items(app.displayed[-1])["Espada"]
+    assert (shown.sell_price, shown.craft_cost, shown.profit) == (None, 400, None)
+    assert shown.missing == ["preço de venda"]
+
+
+def test_option4_ocr_failure_without_record_saves_the_manual_price(app: App) -> None:
+    app.run(main.option4, [*OPTION4_ESPADA, "800"])
+
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 800
+
+
+def test_option4_does_not_notify(priced: App) -> None:
+    # Q-05: option 1's notifications are not part of the correction workflow
+    priced.market.prices = {"Espada": 1000}
+    priced.run(main.option4, OPTION4_ESPADA)
+    assert priced.notifications == []
+
+
+# ============================================================================= option 5
+def test_option5_updates_resources_and_dependent_items_in_all_professions(app: App) -> None:
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_items("alfaiate", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
+    app.write_resources({"Ferro": {"price": 100, "time_updated": ts(1)}})  # fresh, still re-read (no freshness rule)
+    app.market.prices = {"Ferro": 120, "Madeira": 60}
+
+    app.run(main.option5, ["[Ferro] [Madeira]"])
+
+    assert app.market.names("recursos") == {"Ferro", "Madeira"}
+    assert app.resources()["Ferro"] == {"price": 120, "time_updated": NOW.isoformat()}
+    assert app.view("1")["Espada"].craft_cost == 3 * 120 + 2 * 60
+    assert app.view("2")["Chapéu"].craft_cost == 5 * 60
+
+
+def test_option5_blacklisted_resource_is_priced_manually(app: App) -> None:
+    app.config.resources_blacklist = ["Ferro"]
+    app.market.prices = {"Madeira": 60}
+
+    app.run(main.option5, ["[Ferro] [Madeira]", app.price_from_clipboard({"Ferro": 120})])
+
+    assert app.market.names() == {"Madeira"}
+    assert app.resources()["Ferro"]["price"] == 120
+
+
+def test_option5_ocr_failure_can_be_entered_manually(app: App) -> None:
+    app.market.prices = {"Ferro": 120}
+
+    app.run(main.option5, ["[Ferro] [Madeira]", "s", app.price_from_clipboard({"Madeira": 60})])
+
+    assert app.resources()["Madeira"]["price"] == 60
+
+
+def test_option5_declined_ocr_failure_is_not_stored_as_a_price(app: App) -> None:
+    app.market.prices = {"Ferro": 120}
+
+    app.run(main.option5, ["[Ferro] [Madeira]", "n"])
+
+    assert app.resources().get("Madeira", {}).get("price") is None
+
+
+def test_option5_interrupt_keeps_prices_already_read(app: App) -> None:
+    app.market.prices = {"Ferro": 120, "Madeira": 60, "Couro": 30}
+    app.market.interrupt_on_call = 3
+
+    with contextlib.suppress(KeyboardInterrupt):
+        app.run(main.option5, ["[Ferro] [Madeira] [Couro]"])
+
+    read_before_interrupt = [name for _, name in app.market.calls[:2]]
+    stored = app.resources()
+    assert {n: stored.get(n, {}).get("price") for n in read_before_interrupt} == {
+        n: app.market.prices[n] for n in read_before_interrupt
+    }
+
+
+# ============================================================================= automation safety (Phase 4)
+def test_unavailable_automation_falls_back_to_manual_entry(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.desktop.problem_list = ["Tesseract OCR não encontrado"]
+    app.market.prices = {"Ferro": 120, "Madeira": 60}
+
+    # nothing is read; the usual "not found" prompt offers manual entry for every name
+    app.run(main.option5, ["[Ferro] [Madeira]", "s", "130", ""])
+
+    assert app.market.calls == []  # no automated input at all
+    assert app.resources()["Ferro"]["price"] == 130
+    assert "Madeira" not in app.resources()  # skipped: stays unknown
+    out = capsys.readouterr().out
+    assert "Tesseract OCR não encontrado" in out
+    assert "Nenhum clique ou tecla foi enviado" in out
+
+
+def test_option4_unavailable_automation_asks_for_each_price(priced: App) -> None:
+    priced.desktop.problem_list = ["sem DISPLAY"]
+
+    priced.run(main.option4, [*OPTION4_ESPADA, "1.100"])
+
+    assert priced.market.calls == []
+    assert priced.items("ferreiro")["Espada"]["sell_price"] == 1100
+
+
+def test_option4_manual_entry_mid_batch_waits_for_the_game_again(priced: App) -> None:
+    priced.write_recipes("ferreiro", {**FERREIRO_RECIPES})
+    priced.market.prices = {"Machado": 700}  # Espada cannot be read
+
+    priced.run(main.option4, ["1", "[Espada] [Machado]", "s", "950"])
+
+    assert priced.items("ferreiro")["Espada"]["sell_price"] == 950
+    assert priced.items("ferreiro")["Machado"]["sell_price"] == 700
+    assert [name for _, name in priced.market.calls] == ["Espada", "Machado"]
+
+
+def test_abort_mid_batch_keeps_prices_already_read(app: App) -> None:
+    app.market.prices = {"Couro": 30, "Ferro": 120, "Madeira": 60}
+    original_fetch = app.market._fetch
+
+    def fetch_then_move_to_corner(category: str, name: str) -> Reading:
+        if len(app.market.calls) == 2:
+            app.desktop.position = (0, 0)  # the user throws the mouse into the corner
+        return original_fetch(category, name)
+
+    app.market._fetch = fetch_then_move_to_corner  # type: ignore[method-assign]
+
+    with pytest.raises(AutomationAborted):
+        app.run(main.option5, ["[Couro] [Ferro] [Madeira]"])
+
+    assert {n: r["price"] for n, r in app.resources().items()} == {"Couro": 30, "Ferro": 120}
+    assert not app.desktop.listening  # session closed
+    assert app.desktop.clipboard_writes == ["texto do usuário"]  # clipboard restored
+
+
+def test_batch_restores_the_clipboard(priced: App) -> None:
+    priced.market.prices = {"Espada": 1000}
+    priced.run(main.option4, OPTION4_ESPADA)
+    assert priced.desktop.clipboard_writes == ["texto do usuário"]
+
+
+def test_fresh_prices_start_no_automation(app: App) -> None:
+    app.write_resources(
+        {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
+    )
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+
+    app.run(main.option1, OPTION1_ESPADA)
+
+    assert app.desktop.sessions == 0
+
+
+def test_no_success_notification_when_nothing_could_be_read(app: App) -> None:
+    app.desktop.problem_list = ["sem DISPLAY"]
+    ingredients = [f"Recurso {i:02d}" for i in range(21)]
+    app.write_catalogue(equipment=["Martelo"], resources=ingredients)
+    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+
+    app.run(main.option1, ["1", "1", "[Martelo]", "s", "n", "s", "n"])  # decline manual entry twice
+
+    assert app.notifications == []
