@@ -57,8 +57,8 @@ class Box:
 def _row_candidates(img: Img) -> list[Box]:
     distance = np.abs(img.astype(np.int16) - np.array(ROW_BGR, dtype=np.int16)).max(axis=2)
     mask = (distance <= COLOR_TOLERANCE).astype(np.uint8)
-    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
-    count, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))  # joins gaps in the band
+    count, _, stats, _ = cv2.connectedComponentsWithStats(closed)
     boxes = []
     for x, y, w, h, area in stats[1:count].tolist():
         if h >= ROW_MIN_HEIGHT and ROW_ASPECT[0] <= w / h <= ROW_ASPECT[1] and area >= ROW_MIN_FILL * w * h:

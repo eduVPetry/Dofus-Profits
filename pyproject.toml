@@ -1,6 +1,6 @@
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py315"
 
 [tool.ruff.lint]
 # E, F = basic Flake8, B = bugbear, I = import sorting
@@ -9,7 +9,7 @@ select = ["E", "F", "B", "I"]
 ignore = ["E203", "E501"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.15"
 strict = true  # Phase 8: all strict checks, for the application and the tests
 warn_unreachable = true
 show_error_codes = true
@@ -48,16 +48,11 @@ omit = [
 ]
 
 [tool.mutmut]
-paths_to_mutate = ["app"]
-runner="pytest --maxfail=1 --disable-warnings -q tests"
-backup = false
-dict_synonyms = ["dict", "struct", "mapping"]
-use_coverage = false
-exceptions_to_ignore = ["KeyboardInterrupt"]
-tests_timeout = 20
-runner_timeout = 30
-exclude = [
-    "app/auto.py",
-    "app/mailer.py",
-    "app/dofus_types.py",
-]
+# mutmut 3 setting names (the old ones were mutmut 2's and were silently ignored).
+source_paths = ["app"]
+# Not mutated: they need a desktop or the network (as in the coverage omit list), or have no logic
+do_not_mutate = ["app/auto.py", "app/desktop.py", "app/mailer.py", "app/dofus_types.py"]
+pytest_add_cli_args_test_selection = ["tests"]
+# --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply
+pytest_add_cli_args = ["--no-cov", "--maxfail=1", "--disable-warnings", "-q"]
+timeout_constant = 20.0  # seconds added to each mutant's time limit (was tests_timeout = 20)
