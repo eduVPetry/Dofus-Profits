@@ -1,0 +1,223 @@
+"""Finding the market and the price rows on a screenshot (INT-02, D-6).
+
+Synthetic images test the rules everywhere. The owner's screenshots (git-ignored,
+``screenshots/``) are checked too when they are present, with Tesseract when it is
+installed: they are the evidence for the geometry and the OCR settings.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from app import market_screen as ms
+from app.market_reading import Lot, Reading, equipment_reading, lots_reading, parse_amount, parse_lot, title_matches
+
+PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
+
+
+def _canvas(width: int = 1600, height: int = 1000) -> ms.Img:
+    img = np.zeros((height, width, 3), np.uint8)
+    img[:] = PANEL_BGR
+    return img
+
+
+def _band(img: ms.Img, box: ms.Box, bgr: tuple[int, int, int] = ms.ROW_BGR) -> None:
+    img[box.y : box.y + box.h, box.x : box.x + box.w] = bgr
+
+
+def _price_rows(img: ms.Img, count: int, x: int = 100, w: int = 400, h: int = 36) -> list[ms.Box]:
+    rows = [ms.Box(x, 100 + i * (h + 6), w, h) for i in range(count)]
+    for row in rows:
+        _band(img, row)
+        _band(img, ms.Box(row.x + 50, row.y + 6, 60, row.h - 12), (65, 38, 36))  # the lot box
+    return rows
+
+
+# ---------------------------------------------------------------- price rows
+def test_finds_the_price_rows_top_to_bottom() -> None:
+    img = _canvas()
+    rows = _price_rows(img, 4)
+    assert ms.find_price_rows(img) == rows
+
+
+def test_no_panel_no_rows() -> None:
+    assert ms.find_price_rows(_canvas()) == []
+
+
+def test_market_rows_and_the_quest_tracker_are_not_price_rows() -> None:
+    img = _canvas()
+    rows = _price_rows(img, 2)
+    _band(img, ms.Box(700, 100, 490, 70))  # a market result row, about 7:1
+    _band(img, ms.Box(0, 600, 277, 53))  # the quest tracker, about 5:1
+    assert ms.find_price_rows(img) == rows
+
+
+def test_two_columns_of_rows_are_ambiguous() -> None:
+    img = _canvas()
+    _price_rows(img, 2, x=100)
+    _price_rows(img, 2, x=900)
+    assert ms.find_price_rows(img) == []
+
+
+def test_cells_scale_with_the_row() -> None:
+    row = ms.Box(449, 520, 399, 36)
+    assert ms.lot_cell(row) == ms.Box(493, 520, 64, 36)
+    assert ms.price_cell(row) == ms.Box(569, 520, 152, 36)
+    assert ms.price_cell(row).crop(_canvas()).shape == (36, 152, 3)
+
+
+def test_title_is_above_the_first_row_and_scales_with_it() -> None:
+    assert ms.title_cell(ms.Box(449, 520, 399, 36)) == ms.Box(521, 354, 343, 36)
+    assert ms.title_cell(ms.Box(241, 471, 499, 45)) == ms.Box(331, 264, 429, 45)
+
+
+def test_set_items_have_their_title_one_line_higher() -> None:
+    # Boonihime (Fedora): rows 20 px lower than a plain item's, title at the same height
+    plain, set_item = ms.title_cells(ms.Box(449, 540, 399, 36))
+    assert plain == ms.Box(521, 374, 343, 36)  # reads "Nív. 1 · Espada": the line under the title
+    assert set_item == ms.Box(521, 354, 343, 36)  # where a plain item's title is
+
+
+def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
+    cell = np.zeros((20, 40, 3), np.uint8)
+    cell[:] = PANEL_BGR
+    cell[5:15, 10:30] = (255, 255, 255)  # light "text"
+    out = ms.prepare_for_ocr(cell, scale=2)
+    assert out.dtype == np.uint8 and out.shape == (20 * 2 + 40, 40 * 2 + 40)
+    assert set(np.unique(out).tolist()) == {0, 255}
+    assert out[0, 0] == 255 and out[20 + 20, 20 + 40] == 0  # white margin, dark text
+
+
+# ---------------------------------------------------------------- the market window
+def _market(img: ms.Img, with_result: bool) -> ms.Box:
+    result_list = ms.Box(800, 200, 531, 657)
+    _band(img, result_list, ms.LIST_BGR)
+    if with_result:
+        _band(img, ms.Box(822, 251, 487, 70), (90, 60, 55))  # a selected row: any colour but the background
+    return result_list
+
+
+def test_finds_the_result_list_and_the_search_box() -> None:
+    img = _canvas()
+    result_list = _market(img, with_result=False)
+    assert ms.find_result_list(img) == result_list
+    assert ms.search_box(result_list) == ms.Target(667, 222, 74, 8)
+
+
+def test_no_market_on_screen() -> None:
+    assert ms.find_result_list(_canvas()) is None
+
+
+def test_empty_search_has_no_first_result() -> None:
+    img = _canvas()
+    assert ms.first_result(img, _market(img, with_result=False)) is None
+
+
+def test_first_result_is_found_whatever_its_colour() -> None:
+    img = _canvas()
+    target = ms.first_result(img, _market(img, with_result=True))
+    assert target == ms.Target(1065, 285, 169, 20)
+
+
+# ---------------------------------------------------------------- the owner's screenshots
+SCREENSHOTS = Path(__file__).resolve().parent.parent / "screenshots"
+SHOTS = sorted(SCREENSHOTS.glob("*.png")) if SCREENSHOTS.is_dir() else []
+needs_shots = pytest.mark.skipif(not SHOTS, reason="owner screenshots not present (git-ignored)")
+needs_tesseract = pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")
+
+# Rows per screenshot, and where the controls are (screenshot pixels), measured by hand
+EXPECTED_ROWS = {
+    "busca_com_nenhum_resultado": 0,
+    "equipamento_a_garra": 14,
+    "recurso_carapaca_amarela": 3,
+    "recurso_fragmento_de_anomalia": 3,
+}
+# The search box's text area, between the magnifier and the clear (x) button
+SEARCH_BOX_SPAN = {"fedora": ((920, 1090), (411, 435)), "windows": ((835, 1045), (334, 361))}
+FIRST_RESULT_SPAN = {"fedora": ((1162, 1649), (451, 521)), "windows": ((1130, 1745), (385, 468))}
+
+
+def _load(path: Path) -> ms.Img:
+    img = cv2.imread(str(path))
+    assert img is not None, path
+    return np.asarray(img, dtype=np.uint8)
+
+
+def _kind(path: Path) -> tuple[str, str]:
+    system, _, rest = path.stem.partition("_")
+    return system, rest
+
+
+@needs_shots
+@pytest.mark.parametrize("path", SHOTS, ids=lambda p: p.stem)
+def test_screenshot_geometry(path: Path) -> None:
+    img = _load(path)
+    system, kind = _kind(path)
+
+    assert len(ms.find_price_rows(img)) == EXPECTED_ROWS.get(kind, 4)
+
+    result_list = ms.find_result_list(img)
+    assert result_list is not None
+    (x0, x1), (y0, y1) = SEARCH_BOX_SPAN[system]
+    box = ms.search_box(result_list)
+    assert x0 <= box.x - box.jitter_x and box.x + box.jitter_x <= x1
+    assert y0 <= box.y - box.jitter_y and box.y + box.jitter_y <= y1
+
+    first = ms.first_result(img, result_list)
+    if kind == "busca_com_nenhum_resultado":
+        assert first is None
+    else:
+        assert first is not None
+        (x0, x1), (y0, y1) = FIRST_RESULT_SPAN[system]
+        assert x0 <= first.x - first.jitter_x and first.x + first.jitter_x <= x1
+        assert y0 <= first.y - first.jitter_y and first.y + first.jitter_y <= y1
+
+
+def _expected_prices() -> dict[str, list[int]]:
+    """screenshots/LEIAME.txt: per file, the lot prices (or the lowest equipment price)."""
+    expected: dict[str, list[int]] = {}
+    current = ""
+    for line in (SCREENSHOTS / "LEIAME.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line.endswith(".png"):
+            current = line
+            expected[current] = []
+        elif current and line:
+            value = parse_amount(line.split(":")[-1])
+            if value is not None:
+                expected[current].append(value)
+    return expected
+
+
+@needs_shots
+@needs_tesseract
+@pytest.mark.parametrize("path", SHOTS, ids=lambda p: p.stem)
+def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
+    from app.auto import _ocr, _ocr_title
+
+    img = _load(path)
+    rows = ms.find_price_rows(img)
+    _, kind = _kind(path)
+    texts = [(_ocr(ms.lot_cell(row).crop(img)), _ocr(ms.price_cell(row).crop(img))) for row in rows]
+    if rows:  # the item window's title is the searched name (the file name, without accents)
+        searched = kind.split("_", 1)[1].replace("_", " ")
+        assert title_matches(searched, _ocr_title(ms.title_cell(rows[0]).crop(img)))
+    want = _expected_prices()[path.name]
+
+    reading: Reading
+    if kind.startswith("equipamento"):
+        reading = equipment_reading(texts[0][1])
+        assert reading.price == want[0]
+    else:
+        lots = [parse_lot(size, total) for size, total in texts]
+        assert [lot.total for lot in lots if lot] == want
+        assert all(re.fullmatch(r"[\d.]+", size) for size, _ in texts)
+        reading = lots_reading([lot for lot in lots if isinstance(lot, Lot)])
+        if want:
+            assert reading.price is not None

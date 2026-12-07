@@ -1,10 +1,14 @@
 keyring
 numpy
 opencv-python
+pillow
 pyautogui
 pynput
 pyperclip
 pytesseract
+pygetwindow ; sys_platform == "win32"
+python-xlib ; sys_platform == "linux"
+evdev ; sys_platform == "linux"
 requests
 rich
 ruamel.yaml

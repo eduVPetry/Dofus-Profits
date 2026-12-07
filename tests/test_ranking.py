@@ -1,0 +1,68 @@
+"""D-7 behaviour of the ranking module. The orders themselves are pinned in test_ranking_characterization.py."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.pricing import Valuation
+from app.ranking import XP_TABLES, Entry, rank, xp_factor
+
+COMPLETE = Entry("complete", 10, Valuation(sell_price=1000, craft_cost=400))
+NO_SELL = Entry("no-sell", 12, Valuation(sell_price=None, craft_cost=300))
+NO_COST = Entry("no-cost", 11, Valuation(sell_price=900, craft_cost=None, missing_ingredients=("Ferro",)))
+ENTRIES = [COMPLETE, NO_SELL, NO_COST]
+
+
+def _names(entries: list[Entry]) -> list[str]:
+    return [e.name for e in entries]
+
+
+@pytest.mark.parametrize(
+    "option, ranked, unrankable",
+    [
+        (1, ["complete"], ["no-sell", "no-cost"]),  # profit: needs both
+        (2, ["complete", "no-cost", "no-sell"], []),  # level: needs no price, everything stays in place
+        (3, ["complete"], ["no-sell", "no-cost"]),  # ROI: needs both
+        (4, ["complete", "no-sell"], ["no-cost"]),  # craft cost (desc): needs only the cost
+        (5, ["complete"], ["no-sell", "no-cost"]),  # min(sell, cost): needs both
+    ],
+)
+def test_items_missing_the_sort_key_are_not_ranked(option: int, ranked: list[str], unrankable: list[str]) -> None:
+    r, u = rank(ENTRIES, option)
+    assert _names(r) == ranked
+    assert _names(u) == unrankable
+
+
+def test_cost_per_xp_ranks_items_with_known_cost() -> None:
+    r, u = rank(ENTRIES, 6, user_level=20)
+    assert set(_names(r)) == {"complete", "no-sell"}
+    assert _names(u) == ["no-cost"]
+
+
+def test_profit_times_xp_excludes_incomplete_items() -> None:
+    r, u = rank(ENTRIES, 7, user_level=20)
+    assert _names(r) == ["complete"]
+    assert _names(u) == ["no-sell", "no-cost"]
+
+
+def test_xp_sorts_drop_items_outside_the_level_window_entirely() -> None:
+    # window for level 40 is 16..40: every entry (levels 10-12) is outside, ranked or not
+    assert rank(ENTRIES, 7, user_level=40) == ([], [])
+
+
+def test_xp_sorts_require_user_level() -> None:
+    with pytest.raises(ValueError):
+        rank(ENTRIES, 6)
+
+
+def test_xp_factor_matches_the_original_formula() -> None:
+    # xp[nearest curve][user_level - item_level] * (user_level * 20)
+    assert xp_factor(10, 30) == XP_TABLES[0][20] * 600
+    assert xp_factor(90, 100) == XP_TABLES[1][10] * 2000
+    assert xp_factor(150, 160) == XP_TABLES[2][10] * 3200
+    assert xp_factor(75, 75) == XP_TABLES[0][0] * 1500  # tie between 50 and 100 -> first curve, as before
+
+
+def test_unknown_sort_option_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        rank(ENTRIES, 9)

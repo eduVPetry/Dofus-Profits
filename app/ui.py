@@ -1,8 +1,9 @@
-from re import findall
+from re import findall, fullmatch
 from sys import maxsize
 from typing import Any
 
 from rich.console import Console
+from rich.markup import escape
 
 # Rich print
 console = Console(highlight=False)
@@ -12,14 +13,45 @@ def rprint(*args: Any, **kwargs: Any) -> None:
     console.print(*args, **kwargs)
 
 
+ERROR_COLOR = "#FF8C00"
+
+
+def show_error(message: str) -> None:
+    rprint(f"[{ERROR_COLOR}]{escape(message)}[/{ERROR_COLOR}]")
+
+
 def get_integer_input(prompt: str = "", low: int = 0, high: int = maxsize, end: str = "\n") -> int:
+    """A whole number in [low, high]. Dots are no longer stripped, so "1.5" is rejected instead of becoming 15 (UI-01)."""
+    expected = f"um número inteiro entre {low} e {high}" if high != maxsize else f"um número inteiro a partir de {low}"
     while True:
-        _input = input(prompt).strip().replace(".", "")
-        if _input.isdigit():
-            value = int(_input)
-            if low <= value <= high:
+        _input = input(prompt).strip()
+        if _input.isdigit() and low <= int(_input) <= high:
+            print(end=end)
+            return int(_input)
+        show_error(f"Entrada inválida: informe {expected}.")
+
+
+PRICE_RETRY_PROMPT = "Preço (vazio para pular): "
+
+
+def get_price_input(prompt: str = "", end: str = "\n") -> int | None:
+    """
+    Prompt for a price in kamas: a positive integer, optionally with "." as the
+    thousands separator ("1500" or "1.500"). An empty answer skips and returns None.
+    Zero, decimals ("1.5") and anything else are rejected with a message (D-8, UI-01).
+    """
+    while True:
+        raw = input(prompt).strip()
+        if not raw:
+            print(end=end)
+            return None
+        if fullmatch(r"\d+|\d{1,3}(?:\.\d{3})+", raw):
+            value = int(raw.replace(".", ""))
+            if value > 0:
                 print(end=end)
                 return value
+        show_error("Preço inválido: informe um inteiro positivo (ex.: 1500 ou 1.500) ou deixe vazio para pular.")
+        prompt = PRICE_RETRY_PROMPT
 
 
 def get_bool_input(prompt: str = "", end: str = "\n") -> bool:
@@ -31,6 +63,7 @@ def get_bool_input(prompt: str = "", end: str = "\n") -> bool:
         if _input in {"s", "n"}:
             print(end=end)
             return _input == "s"
+        show_error("Responda S (sim) ou N (não).")
 
 
 def get_names_input(prompt: str = "", end: str = "\n") -> list[str]:
@@ -43,6 +76,19 @@ def get_names_input(prompt: str = "", end: str = "\n") -> list[str]:
         if names:
             print(end=end)
             return names
+        show_error("Escreva cada nome entre colchetes, por exemplo: [Espada] [Machado].")
+
+
+def get_quantities_input(prompt: str, count: int) -> list[int]:
+    """Exactly ``count`` positive whole numbers separated by spaces (UI-01: used to crash on non-numbers)."""
+    while True:
+        tokens = input(prompt).split()  # any amount of whitespace
+        if len(tokens) != count:
+            show_error(f"Informe {count} quantidade(s), uma por recurso, separadas por espaço.")
+        elif not all(t.isdigit() and int(t) > 0 for t in tokens):
+            show_error("As quantidades devem ser números inteiros maiores que zero.")
+        else:
+            return [int(t) for t in tokens]
 
 
 def get_ready_input(prompt: str = "", end: str = "\n") -> None:

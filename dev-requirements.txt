@@ -1,7 +1,9 @@
 deptry
 mutmut
 mypy
+pre-commit
 pytest
 pytest-cov
 pytest-mock
 ruff
+types-requests

@@ -1,0 +1,328 @@
+"""Test harness that drives the real ``main.py`` menu flows without a game client.
+
+Seams (all patched per test via ``monkeypatch``):
+
+* user input    -> ``builtins.input``, answered by a scripted queue (``ScriptedInput``)
+* clipboard     -> ``main.copy`` records the copied names (``FakeClipboard``)
+* price source  -> ``main.fetch_*_price`` answered from a dict (``FakeMarket``);
+                   unknown names read as ``NOT_FOUND``; a value may also be a ``Reading``
+* desktop       -> ``main.automation_backend`` returns a ``FakeDesktop``: the real safety
+                   session runs (focus wait, checkpoints, clipboard restore) on fake windows
+* notifications -> ``main.send_email_in_background`` records calls
+* time          -> ``app.clock.now`` returns a controllable instant (``FakeClock``)
+* persistence   -> the real JSON/CSV code, inside the per-test CWD (``tmp_path``)
+* output        -> ``main.display_items`` captured and parsed (``parse_items``)
+"""
+
+from __future__ import annotations
+
+import builtins
+import re
+from collections import deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
+
+import pytest
+
+import main
+from app import automation, clock
+from app.automation import Window
+from app.config import Config, NotificationSettings, Thresholds, save_state
+from app.io_utils import atomic_write_text, load_data, save_csv_data, save_data
+from app.market_reading import NOT_FOUND, Reading, price
+from app.path_utils import (
+    get_config_path,
+    get_game_data_consumables_path,
+    get_game_data_equipment_path,
+    get_game_data_resources_path,
+    get_profession_path,
+    get_recipes_path,
+    get_resources_path,
+)
+
+NOW = datetime(2026, 12, 7, 12, 0, 0)
+SERVER = "draco"
+CITY = "Brakmar"
+
+Step = str | Callable[[str], str]
+
+
+class ScriptedInput:
+    """Answers ``input()`` calls in order; fails loudly on any unexpected prompt."""
+
+    def __init__(self) -> None:
+        self.steps: deque[Step] = deque()
+        self.prompts: list[str] = []
+
+    def push(self, steps: Iterable[Step]) -> None:
+        self.steps.extend(steps)
+
+    def __call__(self, prompt: str = "") -> str:
+        self.prompts.append(prompt)
+        if not self.steps:
+            raise AssertionError(f"Unexpected prompt {prompt!r}. Prompts so far: {self.prompts}")
+        step = self.steps.popleft()
+        return step(prompt) if callable(step) else step
+
+    def assert_consumed(self) -> None:
+        assert not self.steps, f"Unused scripted answers: {list(self.steps)}"
+
+
+class FakeClipboard:
+    def __init__(self) -> None:
+        self.copied: list[str] = []
+
+    def __call__(self, text: str) -> None:
+        self.copied.append(text)
+
+    @property
+    def last(self) -> str:
+        return self.copied[-1]
+
+
+@dataclass
+class FakeMarket:
+    """Price source keyed by name. A value may be an exception to raise."""
+
+    prices: dict[str, int | Reading | BaseException] = field(default_factory=dict)
+    calls: list[tuple[str, str]] = field(default_factory=list)  # (category, name)
+    interrupt_on_call: int | None = None  # 1-based call number that raises KeyboardInterrupt
+
+    def _fetch(self, category: str, name: str) -> Reading:
+        automation.checkpoint()  # app/auto.py checks before every input; reading outside a session fails
+        self.calls.append((category, name))
+        if self.interrupt_on_call is not None and len(self.calls) == self.interrupt_on_call:
+            raise KeyboardInterrupt
+        value = self.prices.get(name, NOT_FOUND)
+        if isinstance(value, BaseException):
+            raise value
+        return value if isinstance(value, Reading) else price(value)
+
+    def names(self, category: str | None = None) -> set[str]:
+        return {n for c, n in self.calls if category is None or c == category}
+
+
+TERMINAL = Window(handle=1, title="~/Dofus-Profits: python main.py")  # "Dofus" in the title on purpose
+GAME = Window(handle=2, title="Personagem - Dofus 3")
+
+
+@dataclass
+class FakeDesktop:
+    """automation.Backend with a scripted focus.
+
+    Each session replays ``focus_script`` (by default: the terminal, where the user just answered),
+    then reports ``focused`` (by default: the game, as if the user clicked it).
+    """
+
+    problem_list: list[str] = field(default_factory=list)
+    focus_script: list[Window | None] = field(default_factory=lambda: [TERMINAL])
+    focused: Window | None = GAME
+    focus: deque[Window | None] = field(default_factory=deque)
+    position: tuple[int, int] = (800, 600)
+    clipboard: str | None = "texto do usuário"
+    clipboard_writes: list[str] = field(default_factory=list)
+    listening: bool = False
+    sessions: int = 0
+
+    def problems(self) -> list[str]:  # the first call of every session
+        self.focus = deque(self.focus_script)
+        return list(self.problem_list)
+
+    def active_window(self) -> Window | None:
+        if self.focus:
+            return self.focus.popleft()
+        return self.focused
+
+    def pointer(self) -> tuple[int, int] | None:
+        return self.position
+
+    def listen_for_abort_key(self, on_press: Callable[[], None]) -> Callable[[], None] | None:
+        self.listening = True
+        self.sessions += 1
+        self.press_abort_key = on_press
+
+        def stop() -> None:
+            self.listening = False
+
+        return stop
+
+    def read_clipboard(self) -> str | None:
+        return self.clipboard
+
+    def write_clipboard(self, text: str) -> None:
+        self.clipboard_writes.append(text)
+
+
+class FakeClock:
+    def __init__(self, start: datetime = NOW) -> None:
+        self.current = start
+
+    def __call__(self) -> datetime:
+        return self.current
+
+    def advance(self, **kwargs: float) -> None:
+        self.current += timedelta(**kwargs)
+
+
+@dataclass
+class ShownItem:
+    """One item as displayed. ``None`` means the screen says "desconhecido"."""
+
+    level: int | None
+    sell_price: int | None
+    craft_cost: int | None
+    profit: int | None
+    missing: list[str] = field(default_factory=list)  # empty for a complete calculation
+
+
+_VALUE = r"desconhecido|-?[\d.]+"
+_ITEM_BLOCK = re.compile(
+    r"\[#00AAFF\]\\?\[(?P<name>.+?)\]\[/#00AAFF\](?: \(Nível (?P<level>\d+|desconhecido)\))?\n"
+    rf"Preço de Venda: (?P<sell>{_VALUE})\n"
+    rf"Custo de Craft: (?P<cost>{_VALUE})\n"
+    r"Lucro: (?:\[#[0-9A-F]+\](?P<profit>-?[\d.]+)\[/#[0-9A-F]+\] Kamas"
+    r"|\[#FF8C00\]cálculo incompleto\[/#FF8C00\] \(faltando: (?P<missing>[^\n]*)\))"
+)
+
+
+def _kamas(text: str | None) -> int | None:
+    if text is None or text == "desconhecido":
+        return None
+    return int(text.replace(".", ""))
+
+
+def parse_items(rendered: str) -> dict[str, ShownItem]:
+    """Parse the text passed to ``display_items`` into ``{name: ShownItem}`` (insertion order = display order)."""
+    return {
+        m["name"]: ShownItem(
+            level=int(m["level"]) if m["level"] and m["level"] != "desconhecido" else None,
+            sell_price=_kamas(m["sell"]),
+            craft_cost=_kamas(m["cost"]),
+            profit=_kamas(m["profit"]),
+            missing=m["missing"].split(", ") if m["missing"] else [],
+        )
+        for m in _ITEM_BLOCK.finditer(rendered)
+    }
+
+
+def _blocks(rendered: str) -> dict[str, str]:
+    """The ranking ("") and each "========== <title> ..." block, keyed by title."""
+    parts = re.split(r"^========== (Cálculo incompleto|Nível desconhecido)[^\n]*$", rendered, flags=re.MULTILINE)
+    blocks = {"": parts[0]}
+    blocks.update(zip(parts[1::2], parts[2::2], strict=True))
+    return blocks
+
+
+def split_ranking(rendered: str) -> tuple[list[str], list[str]]:
+    """Names in the ranking and names in the "Cálculo incompleto" block (D-7)."""
+    blocks = _blocks(rendered)
+    return list(parse_items(blocks[""])), list(parse_items(blocks.get("Cálculo incompleto", "")))
+
+
+def unknown_level_names(rendered: str) -> list[str]:
+    """Names in the "Nível desconhecido" block (D-9)."""
+    return list(parse_items(_blocks(rendered).get("Nível desconhecido", "")))
+
+
+def ts(hours_ago: float) -> str:
+    """ISO timestamp ``hours_ago`` before ``NOW``."""
+    return (NOW - timedelta(hours=hours_ago)).isoformat()
+
+
+class App:
+    """A configured application instance with fake I/O."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.input = ScriptedInput()
+        self.clipboard = FakeClipboard()
+        self.market = FakeMarket()
+        self.desktop = FakeDesktop()
+        self.clock = FakeClock()
+        self.notifications: list[dict[str, Any]] = []
+        self.displayed: list[str] = []
+        self.config = Config(
+            servers=[SERVER],
+            cities=[CITY, "Bonta"],
+            default_city=CITY,
+            professions=["ferreiro", "alfaiate"],
+            thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, scraping_update_hours=24),
+        )
+        self.config.notifications = NotificationSettings(recipients=("dono@example.com",))
+        self.config.current_server = SERVER
+        self.config.current_city = CITY
+
+        monkeypatch.setattr(builtins, "input", self.input)
+        monkeypatch.setattr(main, "copy", self.clipboard)
+        monkeypatch.setattr(main, "automation_backend", lambda: self.desktop)
+        # A wrong focus script must fail fast instead of waiting the real timeout
+        monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
+        monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
+        monkeypatch.setattr(main, "fetch_equipment_price", lambda n: self.market._fetch("equipamentos", n))
+        monkeypatch.setattr(main, "fetch_resource_price", lambda n: self.market._fetch("recursos", n))
+        monkeypatch.setattr(main, "fetch_consumable_price", lambda n: self.market._fetch("consumíveis", n))
+        monkeypatch.setattr(main, "send_email_in_background", lambda **kw: self.notifications.append(kw))
+        monkeypatch.setattr(main, "display_items", self.displayed.append)
+        monkeypatch.setattr(clock, "now", self.clock)
+
+    # ---- answers that depend on what the app just copied to the clipboard
+    def price_from_clipboard(self, prices: dict[str, int]) -> Callable[[str], str]:
+        return lambda prompt: str(prices[self.clipboard.last])
+
+    # ---- data setup
+    def write_catalogue(self, equipment: list[str], resources: list[str], consumables: Iterable[str] = ()) -> None:
+        # save_csv_data writes nothing for an empty list, so use a placeholder name no test uses
+        for names, path in (
+            (equipment, get_game_data_equipment_path()),
+            (resources, get_game_data_resources_path()),
+            (list(consumables) or ["(nenhum consumível)"], get_game_data_consumables_path()),
+        ):
+            save_csv_data([{"name": n} for n in names], path, fields=["name"])
+
+    def write_config(self) -> None:
+        """config.yaml from ``self.config`` (shared settings), plus state.yaml with ``last_scraped``."""
+        c = self.config
+
+        def items(values: Iterable[str]) -> str:
+            return "".join(f"\n  - {v}" for v in values) or " []"
+
+        text = (
+            f"servers:{items(c.servers)}\ncities:{items(c.cities)}\ndefault_city: {c.default_city}\n"
+            f"professions:{items(c.professions)}\nthresholds:\n"
+            f"  item_update_hours: {c.thresholds.item_update_hours}\n"
+            f"  resource_update_hours: {c.thresholds.resource_update_hours}\n"
+            f"  scraping_update_hours: {c.thresholds.scraping_update_hours}\n"
+        )
+        atomic_write_text(get_config_path(), text)
+        save_state(c)
+
+    def write_recipes(self, profession: str, recipes: dict[str, Any]) -> None:
+        save_data(recipes, get_recipes_path(profession))
+
+    def write_items(self, profession: str, items: dict[str, Any]) -> None:
+        save_data(items, get_profession_path(SERVER, profession))
+
+    def write_resources(self, resources: dict[str, Any]) -> None:
+        save_data(resources, get_resources_path(SERVER))
+
+    # ---- data inspection
+    def items(self, profession: str) -> dict[str, Any]:
+        return load_data(get_profession_path(SERVER, profession))
+
+    def recipes(self, profession: str) -> dict[str, Any]:
+        return load_data(get_recipes_path(profession))
+
+    def resources(self) -> dict[str, Any]:
+        return load_data(get_resources_path(SERVER))
+
+    # ---- running flows
+    def run(self, handler: Callable[[Config], None], steps: Iterable[Step]) -> None:
+        self.input.push(steps)
+        handler(self.config)
+        self.input.assert_consumed()
+
+    def view(self, profession_choice: str = "1") -> dict[str, ShownItem]:
+        """Option 2, sorted by level over 1-200: what the user sees for a profession."""
+        self.run(main.option2, [profession_choice, "2", "1-200"])
+        return parse_items(self.displayed[-1])

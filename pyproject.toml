@@ -1,6 +1,6 @@
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py315"
 
 [tool.ruff.lint]
 # E, F = basic Flake8, B = bugbear, I = import sorting
@@ -9,56 +9,50 @@ select = ["E", "F", "B", "I"]
 ignore = ["E203", "E501"]
 
 [tool.mypy]
-python_version = "3.11"
-warn_unused_configs = true
-warn_unused_ignores = true
-warn_redundant_casts = true
+python_version = "3.15"
+strict = true  # Phase 8: all strict checks, for the application and the tests
 warn_unreachable = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-strict_optional = true
-no_implicit_optional = true
 show_error_codes = true
 pretty = true
-ignore_missing_imports = true
+ignore_missing_imports = false
 exclude = "mutants"
-mypy_path = "typings"
+# tests/ holds the shared flow_harness helper module
+mypy_path = "typings,tests"
 explicit_package_bases = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "--maxfail=1 --disable-warnings --cov=app --cov-report=term-missing -q"
+addopts = "--cov --cov-report=term-missing -q"
 testpaths = ["tests"]
-pythonpath = ["app"]
 
 [tool.deptry]
+# Loaded with importlib in app/desktop.py, only on the platform that has them
+per_rule_ignores = { DEP002 = ["pygetwindow", "python-xlib"] }
 
 [tool.deptry.package_module_name_map]
 "opencv-python" = ["cv2"]
 "ruamel.yaml" = ["ruamel", "ruamel.yaml"]
 
-# optional: if you still have some false positives, you can ignore them like this:
-# ignore = ["DEP002"]
+
+[tool.coverage.report]
+# Phase 8: the suite fails if coverage drops below this (currently about 97 %)
+fail_under = 95
 
 [tool.coverage.run]
-source = ["app"]
+# main.py holds the menu flows; it must be measured too (TST-02)
+source = ["app", "main"]
 omit = [
+  # Need a desktop session and the game; their safety logic is in app/automation.py (tested)
   "app/auto.py",
-  "app/mailer.py",
+  "app/desktop.py",
 ]
 
 [tool.mutmut]
-paths_to_mutate = ["app"]
-runner="pytest --maxfail=1 --disable-warnings -q tests"
-backup = false
-dict_synonyms = ["dict", "struct", "mapping"]
-use_coverage = false
-exceptions_to_ignore = ["KeyboardInterrupt"]
-tests_timeout = 20
-runner_timeout = 30
-exclude = [
-    "app/auto.py",
-    "app/mailer.py",
-    "app/dofus_types.py",
-]
+# mutmut 3 setting names (the old ones were mutmut 2's and were silently ignored).
+source_paths = ["app"]
+# Not mutated: they need a desktop or the network (as in the coverage omit list), or have no logic
+do_not_mutate = ["app/auto.py", "app/desktop.py", "app/mailer.py", "app/dofus_types.py"]
+pytest_add_cli_args_test_selection = ["tests"]
+# --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply
+pytest_add_cli_args = ["--no-cov", "--maxfail=1", "--disable-warnings", "-q"]
+timeout_constant = 20.0  # seconds added to each mutant's time limit (was tests_timeout = 20)
