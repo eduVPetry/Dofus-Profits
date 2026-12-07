@@ -16,8 +16,6 @@ from app.dofus_types import RecipeEntry
 from app.io_utils import (
     DataFileError,
     load_csv_data,
-    load_recipes,
-    save_data,
 )
 from app.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
 from app.market_reading import Reading, normalize_name
@@ -25,13 +23,12 @@ from app.path_utils import (
     get_game_data_consumables_path,
     get_game_data_equipment_path,
     get_game_data_resources_path,
-    get_profession_path,
-    get_recipes_path,
     get_resources_path,
 )
 from app.price_book import PriceBook
-from app.pricing import Valuation, is_fresh, value_item
-from app.ranking import XP_SORTS, Entry, rank
+from app.pricing import is_fresh
+from app.profession import Profession
+from app.ranking import XP_SORTS, rank
 from app.refresh import OPTION4_POLICY, OPTION5_POLICY, RefreshIO, enter_manually, option1_policy, refresh_prices
 from app.render import format_price, render_items, render_ranking
 from app.scraping import ScrapeError, scrape
@@ -94,23 +91,6 @@ def prompt_recipe(item_name: str) -> RecipeEntry:
     return {
         "recipe": dict(zip(recipe_resources, quantities, strict=True)),
     }
-
-
-def valuation_of(name: str, recipes: dict[str, RecipeEntry], items: PriceBook, resources: PriceBook) -> Valuation:
-    entry = recipes.get(name)
-    recipe = entry.get("recipe") if isinstance(entry, dict) else None
-    return value_item(recipe, resources.price, items.price(name))
-
-
-def level_of(name: str, recipes: dict[str, RecipeEntry]) -> int | None:
-    entry = recipes.get(name)
-    return entry.get("level") if isinstance(entry, dict) else None
-
-
-def item_rows(
-    names: Iterable[str], recipes: dict[str, RecipeEntry], items: PriceBook, resources: PriceBook
-) -> list[tuple[str, int | None, Valuation]]:
-    return [(name, level_of(name, recipes), valuation_of(name, recipes, items, resources)) for name in names]
 
 
 def refresh_io(fetch: FetchPrice) -> RefreshIO:
@@ -212,13 +192,7 @@ def option1(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    # Load data
-    profession_path = get_profession_path(config.current_server, profession)
-    recipes_path = get_recipes_path(profession)
-
-    items = PriceBook.items(profession_path)
-    recipes: dict[str, RecipeEntry] = load_recipes(recipes_path)
-    resources = PriceBook.resources(get_resources_path(config.current_server))
+    data = Profession.load(config.current_server, profession)
 
     # Prompt user for option
     input_option = get_integer_input(
@@ -235,14 +209,7 @@ def option1(config: Config) -> None:
     else:  # input_option == 2
         # Ask user for level interval
         start_level, end_level = get_level_interval_input()
-        item_names = []
-        unknown_level = 0
-        for item_name in recipes:
-            level = level_of(item_name, recipes)
-            if level is None:
-                unknown_level += 1
-            elif start_level <= level <= end_level:
-                item_names.append(item_name)
+        item_names, unknown_level = data.recipes_in_levels(start_level, end_level)
         if unknown_level:
             print(f"{unknown_level} receita(s) de {profession} sem nível conhecido não entram no intervalo.")
         if not item_names:
@@ -254,18 +221,17 @@ def option1(config: Config) -> None:
 
     # Ensure recipes exist
     for item_name in item_names:
-        if item_name not in recipes:
+        if not data.has_recipe(item_name):
             print(f"A receita de [{item_name}] está faltando. É necessário adicionar sua receita.")
             print(
                 f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n"
             )
-            recipes[item_name] = prompt_recipe(item_name)
-            save_data(recipes, recipes_path)
+            data.add_recipe(item_name, prompt_recipe(item_name))
             print()
 
     # Keep every selected item listed, even while its price is unknown (Q-01)
     for item_name in item_names:
-        items.ensure_record(item_name)
+        data.items.ensure_record(item_name)
 
     blacklists = blacklist_by_category(config)
 
@@ -309,15 +275,16 @@ def option1(config: Config) -> None:
 
     # Extract item prices
     print("Iniciando a extração de preços de itens craftáveis.", end="\n\n")
-    refresh(items, set(item_names), "Preço de venda", thresholds.item_update_hours, "{category} craftáveis")
+    refresh(data.items, set(item_names), "Preço de venda", thresholds.item_update_hours, "{category} craftáveis")
 
     # Extract ingredient prices
-    target_resources = {resource for item_name in item_names for resource in recipes[item_name]["recipe"]}
     print("Iniciando a extração de preços de recursos para o craft.", end="\n\n")
-    refresh(resources, target_resources, "Preço de compra", thresholds.resource_update_hours, "{category}")
+    refresh(
+        data.resources, data.ingredients(item_names), "Preço de compra", thresholds.resource_update_hours, "{category}"
+    )
 
     # Display results: derived values are always computed from current prices (BL-02)
-    display_items(render_items(item_rows(item_names, recipes, items, resources)))
+    display_items(render_items(data.rows(item_names)))
 
 
 def option2(config: Config) -> None:
@@ -328,10 +295,7 @@ def option2(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    # Load data
-    items = PriceBook.items(get_profession_path(config.current_server, profession))
-    recipes: dict[str, RecipeEntry] = load_recipes(get_recipes_path(profession))
-    resources = PriceBook.resources(get_resources_path(config.current_server))
+    data = Profession.load(config.current_server, profession)
 
     # Ask for sort option
     sort_option = get_integer_input(
@@ -350,17 +314,8 @@ def option2(config: Config) -> None:
     if sort_option == 8:
         return  # User chose to go back to main menu
 
-    # Items with an unknown level cannot be placed by a level filter, the level sort or the XP sorts:
-    # they are listed in their own block instead (owner decision D-9).
-    entries: list[Entry] = []
-    unknown_level: list[tuple[str, int | None, Valuation]] = []
-    for name in items.names():
-        level = level_of(name, recipes)
-        valuation = valuation_of(name, recipes, items, resources)
-        if level is None:
-            unknown_level.append((name, None, valuation))
-        else:
-            entries.append(Entry(name, level, valuation))
+    # Items with an unknown level are listed in their own block (owner decision D-9)
+    entries, unknown_level = data.ranking_entries()
 
     user_level: int | None = None
     if sort_option in XP_SORTS:
@@ -419,10 +374,7 @@ def option4(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    # Load data
-    items = PriceBook.items(get_profession_path(config.current_server, profession))
-    recipes: dict[str, RecipeEntry] = load_recipes(get_recipes_path(profession))
-    resources = PriceBook.resources(get_resources_path(config.current_server))
+    data = Profession.load(config.current_server, profession)
 
     # Ask for the items to update
     item_names = catalogue_spelling(get_names_input('Itens ("[item1] [item2] [item3] ...") a serem atualizados: '))
@@ -431,14 +383,13 @@ def option4(config: Config) -> None:
 
     # Ensure that the item recipe exists; a typed recipe is saved (BL-04). A later API refresh may replace it (D-9).
     for item_name in item_names:
-        if item_name not in recipes:
+        if not data.has_recipe(item_name):
             print(f"A receita de {item_name} está faltando. É necessário adicionar sua receita.\n")
-            recipes[item_name] = prompt_recipe(item_name)
-            save_data(recipes, get_recipes_path(profession))
+            data.add_recipe(item_name, prompt_recipe(item_name))
         print()
 
     for name in item_names:
-        items.ensure_record(name)
+        data.items.ensure_record(name)
 
     # Update the prices, one market at a time: potions, planks etc. are not sold with the equipment
     blacklists = blacklist_by_category(config)
@@ -446,7 +397,7 @@ def option4(config: Config) -> None:
         print(f"Vá para o mercado de {category}.")
         get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
         refresh_prices(
-            items,
+            data.items,
             names,
             blacklists[category],
             label="Preço de venda",
@@ -455,7 +406,7 @@ def option4(config: Config) -> None:
             io=refresh_io(fetcher(category)),
         )
 
-    display_items(render_items(item_rows(item_names, recipes, items, resources)))
+    display_items(render_items(data.rows(item_names)))
 
 
 def option5(config: Config) -> None:
