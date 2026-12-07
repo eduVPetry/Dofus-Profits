@@ -222,7 +222,8 @@ uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --
 pytest                 # testes + cobertura (mínimo de 95 %)
 ruff check .           # lint
 ruff format .          # formatação
-mypy .                 # tipos (modo strict)
+mypy --platform linux . # tipos (modo strict), como no Linux
+mypy --platform win32 . # o mesmo, como no Windows (o código de cada sistema só é checado assim)
 deptry .               # dependências declaradas x usadas
 pre-commit install     # hooks antes de cada commit
 ```

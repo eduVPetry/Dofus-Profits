@@ -20,6 +20,11 @@ exclude = "mutants"
 mypy_path = "typings,tests"
 explicit_package_bases = true
 
+[[tool.mypy.overrides]]
+# Installed on Linux only: elsewhere its import cannot be resolved (app/uinput_input.py)
+module = "evdev"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "--cov --cov-report=term-missing -q"
