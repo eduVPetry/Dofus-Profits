@@ -28,7 +28,7 @@ from app.path_utils import (
 from app.price_book import PriceBook
 from app.pricing import is_fresh
 from app.profession import Profession
-from app.ranking import XP_SORTS, rank
+from app.ranking import SORTS, rank, sort_by_number
 from app.refresh import OPTION4_POLICY, OPTION5_POLICY, RefreshIO, enter_manually, option1_policy, refresh_prices
 from app.render import format_price, render_items, render_ranking
 from app.scraping import ScrapeError, scrape
@@ -298,34 +298,29 @@ def option2(config: Config) -> None:
     data = Profession.load(config.current_server, profession)
 
     # Ask for sort option
+    back = len(SORTS) + 1
+    choices = "".join(f"{sort.number}. {sort.label}\n" for sort in SORTS)
     sort_option = get_integer_input(
-        "========== Ordenar por ==========\n"
-        "1. Lucro\n"
-        "2. Nível\n"
-        "3. Retorno sobre investimento (ROI)\n"
-        "4. Custo de Craft\n"
-        "5. min(Preço de Venda, Custo de Craft)\n"
-        "6. Custo de Craft/XP\n"
-        "7. Lucro*XP\n"
-        "8. Voltar\n\n",
+        f"========== Ordenar por ==========\n{choices}{back}. Voltar\n\n",
         low=1,
-        high=8,
+        high=back,
     )
-    if sort_option == 8:
+    if sort_option == back:
         return  # User chose to go back to main menu
+    sort = sort_by_number(sort_option)
 
     # Items with an unknown level are listed in their own block (owner decision D-9)
     entries, unknown_level = data.ranking_entries()
 
     user_level: int | None = None
-    if sort_option in XP_SORTS:
+    if sort.uses_xp:
         user_level = get_integer_input(f"Qual é seu nível de {profession}? ", low=1, high=200)
     else:
         # Filter by level interval
         start_level, end_level = get_level_interval_input()
         entries = [e for e in entries if start_level <= e.level <= end_level]
 
-    ranked, unrankable = rank(entries, sort_option, user_level)
+    ranked, unrankable = rank(entries, sort, user_level)
     display_items(
         render_ranking(
             [(e.name, e.level, e.valuation) for e in ranked],

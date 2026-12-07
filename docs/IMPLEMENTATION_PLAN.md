@@ -697,7 +697,7 @@ Size: about 237 MB unpacked.
 
 **Postponed (owner, 2026-12-07):** Phase 10 goes ahead first; it helps any interface, whatever toolkit the Windows test leads to. **Still to do:** build and run it on Windows following `packaging/proof/README.md`, on a machine or Windows Sandbox without Python or Tesseract; report the window's text, whether SmartScreen warned, and the size.
 
-### Phase 10 — Separate the logic from the terminal — **the four planned steps done** (pull requests #11–#13 and this one)
+### Phase 10 — Separate the logic from the terminal — **the four planned steps done** (pull requests #11–#13 and #15)
 
 Done in small pull requests, smallest first: the mouse and keyboard protocol, one reading routine, the profession object, progress events.
 
@@ -711,6 +711,21 @@ Done in small pull requests, smallest first: the mouse and keyboard protocol, on
 | **Progress events (Observer):** `refresh_prices` and `enter_manually` print nothing. Each step is an event passed to `RefreshIO.progress` (`ItemStarted`, `PriceKept`, `PriceRead`, `ReadingSuspicious`, `PriceNotFound`, `BlacklistNotice`, `StepEnded`), and a typed price is asked with a `PriceRequest` (name, current price, whether a reading just failed) through `RefreshIO.ask_price`. `app/refresh_cli.py` prints them as before. **The terminal output is unchanged:** every test's printed output was recorded before the change and compared after it; the only difference was a temporary folder's name. New tests pin the event order a window will rely on | `app/refresh.py`, `app/refresh_cli.py`, `main.py`, `tests/test_refresh.py` |
 
 **Verification:** 502 passed, 1 skipped (`app/auto.py`, `app/profession.py`, `app/refresh.py` and `app/refresh_cli.py` 100 % covered; `main.py` leaves the same 17 lines uncovered as before); ruff, mypy (Linux and Windows) and deptry clean. The protocols change no behaviour; the reading routine is meant not to either, but only the game can confirm it.
+
+### Phase 11 — Ranking window — **in progress**
+
+Started before the Windows packaging test (Phase 9), on the owner's instruction (2026-12-07): assume for now that Qt and PyInstaller work for players on Windows. If that test fails, the window's toolkit is revisited.
+
+Steps, each its own pull request:
+1. **A record per sort** (this one).
+2. **The window:** PySide6 becomes an application dependency; a separate entry point opens it, and `main.py` keeps the terminal menu. Profession, level range and sort; the table updates when they change, best item first; incomplete items and items of unknown level in their own groups (D-7, D-9). Texts marked for translation (D-20). Tested with the same data as option 2's characterization tests.
+3. **Manual prices in the window:** typing a sell or resource price, saved at once as in the terminal.
+
+| Change | Files |
+|---|---|
+| **A record per sort:** `Sort` (`app/ranking.py`) holds each sort's menu number, label, key and direction; `SORTS` lists the seven in menu order and `sort_by_number` finds one. `rank` takes a `Sort`. Option 2's menu is built from `SORTS` (its text checked identical to the old one) | `app/ranking.py`, `main.py`, `tests/test_ranking.py` |
+
+**Verification:** 503 passed, 1 skipped; every test's printed output unchanged; `app/ranking.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean.
 
 ### Risks
 
