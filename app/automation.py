@@ -55,6 +55,7 @@ class AutomationUnavailable(Exception):
 class Window:
     handle: object  # platform window id; 0 when no window of ours is focused
     title: str
+    process: str = ""  # executable name without extension, when known (Windows)
 
 
 class Backend(Protocol):
@@ -81,8 +82,11 @@ class Backend(Protocol):
 
 def is_game_window(window: Window, terminal: Window) -> bool:
     # The terminal running this program may have "Dofus" in its title (e.g. the Dofus-Profits folder),
-    # so it is excluded by its handle.
-    return window.handle != terminal.handle and GAME_TITLE_MARKER in window.title.casefold()
+    # so it is excluded by its handle. Dofus 3's title is "Character - Class - version - Release", without
+    # "Dofus" (seen on Windows), so the process name (Dofus.exe) also identifies it.
+    if window.handle == terminal.handle:
+        return False
+    return GAME_TITLE_MARKER in window.title.casefold() or window.process.casefold() == GAME_TITLE_MARKER
 
 
 class Session:

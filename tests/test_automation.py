@@ -63,6 +63,13 @@ def test_terminal_with_dofus_in_its_title_is_not_the_game() -> None:
     assert not is_game_window(OTHER, TERMINAL)
 
 
+def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
+    game = Window(handle=4, title="Xabraladora - Sacrier - 3.7.14.18 - Release", process="Dofus")
+    assert is_game_window(game, TERMINAL)
+    assert not is_game_window(Window(handle=5, title="Notas - Release", process="notepad"), TERMINAL)
+    assert not is_game_window(Window(handle=1, title="", process="Dofus"), TERMINAL)  # same handle as the terminal
+
+
 def test_gives_up_when_the_game_never_gets_the_focus() -> None:
     desktop = FakeDesktop(focused=OTHER)
     time = FakeTime()
