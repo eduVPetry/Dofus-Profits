@@ -697,17 +697,20 @@ Size: about 237 MB unpacked.
 
 **Postponed (owner, 2026-12-07):** Phase 10 goes ahead first; it helps any interface, whatever toolkit the Windows test leads to. **Still to do:** build and run it on Windows following `packaging/proof/README.md`, on a machine or Windows Sandbox without Python or Tesseract; report the window's text, whether SmartScreen warned, and the size.
 
-### Phase 10 — Separate the logic from the terminal — **in progress**
+### Phase 10 — Separate the logic from the terminal — **the four planned steps done** (pull requests #11–#13 and this one)
 
 Done in small pull requests, smallest first: the mouse and keyboard protocol, one reading routine, the profession object, progress events.
+
+**Still in the terminal:** the option flows in `main.py` (choosing a profession, the level range, the market prompts, the notifications) still call `print` and `input` directly. They move when the window needs each one: the ranking in Phase 11, price updates in Phase 12.
 
 | Change | Files |
 |---|---|
 | **Mouse and keyboard protocols:** `Mouse` and `Keyboard` in `app/auto.py` list the calls it makes; `_Gui.mouse` and `_Gui.keyboard` use them instead of `Any`. mypy now checks that pynput's controllers and the Wayland devices (`app/uinput_input.py`) both have those calls (shown by renaming `Mouse.click` in `uinput_input.py`: mypy reports it). The test's fake keyboard accepted only text keys; widened to match | `app/auto.py`, `tests/test_auto.py` |
 | **One reading routine:** `_read_item` in `app/auto.py` does the steps every market shares (open the item, read the title, save the debug files, Esc); only reading the price rows differs, passed in as `_equipment_prices` or `_lot_prices`. Replaces `fetch_equipment_price`'s and `_fetch_lots_price`'s copies of those steps; the three `fetch_*_price` functions stay. **To check in the game:** one equipment, one resource and one consumable read as before | `app/auto.py` |
 | **Profession object:** `Profession` (`app/profession.py`) loads a profession's item prices, its recipes and the server's resource prices once, and answers what options 1, 2 and 4 asked of them in loose variables: an item's level and valuation, the recipes in a level range, the ingredients, the rows to show, the ranking entries. `main.py`'s `valuation_of`, `level_of` and `item_rows` move into it. No change in behaviour; the option tests run through it unchanged | `app/profession.py`, `main.py`, `tests/test_profession.py` |
+| **Progress events (Observer):** `refresh_prices` and `enter_manually` print nothing. Each step is an event passed to `RefreshIO.progress` (`ItemStarted`, `PriceKept`, `PriceRead`, `ReadingSuspicious`, `PriceNotFound`, `BlacklistNotice`, `StepEnded`), and a typed price is asked with a `PriceRequest` (name, current price, whether a reading just failed) through `RefreshIO.ask_price`. `app/refresh_cli.py` prints them as before. **The terminal output is unchanged:** every test's printed output was recorded before the change and compared after it; the only difference was a temporary folder's name. New tests pin the event order a window will rely on | `app/refresh.py`, `app/refresh_cli.py`, `main.py`, `tests/test_refresh.py` |
 
-**Verification:** 498 passed, 1 skipped (`app/auto.py` and `app/profession.py` 100 % covered; `main.py` leaves the same 17 lines uncovered as before); ruff, mypy (Linux and Windows) and deptry clean. The protocols change no behaviour; the reading routine is meant not to either, but only the game can confirm it.
+**Verification:** 502 passed, 1 skipped (`app/auto.py`, `app/profession.py`, `app/refresh.py` and `app/refresh_cli.py` 100 % covered; `main.py` leaves the same 17 lines uncovered as before); ruff, mypy (Linux and Windows) and deptry clean. The protocols change no behaviour; the reading routine is meant not to either, but only the game can confirm it.
 
 ### Risks
 

@@ -7,7 +7,7 @@ from contextlib import AbstractContextManager
 from sys import exit
 from typing import cast
 
-from app import automation, clock
+from app import automation, clock, refresh_cli
 from app.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from app.automation import AutomationAborted, AutomationUnavailable
 from app.clipboard import copy
@@ -38,7 +38,6 @@ from app.ui import (
     get_integer_input,
     get_level_interval_input,
     get_names_input,
-    get_price_input,
     get_profession_input,
     get_quantities_input,
     get_ready_input,
@@ -97,7 +96,8 @@ def refresh_io(fetch: FetchPrice) -> RefreshIO:
     """The CLI's side effects for the refresh service, looked up at call time (tests replace them here)."""
     return RefreshIO(
         copy=copy,
-        ask_price=lambda: get_price_input(end=""),
+        ask_price=refresh_cli.ask_price,
+        progress=refresh_cli.show,
         read_price=fetch,
         session=automated_reading,
         report_unavailable=report_unavailable,

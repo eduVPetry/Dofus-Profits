@@ -17,6 +17,11 @@ Rules common to all options:
   price is set aside and the item is incomplete until a price is read or typed;
 * automated input only runs inside a checked automation session (Q-09); when
   automation is unavailable, nothing is sent and the names go to manual entry (Q-08).
+
+The service prints nothing (Phase 10): it reports each step as an event to
+``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_price``
+with a ``PriceRequest``. ``app/refresh_cli.py`` shows them in the terminal; a
+window can show the same events its own way.
 """
 
 from __future__ import annotations
@@ -29,7 +34,6 @@ from enum import Enum
 from .automation import AutomationUnavailable, Session
 from .market_reading import Outcome, Reading
 from .price_book import PriceBook
-from .render import format_kamas, format_price
 
 
 class OnReadFailure(Enum):
@@ -51,12 +55,79 @@ OPTION4_POLICY = RefreshPolicy(reuse_fresh_hours=None, on_read_failure=OnReadFai
 OPTION5_POLICY = RefreshPolicy(reuse_fresh_hours=None, on_read_failure=OnReadFailure.COLLECT)
 
 
+# ---------------------------------------------------------------- progress events
+@dataclass(frozen=True)
+class BlacklistNotice:
+    """Some names of ``category`` are blacklisted: their prices will be typed (Q-06)."""
+
+    category: str
+
+
+@dataclass(frozen=True)
+class ItemStarted:
+    """Name ``count`` of ``total`` in this step is being handled."""
+
+    count: int
+    total: int
+    label: str  # what the price is: "Preço de venda" or "Preço de compra"
+    name: str
+
+
+@dataclass(frozen=True)
+class PriceKept:
+    """The stored price is recent enough and is not read again."""
+
+    name: str
+    price: int | None
+
+
+@dataclass(frozen=True)
+class PriceRead:
+    """OCR read the price, and it is saved."""
+
+    name: str
+    price: int
+
+
+@dataclass(frozen=True)
+class ReadingSuspicious:
+    """A single-digit price no other lot backs up (D-11): not stored, the item is incomplete."""
+
+    name: str
+
+
+@dataclass(frozen=True)
+class PriceNotFound:
+    """OCR found no price; ``note`` says why, when known."""
+
+    name: str
+    note: str | None
+
+
+@dataclass(frozen=True)
+class StepEnded:
+    """The blacklisted names, or the others, are done."""
+
+
+Event = BlacklistNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound | StepEnded
+
+
+@dataclass(frozen=True)
+class PriceRequest:
+    """A price the user is asked to type. An empty answer keeps ``current``."""
+
+    name: str
+    current: int | None
+    after_failed_read: bool  # True: OCR just failed (D-8); False: a blacklisted name or manual entry
+
+
 @dataclass(frozen=True)
 class RefreshIO:
     """The side effects the service needs, supplied by the CLI (and replaced in tests)."""
 
     copy: Callable[[str], None]  # put the name on the clipboard for the market search
-    ask_price: Callable[[], int | None]  # read a price typed by the user; None = skipped
+    ask_price: Callable[[PriceRequest], int | None]  # a price typed by the user; None = skipped
+    progress: Callable[[Event], None]  # what happened, to show
     read_price: Callable[[str], Reading]  # OCR for one name
     session: Callable[[], AbstractContextManager[Session]]
     report_unavailable: Callable[[AutomationUnavailable], None]
@@ -81,9 +152,9 @@ def enter_manually(
     report = report if report is not None else RefreshReport()
     names = list(names)
     for count, name in enumerate(names, start=1):
-        print(f"[{count}/{len(names)}] {label} de [{name}]: ", end="", flush=True)
+        io.progress(ItemStarted(count, len(names), label, name))
         io.copy(name)
-        _store_answer(book, name, io.ask_price(), report)
+        _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name), after_failed_read=False)), report)
     return report
 
 
@@ -115,58 +186,58 @@ def refresh_prices(
         hours = policy.reuse_fresh_hours
         return hours is not None and book.is_fresh(name, hours)
 
+    def ask(name: str, *, after_failed_read: bool) -> None:
+        request = PriceRequest(name, book.price(name), after_failed_read)
+        _store_answer(book, name, io.ask_price(request), report)
+
     def ask_now(name: str) -> None:
-        print(
-            f"Não foi possível ler o preço de [{name}]. Informe-o manualmente "
-            f"(vazio mantém o preço atual: {format_price(book.price(name))}): ",
-            end="",
-            flush=True,
-        )
-        _store_answer(book, name, io.ask_price(), report)
+        ask(name, after_failed_read=True)
+
+    def kept(count: int, total: int, name: str) -> None:
+        io.progress(ItemStarted(count, total, label, name))
+        io.progress(PriceKept(name, book.price(name)))
+        report.cached.append(name)
 
     # Blacklisted names: the market search is unreliable for them, so the user types the price (Q-06)
     if blacklisted:
-        print(f"Alguns {category} estão na blacklist e precisam ser atualizados manualmente.")
+        io.progress(BlacklistNotice(category))
     for count, name in enumerate(blacklisted, start=1):
-        print(f"[{count}/{len(blacklisted)}] {label} de [{name}]: ", end="", flush=True)
         if fresh(name):
-            print(format_price(book.price(name)))
-            report.cached.append(name)
+            kept(count, len(blacklisted), name)
         else:
+            io.progress(ItemStarted(count, len(blacklisted), label, name))
             io.copy(name)
-            _store_answer(book, name, io.ask_price(), report)
+            ask(name, after_failed_read=False)
     if blacklisted:
-        print()
+        io.progress(StepEnded())
 
     # Everything else is read automatically
     to_read = [name for name in others if not fresh(name)]
     if not to_read:
         for count, name in enumerate(others, start=1):
-            print(f"[{count}/{len(others)}] {label} de [{name}]: {format_price(book.price(name))}")
-            report.cached.append(name)
+            kept(count, len(others), name)
     else:
         try:
             with io.session() as session:
                 for count, name in enumerate(others, start=1):
-                    print(f"[{count}/{len(others)}] {label} de [{name}]: ", end="", flush=True)
                     if fresh(name):
-                        print(format_price(book.price(name)))
-                        report.cached.append(name)
+                        kept(count, len(others), name)
                         continue
+                    io.progress(ItemStarted(count, len(others), label, name))
                     io.copy(name)
                     reading = io.read_price(name)
                     if reading.outcome is Outcome.PRICE and reading.price is not None:
                         book.set_price(name, reading.price)  # saved at once: an abort keeps it (REL-02)
                         report.read.append(name)
-                        print(format_kamas(reading.price))
+                        io.progress(PriceRead(name, reading.price))
                         continue
                     if reading.outcome is Outcome.SUSPICIOUS:
                         # D-11: not stored, not asked; the item is incomplete until a trusted price comes
                         book.mark_suspicious(name)
                         report.suspicious.append(name)
-                        print("leitura suspeita (preço de um dígito sem confirmação de outro lote)")
+                        io.progress(ReadingSuspicious(name))
                         continue
-                    print(f"não encontrado ({reading.note})" if reading.note else "não encontrado")
+                    io.progress(PriceNotFound(name, reading.note))
                     if policy.on_read_failure is OnReadFailure.ASK_NOW:
                         # The user types in the terminal: focus checks pause, and input resumes
                         # only once the game has the focus again.
@@ -184,6 +255,6 @@ def refresh_prices(
             else:
                 report.not_found = to_read
     if others:
-        print()
+        io.progress(StepEnded())
 
     return report
