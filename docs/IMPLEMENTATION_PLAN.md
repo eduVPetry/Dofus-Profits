@@ -724,8 +724,9 @@ Steps, each its own pull request:
 | Change | Files |
 |---|---|
 | **A record per sort:** `Sort` (`app/ranking.py`) holds each sort's menu number, label, key and direction; `SORTS` lists the seven in menu order and `sort_by_number` finds one. `rank` takes a `Sort`. Option 2's menu is built from `SORTS` (its text checked identical to the old one) | `app/ranking.py`, `main.py`, `tests/test_ranking.py` |
+| **The window:** `python window.py` opens it; `main.py` keeps the terminal menu. Server, profession, sort, and the level range (or the profession level for the XP sorts); the table updates when one changes, **best item first**, with incomplete items (D-7) and items of unknown level (D-9) in their own groups and what each incomplete item lacks. **Recarregar** reads the files again after prices change in the terminal. A broken data file is reported in the status bar and left alone. Texts go through Qt's `tr` (D-20). The results come from `Profession.ranking`, which option 2 now uses too, so both rank the same way by construction. `pyside6-essentials` 6.12.1 (and `shiboken6`) added to the requirements and pins; no other pin moved. The window does not refresh recipes from the API: `main.py` still does that at start | `window.py`, `app/window.py`, `app/profession.py`, `main.py`, `requirements.txt`, `constraints.txt`, `pyproject.toml`, `tests/test_window.py`, `README.md` |
 
-**Verification:** 503 passed, 1 skipped; every test's printed output unchanged; `app/ranking.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean.
+**Verification:** 517 passed, 1 skipped; every test's printed output unchanged; `app/ranking.py`, `app/profession.py` and `app/window.py` 100 % covered. The window's tests compare it with option 2 run through the menu, for all seven sorts, on data with incomplete and unknown-level items; they run without a screen (Qt's offscreen mode). Rendered offscreen with sample data and looked at: the terminal's bright green was unreadable on white, so the window has darker colours. Not yet opened on a real desktop or on Windows; ruff, mypy (Linux and Windows) and deptry clean.
 
 ### Risks
 

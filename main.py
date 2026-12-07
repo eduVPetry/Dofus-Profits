@@ -28,7 +28,7 @@ from app.path_utils import (
 from app.price_book import PriceBook
 from app.pricing import is_fresh
 from app.profession import Profession
-from app.ranking import SORTS, rank, sort_by_number
+from app.ranking import SORTS, sort_by_number
 from app.refresh import OPTION4_POLICY, OPTION5_POLICY, RefreshIO, enter_manually, option1_policy, refresh_prices
 from app.render import format_price, render_items, render_ranking
 from app.scraping import ScrapeError, scrape
@@ -309,25 +309,14 @@ def option2(config: Config) -> None:
         return  # User chose to go back to main menu
     sort = sort_by_number(sort_option)
 
-    # Items with an unknown level are listed in their own block (owner decision D-9)
-    entries, unknown_level = data.ranking_entries()
-
-    user_level: int | None = None
     if sort.uses_xp:
         user_level = get_integer_input(f"Qual é seu nível de {profession}? ", low=1, high=200)
+        ranking = data.ranking(sort, user_level=user_level)
     else:
-        # Filter by level interval
-        start_level, end_level = get_level_interval_input()
-        entries = [e for e in entries if start_level <= e.level <= end_level]
+        ranking = data.ranking(sort, levels=get_level_interval_input())
 
-    ranked, unrankable = rank(entries, sort, user_level)
-    display_items(
-        render_ranking(
-            [(e.name, e.level, e.valuation) for e in ranked],
-            [(e.name, e.level, e.valuation) for e in unrankable],
-            unknown_level,
-        )
-    )
+    # Items with an unknown level are listed in their own block (owner decision D-9)
+    display_items(render_ranking(ranking.ranked, ranking.incomplete, ranking.unknown_level))
 
 
 def option3(config: Config) -> None:
