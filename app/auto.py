@@ -61,6 +61,8 @@ TITLE_CONFIG = "--psm 7"  # one line of text
 TITLE_LANGUAGE = "por"  # accents read correctly; without it, English is used (accents are ignored anyway)
 PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25
+SEARCH_WAIT_SECONDS = 3.0  # how long to wait for the search results, after the first check
+SEARCH_POLL_SECONDS = 0.25
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
 
 
@@ -231,6 +233,9 @@ def _open_item() -> tuple[Img, str | None]:
     reason (for the user and the debug output). Nothing is clicked where nothing
     was found.
     """
+    # Before the first capture: with the game in the background, the capture shows another window and the
+    # item was reported as "market not found" instead of the automation stopping (Osso de Chafer, Windows run).
+    automation.checkpoint()
     shot = capture_screen()
     result_list = find_result_list(shot)
     if result_list is None:
@@ -247,10 +252,18 @@ def _open_item() -> tuple[Img, str | None]:
     press_ctrl_v()
     pause(uniform(0.75, 1.0))
 
-    shot = capture_screen()
-    result = first_result(shot, result_list)
-    if result is None:
-        return shot, NO_SEARCH_RESULT
+    # The results take a moment to appear: on Windows a capture 0.75-1 s after the paste still showed
+    # the market's empty "choose a category" state or "no element matches", for items that exist.
+    waited = 0.0
+    while True:
+        shot = capture_screen()
+        result = first_result(shot, result_list)
+        if result is not None:
+            break
+        if waited >= SEARCH_WAIT_SECONDS:
+            return shot, NO_SEARCH_RESULT
+        pause(SEARCH_POLL_SECONDS)
+        waited += SEARCH_POLL_SECONDS
     move_mouse_with_randomness(_on_screen(result, shot), duration=uniform(0.5, 0.75))
     click_mouse()
     pause(uniform(0.6, 0.75))
