@@ -74,11 +74,10 @@ class DesktopBackend:
     def active_window(self) -> Window | None:
         if sys.platform == "win32":
             return self._windows_active_window()
-        if (
-            sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not wayland_session()
-        ):  # stale there: see above
+        elif sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not wayland_session():
             return self._x11_active_window()
-        return None
+        else:  # macOS, or Wayland, where X reports a stale window (see above)
+            return None
 
     def _windows_active_window(self) -> Window | None:
         try:
