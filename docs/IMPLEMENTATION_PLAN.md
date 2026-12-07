@@ -651,6 +651,18 @@ Two separate parts:
 
 The interface and the game language could differ, but players usually use the same one. Proposed: one setting, with the game language following the interface by default.
 
+### Code structure (owner, 2026-12-07)
+
+The code follows "functional core, imperative shell": pricing, ranking and lot parsing are pure functions over frozen dataclasses; objects hold state or wrap the system (`PriceBook`, `automation.Session`, `DesktopBackend`, the uinput devices). **No general rewrite to classes:** the pure core is what makes it easy to test. Three targeted changes, each in the phase that needs it:
+
+| Phase | Change | Why |
+|---|---|---|
+| 10 | One object for **a profession on a server**: its items, recipes and resource prices, loaded once | Options 1, 2 and 4 each load the same three files and pass them around in loose variables; the window needs one place that holds what it shows |
+| 11 | A small record per **sort**: label, key function, direction (replacing the numbers 1–7 in `app/ranking.py` and the labels written in the menu prompt) | The window fills a list from it, and the labels can be translated. A dataclass, not a class hierarchy |
+| 15 | A **price reader object** created for one game language and screen | Today the OCR language is a module constant in `app/auto.py`, cached in module variables; several languages need it per reader |
+
+The window itself is classes (Qt's widgets and table models), over the same pure functions.
+
 ### Risks
 
 - **Packaging** is the largest unknown, which is why it comes first: bundling Tesseract and its Portuguese data, the Linux input libraries, the download size, and Windows warnings about an unsigned program.
