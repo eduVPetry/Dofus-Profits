@@ -506,6 +506,23 @@ def test_option4_does_not_notify(priced: App) -> None:
     assert priced.notifications == []
 
 
+def test_option4_reads_each_item_in_its_own_market(app: App) -> None:
+    app.write_catalogue(equipment=["Espada", "Gultar"], resources=["Tábua"], consumables=["Pão", "Gultar"])
+    names = ["Pão", "Espada", "Tábua", "Gultar"]
+    app.write_recipes("ferreiro", {n: {"recipe": {"Ferro": 1}} for n in names})
+    app.config.consumables_blacklist = ["Pão"]
+    app.market.prices = {"Espada": 1000, "Gultar": 2000, "Tábua": 30}
+
+    typed = "[pao] [Espada] [Tábua] [Gultar]"
+    app.run(main.option4, ["1", typed, "s", app.price_from_clipboard({"Pão": 15}), "s", "s"])
+
+    # a name sold in two markets is read once, as equipment
+    assert app.market.calls == [("equipamentos", "Espada"), ("equipamentos", "Gultar"), ("recursos", "Tábua")]
+    stored = app.items("ferreiro")
+    assert {n: stored[n]["sell_price"] for n in names} == {"Pão": 15, "Espada": 1000, "Tábua": 30, "Gultar": 2000}
+    assert list(parse_items(app.displayed[-1])) == names
+
+
 # ============================================================================= option 5
 def test_option5_updates_resources_and_dependent_items_in_all_professions(app: App) -> None:
     app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
