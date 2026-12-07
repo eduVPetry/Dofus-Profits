@@ -26,9 +26,11 @@ import cv2
 import numpy as np
 from pytesseract import get_languages, image_to_string
 
-from . import automation
+from . import automation, uinput_input
 from .automation import pause
+from .display_server import wayland_session
 from .market_reading import (
+    Outcome,
     Reading,
     equipment_reading,
     lots_reading,
@@ -47,14 +49,12 @@ from .market_screen import (
     prepare_for_ocr,
     price_cell,
     search_box,
-    title_cell,
+    title_cells,
 )
 
 if TYPE_CHECKING:
-    from pynput.keyboard import Controller as KeyboardController
     from pynput.keyboard import Key
     from pynput.mouse import Button
-    from pynput.mouse import Controller as MouseController
 
 OCR_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789.,"  # one line of digits and separators
 TITLE_CONFIG = "--psm 7"  # one line of text
@@ -73,8 +73,8 @@ class _Gui:
     impossible without a graphical session.
     """
 
-    mouse: MouseController
-    keyboard: KeyboardController
+    mouse: Any  # pynput's controllers, or app/uinput_input.py's under Wayland (same calls)
+    keyboard: Any
     key: type[Key]
     button: type[Button]
     screenshot: Callable[..., Any]
@@ -103,9 +103,15 @@ def _get_gui() -> _Gui:
         from pynput.mouse import Controller as MouseController
 
         width, height = size()
+        mouse: Any = MouseController()
+        keyboard: Any = KeyboardController()
+        if wayland_session():
+            # X input (pynput) does not move the compositor's pointer under Wayland: use
+            # kernel virtual devices instead. The X pointer still tells where the cursor starts.
+            mouse, keyboard = uinput_input.create(width, height, start=lambda: MouseController().position)
         _gui = _Gui(
-            mouse=MouseController(),
-            keyboard=KeyboardController(),
+            mouse=mouse,
+            keyboard=keyboard,
             key=Key,
             button=Button,
             screenshot=grab,
@@ -157,6 +163,15 @@ def double_click_with_hold(hold_duration: float = 0.05, interval: float = 0.1) -
     gui.mouse.release(gui.button.left)
 
 
+def press_ctrl_a() -> None:
+    """Select all the text in the focused field, so a paste replaces it."""
+    automation.checkpoint()
+    keyboard = _get_gui().keyboard
+    with keyboard.pressed(_get_gui().key.ctrl):
+        keyboard.press("a")
+        keyboard.release("a")
+
+
 def press_ctrl_v() -> None:
     """Simulate Ctrl+V (paste) using the keyboard."""
     automation.checkpoint()
@@ -203,29 +218,39 @@ def move_mouse_with_randomness(target: Target, duration: float) -> None:
 
 
 # ---------------------------------------------------------------- one item
-def _open_item() -> Img | None:
+MARKET_NOT_FOUND = "mercado não encontrado na tela"
+NO_SEARCH_RESULT = "a busca não encontrou nenhum item"
+NO_PRICE_PANEL = "a janela de preços do item não abriu"
+UNREADABLE_PRICES = "preços ilegíveis"
+
+
+def _open_item() -> tuple[Img, str | None]:
     """Search the market for the name on the clipboard and open the first result.
 
-    Returns a screenshot showing the item's price panel, or None when the market
-    is not on screen, the search found nothing or no price panel appeared. Nothing
-    is clicked where nothing was found.
+    Returns the last screenshot taken and, when the price panel is not on it, the
+    reason (for the user and the debug output). Nothing is clicked where nothing
+    was found.
     """
     shot = capture_screen()
     result_list = find_result_list(shot)
     if result_list is None:
-        return None
+        return shot, MARKET_NOT_FOUND
 
     move_mouse_with_randomness(_on_screen(search_box(result_list), shot), duration=uniform(0.4, 0.75))
     pause(uniform(0.33, 0.5))
     click_mouse()
     pause(uniform(0.5, 0.75))
+    # The box keeps the previous search: without selecting it first, the paste was appended
+    # to it ("MangualMartelo Martel" in the owner's Fedora run) and the search found nothing.
+    press_ctrl_a()
+    pause(uniform(0.15, 0.3))
     press_ctrl_v()
     pause(uniform(0.75, 1.0))
 
     shot = capture_screen()
     result = first_result(shot, result_list)
     if result is None:
-        return None
+        return shot, NO_SEARCH_RESULT
     move_mouse_with_randomness(_on_screen(result, shot), duration=uniform(0.5, 0.75))
     click_mouse()
     pause(uniform(0.6, 0.75))
@@ -233,8 +258,12 @@ def _open_item() -> Img | None:
     waited = 0.0
     while True:
         shot = capture_screen()
-        if find_price_rows(shot) or waited >= PANEL_WAIT_SECONDS:
-            return shot
+        if find_price_rows(shot):
+            return shot, None
+        if waited >= PANEL_WAIT_SECONDS:
+            # The list may still have shown the previous search's results when it was checked:
+            # if it is empty now, the search found nothing (seen in the owner's Fedora run).
+            return shot, NO_SEARCH_RESULT if first_result(shot, result_list) is None else NO_PRICE_PANEL
         pause(PANEL_POLL_SECONDS)
         waited += PANEL_POLL_SECONDS
 
@@ -253,11 +282,21 @@ def _ocr_title(cell: Img) -> str:
     return str(image_to_string(prepare_for_ocr(cell), lang=_title_language, config=TITLE_CONFIG)).strip()
 
 
-def _opened_title(shot: Img | None, rows: list[Box]) -> str | None:
-    """The opened item's title; None when no price panel is open."""
-    if shot is None or not rows:
-        return None
-    return _ocr_title(title_cell(rows[0]).crop(shot))
+def _read_title(name: str, shot: Img, first_row: Box) -> tuple[str, bool]:
+    """The item window's title, and whether it is the name searched for.
+
+    Both places a title can be are read (set items have one more line); the exact-match
+    rule decides, so trying two places cannot accept another item.
+    """
+    titles = [_ocr_title(cell.crop(shot)) for cell in title_cells(first_row)]
+    for title in titles:
+        if title_matches(name, title):
+            return title, True
+    return titles[0], False
+
+
+def _not_found(reason: str) -> Reading:
+    return Reading(Outcome.NOT_FOUND, note=reason)
 
 
 def safe_filename(name: str) -> str:
@@ -265,48 +304,64 @@ def safe_filename(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]", "_", name)
 
 
-def _debug_save(name: str, shot: Img | None, texts: list[tuple[str, str]], reading: Reading) -> None:
+def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Reading) -> None:
     directory = os.environ.get(DEBUG_DIR_ENV)
     if not directory:
         return
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     stem = f"{datetime.now():%Y%m%d-%H%M%S}_{safe_filename(name)}"
-    if shot is not None:
-        cv2.imwrite(str(folder / f"{stem}.png"), shot)
+    cv2.imwrite(str(folder / f"{stem}.png"), shot)  # always: the capture shows why nothing was found
     lines = [f"{lot!r} {price!r}" for lot, price in texts] + [repr(reading)]
     (folder / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def fetch_equipment_price(equipment_name: str) -> Reading:
-    shot = _open_item()
-    rows = find_price_rows(shot) if shot is not None else []
-    title = _opened_title(shot, rows)
-    text = _ocr(price_cell(rows[0]).crop(shot)) if shot is not None and rows else None
-    if title is not None and not title_matches(equipment_name, title):
-        reading = wrong_item(title)  # another item opened: its price is not this one's
+    shot, problem = _open_item()
+    texts: list[tuple[str, str]] = []
+    if problem is not None:
+        reading = _not_found(problem)
     else:
-        reading = equipment_reading(text)
-    _debug_save(equipment_name, shot, [("título", title or ""), ("1", text or "")], reading)
-    press_esc()  # Close item window (always, as before: see D-10)
+        rows = find_price_rows(shot)
+        title, matches = _read_title(equipment_name, shot, rows[0])
+        text = _ocr(price_cell(rows[0]).crop(shot))
+        texts = [("título", title), ("1", text)]
+        if not matches:
+            reading = wrong_item(title)  # another item opened: its price is not this one's
+        else:
+            reading = equipment_reading(text)
+            if reading.outcome is Outcome.NOT_FOUND:
+                reading = _not_found("preço ilegível ou de um dígito")
+    _debug_save(equipment_name, shot, texts, reading)
+    if problem is None:
+        # Close the item window. Only when one opened: with none open, Esc closes the market
+        # (seen in the owner's first Fedora run). Before, the first result was always clicked,
+        # so a window always opened; now nothing is clicked when the search finds nothing (D-10).
+        press_esc()
     return reading
 
 
 def _fetch_lots_price(name: str) -> Reading:
     """Resources and consumables: every lot is read and cross-checked (Q-02, D-5)."""
-    shot = _open_item()
-    rows = find_price_rows(shot) if shot is not None else []
-    title = _opened_title(shot, rows)
-    texts = (
-        [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows] if shot is not None else []
-    )
-    if title is not None and not title_matches(name, title):
-        reading = wrong_item(title)  # another item opened: its prices are not this one's
+    shot, problem = _open_item()
+    texts: list[tuple[str, str]] = []
+    if problem is not None:
+        reading = _not_found(problem)
     else:
-        lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
-        reading = lots_reading(lots)
-    _debug_save(name, shot, [("título", title or ""), *texts], reading)
-    if rows:
+        rows = find_price_rows(shot)
+        title, matches = _read_title(name, shot, rows[0])
+        texts = [("título", title)] + [
+            (_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows
+        ]
+        if not matches:
+            reading = wrong_item(title)  # another item opened: its prices are not this one's
+        else:
+            lots = [lot for lot in (parse_lot(size, total) for size, total in texts[1:]) if lot is not None]
+            reading = lots_reading(lots)
+            if reading.outcome is Outcome.NOT_FOUND:
+                reading = _not_found(UNREADABLE_PRICES)
+    _debug_save(name, shot, texts, reading)
+    if problem is None:
         press_esc()  # Close the item window; with no window open, Esc would close the market (D-10)
     return reading
 

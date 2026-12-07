@@ -1,6 +1,6 @@
 # Pinned versions for every runtime and dev dependency (Windows, Linux; Python 3.15+).
-# Regenerate: uv pip compile requirements.txt dev-requirements.txt --universal --python-version 3.15 --no-annotate --no-header -o constraints.txt (keep these three lines)
-# Install:    pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt
+# Regenerate: uv pip compile requirements.txt dev-requirements.txt --override overrides.txt --universal --python-version 3.15 --no-annotate --no-header -o constraints.txt (keep these three lines)
+# Install:    uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 ast-serialize==0.13.1
 certifi==2026.11.20
 cffi==2.1.1 ; platform_python_implementation != 'PyPy' and sys_platform == 'linux'
@@ -62,7 +62,7 @@ pytest-cov==7.1.0
 pytest-mock==3.17.0
 python-discovery==1.9.10
 python-xlib==0.33 ; sys_platform == 'linux' or 'linux' in sys_platform
-python3-xlib==0.15 ; sys_platform == 'linux'
+python3-xlib==0.15 ; sys_platform == 'never'
 pytweening==1.2.0
 pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
 pyyaml==6.0.4

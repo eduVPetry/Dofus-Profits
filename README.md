@@ -22,7 +22,7 @@ Os preços são lidos do mercado do jogo por automação (mouse, teclado e OCR) 
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
   - Windows: instalador do [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki); em *Additional language data*, marque **Portuguese**. Adicione a pasta de instalação ao `PATH`.
   - Sem o modelo de português, o inglês é usado; os acentos são ignorados na comparação, mas a leitura dos nomes é menos confiável.
-- **Linux: área de transferência.** Instale `wl-clipboard` (Wayland), ou `xclip`/`xsel` (X11).
+- **Linux: área de transferência.** Instale o **`xclip`** (Fedora: `sudo dnf install xclip`). Em Wayland ele é obrigatório: o jogo roda via XWayland e só cola o que está na área de transferência do X; o `wl-clipboard` sozinho não basta (o nome buscado não chega ao jogo).
 
 Sem Tesseract, ou sem acesso a mouse, teclado e tela, o programa continua funcionando: os preços são digitados à mão (veja [Automação](#-automação)).
 
@@ -32,19 +32,31 @@ Sem Tesseract, ou sem acesso a mouse, teclado e tela, o programa continua funcio
 git clone https://github.com/eduVPetry/Dofus-Profits.git
 cd Dofus-Profits
 
+# Com uv (recomendado no Linux, veja abaixo)
+uv venv --python 3.15 .venv
+uv pip install -r requirements.txt -c constraints.txt --override overrides.txt
+
+# Ou com pip
 python3 -m venv .venv          # Linux/macOS
 py -3.15 -m venv .venv         # Windows
 source .venv/bin/activate      # Linux/macOS
 .venv\Scripts\activate         # Windows
-
-# As versões testadas estão fixadas em constraints.txt
 pip install -r requirements.txt -c constraints.txt
 ```
+
+As versões testadas estão fixadas em `constraints.txt`.
+
+**Linux com pip:** o `pyautogui` ainda exige o `python3-xlib`, um fork antigo que instala o mesmo pacote `Xlib` do `python-xlib` (usado pelo `pynput`) e sobrescreve parte dele; a automação fica indisponível ("module 'Xlib.X' has no attribute …"). O uv evita isso com `--override overrides.txt`. O pip não tem essa opção; depois de instalar, rode:
+```bash
+pip uninstall -y python3-xlib && pip install --force-reinstall --no-deps -c constraints.txt python-xlib
+```
+No Windows nenhum dos dois é instalado.
 
 ## ▶️ Uso
 
 ```bash
-python main.py
+uv run python main.py          # com uv, sem ativar o ambiente
+python main.py                 # com o ambiente ativado
 ```
 
 Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `scraping_update_hours`). Sem internet, aparece um aviso e os dados locais são usados.
@@ -109,7 +121,7 @@ A área de transferência é restaurada ao final.
 |---|---|
 | Windows | Suportado: detecção de janela com pygetwindow. **Ainda não testado com o jogo** |
 | Linux X11 | Suportado: detecção de janela com python-xlib. **Ainda não testado com o jogo** |
-| Linux Wayland | Só funciona se o jogo rodar via **XWayland**. Mouse, teclado, F8 e captura de tela ainda não foram verificados com o jogo. Em Wayland puro, use a entrada manual |
+| Linux Wayland | O jogo precisa rodar via **XWayland** (no Fedora/KDE ele roda). Em Wayland **não é possível saber qual janela está em foco**: o sistema continua informando o jogo como ativo mesmo com o terminal em foco. Por isso o programa pede confirmação, dá 5 segundos para você clicar no jogo e **não interrompe ao perder o foco**: use F8 ou o canto do mouse. O mouse e o teclado são simulados por dispositivos virtuais do kernel (`/dev/uinput`; no Fedora o usuário já tem acesso), porque o mouse simulado pelo X não move o cursor real em Wayland. Ainda não verificado com o jogo |
 
 Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
 
@@ -177,8 +189,8 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 |---|---|
 | "Erro em um arquivo de dados" ao iniciar | Arquivo JSON/YAML corrompido ou com formato inesperado. A mensagem mostra o arquivo e o problema. Corrija-o ou restaure de um backup; o programa não o altera |
 | "não foi possível atualizar as receitas pela API" | Sem internet ou API fora do ar. Os dados locais são usados; nova tentativa na próxima execução |
-| "A leitura automática de preços não está disponível" | Veja a lista mostrada: Tesseract fora do `PATH`, área de transferência sem `wl-clipboard`/`xclip`, ou sessão Wayland sem XWayland |
-| "a janela do Dofus não recebeu o foco" | Você não clicou no jogo em 30 s, ou o jogo roda nativamente em Wayland |
+| "A leitura automática de preços não está disponível" | Veja a lista mostrada: Tesseract fora do `PATH`, `xclip` não instalado (Linux), ou sessão Wayland sem XWayland |
+| "a janela do Dofus não recebeu o foco" | Você não clicou no jogo em 30 s |
 | Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
 | "leitura suspeita" | Um preço de um dígito sem confirmação de outro lote. Confira no jogo; se o preço estiver certo e só houver um lote, coloque o item na blacklist ou leia de novo quando houver mais lotes |
 | "não encontrado (item aberto: …)" | O primeiro resultado da busca era outro item, ou o título não foi lido. Se acontecer sempre com o mesmo nome, coloque-o na blacklist. Nomes longos que quebram em duas linhas na janela do item ainda não foram testados |
@@ -204,7 +216,7 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 ## 🧹 Desenvolvimento
 
 ```bash
-pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt
+uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 
 pytest                 # testes + cobertura (mínimo de 95 %)
 ruff check .           # lint
@@ -227,7 +239,10 @@ Dofus-Profits/
 │   ├── render.py        # Formatação da saída no terminal
 │   ├── ui.py            # Leitura e validação da entrada do usuário
 │   ├── automation.py    # Segurança da automação (foco, F8, canto do mouse)
-│   ├── desktop.py       # Adaptador por sistema (Windows, X11/XWayland)
+│   ├── clipboard.py     # Área de transferência (xclip em Wayland)
+│   ├── display_server.py # Detecta sessão Wayland
+│   ├── uinput_input.py  # Mouse e teclado virtuais em Wayland (/dev/uinput)
+│   ├── desktop.py       # Adaptador por sistema (Windows, X11; em Wayland o foco é desconhecido)
 │   ├── auto.py          # Mouse, teclado, captura de tela e OCR
 │   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
 │   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)

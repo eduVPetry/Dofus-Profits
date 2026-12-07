@@ -37,6 +37,10 @@ PRICE_CELL = (0.30, 0.68)  # right-aligned digits, before the kama icon
 # reads exactly from -4.65..-3.55 to -4.55..-3.65 on both systems; the middle is used.
 TITLE_SPAN_X = (0.18, 1.04)
 TITLE_SPAN_Y = (-4.6, -3.6)
+# Items of a set have one more line under the title ("Conjunto do Boon"), which pushes
+# the rows down: their title is this many row heights higher still (reads from -0.45
+# to -0.7 on the owner's Fedora capture of Boonihime).
+SET_LINE_SHIFT = -0.56
 
 
 @dataclass(frozen=True)
@@ -95,15 +99,21 @@ def price_cell(row: Box) -> Box:
     return row.part(PRICE_CELL)
 
 
-def title_cell(first_row: Box) -> Box:
+def title_cell(first_row: Box, set_item: bool = False) -> Box:
     left, right = TITLE_SPAN_X
     top, bottom = TITLE_SPAN_Y
+    shift = SET_LINE_SHIFT if set_item else 0.0
     return Box(
         first_row.x + round(left * first_row.w),
-        first_row.y + round(top * first_row.h),
+        first_row.y + round((top + shift) * first_row.h),
         round((right - left) * first_row.w),
         round((bottom - top) * first_row.h),
     )
+
+
+def title_cells(first_row: Box) -> list[Box]:
+    """Where the title can be: a plain item, then an item of a set (one line higher)."""
+    return [title_cell(first_row), title_cell(first_row, set_item=True)]
 
 
 def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:

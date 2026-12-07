@@ -7,11 +7,10 @@ from contextlib import AbstractContextManager
 from sys import exit
 from typing import cast
 
-from pyperclip import copy
-
 from app import automation, clock
 from app.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from app.automation import AutomationAborted, AutomationUnavailable
+from app.clipboard import copy
 from app.config import Config, load_config, save_state
 from app.dofus_types import RecipeEntry
 from app.io_utils import (
@@ -65,8 +64,9 @@ def automation_backend() -> automation.Backend:
 
 def confirm_unverifiable_focus() -> bool:
     print(
-        "Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, Wayland sem "
-        "XWayland).\nA automação enviará cliques e teclas para a janela que estiver em foco."
+        "Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
+        "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou "
+        "mouse no canto superior esquerdo da tela."
     )
     return get_bool_input("Deseja continuar mesmo assim? [S/N] ")
 
