@@ -133,34 +133,46 @@ def classify_by_market(names: set[str]) -> dict[str, set[str]]:
     }
 
 
-def catalogue_spelling(names: set[str]) -> set[str]:
+def catalogue_spelling(names: Iterable[str]) -> list[str]:
     """Typed names as the catalogue writes them: recipes look prices up by the exact name, while the
     market search and the title check ignore case and accents. Unknown or ambiguous names are left
-    out with a message. Without a catalogue (never downloaded) the names are kept as typed."""
+    out with a message. Without a catalogue (never downloaded) the names are kept as typed.
+    The order is kept and repeats are dropped."""
     catalogue = {
         name
         for path in (get_game_data_equipment_path(), get_game_data_resources_path(), get_game_data_consumables_path())
         for name in load_csv_data(path)
     }
     if not catalogue:
-        return names
+        return list(dict.fromkeys(names))
     by_key: dict[str, set[str]] = {}
     for known in catalogue:
         by_key.setdefault(normalize_name(known), set()).add(known)
 
-    spelled: set[str] = set()
-    for name in sorted(names):
+    spelled: dict[str, None] = {}
+    for name in names:
         matches = [name] if name in catalogue else sorted(by_key.get(normalize_name(name), ()))
         if len(matches) == 1:
             if matches[0] != name:
                 print(f"[{name}] está no catálogo como [{matches[0]}].")
-            spelled.add(matches[0])
+            spelled[matches[0]] = None
         elif matches:
             options = ", ".join(f"[{m}]" for m in matches)
             print(f"[{name}] pode ser {options}: escreva o nome exato. Ignorado.")
         else:
             print(f"[{name}] não está no catálogo do jogo: confira o nome. Ignorado.")
-    return spelled
+    return list(spelled)
+
+
+def one_market_per_name(names: list[str]) -> dict[str, list[str]]:
+    """Like classify_by_market, but each name goes to one market only, keeping the order. A name sold in
+    two markets counts as equipment, and so does any name when there is no catalogue."""
+    markets = classify_by_market(set(names))
+    grouped: dict[str, list[str]] = {}
+    for name in names:
+        category = next((c for c, sold in markets.items() if name in sold), "equipamentos")
+        grouped.setdefault(category, []).append(name)
+    return grouped
 
 
 def fetcher(category: str) -> FetchPrice:
@@ -397,7 +409,7 @@ def option3(config: Config) -> None:
 
 def option4(config: Config) -> None:
     """
-    (4) Atualizar equipamentos — manual correction workflow (Q-05).
+    (4) Atualizar itens — manual correction workflow (Q-05).
 
     Unlike option 1 it does not reuse fresh prices and sends no notification.
     When OCR fails, the stored price is kept and the user is asked for the
@@ -412,37 +424,38 @@ def option4(config: Config) -> None:
     recipes: dict[str, RecipeEntry] = load_recipes(get_recipes_path(profession))
     resources = PriceBook.resources(get_resources_path(config.current_server))
 
-    # Ask for equipment to update
-    equipment_names: list[str] = get_names_input(
-        'Equipamentos ("[equip1] [equip2] [equip3] ...") a serem atualizados: '
-    )
+    # Ask for the items to update
+    item_names = catalogue_spelling(get_names_input('Itens ("[item1] [item2] [item3] ...") a serem atualizados: '))
+    if not item_names:
+        return
 
-    # Ensure that equipment recipe exists; a typed recipe is saved (BL-04). A later API refresh may replace it (D-9).
-    for equipment_name in equipment_names:
-        if equipment_name not in recipes:
-            print(f"A receita de {equipment_name} está faltando. É necessário adicionar sua receita.\n")
-            recipes[equipment_name] = prompt_recipe(equipment_name)
+    # Ensure that the item recipe exists; a typed recipe is saved (BL-04). A later API refresh may replace it (D-9).
+    for item_name in item_names:
+        if item_name not in recipes:
+            print(f"A receita de {item_name} está faltando. É necessário adicionar sua receita.\n")
+            recipes[item_name] = prompt_recipe(item_name)
             save_data(recipes, get_recipes_path(profession))
         print()
 
-    # Update equipment prices
-    print("Vá para o mercado de equipamentos.")
-    get_ready_input("Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ")
-
-    for name in equipment_names:
+    for name in item_names:
         items.ensure_record(name)
 
-    refresh_prices(
-        items,
-        equipment_names,
-        config.equipment_blacklist,
-        label="Preço de venda",
-        category="equipamentos",
-        policy=OPTION4_POLICY,
-        io=refresh_io(fetch_equipment_price),
-    )
+    # Update the prices, one market at a time: potions, planks etc. are not sold with the equipment
+    blacklists = blacklist_by_category(config)
+    for category, names in one_market_per_name(item_names).items():
+        print(f"Vá para o mercado de {category}.")
+        get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
+        refresh_prices(
+            items,
+            names,
+            blacklists[category],
+            label="Preço de venda",
+            category=category,
+            policy=OPTION4_POLICY,
+            io=refresh_io(fetcher(category)),
+        )
 
-    display_items(render_items(item_rows(equipment_names, recipes, items, resources)))
+    display_items(render_items(item_rows(item_names, recipes, items, resources)))
 
 
 def option5(config: Config) -> None:
@@ -452,7 +465,7 @@ def option5(config: Config) -> None:
     resources = PriceBook.resources(get_resources_path(config.current_server))
 
     resources_to_update: set[str] = set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))
-    resources_to_update = catalogue_spelling(resources_to_update)
+    resources_to_update = set(catalogue_spelling(sorted(resources_to_update)))
     if not resources_to_update:
         return
 
