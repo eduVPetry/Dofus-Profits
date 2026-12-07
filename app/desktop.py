@@ -87,7 +87,11 @@ class DesktopBackend:
             return None
         if window is None:
             return Window(handle=0, title="")
-        return Window(handle=getattr(window, "_hWnd", id(window)), title=str(window.title or ""))
+        handle = getattr(window, "_hWnd", None)
+        process = _windows_process_name(handle) if handle is not None else ""
+        return Window(
+            handle=handle if handle is not None else id(window), title=str(window.title or ""), process=process
+        )
 
     def _x11_active_window(self) -> Window | None:
         try:
@@ -147,3 +151,28 @@ class DesktopBackend:
             clipboard.copy(text)
         except Exception:
             pass  # restoring the clipboard is best effort
+
+
+def _windows_process_name(hwnd: int) -> str:
+    """Executable name without extension (e.g. "Dofus") of the window's process; "" when unknown."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.WinDLL("user32")
+        kernel32 = ctypes.WinDLL("kernel32")
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
+        process = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not process:
+            return ""
+        try:
+            size = wintypes.DWORD(32768)
+            path = ctypes.create_unicode_buffer(size.value)
+            if not kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size)):
+                return ""
+        finally:
+            kernel32.CloseHandle(process)
+        return os.path.splitext(os.path.basename(path.value))[0]
+    except Exception:
+        return ""
