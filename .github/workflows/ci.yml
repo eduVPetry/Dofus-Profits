@@ -76,6 +76,11 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
+      - name: Install Qt's system libraries (Linux)
+        # The window's tests (tests/test_window.py) load QtGui, which needs the graphics and font
+        # libraries every desktop has; the runner image lacks libEGL
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libfontconfig1 libxkbcommon0
       - name: Install dependencies
         shell: bash
         run: |
