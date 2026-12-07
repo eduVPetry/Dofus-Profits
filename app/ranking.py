@@ -6,6 +6,9 @@ it ends up next to the prompt at the bottom of the terminal.
 D-7: an item whose valuation lacks a value that the chosen sort needs is not
 ranked; it is returned separately so the caller can still show it. Sort 2
 (level) needs no price, so it ranks every item.
+
+Each sort is a ``Sort`` record (Phase 11): its menu number, its label, its key and
+its direction. The terminal menu and the window are both built from ``SORTS``.
 """
 
 from __future__ import annotations
@@ -14,15 +17,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from .pricing import Valuation
-
-SORT_PROFIT = 1
-SORT_LEVEL = 2
-SORT_ROI = 3
-SORT_CRAFT_COST = 4
-SORT_MIN_SELL_OR_COST = 5
-SORT_COST_PER_XP = 6
-SORT_PROFIT_TIMES_XP = 7
-XP_SORTS = (SORT_COST_PER_XP, SORT_PROFIT_TIMES_XP)
 
 # Only items up to this many levels below the user's level are considered by the XP sorts.
 XP_LEVEL_WINDOW = 24
@@ -63,60 +57,73 @@ def xp_factor(item_level: int, user_level: int) -> float:
     return table[user_level - item_level] * (user_level * 20)
 
 
-def _key(option: int, user_level: int | None) -> tuple[Callable[[Entry], float | int | None], bool]:
-    """(key function returning None when the needed value is unknown, reverse)."""
-    if option == SORT_PROFIT:
-        return (lambda e: e.valuation.profit), False
-    if option == SORT_LEVEL:
-        return (lambda e: e.level), False
-    if option == SORT_ROI:
-        return (lambda e: e.valuation.roi), False
-    if option == SORT_CRAFT_COST:
-        return (lambda e: e.valuation.craft_cost), True
-    if option == SORT_MIN_SELL_OR_COST:
-
-        def min_sell_or_cost(e: Entry) -> int | None:
-            v = e.valuation
-            return None if v.sell_price is None or v.craft_cost is None else min(v.sell_price, v.craft_cost)
-
-        return min_sell_or_cost, True
-    if option in XP_SORTS:
-        if user_level is None:
-            raise ValueError("XP sorts need the user's profession level")
-        level = user_level
-
-        def cost_per_xp(e: Entry) -> float | None:
-            cost = e.valuation.craft_cost
-            return None if cost is None else cost / xp_factor(e.level, level)
-
-        def profit_times_xp(e: Entry) -> float | None:
-            profit = e.valuation.profit
-            return None if profit is None else profit * xp_factor(e.level, level)
-
-        # 6 = descending, 7 = ascending
-        return (cost_per_xp, True) if option == SORT_COST_PER_XP else (profit_times_xp, False)
-    raise ValueError(f"unknown sort option: {option}")
+# A sort key: the value to order by, or None when the item lacks what it needs (D-7).
+# The second argument is the user's profession level, used only by the XP sorts.
+SortKey = Callable[[Entry, int], float | int | None]
 
 
-def rank(entries: Sequence[Entry], option: int, user_level: int | None = None) -> tuple[list[Entry], list[Entry]]:
+@dataclass(frozen=True)
+class Sort:
+    number: int  # the option in the terminal menu
+    label: str  # shown in the menu and the window
+    key: SortKey
+    descending: bool  # the best item last either way (see the module docstring)
+    uses_xp: bool = False  # needs the user's profession level, and keeps only items within XP_LEVEL_WINDOW of it
+
+
+def _min_sell_or_cost(e: Entry, _: int) -> int | None:
+    v = e.valuation
+    return None if v.sell_price is None or v.craft_cost is None else min(v.sell_price, v.craft_cost)
+
+
+def _cost_per_xp(e: Entry, user_level: int) -> float | None:
+    cost = e.valuation.craft_cost
+    return None if cost is None else cost / xp_factor(e.level, user_level)
+
+
+def _profit_times_xp(e: Entry, user_level: int) -> float | None:
+    profit = e.valuation.profit
+    return None if profit is None else profit * xp_factor(e.level, user_level)
+
+
+SORTS: tuple[Sort, ...] = (
+    Sort(1, "Lucro", lambda e, _: e.valuation.profit, descending=False),
+    Sort(2, "Nível", lambda e, _: e.level, descending=False),
+    Sort(3, "Retorno sobre investimento (ROI)", lambda e, _: e.valuation.roi, descending=False),
+    Sort(4, "Custo de Craft", lambda e, _: e.valuation.craft_cost, descending=True),
+    Sort(5, "min(Preço de Venda, Custo de Craft)", _min_sell_or_cost, descending=True),
+    Sort(6, "Custo de Craft/XP", _cost_per_xp, descending=True, uses_xp=True),
+    Sort(7, "Lucro*XP", _profit_times_xp, descending=False, uses_xp=True),
+)
+
+
+def sort_by_number(number: int) -> Sort:
+    for sort in SORTS:
+        if sort.number == number:
+            return sort
+    raise ValueError(f"unknown sort option: {number}")
+
+
+def rank(entries: Sequence[Entry], sort: Sort, user_level: int | None = None) -> tuple[list[Entry], list[Entry]]:
     """Return ``(ranked, unrankable)``. Both keep the input order among equals.
 
     For the XP sorts, entries outside the user's level window are dropped first.
     """
-    if option in XP_SORTS:
+    level = 0  # not used by the other sorts
+    if sort.uses_xp:
         if user_level is None:
             raise ValueError("XP sorts need the user's profession level")
-        entries = [e for e in entries if in_xp_window(e.level, user_level)]
+        level = user_level
+        entries = [e for e in entries if in_xp_window(e.level, level)]
 
-    key, reverse = _key(option, user_level)
     rankable: list[tuple[Entry, float]] = []
     unrankable: list[Entry] = []
     for entry in entries:
-        value = key(entry)
+        value = sort.key(entry, level)
         if value is None:
             unrankable.append(entry)
         else:
             rankable.append((entry, value))
     # sorted() is stable, also with reverse=True: equal keys keep the input order, as before.
-    ranked = [entry for entry, _ in sorted(rankable, key=lambda pair: pair[1], reverse=reverse)]
+    ranked = [entry for entry, _ in sorted(rankable, key=lambda pair: pair[1], reverse=sort.descending)]
     return ranked, unrankable
