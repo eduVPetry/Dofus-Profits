@@ -4,7 +4,7 @@ Three files under ``<data root>/config`` (see app/path_utils.py):
 
 * ``config.yaml`` — shared settings, tracked in git. **Never written by the program.**
 * ``local.yaml``  — per-user settings written by the user, git-ignored: e-mail
-  addresses, and optionally a different ``default_city``. Optional.
+  addresses. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh. Optional. Older versions kept ``last_scraped`` in
   ``config.yaml``; that value is still read when ``state.yaml`` has none.
@@ -51,8 +51,6 @@ class NotificationSettings:
 @dataclass(slots=True)
 class Config:
     servers: list[str] = field(default_factory=list)
-    cities: list[str] = field(default_factory=list)
-    default_city: str = ""
     professions: list[str] = field(default_factory=list)
     thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))
     last_scraped: datetime | None = None
@@ -63,7 +61,6 @@ class Config:
 
     # Runtime only
     current_server: str = ""
-    current_city: str = ""
 
 
 # ---------------------------------------------------------------- reading
@@ -147,7 +144,6 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
 def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     problems: list[str] = []
     servers = _text_list(raw, "servers", problems, required=True)
-    cities = _text_list(raw, "cities", problems, required=True)
     professions = _text_list(raw, "professions", problems, required=True)
     unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # CFG-04: one list of professions
     if unknown:
@@ -155,14 +151,8 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
             f"profissões sem receitas conhecidas: {', '.join(unknown)} "
             f"(conhecidas: {', '.join(PROFESSION_TO_ITEM_TYPE)})"
         )
-    default_city = raw.get("default_city")
-    if not _is_text(default_city):
-        problems.append("'default_city' deve ser um texto")
-        default_city = ""
     config = Config(
         servers=servers,
-        cities=cities,
-        default_city=str(default_city),
         professions=professions,
         thresholds=_thresholds(raw, problems),
         last_scraped=_timestamp(raw, "last_scraped", problems),  # legacy location, see state.yaml
@@ -202,17 +192,6 @@ def load_config() -> Config:
     local_path = get_local_config_path()
     local = _read_yaml_mapping(local_path, required=False) or {}
     config.notifications = _notifications(local.get("notifications"), local_path)
-    if "default_city" in local:
-        if not _is_text(local["default_city"]):
-            raise InvalidDataError(local_path, "'default_city' deve ser um texto")
-        config.default_city = str(local["default_city"])
-
-    if config.default_city not in config.cities:
-        where = local_path if "default_city" in local else shared_path
-        raise InvalidDataError(
-            where, f"'default_city' ({config.default_city}) não está em 'cities' ({', '.join(config.cities)})"
-        )
-
     state_path = get_state_path()
     state = _read_yaml_mapping(state_path, required=False) or {}
     problems: list[str] = []
@@ -221,7 +200,6 @@ def load_config() -> Config:
     if last_scraped is not None:
         config.last_scraped = last_scraped  # otherwise keep the legacy value from config.yaml
 
-    config.current_city = config.default_city
     return config
 
 

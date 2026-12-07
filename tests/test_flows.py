@@ -191,6 +191,19 @@ def test_option1_without_recipient_sends_no_notification(app: App, capsys: pytes
     assert "nenhum destinatário configurado" in capsys.readouterr().out
 
 
+def test_prices_reused_from_the_cache_do_not_count_for_the_notification(app: App) -> None:
+    ingredients = [f"Recurso {i:02d}" for i in range(25)]
+    app.write_catalogue(equipment=["Martelo"], resources=ingredients)
+    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.write_items("ferreiro", {"Martelo": {"sell_price": 5000, "time_updated": ts(0)}})
+    app.write_resources({n: {"price": 10, "time_updated": ts(0)} for n in ingredients[1:]})
+    app.market.prices = {ingredients[0]: 10}
+
+    app.run(main.option1, ["1", "1", "[Martelo]", "s", "s"])
+
+    assert len(app.market.calls) == 1 and app.notifications == []
+
+
 def test_option1_recomputes_items_of_other_professions(app: App) -> None:
     app.write_items("alfaiate", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
     app.write_resources(
@@ -506,6 +519,39 @@ def test_option5_updates_resources_and_dependent_items_in_all_professions(app: A
     assert app.resources()["Ferro"] == {"price": 120, "time_updated": NOW.isoformat()}
     assert app.view("1")["Espada"].craft_cost == 3 * 120 + 2 * 60
     assert app.view("2")["Chapéu"].craft_cost == 5 * 60
+
+
+def test_option5_uses_the_catalogue_spelling(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_catalogue(equipment=["Espada"], resources=["Lã celeste"])
+    app.write_resources({"Lã celeste": {"price": 100, "time_updated": ts(1)}})
+    app.market.prices = {"Lã celeste": 150}
+
+    app.run(main.option5, ["[la CELESTE ]"])
+
+    assert {n: r["price"] for n, r in app.resources().items()} == {"Lã celeste": 150}
+    assert "está no catálogo como [Lã celeste]" in capsys.readouterr().out
+
+
+def test_option5_blacklist_applies_however_the_name_is_typed(app: App) -> None:
+    app.write_catalogue(equipment=["Espada"], resources=["Ferro"])
+    app.config.resources_blacklist = ["Ferro"]
+
+    app.run(main.option5, ["[ferro]", app.price_from_clipboard({"Ferro": 120})])
+
+    assert app.market.calls == [] and app.resources()["Ferro"]["price"] == 120
+
+
+@pytest.mark.parametrize(("typed", "message"), [("[Fero]", "não está no catálogo"), ("[pa]", "pode ser [Pá], [Pa]")])
+def test_option5_skips_unknown_and_ambiguous_names(
+    app: App, capsys: pytest.CaptureFixture[str], typed: str, message: str
+) -> None:
+    app.write_catalogue(equipment=["Espada"], resources=["Ferro", "Pá", "Pa"])
+
+    app.run(main.option5, [typed])
+
+    assert app.desktop.sessions == 0 and app.resources() == {}
+    out = capsys.readouterr().out
+    assert message in out or message.replace("[Pá], [Pa]", "[Pa], [Pá]") in out
 
 
 def test_option5_blacklisted_resource_is_priced_manually(app: App) -> None:

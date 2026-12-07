@@ -3,12 +3,6 @@ servers:
   - draco
   - rafal
 
-cities:
-  - Bonta
-  - Brakmar
-
-default_city: Brakmar
-
 professions:
   - alfaiate
   - alquimista
