@@ -20,7 +20,7 @@ from app.io_utils import (
     save_data,
 )
 from app.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
-from app.market_reading import Reading
+from app.market_reading import Reading, normalize_name
 from app.path_utils import (
     get_game_data_consumables_path,
     get_game_data_equipment_path,
@@ -133,6 +133,36 @@ def classify_by_market(names: set[str]) -> dict[str, set[str]]:
     }
 
 
+def catalogue_spelling(names: set[str]) -> set[str]:
+    """Typed names as the catalogue writes them: recipes look prices up by the exact name, while the
+    market search and the title check ignore case and accents. Unknown or ambiguous names are left
+    out with a message. Without a catalogue (never downloaded) the names are kept as typed."""
+    catalogue = {
+        name
+        for path in (get_game_data_equipment_path(), get_game_data_resources_path(), get_game_data_consumables_path())
+        for name in load_csv_data(path)
+    }
+    if not catalogue:
+        return names
+    by_key: dict[str, set[str]] = {}
+    for known in catalogue:
+        by_key.setdefault(normalize_name(known), set()).add(known)
+
+    spelled: set[str] = set()
+    for name in sorted(names):
+        matches = [name] if name in catalogue else sorted(by_key.get(normalize_name(name), ()))
+        if len(matches) == 1:
+            if matches[0] != name:
+                print(f"[{name}] está no catálogo como [{matches[0]}].")
+            spelled.add(matches[0])
+        elif matches:
+            options = ", ".join(f"[{m}]" for m in matches)
+            print(f"[{name}] pode ser {options}: escreva o nome exato. Ignorado.")
+        else:
+            print(f"[{name}] não está no catálogo do jogo: confira o nome. Ignorado.")
+    return spelled
+
+
 def fetcher(category: str) -> FetchPrice:
     """OCR price reader for a market category (resolved at call time, so tests can replace the readers)."""
     return {
@@ -232,7 +262,7 @@ def option1(config: Config) -> None:
             if not to_extract:
                 continue
 
-            print(f"Vá para o mercado de {category} de {config.current_city}.")
+            print(f"Vá para o mercado de {category}.")
             get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
 
             io = refresh_io(fetcher(category))
@@ -251,7 +281,7 @@ def option1(config: Config) -> None:
             mail_text = f"Os preços dos {subject_category} de {profession} foram extraídos com sucesso."
             if input_option == 2:
                 mail_text = f"Os preços dos {subject_category} de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
-            if not report.automation_unavailable and len(report.automated) > NOTIFY_AFTER_READS:
+            if not report.automation_unavailable and len(report.read) > NOTIFY_AFTER_READS:
                 notify(
                     config,
                     subject=f"[Dofus Profits] Preços de {subject_category} de {profession} extraídos com sucesso",
@@ -396,7 +426,7 @@ def option4(config: Config) -> None:
         print()
 
     # Update equipment prices
-    print(f"Vá para o mercado de equipamentos de {config.current_city}.")
+    print("Vá para o mercado de equipamentos.")
     get_ready_input("Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ")
 
     for name in equipment_names:
@@ -422,6 +452,9 @@ def option5(config: Config) -> None:
     resources = PriceBook.resources(get_resources_path(config.current_server))
 
     resources_to_update: set[str] = set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))
+    resources_to_update = catalogue_spelling(resources_to_update)
+    if not resources_to_update:
+        return
 
     io = refresh_io(fetcher("recursos"))
     report = refresh_prices(
@@ -458,18 +491,8 @@ def choose_server(config: Config) -> None:
     config.current_server = config.servers[server_option - 1]
 
 
-def choose_city(config: Config) -> None:
-    print("========== Cidade ==========")
-    for i, city in enumerate(config.cities, start=1):
-        print(f"{i}. {city}")
-    print(f"{len(config.cities) + 1}. Voltar\n")
-    city_option = get_integer_input("", low=1, high=len(config.cities) + 1)
-    if city_option <= len(config.cities):
-        config.current_city = config.cities[city_option - 1]
-
-
 def menu(config: Config) -> int:
-    print(f"\n<Servidor: {config.current_server.capitalize()} | Cidade: {config.current_city}>")
+    print(f"\n<Servidor: {config.current_server.capitalize()}>")
     print(
         "========== Menu ==========\n"
         "1. Calcular lucros\n"
@@ -477,11 +500,10 @@ def menu(config: Config) -> int:
         "3. Ver preços de recursos\n"
         "4. Atualizar preços de itens\n"
         "5. Atualizar preços de recursos\n"
-        "6. Escolher cidade\n"
-        "7. Escolher servidor\n"
-        "8. Encerrar\n"
+        "6. Escolher servidor\n"
+        "7. Encerrar\n"
     )
-    return get_integer_input("", low=1, high=8)
+    return get_integer_input("", low=1, high=7)
 
 
 # Type alias
@@ -548,7 +570,6 @@ def run() -> None:
         option3,
         option4,
         option5,
-        choose_city,
         choose_server,
         quit,
     ]

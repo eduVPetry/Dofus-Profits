@@ -15,10 +15,6 @@ SHARED = """\
 servers:
   - talkasha
   - rafal
-cities:
-  - Brâkmàr
-  - Bõñtä
-default_city: Brâkmàr
 professions:
   - alfaiate
   - ferreiro
@@ -43,19 +39,18 @@ def _write(tmp_path: Path, name: str, text: str) -> Path:
 
 
 # ---------------------------------------------------------------- shared settings
-def test_loads_every_setting_and_starts_in_the_default_city(tmp_path: Path) -> None:
+def test_loads_every_setting(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
 
     cfg = load_config()
 
     assert cfg.servers == ["talkasha", "rafal"]
-    assert cfg.cities == ["Brâkmàr", "Bõñtä"]
     assert cfg.professions == ["alfaiate", "ferreiro"]
     assert cfg.thresholds == Thresholds(12, 24, 6)
     assert cfg.resources_blacklist == ["madeira-podrë"]
     assert cfg.equipment_blacklist == ["chapéu-rüim"]
     assert cfg.consumables_blacklist == ["poção-estragada"]
-    assert (cfg.default_city, cfg.current_city, cfg.current_server) == ("Brâkmàr", "Brâkmàr", "")
+    assert cfg.current_server == ""
     assert cfg.last_scraped is None and cfg.notifications is None
 
 
@@ -70,7 +65,7 @@ def test_the_real_repository_config_is_valid(monkeypatch: pytest.MonkeyPatch) ->
     real_root = Path(__file__).resolve().parents[1]
     monkeypatch.setenv("DOFUS_PROFITS_DATA", str(real_root))
     cfg = load_config()
-    assert cfg.servers and cfg.default_city in cfg.cities
+    assert cfg.servers and cfg.professions
 
 
 def test_missing_config_raises_without_creating_directories(tmp_path: Path) -> None:
@@ -90,8 +85,6 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
     "old, new, message",
     [
         ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' deve ser uma lista não vazia"),
-        ("cities:\n  - Brâkmàr\n  - Bõñtä\n", "cities: Brâkmàr\n", "'cities' deve ser uma lista não vazia"),
-        ("default_city: Brâkmàr", "default_city: Astrub", "'default_city' (Astrub) não está em 'cities'"),
         ("  - ferreiro\n", "  - ferreiro\n  - ourives\n", "profissões sem receitas conhecidas: ourives"),
         ("  scraping_update_hours: 6\n", "", "'thresholds.scraping_update_hours' deve ser"),
         ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' deve ser"),
@@ -101,7 +94,7 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("equipment_blacklist:\n  - chapéu-rüim", "equipment_blacklist: chapéu-rüim", "'equipment_blacklist' deve ser"),
     ],
     ids=[
-        "no-servers", "cities-not-list", "default-city-unknown", "unknown-profession", "threshold-missing",
+        "no-servers", "unknown-profession", "threshold-missing",
         "threshold-text", "threshold-zero", "threshold-unknown-key", "thresholds-missing", "blacklist-not-list",
     ],
 )  # fmt: skip
@@ -205,11 +198,11 @@ def test_local_file_from_the_old_template_with_the_fixed_sender_still_loads(tmp_
     assert load_config().notifications == NotificationSettings(("b@example.com",))
 
 
-def test_local_file_can_choose_another_default_city(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "local.yaml", "default_city: Bõñtä\n")
-    cfg = load_config()
-    assert (cfg.default_city, cfg.current_city) == ("Bõñtä", "Bõñtä")
+def test_city_settings_left_in_old_files_are_ignored(tmp_path: Path) -> None:
+    # Prices are per server: the city settings were removed, and files that still have them load
+    _write(tmp_path, "config.yaml", SHARED + "cities:\n  - Bonta\ndefault_city: Bonta\n")
+    _write(tmp_path, "local.yaml", "default_city: Brakmar\n")
+    assert load_config().servers == ["talkasha", "rafal"]
 
 
 @pytest.mark.parametrize(
@@ -220,10 +213,8 @@ def test_local_file_can_choose_another_default_city(tmp_path: Path) -> None:
         ("notifications:\n  recipients: []\n", "'notifications.recipients'"),
         ("notifications:\n  recipients: [nao-e-email]\n", "'notifications.recipients'"),
         ("notifications:\n  recipients: b@example.com\n", "'notifications.recipients'"),
-        ("default_city: Astrub\n", "não está em 'cities'"),
-        ("default_city: 3\n", "'default_city' deve ser um texto"),
     ],
-    ids=["not-mapping", "other-sender", "no-recipient", "bad-address", "not-a-list", "unknown-city", "city-not-text"],
+    ids=["not-mapping", "other-sender", "no-recipient", "bad-address", "not-a-list"],
 )
 def test_invalid_local_settings_are_reported(tmp_path: Path, local: str, message: str) -> None:
     _write(tmp_path, "config.yaml", SHARED)

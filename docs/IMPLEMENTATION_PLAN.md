@@ -580,5 +580,4 @@ Feasibility first: in a scratch virtualenv with a uv-managed Python 3.15.2, ever
 
 - In the game: the faster not-for-sale detection; the mouse-corner abort (README "Teste manual"). F8 works on both systems (confirmed by the owner).
 - ~~mypy for both platforms~~ done: CI and pre-commit run `mypy --platform linux` and `--platform win32`, clean from either system (before, a Windows-only error passed locally in pull request #2).
-- Option 5 accepts equipment names without a warning and stores a purchase price.
 - Not tested: Linux X11, resolutions other than 2560×1440, names that wrap onto two lines.
