@@ -29,6 +29,11 @@ jobs:
 
   mypy:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Code under sys.platform checks is only type-checked for the platform given
+        platform: [linux, win32]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,7 +45,7 @@ jobs:
           python -m pip install --upgrade pip
           ${{ env.INSTALL }}
       - name: Run Mypy
-        run: mypy .
+        run: mypy --platform ${{ matrix.platform }} .
 
   deptry:
     runs-on: ubuntu-latest
