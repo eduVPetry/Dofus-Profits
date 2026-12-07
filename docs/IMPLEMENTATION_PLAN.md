@@ -72,7 +72,7 @@ Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.
 | DEP-02 CI/pre-commit drift | **Fixed (Phase 0)** | |
 | DEP-03 history bloat | **Won't do** | Rewriting history is prohibited |
 | DOC-01/02/03 | **Fixed (Phase 8)** | README rewritten in Portuguese |
-| Audit roadmap 5.4 (packaging/console script) | **Dropped** | Private two-user tool (Q-07) |
+| Audit roadmap 5.4 (packaging/console script) | **Dropped** | Private two-user tool (Q-07). Reopened by D-16: see §7 |
 
 ---
 
@@ -178,6 +178,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-12 | The notification **sender is always `dofusprofits@gmail.com`** (a constant in `app/mailer.py`, the owner's explicit choice; this supersedes "no default sender" for the sender only). Its keyring entry (`dofusprofits.smtp` / `password`) **must not change**; a test pins both. `local.yaml` holds only `recipients`. A `sender` equal to the fixed address (from the earlier template) is accepted; any other is rejected with a message | Done |
 | D-14 | **The city does not matter (owner, 2026-12-07):** prices are the same across a server's cities (the city once changed where the market was on screen). All city settings are removed | Done |
 | D-15 | **The API is trusted (owner, 2026-12-07):** no guard against ingredients it fails to name | No change |
+| D-16 | **Players are the future audience (owner, 2026-12-07):** the project is to be open sourced, mostly for players, with a **desktop window** instead of the terminal menu. The owner mostly browses rankings with different filters, and uses the level range to update prices. Tab completion of names is not wanted | Planned, not started: §7 |
 
 ### Still open
 
@@ -596,3 +597,54 @@ Reviewed and not changed: the API refresh replacing typed recipes (D-9) and unna
 - In the game: the faster not-for-sale detection; the mouse-corner abort (README "Teste manual"). F8 works on both systems (confirmed by the owner).
 - ~~mypy for both platforms~~ done: CI and pre-commit run `mypy --platform linux` and `--platform win32`, clean from either system (before, a Windows-only error passed locally in pull request #2).
 - Not tested: Linux X11, resolutions other than 2560×1440, names that wrap onto two lines.
+
+---
+
+## 7. Desktop window for players (D-16) — proposed, not started
+
+No code has been written for this. The goal (a desktop window, for players) is the owner's decision. The toolkit, the order and the details below are a proposal to review.
+
+### Toolkit
+
+**PySide6 (Qt), packaged with PyInstaller**, so a player downloads a program and does not install Python.
+
+- `uv pip compile --only-binary :all:` resolves both for Python 3.15 on Linux and Windows (2026-12-07; PySide6 6.9.3 for the default Linux target, 6.12.1 for Windows). **Nothing was installed or run**, so this does not show that they work.
+- PySide6's LGPL licence is compatible with the project's GPL-3.
+- Rejected: **Textual** (still a terminal, which does not suit players); **a local web page** (adds a server and web code for no clear gain to players); **Typer/Click** (the app is not driven by commands).
+
+### What the window does
+
+- **Filters:** profession, level range, sort (the seven of option 2). The XP sorts ask for the profession level instead of a range, as today.
+- **Ranking table** that updates when a filter changes. Best item **first** (the terminal puts it last, next to the prompt). Incomplete items and items of unknown level stay clearly separated (D-7, D-9).
+- **"Atualizar preços"** for the same profession and level range, with progress and a stop button. F8, the mouse corner and loss of focus still abort (Q-09). As in option 1, it covers every **recipe** in the range, including items with no stored price that the ranking does not list yet.
+- Then the rest of the menu: resource prices, updating chosen items and resources, manual price and recipe entry, server choice, notifications.
+
+Unchanged: the business rules (unknown ≠ 0, cheapest unit lot, 2 % tax), the data files and their location, Portuguese UI and English code (Q-11).
+
+### Phases
+
+Each one ends with a working program.
+
+| Phase | Work | Done when |
+|---|---|---|
+| 9 | **Packaging proof:** a minimal PySide6 window that reads a saved image with Tesseract, built with PyInstaller | It runs on a Windows machine **without Python**. Linux is checked separately |
+| 10 | **Separate the logic from the terminal:** the steps of each option move out of `print`/`input`. The menu keeps working | Existing tests pass; the moved logic is tested without faking `input` |
+| 11 | **Ranking window**, manual price entry only | Same results as option 2 for the same data and filters |
+| 12 | **Price updates in the window:** OCR in a background thread, progress, stop | Tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora |
+| 13 | **The rest of the menu**, then retire the terminal interface | Every option has an equivalent; the owner approves removing the menu |
+
+### Risks
+
+- **Packaging** is the largest unknown, which is why it comes first: bundling Tesseract and its Portuguese data, the Linux input libraries, the download size, and Windows warnings about an unsigned program.
+- **Focus:** the window takes focus when the player clicks it, so an update must give the player time to switch to the game before any input is sent. On one monitor the progress is hidden while the game is in front.
+- **Data location:** a packaged program cannot keep data under `<repo>/app/` (D-4). A per-user folder is needed, and existing data must be **copied** to it only with confirmation and a backup (R-6).
+- **Configuration:** `config/config.yaml` and `config/local.yaml` need a per-user place too, and the e-mail sender (D-12) depends on a password in each machine's keyring, which other players will not have.
+
+### Open questions (before publishing)
+
+| ID | Question | Proposed default |
+|---|---|---|
+| D-17 | What do Ankama's current terms say about price-reading automation? **Not checked.** Players could risk their accounts | Read them before publishing. Manual entry by default, automation as an explicit opt-in with a warning |
+| D-18 | What happens to e-mail notifications for other players? | Hide them unless configured |
+| D-19 | Is the Git history safe to publish (personal data, e-mail addresses on commits)? | Review before making the repository public; any history rewrite needs the owner's explicit approval |
+
