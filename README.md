@@ -194,6 +194,7 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 | Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
 | "leitura suspeita" | Um preço de um dígito sem confirmação de outro lote. Confira no jogo; se o preço estiver certo e só houver um lote, coloque o item na blacklist ou leia de novo quando houver mais lotes |
 | "não encontrado (item aberto: …)" | O primeiro resultado da busca era outro item, ou o título não foi lido. Se acontecer sempre com o mesmo nome, coloque-o na blacklist. Nomes longos que quebram em duas linhas na janela do item ainda não foram testados |
+| "o item não está à venda no momento" | Ninguém está vendendo o item agora. Digite um preço de referência (opção 4 ou 5) ou leia de novo depois |
 | Preço lido errado ou "não encontrado" com o item no mercado | Use `DOFUS_PROFITS_OCR_DEBUG` (veja [Automação](#-automação)) e confira a captura salva |
 | Nenhum e-mail chega | Falta `config/local.yaml` ou a senha no chaveiro. Veja os avisos no terminal |
 
@@ -227,6 +228,8 @@ pre-commit install     # hooks antes de cada commit
 ```
 
 Os testes nunca tocam os dados reais: cada teste roda numa pasta temporária (`DOFUS_PROFITS_DATA`), e a suíte falha se algum arquivo real for alterado.
+
+**Capturas do jogo como testes.** A leitura de um item (`app/auto.py`) é testada com tela, mouse, teclado e relógio falsos. Para repetir uma leitura real, copie o par `.png` e `.txt` salvo por `DOFUS_PROFITS_OCR_DEBUG` para `screenshots/replay/equipamento/`, `screenshots/replay/recurso/` ou `screenshots/replay/consumivel/`. O `pytest` roda o fluxo inteiro de novo sobre a captura, com o Tesseract, e confere se a leitura é a mesma registrada no `.txt`. A pasta `screenshots/` não é versionada: as capturas mostram o chat e o nome do personagem.
 
 ```text
 Dofus-Profits/
