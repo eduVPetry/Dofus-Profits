@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from flow_harness import FakeDesktop
 
-from app import automation, clock
+from app import automation, clock, refresh_cli
 from app.automation import AutomationUnavailable, Session
 from app.io_utils import save_data
 from app.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price, wrong_item
@@ -18,9 +18,18 @@ from app.price_book import PriceBook
 from app.refresh import (
     OPTION4_POLICY,
     OPTION5_POLICY,
+    BlacklistNotice,
+    Event,
+    ItemStarted,
+    PriceKept,
+    PriceNotFound,
+    PriceRead,
+    PriceRequest,
+    ReadingSuspicious,
     RefreshIO,
     RefreshPolicy,
     RefreshReport,
+    StepEnded,
     enter_manually,
     option1_policy,
     refresh_prices,
@@ -44,6 +53,8 @@ class FakeIO:
         self.copied: list[str] = []
         self.reads: list[str] = []
         self.unavailable: list[AutomationUnavailable] = []
+        self.events: list[Event] = []
+        self.requests: list[PriceRequest] = []
 
     def read(self, name: str) -> Reading:
         automation.checkpoint()  # like app/auto.py: only possible inside a session
@@ -54,10 +65,21 @@ class FakeIO:
     def session(self) -> AbstractContextManager[Session]:
         return automation.session(self.desktop, lambda: True)
 
+    def ask_price(self, request: PriceRequest) -> int | None:
+        # The terminal's prompt, with the answer taken from the list instead of the keyboard
+        refresh_cli.prompt(request)
+        self.requests.append(request)
+        return next(self.answers)
+
+    def show(self, event: Event) -> None:
+        self.events.append(event)
+        refresh_cli.show(event)
+
     def io(self) -> RefreshIO:
         return RefreshIO(
             copy=self.copied.append,
-            ask_price=lambda: next(self.answers),
+            ask_price=self.ask_price,
+            progress=self.show,
             read_price=self.read,
             session=self.session,
             report_unavailable=self.unavailable.append,
@@ -213,3 +235,64 @@ def test_wrong_item_is_a_failure_that_keeps_the_old_price_and_says_what_opened(
 
     assert report.not_found == ["Velho"] and book.price("Velho") == 20
     assert 'não encontrado (item aberto: "Velho maior")' in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- events and requests (Phase 10)
+def test_events_describe_each_name_in_order(book: PriceBook) -> None:
+    """What a window relies on to show progress: one ItemStarted per name, then what happened to it."""
+    io = FakeIO({"Velho": 25, "Novo": SUSPICIOUS, "Raro": wrong_item("Raro maior")}, answers=[30])
+
+    _run(book, io, ["Fresco", "Velho", "Novo", "Raro", "Bloqueado"], option1_policy(1), blacklist=["Bloqueado"])
+
+    label = "Preço de compra"
+    assert io.events == [
+        BlacklistNotice("recursos"),
+        ItemStarted(1, 1, label, "Bloqueado"),
+        StepEnded(),
+        ItemStarted(1, 4, label, "Fresco"),
+        PriceKept("Fresco", 10),
+        ItemStarted(2, 4, label, "Novo"),
+        ReadingSuspicious("Novo"),
+        ItemStarted(3, 4, label, "Raro"),
+        PriceNotFound("Raro", 'item aberto: "Raro maior"'),
+        ItemStarted(4, 4, label, "Velho"),
+        PriceRead("Velho", 25),
+        StepEnded(),
+    ]
+    # The blacklisted name was asked as a typed price, not as a failed reading
+    assert io.requests == [PriceRequest("Bloqueado", None, after_failed_read=False)]
+
+
+def test_a_failed_reading_asks_with_the_current_price(book: PriceBook) -> None:
+    io = FakeIO({}, answers=[None])
+
+    _run(book, io, ["Velho"], OPTION4_POLICY)
+
+    assert io.requests == [PriceRequest("Velho", 20, after_failed_read=True)]
+    assert io.events[-2:] == [PriceNotFound("Velho", None), StepEnded()]
+
+
+def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: PriceBook) -> None:
+    io = FakeIO({}, answers=[None, 5])
+
+    enter_manually(book, ["Velho", "Novo"], "Preço de compra", io.io())
+
+    assert io.events == [ItemStarted(1, 2, "Preço de compra", "Velho"), ItemStarted(2, 2, "Preço de compra", "Novo")]
+    assert io.requests == [
+        PriceRequest("Velho", 20, after_failed_read=False),
+        PriceRequest("Novo", None, after_failed_read=False),
+    ]
+
+
+def test_the_terminal_prints_each_name_on_one_line(book: PriceBook, capsys: pytest.CaptureFixture[str]) -> None:
+    io = FakeIO({"Velho": 25, "Novo": SUSPICIOUS})
+
+    _run(book, io, ["Fresco", "Velho", "Novo"], option1_policy(1))
+
+    # After the automation session's own message (click the game window)
+    assert capsys.readouterr().out.endswith(
+        "[1/3] Preço de compra de [Fresco]: 10\n"
+        "[2/3] Preço de compra de [Novo]: leitura suspeita (preço de um dígito sem confirmação de outro lote)\n"
+        "[3/3] Preço de compra de [Velho]: 25\n"
+        "\n"
+    )
