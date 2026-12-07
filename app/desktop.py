@@ -155,24 +155,28 @@ class DesktopBackend:
 
 def _windows_process_name(hwnd: int) -> str:
     """Executable name without extension (e.g. "Dofus") of the window's process; "" when unknown."""
-    try:
-        import ctypes
-        from ctypes import wintypes
-
-        user32 = ctypes.WinDLL("user32")
-        kernel32 = ctypes.WinDLL("kernel32")
-        pid = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
-        process = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
-        if not process:
-            return ""
+    # An if/else on sys.platform: mypy skips the other platform's branch (ctypes.WinDLL exists only on Windows).
+    if sys.platform == "win32":
         try:
-            size = wintypes.DWORD(32768)
-            path = ctypes.create_unicode_buffer(size.value)
-            if not kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size)):
+            import ctypes
+            from ctypes import wintypes
+
+            user32 = ctypes.WinDLL("user32")
+            kernel32 = ctypes.WinDLL("kernel32")
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(wintypes.HWND(hwnd), ctypes.byref(pid))
+            process = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not process:
                 return ""
-        finally:
-            kernel32.CloseHandle(process)
-        return os.path.splitext(os.path.basename(path.value))[0]
-    except Exception:
+            try:
+                size = wintypes.DWORD(32768)
+                path = ctypes.create_unicode_buffer(size.value)
+                if not kernel32.QueryFullProcessImageNameW(process, 0, path, ctypes.byref(size)):
+                    return ""
+            finally:
+                kernel32.CloseHandle(process)
+            return os.path.splitext(os.path.basename(path.value))[0]
+        except Exception:
+            return ""
+    else:
         return ""
