@@ -42,34 +42,34 @@ Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.
 | BL-03 option4 `KeyError` | **Fixed (Phase 3)** | |
 | BL-04 recipes/levels not saved | **Fixed (D-9)** | Option 4 saves a typed recipe. Levels are no longer asked; missing levels are "desconhecido" |
 | BL-05 names as identity | **Deferred (explicit owner decision)** | No `ankama_id` migration, no ID keys, no migration script. The blacklist remains the safeguard |
-| BL-06 OCR assumptions | **Open → Phase 7** | Q-02 decided: keep the cheapest-unit-price rule. Revisit `price > 9` |
+| BL-06 OCR assumptions | **Fixed (Phase 7 and the title check)** | The lot size is read from the row; `price > 9` replaced by the D-5/D-11 cross-check; the opened item's title must match. Q-02: the cheapest-unit-price rule is kept |
 | BL-07 market fees | **Fixed (Phase 3)** | 2 % sale tax, rounded up (Q-03, D-1) |
-| BL-08 XP ranking | **Preserve semantics** (Q-04) | Move it and add characterization tests only |
-| BL-09 minor inconsistencies | **Open → Phases 3/8** | Deterministic ordering, ROI type |
+| BL-08 XP ranking | **Semantics preserved** (Q-04) | Moved to `app/ranking.py` with characterization tests |
+| BL-09 minor inconsistencies | **Fixed (Phases 3 and 8)** | Unknown ROI is `None`, derived values are computed on read, refreshes run in sorted order |
 | ARC-01/02 god module, duplication | **Fixed (Phases 3–5)** | One refresh service with a policy per option; option 4 keeps its own policy (Q-05). `main.py` keeps only menus and orchestration |
 | ARC-03 domain depends on paths/Rich | **Fixed (Phases 3–5)** | `pricing`/`ranking` import only the standard library; Rich only in `render`/`ui` |
 | ARC-04 import-time GUI init | **Fixed (Phase 2)** | |
-| ARC-05 dead automation code | **Fixed (Phase 8), except `safe_filename`** | `STORES`/`open_store` removed; `safe_filename` and the debug comments stay until Phase 7 replaces them; the unused `city` parameter stays until Phase 7 |
-| PER-01 non-atomic, corrupt → `{}` | **Phase 1** | |
-| PER-02 reads write files | **Phase 1** | |
+| ARC-05 dead automation code | **Fixed (Phases 7 and 8)** | `STORES`/`open_store`, the commented debug lines and the `city` parameter removed; `safe_filename` now names the debug files |
+| PER-01 non-atomic, corrupt → `{}` | **Fixed (Phase 1)** | |
+| PER-02 reads write files | **Fixed (Phase 1)** | |
 | PER-03 scrape erases user recipes | **Accepted (D-9)** | The owner accepts that an API refresh may overwrite a typed recipe. No override store or migration |
 | PER-04/05, CFG-01/02/04 | **Fixed (Phase 6)** | D-4 as decided |
 | CFG-03 hard-coded email addresses | **Fixed (Phase 4)** | Addresses only in git-ignored `config/local.yaml`; no default recipient |
 | REL-01 offline startup | **Fixed (Phase 4)** | |
 | REL-02 no incremental saves | **Fixed (Phase 3)** | |
 | INT-01 unvalidated API refresh | **Fixed (Phase 4)** | |
-| INT-02 automation safety/portability | **Safety layer done (Phase 4); OCR in Phase 7** | Tested with the game on Fedora/KDE Wayland and Windows 11 (see §6). F8 works on both (confirmed by the owner); the mouse corner is not confirmed in the game; Linux X11 not tested |
+| INT-02 automation safety/portability | **Fixed (Phases 4 and 7)** | Tested with the game on Fedora/KDE Wayland and Windows 11 (see §6). F8 works on both (confirmed by the owner); the mouse corner is not confirmed in the game; Linux X11 not tested |
 | INT-03 mailer | **Fixed (Phase 4)** | |
 | UI-01 input validation | **Fixed (Phases 3 and 8)** | |
 | UI-02 Rich markup escaping | **Fixed (Phase 3)** | Item names escaped in `render.py` |
-| TST-01 tests write real data | **Phase 0** | |
+| TST-01 tests write real data | **Fixed (Phase 0)** | |
 | TST-02 coverage excludes `main.py` | **Fixed (Phases 2 and 8)** | Threshold 95 % |
-| TST-03 conflicting mypy configs | **Phase 0** | |
-| TST-04 no flow tests | **Open → Phase 2** | |
-| TST-05 OCR untestable | **Open → Phase 7** | |
+| TST-03 conflicting mypy configs | **Fixed (Phase 0)** | |
+| TST-04 no flow tests | **Fixed (Phase 2)** | `tests/test_flows.py` |
+| TST-05 OCR untestable | **Fixed (Phase 7)** | `app/market_reading.py`, `app/market_screen.py`; `app/auto.py` tested with a faked desktop |
 | TST-06 test nits | **Fixed (Phases 0, 1 and 3)** | |
-| DEP-01 unpinned dependencies | **Phase 0** | Universal constraints file |
-| DEP-02 CI/pre-commit drift | **Phase 0** | |
+| DEP-01 unpinned dependencies | **Fixed (Phase 0)** | Universal constraints file |
+| DEP-02 CI/pre-commit drift | **Fixed (Phase 0)** | |
 | DEP-03 history bloat | **Won't do** | Rewriting history is prohibited |
 | DOC-01/02/03 | **Fixed (Phase 8)** | README rewritten in Portuguese |
 | Audit roadmap 5.4 (packaging/console script) | **Dropped** | Private two-user tool (Q-07) |
@@ -176,6 +176,8 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-11 | D-5 details, **decided (owner, 2026-12-07)**: (a) "backed up" means another lot's per-unit price is also single-digit (same order of magnitude). (b) A suspicious reading is **not stored and not offered for manual entry**: the item is marked incomplete and the batch carries on. (c) Equipment keeps rejecting single-digit prices as OCR failures. (d) **A suspicious reading overrides an older valid price**: the item becomes incomplete and leaves the rankings. Reason (owner): a lot that cannot be read reliably may simply be missing from the market, so the item cannot be bought and crafted now, and its calculation is not useful. Implementation note: the old price stays in the file (no data deleted) but is ignored while a newer suspicious reading is recorded; this is an exception to "an OCR failure never replaces a stored price", limited to suspicious lot readings | Phase 7 |
 | D-13 | **Python 3.15 is the minimum (owner, 2026-12-07); supersedes Q-10 (3.10+).** Both machines run 3.15 (Fedora's system Python is 3.15.2; Windows installs it from python.org). One version to keep tested for two users. Pins, Ruff, mypy and CI target 3.15 only | Done |
 | D-12 | The notification **sender is always `dofusprofits@gmail.com`** (a constant in `app/mailer.py`, the owner's explicit choice; this supersedes "no default sender" for the sender only). Its keyring entry (`dofusprofits.smtp` / `password`) **must not change**; a test pins both. `local.yaml` holds only `recipients`. A `sender` equal to the fixed address (from the earlier template) is accepted; any other is rejected with a message | Done |
+| D-14 | **The city does not matter (owner, 2026-12-07):** prices are the same across a server's cities (the city once changed where the market was on screen). All city settings are removed | Done |
+| D-15 | **The API is trusted (owner, 2026-12-07):** no guard against ingredients it fails to name | No change |
 
 ### Still open
 
@@ -575,6 +577,18 @@ Feasibility first: in a scratch virtualenv with a uv-managed Python 3.15.2, ever
 **Tests for `app/auto.py`** (`tests/test_auto.py`): the whole flow with the screen, mouse, keyboard and clock faked. The module now counts towards coverage and mutation testing (this supersedes the earlier omit list). Debug captures in `screenshots/replay/` (git-ignored) are replayed with Tesseract; CI skips them.
 
 **Verification:** 476 passed, 16 skipped on Windows, including 30 replays; coverage 97.7 %; CI (ruff, mypy, deptry, tests on Ubuntu and Windows) passed.
+
+### Silent-bug review and removal of the cities (owner, 2026-12-07) — done (pull request #6)
+
+| Change | Files |
+|---|---|
+| Option 5 stored a differently typed name (`[ferro]`) as a new entry, so recipes kept the old price. Typed names now take the catalogue's spelling; unknown or ambiguous ones are skipped with a message | `main.py` |
+| The e-mail notification counted prices reused from the cache; it now counts only the prices read | `main.py` |
+| D-14: the city menu, `cities` / `default_city` and the city in prompts are removed. Old files with those keys still load. Menu: 6 changes the server, 7 quits | `main.py`, `app/config.py`, `config/config.yaml`, `README.md` |
+
+Reviewed and not changed: the API refresh replacing typed recipes (D-9) and unnamed ingredients (D-15).
+
+**Verification:** 477 passed, 16 skipped on Windows, coverage 98.1 %; CI passed. Not run in the game.
 
 ### Next
 
