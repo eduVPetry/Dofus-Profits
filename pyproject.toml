@@ -15,7 +15,8 @@ warn_unreachable = true
 show_error_codes = true
 pretty = true
 ignore_missing_imports = false
-exclude = "mutants"
+# packaging/ has its own environment (PySide6, PyInstaller); see packaging/proof/README.md
+exclude = "mutants|packaging"
 # tests/ holds the shared flow_harness helper module
 mypy_path = "typings,tests"
 explicit_package_bases = true
@@ -31,6 +32,8 @@ addopts = "--cov --cov-report=term-missing -q"
 testpaths = ["tests"]
 
 [tool.deptry]
+# packaging/ has its own requirements file and environment
+extend_exclude = ["packaging"]
 # Loaded with importlib in app/desktop.py, only on the platform that has them
 per_rule_ignores = { DEP002 = ["pygetwindow", "python-xlib"] }
 

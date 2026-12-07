@@ -1,0 +1,5 @@
+# Container build context (linux/build.sh): only what the Dockerfile copies
+*
+!requirements.txt
+!proof.py
+!build.py
