@@ -179,6 +179,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-14 | **The city does not matter (owner, 2026-12-07):** prices are the same across a server's cities (the city once changed where the market was on screen). All city settings are removed | Done |
 | D-15 | **The API is trusted (owner, 2026-12-07):** no guard against ingredients it fails to name | No change |
 | D-16 | **Players are the future audience (owner, 2026-12-07):** the project is to be open sourced, mostly for players, with a **desktop window** instead of the terminal menu. The owner mostly browses rankings with different filters, and uses the level range to update prices. Tab completion of names is not wanted | Planned, not started: §7 |
+| D-20 | **Translation (owner, 2026-12-07):** the interface and the game language are to support **English, French and Spanish** besides Portuguese. Portuguese stays the default. This extends Q-11 (code in English, interface in Portuguese) | Planned, not started: §7 |
 
 ### Still open
 
@@ -619,7 +620,7 @@ No code has been written for this. The goal (a desktop window, for players) is t
 - **"Atualizar preços"** for the same profession and level range, with progress and a stop button. F8, the mouse corner and loss of focus still abort (Q-09). As in option 1, it covers every **recipe** in the range, including items with no stored price that the ranking does not list yet.
 - Then the rest of the menu: resource prices, updating chosen items and resources, manual price and recipe entry, server choice, notifications.
 
-Unchanged: the business rules (unknown ≠ 0, cheapest unit lot, 2 % tax), the data files and their location, Portuguese UI and English code (Q-11).
+Unchanged: the business rules (unknown ≠ 0, cheapest unit lot, 2 % tax), the data files and their location, English code (Q-11). The interface stays in Portuguese until Phase 15 (D-20).
 
 ### Phases
 
@@ -632,6 +633,23 @@ Each one ends with a working program.
 | 11 | **Ranking window**, manual price entry only | Same results as option 2 for the same data and filters |
 | 12 | **Price updates in the window:** OCR in a background thread, progress, stop | Tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora |
 | 13 | **The rest of the menu**, then retire the terminal interface | Every option has an equivalent; the owner approves removing the menu |
+| 14 | **Items stored by `ankama_id`** instead of by name (BL-05; lifts the deferral recorded in §2 once Phases 9–13 are stable). Needed so a player can change the game language without losing prices and recipes | Existing data is **copied** to the new form only after a backup and the owner's confirmation (R-6); nothing is deleted; old files still load |
+| 15 | **Languages (D-20):** English, French and Spanish, besides Portuguese | Each language listed below works, the game part confirmed in the game |
+
+### Languages (D-20)
+
+Two separate parts:
+
+- **The interface.** Every text in the window is marked for translation from Phase 11 on (Qt's translation files), so Phase 15 adds translations instead of hunting for strings. The terminal menu is not translated: it is retired in Phase 13.
+- **The game's language.** Today the program assumes the game is in Portuguese:
+  - recipes and names come from the API in Portuguese (`/pt/` in `app/scraping.py`);
+  - Tesseract reads item titles with Portuguese data (`TITLE_LANGUAGE` in `app/auto.py`);
+  - the "not on sale" notice is recognised by its Portuguese text (`app/auto.py`, `app/market_reading.py`);
+  - prices and recipes are stored by item name, so a name in another language finds nothing (fixed by Phase 14).
+
+  For each language: the API language code, the Tesseract data (`eng`, `fra`, `spa`) and the notice's text, each **checked in the game**. The screen positions may also change where a translation is longer (a title wrapping onto two lines is already untested).
+
+The interface and the game language could differ, but players usually use the same one. Proposed: one setting, with the game language following the interface by default.
 
 ### Risks
 
@@ -647,4 +665,5 @@ Each one ends with a working program.
 | D-17 | What do Ankama's current terms say about price-reading automation? **Not checked.** Players could risk their accounts | Read them before publishing. Manual entry by default, automation as an explicit opt-in with a warning |
 | D-18 | What happens to e-mail notifications for other players? | Hide them unless configured |
 | D-19 | Is the Git history safe to publish (personal data, e-mail addresses on commits)? | Review before making the repository public; any history rewrite needs the owner's explicit approval |
+| D-21 | Who writes and checks the English, French and Spanish texts? | Translations reviewed by a speaker before release; the game texts copied from the game itself |
 
