@@ -107,7 +107,7 @@ def test_finds_the_result_list_and_the_search_box() -> None:
     img = _canvas()
     result_list = _market(img, with_result=False)
     assert ms.find_result_list(img) == result_list
-    assert ms.search_box(result_list) == ms.Target(667, 222, 74, 8)
+    assert ms.search_box(result_list) == ms.Target(649, 222, 58, 8)
 
 
 def test_no_market_on_screen() -> None:
@@ -139,7 +139,7 @@ EXPECTED_ROWS = {
     "recurso_fragmento_de_anomalia": 3,
 }
 # The search box's text area, between the magnifier and the clear (x) button
-SEARCH_BOX_SPAN = {"fedora": ((920, 1090), (411, 435)), "windows": ((835, 1045), (334, 361))}
+SEARCH_BOX_SPAN = {"fedora": ((920, 1050), (411, 435)), "windows": ((835, 995), (334, 361))}
 FIRST_RESULT_SPAN = {"fedora": ((1162, 1649), (451, 521)), "windows": ((1130, 1745), (385, 468))}
 
 
