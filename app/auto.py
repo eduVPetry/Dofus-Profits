@@ -1,28 +1,45 @@
+"""Reading prices in the game's market: input, screen capture and OCR.
+
+What to click and where the prices are is found on a screenshot
+(``app/market_screen.py``); what the text means is decided by pure rules
+(``app/market_reading.py``). Every input goes through an automation checkpoint
+(Q-09): F8, the mouse in the top-left corner or the game losing the focus stops it.
+
+Setting ``DOFUS_PROFITS_OCR_DEBUG`` to a directory saves, for every item read,
+the screenshot and the text OCR found, to diagnose a bad reading.
+"""
+
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
 from random import randint, random, uniform
-from re import sub
 from time import sleep
-from typing import TYPE_CHECKING, Any, Callable, TypeAlias
+from typing import TYPE_CHECKING, Any
 
+import cv2
 import numpy as np
-from cv2 import (
-    COLOR_BGR2GRAY,
-    INTER_CUBIC,
-    THRESH_BINARY,
-    THRESH_OTSU,
-    cvtColor,
-    resize,
-    threshold,
-)
-from numpy.typing import NDArray
 from pytesseract import image_to_string
 
 from . import automation
 from .automation import pause
+from .market_reading import Reading, equipment_reading, lots_reading, parse_lot
+from .market_screen import (
+    Img,
+    Target,
+    find_price_rows,
+    find_result_list,
+    first_result,
+    lot_cell,
+    prepare_for_ocr,
+    price_cell,
+    search_box,
+)
 
 if TYPE_CHECKING:
     from pynput.keyboard import Controller as KeyboardController
@@ -30,56 +47,10 @@ if TYPE_CHECKING:
     from pynput.mouse import Button
     from pynput.mouse import Controller as MouseController
 
-Img: TypeAlias = NDArray[np.uint8]
-
-
-REFERENCE_WIDTH = 1360
-REFERENCE_HEIGHT = 768
-
-BASE_SEARCH_BOX = {
-    "x": 491 / REFERENCE_WIDTH,
-    "y": 186 / REFERENCE_HEIGHT,
-    "x_offset": 55 / REFERENCE_WIDTH,
-    "y_offset": 4 / REFERENCE_HEIGHT,
-}
-
-BASE_FIRST_ITEM = {
-    "x": 761 / REFERENCE_WIDTH,
-    "y": 228 / REFERENCE_HEIGHT,
-    "x_offset": 153 / REFERENCE_WIDTH,
-    "y_offset": 20 / REFERENCE_HEIGHT,
-}
-
-BASE_EQUIPMENT_PRICE_REGION = (
-    235 / REFERENCE_WIDTH,
-    265 / REFERENCE_HEIGHT,
-    84 / REFERENCE_WIDTH,
-    20 / REFERENCE_HEIGHT,
-)
-BASE_EQUIPMENT_PRICE_REGION_FALLBACK = (
-    235 / REFERENCE_WIDTH,
-    253 / REFERENCE_HEIGHT,
-    84 / REFERENCE_WIDTH,
-    20 / REFERENCE_HEIGHT,
-)  # prev[1] -= 12
-BASE_RESOURCE_PRICE_REGION = (
-    220 / REFERENCE_WIDTH,
-    254 / REFERENCE_HEIGHT,
-    98 / REFERENCE_WIDTH,
-    102 / REFERENCE_HEIGHT,
-)
-BASE_RESOURCE_PRICE_REGION_FALLBACK = (
-    220 / REFERENCE_WIDTH,
-    264 / REFERENCE_HEIGHT,
-    98 / REFERENCE_WIDTH,
-    102 / REFERENCE_HEIGHT,
-)  # prev[1] += 10
-BASE_CONSUMABLE_PRICE_REGION = (
-    222 / REFERENCE_WIDTH,
-    252 / REFERENCE_HEIGHT,
-    96 / REFERENCE_WIDTH,
-    100 / REFERENCE_HEIGHT,
-)
+OCR_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789.,"  # one line of digits and separators
+PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
+PANEL_POLL_SECONDS = 0.25
+DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
 
 
 @dataclass(frozen=True)
@@ -106,6 +77,8 @@ _gui: _Gui | None = None
 def _get_gui() -> _Gui:
     global _gui
     if _gui is None:
+        # pyautogui first: on Windows it makes the process DPI-aware, so mouse
+        # coordinates and screenshots are both in physical pixels
         from pyautogui import screenshot, size
         from pynput.keyboard import Controller as KeyboardController
         from pynput.keyboard import Key
@@ -125,74 +98,26 @@ def _get_gui() -> _Gui:
     return _gui
 
 
-def capture_screen(region: tuple[int, int, int, int] | None = None) -> Img:
-    """Capture a screenshot of the defined region using OpenCV."""
-    shot = _get_gui().screenshot(region=region)  # region = (x1, y1, width, height)
-    np_shot = np.array(shot)
-    # Convert RGB to BGR for OpenCV compatibility
-    return np_shot[:, :, ::-1]
+def capture_screen() -> Img:
+    """The whole screen, in OpenCV's BGR order."""
+    shot = np.array(_get_gui().screenshot())
+    return np.ascontiguousarray(shot[:, :, 2::-1]).astype(np.uint8)
 
 
-def preprocess_image(img: Img, upscale_factor: int = 2) -> Img:
-    """Preprocess the image for better OCR results."""
-    height, width = img.shape[:2]
-    upscaled_image = resize(img, (width * upscale_factor, height * upscale_factor), interpolation=INTER_CUBIC)
-
-    # Convert to grayscale
-    gray = cvtColor(upscaled_image, COLOR_BGR2GRAY)
-
-    # Binarize the image
-    _, thresh = threshold(gray, 0, 255, THRESH_BINARY + THRESH_OTSU)
-
-    return thresh.astype(np.uint8)
-
-
-def extract_numbers(img: Img) -> int:
-    """Use Tesseract to extract numbers from the image and remove dots."""
-    custom_config = r"--oem 3 --psm 6 -c tessedit_char_whitelist=0123456789."
-    text = image_to_string(img, config=custom_config)
-    cleaned_text = sub(r"\.", "", text)  # Remove all dots
-    try:
-        return int(cleaned_text)  # Convert to integer
-    except ValueError:
-        return 0  # Handle cases where conversion to integer fails
-
-
-def denorm_x(x: float, screen_w: int | None = None) -> int:
-    return round(x * (screen_w if screen_w is not None else _get_gui().screen_width))
-
-
-def denorm_y(y: float, screen_h: int | None = None) -> int:
-    return round(y * (screen_h if screen_h is not None else _get_gui().screen_height))
-
-
-def denorm_click_target(
-    target: dict[str, float], screen_w: int | None = None, screen_h: int | None = None
-) -> dict[str, int]:
-    return {
-        "x": denorm_x(target["x"], screen_w),
-        "y": denorm_y(target["y"], screen_h),
-        "x_offset": max(1, denorm_x(target["x_offset"], screen_w)),
-        "y_offset": max(1, denorm_y(target["y_offset"], screen_h)),
-    }
-
-
-def denorm_region(
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    screen_w: int | None = None,
-    screen_h: int | None = None,
-) -> tuple[int, int, int, int]:
-    return (
-        denorm_x(x, screen_w),
-        denorm_y(y, screen_h),
-        max(1, denorm_x(w, screen_w)),
-        max(1, denorm_y(h, screen_h)),
+def _on_screen(target: Target, img: Img) -> Target:
+    """Screenshot pixels -> mouse coordinates (they differ if the screenshot is scaled)."""
+    gui = _get_gui()
+    fx = gui.screen_width / img.shape[1]
+    fy = gui.screen_height / img.shape[0]
+    return Target(
+        round(target.x * fx),
+        round(target.y * fy),
+        max(1, round(target.jitter_x * fx)),
+        max(1, round(target.jitter_y * fy)),
     )
 
 
+# ---------------------------------------------------------------- input
 def click_mouse() -> None:
     """Perform a left click with the mouse."""
     automation.checkpoint()
@@ -232,16 +157,10 @@ def press_esc() -> None:
     gui.keyboard.release(gui.key.esc)
 
 
-def move_mouse_with_randomness(
-    x: int,
-    y: int,
-    x_offset: int,
-    y_offset: int,
-    duration: float,
-) -> None:
-    """Move the mouse to a position with added human-like randomness."""
-    target_x = x + randint(-x_offset, x_offset)
-    target_y = y + randint(-y_offset, y_offset)
+def move_mouse_with_randomness(target: Target, duration: float) -> None:
+    """Move the mouse to a target with added human-like randomness."""
+    target_x = target.x + randint(-target.jitter_x, target.jitter_x)
+    target_y = target.y + randint(-target.jitter_y, target.jitter_y)
     mouse = _get_gui().mouse
     start_x, start_y = mouse.position
 
@@ -266,187 +185,93 @@ def move_mouse_with_randomness(
         mouse.position = (target_x, target_y)
 
 
-def search_store() -> None:
-    """Perform the search actions using pynput."""
-    search_box = denorm_click_target(BASE_SEARCH_BOX)
-    first_item = denorm_click_target(BASE_FIRST_ITEM)
+# ---------------------------------------------------------------- one item
+def _open_item() -> Img | None:
+    """Search the market for the name on the clipboard and open the first result.
 
-    # Move to the search box and click
-    move_mouse_with_randomness(
-        x=search_box["x"],
-        y=search_box["y"],
-        x_offset=search_box["x_offset"],
-        y_offset=search_box["y_offset"],
-        duration=uniform(0.4, 0.75),
-    )
+    Returns a screenshot showing the item's price panel, or None when the market
+    is not on screen, the search found nothing or no price panel appeared. Nothing
+    is clicked where nothing was found.
+    """
+    shot = capture_screen()
+    result_list = find_result_list(shot)
+    if result_list is None:
+        return None
+
+    move_mouse_with_randomness(_on_screen(search_box(result_list), shot), duration=uniform(0.4, 0.75))
     pause(uniform(0.33, 0.5))
     click_mouse()
     pause(uniform(0.5, 0.75))
     press_ctrl_v()
     pause(uniform(0.75, 1.0))
 
-    # Move to the item in the store and click
-    move_mouse_with_randomness(
-        x=first_item["x"],
-        y=first_item["y"],
-        x_offset=first_item["x_offset"],
-        y_offset=first_item["y_offset"],
-        duration=uniform(0.5, 0.75),
-    )
+    shot = capture_screen()
+    result = first_result(shot, result_list)
+    if result is None:
+        return None
+    move_mouse_with_randomness(_on_screen(result, shot), duration=uniform(0.5, 0.75))
     click_mouse()
     pause(uniform(0.6, 0.75))
+
+    waited = 0.0
+    while True:
+        shot = capture_screen()
+        if find_price_rows(shot) or waited >= PANEL_WAIT_SECONDS:
+            return shot
+        pause(PANEL_POLL_SECONDS)
+        waited += PANEL_POLL_SECONDS
+
+
+def _ocr(cell: Img) -> str:
+    return str(image_to_string(prepare_for_ocr(cell), config=OCR_CONFIG)).strip()
 
 
 def safe_filename(name: str) -> str:
     name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
-    name = re.sub(r"[^A-Za-z0-9_.-]", "_", name)  # Overwrites invalid characters
-    return name
+    return re.sub(r"[^A-Za-z0-9_.-]", "_", name)
 
 
-def fetch_equipment_price(equipment_name: str, city: str) -> int:
-    search_store()
-    price = _read_equipment_price()
-    press_esc()  # Close item window
-    return price
+def _debug_save(name: str, shot: Img | None, texts: list[tuple[str, str]], reading: Reading) -> None:
+    directory = os.environ.get(DEBUG_DIR_ENV)
+    if not directory:
+        return
+    folder = Path(directory)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = f"{datetime.now():%Y%m%d-%H%M%S}_{safe_filename(name)}"
+    if shot is not None:
+        cv2.imwrite(str(folder / f"{stem}.png"), shot)
+    lines = [f"{lot!r} {price!r}" for lot, price in texts] + [repr(reading)]
+    (folder / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def _read_equipment_price() -> int:
-
-    # Define the region to capture (x1, y1, width, height)
-    region = denorm_region(*BASE_EQUIPMENT_PRICE_REGION)
-
-    # Capture the screen once
-    shot = capture_screen(region)
-
-    # Debug image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_try1_{safe_filename(equipment_name)}.png", shot)
-
-    # Preprocess the image
-    processed_image = preprocess_image(shot)
-
-    # Debug processed image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_processed_prices_try1_{safe_filename(equipment_name)}.png", processed_image)
-
-    # Extract numbers from the region
-    price = extract_numbers(processed_image)
-
-    # Fallback
-    if not price:
-        # Define the region to capture (x1, y1, width, height)
-        fallback_region = denorm_region(*BASE_EQUIPMENT_PRICE_REGION_FALLBACK)
-
-        # Capture the screen once
-        shot = capture_screen(fallback_region)
-
-        # Debug image
-        # makedirs("debug_images", exist_ok=True)
-        # imwrite(f"debug_images/debug_prices_try2_{safe_filename(equipment_name)}.png", shot)
-
-        # Preprocess the image
-        processed_image = preprocess_image(shot)
-
-        # Debug processed image
-        # makedirs("debug_images", exist_ok=True)
-        # imwrite(f"debug_images/debug_processed_prices_try2_{safe_filename(equipment_name)}.png", processed_image)
-
-        # Extract numbers from the region
-        price = extract_numbers(processed_image)
-
-    return price if price > 9 else -1
+def fetch_equipment_price(equipment_name: str) -> Reading:
+    shot = _open_item()
+    rows = find_price_rows(shot) if shot is not None else []
+    text = _ocr(price_cell(rows[0]).crop(shot)) if shot is not None and rows else None
+    reading = equipment_reading(text)
+    _debug_save(equipment_name, shot, [("1", text)] if text is not None else [], reading)
+    press_esc()  # Close item window (always, as before: see D-10)
+    return reading
 
 
-def fetch_resource_price(resource_name: str, city: str) -> int:
-    search_store()
-    price = _read_resource_price(resource_name)
-    if price != -1:
-        press_esc()  # Close item window (not pressed when nothing was read, as before: see D-10)
-    return price
+def _fetch_lots_price(name: str) -> Reading:
+    """Resources and consumables: every lot is read and cross-checked (Q-02, D-5)."""
+    shot = _open_item()
+    rows = find_price_rows(shot) if shot is not None else []
+    texts = (
+        [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows] if shot is not None else []
+    )
+    lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
+    reading = lots_reading(lots)
+    _debug_save(name, shot, texts, reading)
+    if rows:
+        press_esc()  # Close the item window; with no window open, Esc would close the market (D-10)
+    return reading
 
 
-def _read_resource_price(resource_name: str) -> int:
-
-    # Define the region to capture (x1, y1, width, height)
-    region_key: tuple[float, float, float, float] = BASE_RESOURCE_PRICE_REGION
-    if resource_name in {
-        "Fragmento de Anomalia",
-        "Loop Atemporal",
-        "Loop Temporal",
-        "Relíquia de Bebemoth",
-    } or resource_name.startswith("Essência d"):
-        region_key = BASE_RESOURCE_PRICE_REGION_FALLBACK
-
-    region = denorm_region(*region_key)
-
-    # Capture the screen once
-    shot = capture_screen(region)
-
-    # Debug image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_{safe_filename(resource_name)}.png", shot)  # Save the full region
-
-    # Split the screenshot into four subregions
-    height = region[-1] // 4
-    subregions: list[Img] = [shot[i : i + height, :] for i in range(0, 4 * height, height)]
-
-    # Preprocess the images and save them for debugging
-    processed_images: list[Img] = list(map(preprocess_image, subregions))
-
-    # Debug processed images
-    # for i in range(len(processed_images)):
-    #     imwrite(f"debug_images/debug_prices_{safe_filename(resource_name)}_{i}.png", processed_images[i])
-
-    # Extract prices from each region and calculate unitary price
-    prices: list[float] = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
-
-    # Filter out non-positive values and perform rounding
-    valid_prices: list[int] = list(map(round, filter(lambda price: price > 9, prices)))
-
-    if not valid_prices:
-        return -1
-
-    return min(valid_prices)
+def fetch_resource_price(resource_name: str) -> Reading:
+    return _fetch_lots_price(resource_name)
 
 
-def fetch_consumable_price(consumable_name: str, city: str) -> int:
-    search_store()
-    price = _read_consumable_price(consumable_name)
-    if price != -1:
-        press_esc()  # Close item window (not pressed when nothing was read, as before: see D-10)
-    return price
-
-
-def _read_consumable_price(consumable_name: str) -> int:
-
-    # Define the region to capture (x1, y1, width, height)
-    region: tuple[int, int, int, int] = denorm_region(*BASE_CONSUMABLE_PRICE_REGION)
-
-    # Capture the screen once
-    shot = capture_screen(region)
-
-    # Debug image
-    # makedirs("debug_images", exist_ok=True)
-    # imwrite(f"debug_images/debug_prices_{safe_filename(consumable_name)}.png", shot)  # Save the full region
-
-    # Split the screenshot into four subregions
-    height = region[-1] // 4
-    subregions: list[Img] = [shot[i : i + height, :] for i in range(0, 4 * height, height)]
-
-    # Preprocess the images and save them for debugging
-    processed_images: list[Img] = list(map(preprocess_image, subregions))
-
-    # Debug processed images
-    # for i in range(len(processed_images)):
-    #     imwrite(f"debug_images/debug_prices_{safe_filename(consumable_name)}_{i}.png", processed_images[i])
-
-    # Extract prices from each region and calculate unitary price
-    prices: list[float] = [extract_numbers(processed_images[i]) / 10**i for i in range(len(processed_images))]
-
-    # Filter out non-positive values and perform rounding
-    valid_prices = list(map(round, filter(lambda price: price > 9, prices)))
-
-    if not valid_prices:
-        return -1
-
-    return min(valid_prices)
+def fetch_consumable_price(consumable_name: str) -> Reading:
+    return _fetch_lots_price(consumable_name)

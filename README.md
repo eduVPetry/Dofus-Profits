@@ -69,7 +69,9 @@ Nomes de itens são digitados entre colchetes: `[Espada] [Machado]`. Preços ace
 - **Preço desconhecido não é zero.** Se faltar o preço de venda, o preço de algum recurso ou a receita, o item aparece como **"cálculo incompleto"** com a lista do que falta. Nenhum custo, lucro ou ROI enganoso é mostrado.
   - Na opção 2, itens incompletos ficam num bloco separado ("Cálculo incompleto") e não entram em classificações que dependem do valor ausente. Na ordenação por nível eles aparecem no lugar normal.
   - Itens sem nível conhecido ficam num bloco "Nível desconhecido", fora de filtros e ordenações por nível.
-- **Falha de leitura (OCR)** nunca é gravada e nunca substitui um preço já salvo. Preços menores que 10 kamas são descartados como leitura suspeita.
+- **Falha de leitura (OCR)** nunca é gravada e nunca substitui um preço já salvo.
+- **Preço por unidade menor que 10 kamas** (recursos e consumíveis): o OCR às vezes perde dígitos ("7.000" lido como "7"), então esse preço só é aceito se **outro lote também der menos de 10 por unidade** (um 6 de verdade vem com ×10 ≈ 60). Sem essa confirmação a leitura é **suspeita**: não é gravada, não é pedida à mão, e o item fica com **cálculo incompleto** (fora das classificações) até uma leitura confiável ou um preço digitado. O preço antigo continua no arquivo, mas não é usado. Abaixo de 1 kama por unidade, vale 1.
+- **Equipamentos:** vale o primeiro anúncio (o mais barato). Um preço de um dígito é tratado como falha de leitura.
 - **Ordenações por XP (6 e 7)** consideram só itens até 24 níveis abaixo do seu nível na profissão.
 
 ## 🚫 Blacklist
@@ -106,6 +108,12 @@ A área de transferência é restaurada ao final.
 | Linux Wayland | Só funciona se o jogo rodar via **XWayland**. Mouse, teclado, F8 e captura de tela ainda não foram verificados com o jogo. Em Wayland puro, use a entrada manual |
 
 Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
+
+**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Se a busca não encontrar nada, nenhum clique é feito no resultado. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
+
+Verificado com capturas de tela dos dois sistemas a 2560 × 1440; outras resoluções e escalas ainda não foram testadas.
+
+**Diagnóstico.** Defina `DOFUS_PROFITS_OCR_DEBUG` com uma pasta (`export DOFUS_PROFITS_OCR_DEBUG=~/ocr-debug`, ou `$env:DOFUS_PROFITS_OCR_DEBUG="C:\ocr-debug"` no PowerShell). Para cada item lido, o programa salva a captura de tela e o texto que o OCR encontrou. A captura mostra a tela inteira: não compartilhe se houver algo privado nela.
 
 ---
 
@@ -168,6 +176,8 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 | "A leitura automática de preços não está disponível" | Veja a lista mostrada: Tesseract fora do `PATH`, área de transferência sem `wl-clipboard`/`xclip`, ou sessão Wayland sem XWayland |
 | "a janela do Dofus não recebeu o foco" | Você não clicou no jogo em 30 s, ou o jogo roda nativamente em Wayland |
 | Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
+| "leitura suspeita" | Um preço de um dígito sem confirmação de outro lote. Confira no jogo; se o preço estiver certo e só houver um lote, coloque o item na blacklist ou leia de novo quando houver mais lotes |
+| Preço lido errado ou "não encontrado" com o item no mercado | Use `DOFUS_PROFITS_OCR_DEBUG` (veja [Automação](#-automação)) e confira a captura salva |
 | Nenhum e-mail chega | Falta `config/local.yaml` ou a senha no chaveiro. Veja os avisos no terminal |
 
 ## ✅ Teste manual (antes de usar uma versão nova)
@@ -213,7 +223,9 @@ Dofus-Profits/
 │   ├── ui.py            # Leitura e validação da entrada do usuário
 │   ├── automation.py    # Segurança da automação (foco, F8, canto do mouse)
 │   ├── desktop.py       # Adaptador por sistema (Windows, X11/XWayland)
-│   ├── auto.py          # Mouse, teclado e OCR
+│   ├── auto.py          # Mouse, teclado, captura de tela e OCR
+│   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
+│   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
 │   ├── scraping.py      # Receitas e catálogo pela API
 │   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
 │   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV

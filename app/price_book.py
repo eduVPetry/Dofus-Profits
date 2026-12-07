@@ -8,6 +8,10 @@ Existing files keep their format: name-keyed records with ``sell_price`` (items)
 or ``price`` (resources) and ``time_updated``. Fields that older versions
 stored (``craft_cost``, ``profit``, ``roi``) are left as they are and ignored:
 those values are now always computed from current prices (BL-02).
+
+A suspicious market reading (D-11) is recorded as ``suspicious_reading`` (its
+time). While it is there the stored price is kept in the file but not used: the
+item is incomplete. The next price set for the name removes it.
 """
 
 from __future__ import annotations
@@ -18,6 +22,8 @@ from typing import Any
 from . import clock
 from .io_utils import load_items, load_resources, save_data
 from .pricing import is_fresh, known_price, parse_timestamp
+
+SUSPICIOUS_FIELD = "suspicious_reading"
 
 
 class PriceBook:
@@ -39,7 +45,13 @@ class PriceBook:
 
     def price(self, name: str) -> int | None:
         entry = self._entries.get(name)
-        return known_price(entry.get(self._field)) if isinstance(entry, dict) else None
+        if not isinstance(entry, dict) or SUSPICIOUS_FIELD in entry:
+            return None
+        return known_price(entry.get(self._field))
+
+    def is_suspicious(self, name: str) -> bool:
+        entry = self._entries.get(name)
+        return isinstance(entry, dict) and SUSPICIOUS_FIELD in entry
 
     def is_fresh(self, name: str, threshold_hours: int) -> bool:
         """A price is fresh only if it is known and was observed recently."""
@@ -53,6 +65,12 @@ class PriceBook:
         entry = self._entries.setdefault(name, {})
         entry[self._field] = price
         entry["time_updated"] = clock.now().isoformat()
+        entry.pop(SUSPICIOUS_FIELD, None)
+        save_data(self._entries, self._path)
+
+    def mark_suspicious(self, name: str) -> None:
+        """D-11 (d): a suspicious reading makes the item incomplete; the old price stays in the file, unused."""
+        self._entries.setdefault(name, {})[SUSPICIOUS_FIELD] = clock.now().isoformat()
         save_data(self._entries, self._path)
 
     def ensure_record(self, name: str) -> None:

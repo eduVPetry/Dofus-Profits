@@ -1,0 +1,165 @@
+"""Where the prices are on a screenshot of the market (INT-02, D-6).
+
+The game draws its interface at a size that does not follow the screen size: on
+the owner's screenshots (2560x1440, 125 % system scaling) it is 1.25 times larger
+on Windows than on Fedora. Fixed screen fractions therefore cannot work.
+Instead, the price rows of the item panel are found by their colour, and the
+lot and price cells are cut at fixed fractions of each row, which do scale with
+the interface (checked on both systems).
+
+Pure image functions: no screen capture, no input.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TypeAlias
+
+import cv2
+import numpy as np
+from numpy.typing import NDArray
+
+Img: TypeAlias = NDArray[np.uint8]
+
+ROW_BGR = (76, 45, 42)  # background of a price row (RGB 42, 45, 76)
+COLOR_TOLERANCE = 6
+# A price row is a wide, short band: 399x36 on Fedora, 499x45 on Windows. The
+# market list rows (about 7:1) and the quest tracker (about 5:1) are excluded.
+ROW_ASPECT = (9.0, 13.5)
+ROW_MIN_HEIGHT = 20
+ROW_MIN_FILL = 0.55  # text, icons and buttons cover part of the band
+ALIGN_TOLERANCE = 3
+
+LOT_CELL = (0.11, 0.27)  # horizontal span within the row
+PRICE_CELL = (0.30, 0.68)  # right-aligned digits, before the kama icon
+
+
+@dataclass(frozen=True)
+class Box:
+    x: int
+    y: int
+    w: int
+    h: int
+
+    def crop(self, img: Img) -> Img:
+        return img[self.y : self.y + self.h, self.x : self.x + self.w]
+
+    def part(self, span: tuple[float, float]) -> Box:
+        left, right = span
+        return Box(self.x + round(left * self.w), self.y, round((right - left) * self.w), self.h)
+
+
+def _row_candidates(img: Img) -> list[Box]:
+    distance = np.abs(img.astype(np.int16) - np.array(ROW_BGR, dtype=np.int16)).max(axis=2)
+    mask = (distance <= COLOR_TOLERANCE).astype(np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    count, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    boxes = []
+    for x, y, w, h, area in stats[1:count].tolist():
+        if h >= ROW_MIN_HEIGHT and ROW_ASPECT[0] <= w / h <= ROW_ASPECT[1] and area >= ROW_MIN_FILL * w * h:
+            boxes.append(Box(x, y, w, h))
+    return boxes
+
+
+def find_price_rows(img: Img) -> list[Box]:
+    """The price rows, top to bottom; [] when no price panel is open.
+
+    The rows of one panel share their left edge and width. If candidates form
+    more than one such column, the screen is ambiguous and nothing is returned
+    (no guess).
+    """
+    columns: list[list[Box]] = []
+    for box in _row_candidates(img):
+        for column in columns:
+            first = column[0]
+            if abs(box.x - first.x) <= ALIGN_TOLERANCE and abs(box.w - first.w) <= ALIGN_TOLERANCE:
+                column.append(box)
+                break
+        else:
+            columns.append([box])
+    if len(columns) != 1:
+        return []
+    return sorted(columns[0], key=lambda box: box.y)
+
+
+def lot_cell(row: Box) -> Box:
+    return row.part(LOT_CELL)
+
+
+def price_cell(row: Box) -> Box:
+    return row.part(PRICE_CELL)
+
+
+def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:
+    """Light text on a dark background -> large dark text on white, with a margin."""
+    gray = cv2.cvtColor(cell, cv2.COLOR_BGR2GRAY)
+    gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    margin = 10 * scale
+    return cv2.copyMakeBorder(binary, margin, margin, margin, margin, cv2.BORDER_CONSTANT, value=255).astype(np.uint8)
+
+
+# ---------------------------------------------------------------- the market window
+LIST_BGR = (51, 32, 31)  # background of the market's result list (RGB 31, 32, 51)
+LIST_TOLERANCE = 3
+LIST_ASPECT = (0.72, 0.9)  # 531x657 on Fedora, 665x821 on Windows
+LIST_MIN_HEIGHT = 300
+FIRST_RESULT_SLOT = (0.045, 0.078, 0.955, 0.182)  # left, top, right, bottom, as fractions of the list
+EMPTY_SLOT_BACKGROUND = 0.5  # share of plain background above which the slot is empty
+# Click targets as fractions of the result list (measured on both systems)
+SEARCH_BOX = (-0.25, 0.033, 0.08, 0.008)  # centre x, centre y, jitter x, jitter y
+FIRST_RESULT_JITTER = (0.15, 0.2)  # fraction of the slot
+
+
+@dataclass(frozen=True)
+class Target:
+    """A point to click, with the random spread allowed around it."""
+
+    x: int
+    y: int
+    jitter_x: int
+    jitter_y: int
+
+
+def find_result_list(img: Img) -> Box | None:
+    """The market's result list (fixed outline, whatever it shows); None if the market is not open."""
+    distance = np.abs(img.astype(np.int16) - np.array(LIST_BGR, dtype=np.int16)).max(axis=2)
+    mask = (distance <= LIST_TOLERANCE).astype(np.uint8)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    found = [
+        Box(x, y, w, h)
+        for x, y, w, h, _ in stats[1:count].tolist()
+        if h >= LIST_MIN_HEIGHT and LIST_ASPECT[0] <= w / h <= LIST_ASPECT[1]
+    ]
+    return max(found, key=lambda box: box.w * box.h) if found else None
+
+
+def search_box(result_list: Box) -> Target:
+    cx, cy, jx, jy = SEARCH_BOX
+    return Target(
+        result_list.x + round(cx * result_list.w),
+        result_list.y + round(cy * result_list.h),
+        max(1, round(jx * result_list.w)),
+        max(1, round(jy * result_list.h)),
+    )
+
+
+def first_result(img: Img, result_list: Box) -> Target | None:
+    """The first search result's slot, or None when the search found nothing.
+
+    The slot sits at a fixed place in the list. It is empty when it shows only
+    the list background; a result row (in any of its colours: normal, hovered,
+    selected) covers it.
+    """
+    left, top, right, bottom = FIRST_RESULT_SLOT
+    slot = Box(
+        result_list.x + round(left * result_list.w),
+        result_list.y + round(top * result_list.h),
+        round((right - left) * result_list.w),
+        round((bottom - top) * result_list.h),
+    )
+    distance = np.abs(slot.crop(img).astype(np.int16) - np.array(LIST_BGR, dtype=np.int16)).max(axis=2)
+    if float((distance <= LIST_TOLERANCE).mean()) > EMPTY_SLOT_BACKGROUND:
+        return None
+    jx, jy = FIRST_RESULT_JITTER
+    return Target(slot.x + slot.w // 2, slot.y + slot.h // 2, max(1, round(jx * slot.w)), max(1, round(jy * slot.h)))

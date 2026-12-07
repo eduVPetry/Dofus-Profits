@@ -467,4 +467,29 @@ Deterministic ordering and mailer logging were already done (Phases 3 and 4).
 - Sender fixed (D-12): `app/mailer.py`, `app/config.py`, `main.py`, `config/local.example.yaml`, README. Tests: fixed sender and keyring entry pinned; old-template file with the fixed sender loads; a different sender is rejected. 317 passed on 3.11 and 3.10; all checks clean.
 - `.gitignore`: `screenshots/` for the Phase 7 game screenshots (never committed).
 
-### Next: Phase 7 — OCR correctness (not started; D-11 complete; waiting for screenshots in `screenshots/`)
+### Phase 7 — OCR correctness — **done (offline; not yet run in the game)**
+
+Evidence: 14 owner screenshots (`screenshots/`, git-ignored), Fedora and Windows 11, both 2560×1440 with 125 % system scaling, city Astrub, with the true prices in `screenshots/LEIAME.txt`. Tesseract 5.5.5 installed by the owner on Fedora.
+
+**Findings from the screenshots**
+- The proportional-scaling assumption is **false**. The game draws its interface 1.25× larger on Windows than on Fedora at the same screen size (market list 531×657 vs 665×821; price rows 399×36 vs 499×45). The old screen fractions (from a 1360×768 reference) matched neither price panel. Its search-box and first-result clicks happened to land on Windows but hit the market header on Fedora.
+- `fedora_recurso_pepita.png` first showed Osso de Chafer (a mislabelled file); the owner replaced it and corrected LEIAME.txt. The new file reads correctly.
+
+| Change | Finding | Files |
+|---|---|---|
+| **Pure reading rules** with explicit outcomes `PRICE` / `NOT_FOUND` / `SUSPICIOUS` (no `-1`, no 0): `parse_amount` accepts only one well-formed number (`17.500`, `17500`, `17,500`, spaces); malformed groups such as `17.50` are rejected, not guessed. `parse_lot` reads the lot size from the row (1, 10, 100, 1000), so missing lots (Fragmento de Anomalia has no ×1000) are handled. `lots_reading`: cheapest unit price (Q-02), D-5/D-11 cross-check on **per-unit** values; under 1 kama per unit counts as 1 (owner approved). `equipment_reading`: first row, single digit = failure (D-11 c) | TST-05, BL-06, D-5, D-11 | `app/market_reading.py` (new, 100 %) |
+| **Geometry found on the screenshot, not fixed:** price rows by their background colour (one aligned column of wide 9–13.5:1 bands; anything ambiguous returns nothing); lot and price cells as fractions of each row. The market's result list by its background colour; the search box and the first-result slot relative to it. An empty search is detected **before** clicking, so no blind click. Screenshot pixels are converted to mouse coordinates by the screen/screenshot ratio | INT-02, D-6 | `app/market_screen.py` (new, 100 %) |
+| OCR: each cell is upscaled, inverted to dark-on-white, padded, read with `--psm 7` and a digits/separators whitelist. **All 14 screenshots read exactly the prices in LEIAME.txt on both systems** (lots and equipment) | TST-05 | `app/auto.py` |
+| `auto.py` rewritten around the above. All checkpoints, pauses, movement and the hold sleep kept. The old per-name region exceptions (Fragmento de Anomalia, Essência…) are gone: row detection covers them. After the click, it waits up to 2 s for the price panel. Removed: the fixed regions, `extract_numbers` (returned 0 on failure), `preprocess_image`, `denorm_*`, the commented debug lines and the unused `city` parameter. `DOFUS_PROFITS_OCR_DEBUG=<dir>` saves each screenshot and the text read | INT-02, Phase 7 plan | `app/auto.py`, `main.py` |
+| D-10 refined, same intent: resources and consumables press Esc **when a price panel is open** (before: when a price was read). They differ only when a panel is open but unreadable or suspicious, which previously left the panel open. Equipment still always presses Esc | D-10 | `app/auto.py` |
+| **D-11 (d):** a suspicious reading is not stored, not prompted (option 4 included) and recorded as `suspicious_reading` (time) on the record; `PriceBook.price()` ignores the stored price while it is set (the item is incomplete and leaves the rankings), and the next price set removes it. No data deleted; the validator accepts the new field; older files are unaffected | D-11 | `app/price_book.py`, `app/refresh.py`, `app/io_utils.py`, `app/dofus_types.py` |
+| `RefreshIO.read_price` returns a `Reading`; `RefreshReport.suspicious` lists the suspicious names; the line says "leitura suspeita" | ARC-02 | `app/refresh.py`, `main.py`, `tests/flow_harness.py` |
+| README: the cross-check rule, how the market is found, the debug option, troubleshooting rows, module list | Docs | `README.md` |
+
+**Tests:** `test_market_reading.py` (table-driven: 20 parse cases, lot parsing, every screenshot's lots plus the D-5/D-11 edge cases, equipment, inconsistent readings refused); `test_market_screen.py` (synthetic images for every detection rule; with the owner's screenshots present, the geometry and, with Tesseract, the OCR of all 14 against LEIAME.txt; both skip when absent, e.g. in CI); `test_refresh.py` (suspicious reading under each policy: not stored, not asked, old price set aside; a later price clears it).
+
+**Verification:** `pytest` **422 passed** on 3.11 and 3.10, coverage 97.8 %. `ruff check`, `ruff format --check`, `mypy .` (strict) and `deptry .` clean.
+
+**Not verified (needs the game):** clicks and typing, screen capture under Wayland/XWayland and on Windows, the 2 s panel wait, Esc behaviour, OCR at other resolutions or interface sizes. Possible follow-up, not done: OCR the item panel's title to confirm the item read is the one searched (feasible: the title sits at a fixed place above the rows).
+
+### Next: in-game smoke test (README "Teste manual") on Fedora and Windows

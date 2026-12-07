@@ -5,7 +5,7 @@ Seams (all patched per test via ``monkeypatch``):
 * user input    -> ``builtins.input``, answered by a scripted queue (``ScriptedInput``)
 * clipboard     -> ``main.copy`` records the copied names (``FakeClipboard``)
 * price source  -> ``main.fetch_*_price`` answered from a dict (``FakeMarket``);
-                   unknown names return ``-1``, the OCR-failure sentinel used today
+                   unknown names read as ``NOT_FOUND``; a value may also be a ``Reading``
 * desktop       -> ``main.automation_backend`` returns a ``FakeDesktop``: the real safety
                    session runs (focus wait, checkpoints, clipboard restore) on fake windows
 * notifications -> ``main.send_email_in_background`` records calls
@@ -31,6 +31,7 @@ from app import automation, clock
 from app.automation import Window
 from app.config import Config, NotificationSettings, Thresholds, save_state
 from app.io_utils import atomic_write_text, load_data, save_csv_data, save_data
+from app.market_reading import NOT_FOUND, Reading, price
 from app.path_utils import (
     get_config_path,
     get_game_data_consumables_path,
@@ -85,19 +86,19 @@ class FakeClipboard:
 class FakeMarket:
     """Price source keyed by name. A value may be an exception to raise."""
 
-    prices: dict[str, int | BaseException] = field(default_factory=dict)
+    prices: dict[str, int | Reading | BaseException] = field(default_factory=dict)
     calls: list[tuple[str, str]] = field(default_factory=list)  # (category, name)
     interrupt_on_call: int | None = None  # 1-based call number that raises KeyboardInterrupt
 
-    def _fetch(self, category: str, name: str) -> int:
+    def _fetch(self, category: str, name: str) -> Reading:
         automation.checkpoint()  # app/auto.py checks before every input; reading outside a session fails
         self.calls.append((category, name))
         if self.interrupt_on_call is not None and len(self.calls) == self.interrupt_on_call:
             raise KeyboardInterrupt
-        value = self.prices.get(name, -1)
+        value = self.prices.get(name, NOT_FOUND)
         if isinstance(value, BaseException):
             raise value
-        return value
+        return value if isinstance(value, Reading) else price(value)
 
     def names(self, category: str | None = None) -> set[str]:
         return {n for c, n in self.calls if category is None or c == category}
@@ -258,9 +259,9 @@ class App:
         # A wrong focus script must fail fast instead of waiting the real timeout
         monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
         monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
-        monkeypatch.setattr(main, "fetch_equipment_price", lambda n, c: self.market._fetch("equipamentos", n))
-        monkeypatch.setattr(main, "fetch_resource_price", lambda n, c: self.market._fetch("recursos", n))
-        monkeypatch.setattr(main, "fetch_consumable_price", lambda n, c: self.market._fetch("consumíveis", n))
+        monkeypatch.setattr(main, "fetch_equipment_price", lambda n: self.market._fetch("equipamentos", n))
+        monkeypatch.setattr(main, "fetch_resource_price", lambda n: self.market._fetch("recursos", n))
+        monkeypatch.setattr(main, "fetch_consumable_price", lambda n: self.market._fetch("consumíveis", n))
         monkeypatch.setattr(main, "send_email_in_background", lambda **kw: self.notifications.append(kw))
         monkeypatch.setattr(main, "display_items", self.displayed.append)
         monkeypatch.setattr(clock, "now", self.clock)

@@ -13,6 +13,7 @@ from flow_harness import FakeDesktop
 from app import automation, clock
 from app.automation import AutomationUnavailable, Session
 from app.io_utils import save_data
+from app.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 from app.price_book import PriceBook
 from app.refresh import (
     OPTION4_POLICY,
@@ -35,7 +36,7 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 class FakeIO:
     def __init__(
-        self, market: dict[str, int], answers: Iterable[int | None] = (), desktop: FakeDesktop | None = None
+        self, market: dict[str, int | Reading], answers: Iterable[int | None] = (), desktop: FakeDesktop | None = None
     ) -> None:
         self.market = market
         self.answers: Iterator[int | None] = iter(answers)
@@ -44,10 +45,11 @@ class FakeIO:
         self.reads: list[str] = []
         self.unavailable: list[AutomationUnavailable] = []
 
-    def read(self, name: str) -> int | None:
+    def read(self, name: str) -> Reading:
         automation.checkpoint()  # like app/auto.py: only possible inside a session
         self.reads.append(name)
-        return self.market.get(name)
+        value = self.market.get(name, NOT_FOUND)
+        return value if isinstance(value, Reading) else price(value)
 
     def session(self) -> AbstractContextManager[Session]:
         return automation.session(self.desktop, lambda: True)
@@ -180,3 +182,23 @@ def test_enter_manually_reports_saved_and_skipped(book: PriceBook) -> None:
     report = enter_manually(book, ["Novo", "Velho"], "Preço de compra", io.io())
     assert (report.manual, report.skipped) == (["Novo"], ["Velho"])
     assert book.price("Novo") == 5 and book.price("Velho") == 20
+
+
+# ---------------------------------------------------------------- suspicious readings (D-11)
+@pytest.mark.parametrize("policy", [option1_policy(2), OPTION4_POLICY, OPTION5_POLICY], ids=["opt1", "opt4", "opt5"])
+def test_suspicious_reading_is_not_stored_nor_asked_and_sets_the_old_price_aside(
+    book: PriceBook, policy: RefreshPolicy
+) -> None:
+    io = FakeIO({"Velho": SUSPICIOUS}, answers=[])  # any question would raise StopIteration
+
+    report = _run(book, io, ["Velho"], policy)
+
+    assert report.suspicious == ["Velho"]
+    assert (report.read, report.manual, report.not_found) == ([], [], [])
+    assert book.price("Velho") is None and book.is_suspicious("Velho")  # incomplete (D-11 d)
+
+
+def test_a_later_trusted_price_clears_the_suspicion(book: PriceBook) -> None:
+    _run(book, FakeIO({"Velho": SUSPICIOUS}), ["Velho"], OPTION5_POLICY)
+    _run(book, FakeIO({"Velho": 22}), ["Velho"], OPTION5_POLICY)
+    assert book.price("Velho") == 22 and not book.is_suspicious("Velho")

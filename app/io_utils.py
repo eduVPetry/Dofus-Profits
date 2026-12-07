@@ -202,11 +202,13 @@ _ITEM_RULES: dict[str, tuple[Any, str]] = {
     "profit": (_is_int, "inteiro"),
     "roi": (_is_number, "número"),
     "time_updated": (_is_timestamp, "data ISO 8601"),
+    "suspicious_reading": (_is_timestamp, "data ISO 8601"),
 }
 
 _RESOURCE_RULES: dict[str, tuple[Any, str]] = {
     "price": (_is_int, "inteiro"),
     "time_updated": (_is_timestamp, "data ISO 8601"),
+    "suspicious_reading": (_is_timestamp, "data ISO 8601"),
 }
 
 
