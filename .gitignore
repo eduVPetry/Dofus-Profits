@@ -151,3 +151,6 @@ debug_images/
 
 # Game screenshots for OCR work (Phase 7). May show character names and chat: never committed
 screenshots/
+
+# Packaging proof build output (Phase 9)
+packaging/proof/out/
