@@ -35,6 +35,7 @@ from .market_reading import (
     equipment_reading,
     lots_reading,
     parse_lot,
+    says_not_for_sale,
     title_matches,
     wrong_item,
 )
@@ -58,6 +59,11 @@ if TYPE_CHECKING:
 
 OCR_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789.,"  # one line of digits and separators
 TITLE_CONFIG = "--psm 7"  # one line of text
+# Enlargement before reading a title: the second is tried when the first does not match
+# ("Machado Vôr'Om" reads as "Machado Vôr'0Om" at 3 and exactly at 4, Windows run)
+TITLE_SCALES = (3, 4)
+PAGE_CONFIG = "--psm 11"  # scattered text
+NOTICE_READS = 2  # reads in a row before believing the notice while waiting: the window may still be loading
 TITLE_LANGUAGE = "por"  # accents read correctly; without it, English is used (accents are ignored anyway)
 PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25
@@ -89,7 +95,7 @@ _gui: _Gui | None = None
 
 def _get_gui() -> _Gui:
     global _gui
-    if _gui is None:
+    if _gui is None:  # pragma: no cover - needs a desktop session; tests set _gui to fakes (tests/test_auto.py)
         # Importing pyautogui makes the process DPI-aware on Windows, so mouse
         # coordinates and screenshots are both in physical pixels (this happens
         # at import, before any capture).
@@ -150,21 +156,6 @@ def click_mouse() -> None:
     gui.mouse.click(gui.button.left)
 
 
-def double_click_with_hold(hold_duration: float = 0.05, interval: float = 0.1) -> None:
-    """Perform a double-click with a hold duration."""
-    automation.checkpoint()
-    gui = _get_gui()
-    # First click with hold
-    gui.mouse.press(gui.button.left)
-    sleep(hold_duration)  # not abortable on purpose: never leave the button held down
-    gui.mouse.release(gui.button.left)
-    pause(interval)
-    # Second click with hold
-    gui.mouse.press(gui.button.left)
-    sleep(hold_duration)
-    gui.mouse.release(gui.button.left)
-
-
 def press_ctrl_a() -> None:
     """Select all the text in the focused field, so a paste replaces it."""
     automation.checkpoint()
@@ -223,6 +214,7 @@ def move_mouse_with_randomness(target: Target, duration: float) -> None:
 MARKET_NOT_FOUND = "mercado não encontrado na tela"
 NO_SEARCH_RESULT = "a busca não encontrou nenhum item"
 NO_PRICE_PANEL = "a janela de preços do item não abriu"
+NOT_FOR_SALE = "o item não está à venda no momento"
 UNREADABLE_PRICES = "preços ilegíveis"
 
 
@@ -269,16 +261,44 @@ def _open_item() -> tuple[Img, str | None]:
     pause(uniform(0.6, 0.75))
 
     waited = 0.0
+    notices = 0
     while True:
         shot = capture_screen()
         if find_price_rows(shot):
             return shot, None
         if waited >= PANEL_WAIT_SECONDS:
+            # The whole side of the screen, in case the notice is not where it was expected
+            if _not_for_sale(shot[:, : _left_of_market(result_list)]):
+                return shot, NOT_FOR_SALE
             # The list may still have shown the previous search's results when it was checked:
             # if it is empty now, the search found nothing (seen in the owner's Fedora run).
             return shot, NO_SEARCH_RESULT if first_result(shot, result_list) is None else NO_PRICE_PANEL
+        # An item nobody sells never shows price rows: look for its notice instead of waiting it out
+        notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list)) else 0
+        if notices >= NOTICE_READS:
+            return shot, NOT_FOR_SALE
         pause(PANEL_POLL_SECONDS)
         waited += PANEL_POLL_SECONDS
+
+
+def _ocr_page(img: Img) -> str:
+    return str(image_to_string(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), lang=_language(), config=PAGE_CONFIG))
+
+
+def _left_of_market(result_list: Box) -> int:
+    """The item window opens left of the market window."""
+    return max(1, result_list.x - result_list.w // 3)
+
+
+def _notice_area(shot: Img, result_list: Box) -> Img:
+    """Where an item window without offers shows its notice: a small area, read quickly."""
+    top = max(0, result_list.y - result_list.h // 8)
+    left = max(0, result_list.x - result_list.w * 3 // 2)
+    return shot[top : result_list.y + result_list.h // 3, left : _left_of_market(result_list)]
+
+
+def _not_for_sale(area: Img) -> bool:
+    return says_not_for_sale(_ocr_page(area))
 
 
 def _ocr(cell: Img) -> str:
@@ -288,24 +308,31 @@ def _ocr(cell: Img) -> str:
 _title_language: str | None = None
 
 
-def _ocr_title(cell: Img) -> str:
+def _language() -> str:
     global _title_language
     if _title_language is None:
         _title_language = TITLE_LANGUAGE if TITLE_LANGUAGE in get_languages(config="") else "eng"
-    return str(image_to_string(prepare_for_ocr(cell), lang=_title_language, config=TITLE_CONFIG)).strip()
+    return _title_language
+
+
+def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0]) -> str:
+    return str(image_to_string(prepare_for_ocr(cell, scale), lang=_language(), config=TITLE_CONFIG)).strip()
 
 
 def _read_title(name: str, shot: Img, first_row: Box) -> tuple[str, bool]:
     """The item window's title, and whether it is the name searched for.
 
-    Both places a title can be are read (set items have one more line); the exact-match
-    rule decides, so trying two places cannot accept another item.
+    Both places a title can be are read (set items have one more line), at each scale until
+    one matches; the exact-match rule decides, so trying again cannot accept another item.
     """
-    titles = [_ocr_title(cell.crop(shot)) for cell in title_cells(first_row)]
-    for title in titles:
-        if title_matches(name, title):
-            return title, True
-    return titles[0], False
+    first: str | None = None
+    for scale in TITLE_SCALES:
+        for cell in title_cells(first_row):
+            title = _ocr_title(cell.crop(shot), scale)
+            if title_matches(name, title):
+                return title, True
+            first = title if first is None else first
+    return first or "", False
 
 
 def _not_found(reason: str) -> Reading:
@@ -324,7 +351,9 @@ def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Rea
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     stem = f"{datetime.now():%Y%m%d-%H%M%S}_{safe_filename(name)}"
-    cv2.imwrite(str(folder / f"{stem}.png"), shot)  # always: the capture shows why nothing was found
+    # Always: the capture shows why nothing was found. Not cv2.imwrite: on Windows it silently
+    # writes nothing when the path has accents.
+    (folder / f"{stem}.png").write_bytes(cv2.imencode(".png", shot)[1].tobytes())
     lines = [f"{lot!r} {price!r}" for lot, price in texts] + [repr(reading)]
     (folder / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -346,7 +375,7 @@ def fetch_equipment_price(equipment_name: str) -> Reading:
             if reading.outcome is Outcome.NOT_FOUND:
                 reading = _not_found("preço ilegível ou de um dígito")
     _debug_save(equipment_name, shot, texts, reading)
-    if problem is None:
+    if problem is None or problem == NOT_FOR_SALE:
         # Close the item window. Only when one opened: with none open, Esc closes the market
         # (seen in the owner's first Fedora run). Before, the first result was always clicked,
         # so a window always opened; now nothing is clicked when the search finds nothing (D-10).
@@ -374,7 +403,7 @@ def _fetch_lots_price(name: str) -> Reading:
             if reading.outcome is Outcome.NOT_FOUND:
                 reading = _not_found(UNREADABLE_PRICES)
     _debug_save(name, shot, texts, reading)
-    if problem is None:
+    if problem is None or problem == NOT_FOR_SALE:
         press_esc()  # Close the item window; with no window open, Esc would close the market (D-10)
     return reading
 

@@ -124,6 +124,11 @@ def title_matches(searched: str, title: str) -> bool:
     return bool(expected) and normalize_name(title) == expected
 
 
+def says_not_for_sale(screen_text: str) -> bool:
+    """The item window of an item nobody is selling: "Este item não está à venda no momento"."""
+    return "item nao esta a venda" in normalize_name(screen_text)
+
+
 def wrong_item(title: str) -> Reading:
     shown = " ".join(title.split())
     return Reading(Outcome.NOT_FOUND, note=f'item aberto: "{shown}"' if shown else "título do item ilegível")
