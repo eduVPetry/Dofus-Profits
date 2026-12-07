@@ -8,9 +8,14 @@ repos:
 
   - repo: local
     hooks:
-      - id: mypy
-        name: mypy type checks (local)
-        entry: mypy .
+      - id: mypy-linux
+        name: mypy type checks (Linux)
+        entry: mypy --platform linux .
+        language: system
+        pass_filenames: false
+      - id: mypy-windows
+        name: mypy type checks (Windows)
+        entry: mypy --platform win32 .
         language: system
         pass_filenames: false
 
