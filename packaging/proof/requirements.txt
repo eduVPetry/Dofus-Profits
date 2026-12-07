@@ -1,0 +1,14 @@
+# Packaging proof (Phase 9): its own environment, separate from the application's.
+# pyside6-essentials has QtCore, QtGui and QtWidgets only; the full pyside6 adds the web engine.
+pyside6-essentials==6.12.1
+shiboken6==6.12.1
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+altgraph==0.17.5
+packaging==26.4
+setuptools==84.2.1
+pefile==2024.8.26 ; sys_platform == "win32"
+pywin32-ctypes==0.2.3 ; sys_platform == "win32"
+# Same versions as the application (constraints.txt)
+pytesseract==0.3.13
+pillow==13.0.0
