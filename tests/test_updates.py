@@ -3,7 +3,7 @@ will call. The terminal's wording of the same steps is tested through main.py in
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -71,14 +71,15 @@ class FakeUpdateIO:
 
         return read
 
-    def _ask(self, request: PriceRequest) -> int | None:
-        self.steps.append(("typed", request.name))
-        return next(self.typed)
+    def _ask(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
+        for request in requests:
+            self.steps.append(("typed", request.name))
+            yield next(self.typed)
 
     def _refresh(self, category: str) -> RefreshIO:
         return RefreshIO(
             copy=lambda name: None,
-            ask_price=self._ask,
+            ask_prices=self._ask,
             progress=self.events.append,
             read_price=self._reader(category),  # type: ignore[arg-type]
             session=lambda: automation.session(self.desktop, lambda: True),
