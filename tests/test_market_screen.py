@@ -40,6 +40,30 @@ def _price_rows(img: ms.Img, count: int, x: int = 100, w: int = 400, h: int = 36
 
 
 # ---------------------------------------------------------------- price rows
+def test_a_lot_row_without_a_buy_button_has_no_offer() -> None:
+    # "Nenhuma oferta" (game update, owner 2026-12-08): the text, but no COMPRAR button
+    img = _canvas()
+    offer, unsold = _price_rows(img, 2)
+    span = offer.part(ms.BUY_BUTTON)
+    _band(
+        img, ms.Box(span.x, offer.y + 7, span.w, offer.h - 14), (107, 74, 72)
+    )  # the button, as on the owner's capture
+    _band(img, ms.Box(unsold.x + 260, unsold.y + 15, 120, 6), (230, 230, 230))  # "Nenhuma oferta"
+
+    assert ms.find_price_rows(img) == [offer, unsold]  # still a price row: the title is placed from it
+    assert ms.has_offer(img, offer)
+    assert not ms.has_offer(img, unsold)
+
+
+def test_a_buy_button_partly_covered_by_text_is_still_a_button() -> None:
+    img = _canvas()
+    (row,) = _price_rows(img, 1)
+    button = row.part(ms.BUY_BUTTON)
+    _band(img, ms.Box(button.x, row.y + 7, button.w, row.h - 14), (107, 74, 72))
+    _band(img, ms.Box(button.x + 10, row.y + 14, button.w - 20, 8), (240, 240, 240))  # "COMPRAR"
+    assert ms.has_offer(img, row)
+
+
 def test_finds_the_price_rows_top_to_bottom() -> None:
     img = _canvas()
     rows = _price_rows(img, 4)
