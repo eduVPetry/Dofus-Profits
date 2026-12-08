@@ -182,6 +182,7 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     assert prompts.asked == [("market", "equipamentos"), ("market", "recursos")]
     assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
     assert app.resources()["Madeira"]["price"] == 50
+    assert window.shown_resources() == [("Ferro", "100"), ("Madeira", "50")]  # the resources tab too
     log = _log(window)
     assert log[:3] == [
         "Iniciando a extração de preços de itens craftáveis.",
@@ -501,7 +502,17 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
         if first is not None:
             window.table.setCurrentItem(first)
         window.open_price_dialog()  # does nothing while the update writes the prices
-        controls = ("server", "profession", "sort", "first_level", "reload", "update_prices", "reading", "edit_prices")
+        controls = (
+            "server",
+            "profession",
+            "sort",
+            "resource_sort",
+            "first_level",
+            "reload",
+            "update_prices",
+            "reading",
+            "edit_prices",
+        )
         states.append({name: getattr(window, name).isEnabled() for name in controls})
         states[-1]["stop"] = window.stop.isEnabled()
 

@@ -131,25 +131,31 @@ def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------- state (PER-04, CFG-02)
-def test_legacy_last_scraped_in_config_yaml_is_still_read(tmp_path: Path) -> None:
+def test_a_time_left_in_config_yaml_by_an_old_version_is_ignored(tmp_path: Path) -> None:
+    # Before Phase 6 the time was kept in config.yaml; only state.yaml has it now (owner, 2026-12-08)
     _write(tmp_path, "config.yaml", SHARED + "last_scraped: '2026-03-29T13:06:46.355855'\n")
-    assert load_config().last_scraped == datetime(2026, 3, 29, 13, 6, 46, 355855)
+    assert load_config().last_scraped is None
+
+    _write(tmp_path, "state.yaml", "last_scraped: '2026-12-08T13:56:27'\n")
+    assert load_config().last_scraped == datetime(2026, 12, 8, 13, 56, 27)
 
 
 def test_unquoted_timestamp_is_accepted(tmp_path: Path) -> None:
     # CFG-02: YAML turns an unquoted ISO timestamp into a datetime itself
-    _write(tmp_path, "config.yaml", SHARED + "last_scraped: 2026-03-29 13:06:46\n")
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", "last_scraped: 2026-03-29 13:06:46\n")
     assert load_config().last_scraped == datetime(2026, 3, 29, 13, 6, 46)
 
 
 def test_invalid_timestamp_is_reported(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED + "last_scraped: ontem\n")
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", "last_scraped: ontem\n")
     with pytest.raises(InvalidDataError, match="data ISO"):
         load_config()
 
 
 def test_save_state_never_touches_the_shared_config(tmp_path: Path) -> None:
-    shared = _write(tmp_path, "config.yaml", SHARED + "last_scraped: '2026-03-29T13:06:46'\n")
+    shared = _write(tmp_path, "config.yaml", SHARED)
     before = shared.read_bytes()
     cfg = load_config()
 
@@ -157,7 +163,7 @@ def test_save_state_never_touches_the_shared_config(tmp_path: Path) -> None:
     save_state(cfg)
 
     assert shared.read_bytes() == before  # tracked file unchanged: no dirty working tree (PER-04)
-    assert load_config().last_scraped == datetime(2026, 12, 7, 12, 0)  # state.yaml wins over the legacy value
+    assert load_config().last_scraped == datetime(2026, 12, 7, 12, 0)
 
 
 def test_save_state_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

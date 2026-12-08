@@ -7,8 +7,8 @@ Three files under ``<data root>/config`` (see app/path_utils.py):
   addresses. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh, and whether prices are read from the game (D-22, switched
-  in the menu). Optional. Older versions kept ``last_scraped`` in ``config.yaml``;
-  that value is still read when ``state.yaml`` has none.
+  in the menu). Optional. Versions before Phase 6 kept ``last_scraped`` in
+  ``config.yaml``; a value left there is ignored (owner, 2026-12-08).
 
 Every file is validated when loaded, and each problem is reported in Portuguese
 with the file it is in.
@@ -162,7 +162,6 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
         servers=servers,
         professions=professions,
         thresholds=_thresholds(raw, problems),
-        last_scraped=_timestamp(raw, "last_scraped", problems),  # legacy location, see state.yaml
         resources_blacklist=_text_list(raw, "resources_blacklist", problems, required=False),
         equipment_blacklist=_text_list(raw, "equipment_blacklist", problems, required=False),
         consumables_blacklist=_text_list(raw, "consumables_blacklist", problems, required=False),
@@ -207,8 +206,7 @@ def load_config() -> Config:
     if not isinstance(automation, bool):
         problems.append("'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)")
     _raise_if_problems(state_path, problems)
-    if last_scraped is not None:
-        config.last_scraped = last_scraped  # otherwise keep the legacy value from config.yaml
+    config.last_scraped = last_scraped
     config.automation = automation
 
     return config

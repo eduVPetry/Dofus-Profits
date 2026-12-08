@@ -274,6 +274,67 @@ def test_without_professions_the_window_says_so(qt: QApplication, app: App) -> N
     assert "Nenhum servidor ou profissão" in window.statusBar().currentMessage()
 
 
+# ---------------------------------------------------------------- the resources tab (option 3)
+RESOURCES = {
+    "Madeira": {"price": 50, "time_updated": ts(1)},
+    "Couro": {},  # never priced
+    "Ferro": {"price": 100, "time_updated": ts(1)},
+    "Lã": {"price": 50, "time_updated": ts(1)},  # the same price as Madeira, later in the file
+}
+
+
+def _terminal_order(app: App, capsys: pytest.CaptureFixture[str], choice: str) -> list[tuple[str, str]]:
+    capsys.readouterr()
+    app.run(main.option3, [choice])
+    lines = capsys.readouterr().out.splitlines()
+    return [tuple(line[1:].split("]: ", 1)) for line in lines if line.startswith("[")]  # type: ignore[misc]
+
+
+@pytest.mark.parametrize("by_price", [False, True], ids=["by name", "by price"])
+def test_the_resources_tab_lists_them_as_option_3_does(
+    qt: QApplication, app: App, capsys: pytest.CaptureFixture[str], by_price: bool
+) -> None:
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    window.resource_sort.setCurrentIndex(int(by_price))
+
+    shown = window.shown_resources()
+
+    assert shown == _terminal_order(app, capsys, "2" if by_price else "1")  # D-23
+    if by_price:  # cheapest first, ties in the file's order, unknown last (D-7)
+        assert shown == [("Madeira", "50"), ("Lã", "50"), ("Ferro", "100"), ("Couro", "desconhecido")]
+    else:
+        assert [name for name, _ in shown] == ["Couro", "Ferro", "Lã", "Madeira"]
+
+
+def test_the_resources_tab_is_read_again_with_the_rest(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    assert window.shown_resources() == [("Ferro", "1")]
+    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ["Itens", "Recursos"]
+
+    app.write_resources(RESOURCES)
+    window.reload.click()
+
+    assert len(window.shown_resources()) == 4
+
+
+def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window = _window(app)
+
+    def type_and_close(dialog: PriceDialog) -> int:
+        dialog.fields[1].edit.setText("7")  # Ferro, the first ingredient
+        dialog.reject()  # closing saves it
+        return dialog.result()
+
+    monkeypatch.setattr(PriceDialog, "exec", type_and_close)
+    _select(window, "A")
+    window.edit_prices.click()
+
+    assert window.shown_resources() == [("Ferro", "7")]
+
+
 # ---------------------------------------------------------------- typing prices, as in the terminal
 def _select(window: RankingWindow, name: str) -> None:
     for i in range(window.table.topLevelItemCount()):

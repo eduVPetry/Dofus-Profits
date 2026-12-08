@@ -6,7 +6,6 @@ from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from dataclasses import replace
 from sys import exit
-from typing import cast
 
 from app import automation, clock, refresh_cli
 from app.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
@@ -283,17 +282,7 @@ def option3(config: Config) -> None:
         return  # User chose to go back to main menu
 
     resources = PriceBook.resources(get_resources_path(config.current_server))
-    if sort_option == 1:
-        names = sorted(resources.names())
-    else:  # sort_option == 2
-        # Unknown prices cannot be ordered by price: list them last (D-7). Ties keep the file order, as before.
-        names = sorted(
-            (n for n in resources.names() if resources.price(n) is not None),
-            key=lambda n: cast(int, resources.price(n)),
-        )
-        names += [n for n in resources.names() if resources.price(n) is None]
-
-    for name in names:
+    for name in resources.listing(by_price=sort_option == 2):  # the window lists them alike (D-23)
         print(f"[{name}]: {format_price(resources.price(name))}")
 
 
