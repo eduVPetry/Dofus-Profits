@@ -17,9 +17,9 @@ from typing import Any
 import pytest
 from flow_harness import App, ts
 from pyperclip import PyperclipException
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton, QTreeWidget, QWidget
 
 from app import auto, clipboard, updates, window_update
 from app.io_utils import DataFileWriteError
@@ -569,6 +569,147 @@ def test_the_question_mentions_reading_off_and_recipes_without_a_level(app: App,
 
     assert "A leitura automática está desligada: você digita os preços." in questions[0]
     assert questions[0].endswith("1 receita(s) de Ferreiro sem nível conhecido não entram no intervalo.")
+
+
+# ---------------------------------------------------------------- rereading what is selected (options 4 and 5)
+def _select(tree: QTreeWidget, names: set[str]) -> None:
+    rows = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
+    for row in rows:  # the ranking's rows are under group headers; the resources' at the top
+        assert row is not None
+        children = [row.child(j) for j in range(row.childCount())] or [row]
+        for child in children:
+            assert child is not None
+            child.setSelected(child.text(0) in names)
+
+
+def _recent_prices(app: App) -> None:
+    app.write_items("ferreiro", {n: {"sell_price": 900, "time_updated": ts(1)} for n in ("Espada", "Machado", "Arco")})
+    app.write_resources({n: {"price": 10, "time_updated": ts(1)} for n in ("Ferro", "Madeira", "Couro")})
+
+
+def test_rereading_the_selected_items_reads_them_even_when_recent(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    app.market.prices = {"Espada": 1000, "Arco": 3000}
+    questions: list[str] = []
+    prompts = FakePrompts(confirm=_noting(questions))
+    window = _window(app, prompts, levels=(1, 200))
+    assert not window.reread_items.isEnabled()  # nothing selected
+
+    _select(window.table, {"Espada", "Arco"})
+    assert set(window.selected_items()) == {"Arco", "Espada"}
+    window.reread_items.click()
+
+    assert questions[0].startswith("Reler o preço de venda de 2 item(ns) selecionado(s), mesmo os recentes?")
+    assert app.market.calls == [("equipamentos", "Arco"), ("equipamentos", "Espada")]  # no ingredients
+    assert prompts.asked == [("market", "equipamentos")]
+    assert (app.items("ferreiro")["Espada"]["sell_price"], app.items("ferreiro")["Machado"]["sell_price"]) == (
+        1000,
+        900,
+    )
+    assert _log(window)[-1] == DONE
+    assert window.reread_items.isEnabled()  # the selection is kept after the update
+
+
+def test_rereading_the_selected_resources_reads_them_even_when_recent(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    app.market.prices = {"Ferro": 120}
+    prompts = FakePrompts(typed={"Couro": 15})
+    window = _window(app, prompts)
+    window.tabs.setCurrentIndex(1)
+    assert not window.reread_resources.isEnabled()
+
+    _select(window.resources, {"Ferro", "Couro"})
+    window.reread_resources.click()
+
+    assert app.market.calls == [("recursos", "Couro"), ("recursos", "Ferro")]
+    assert prompts.asked == [
+        ("market", "recursos"),
+        ("offer", "recursos"),
+        ("list", "Preço de compra", "recursos", [("Couro", 10)]),  # not read: typed at the end
+    ]
+    assert window.shown_resources() == [("Couro", "15"), ("Ferro", "120"), ("Madeira", "10")]
+    assert _log(window)[-1] == DONE
+
+
+def test_blacklisted_resources_are_typed_when_reread(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    app.config.resources_blacklist = ["Madeira"]
+    prompts = FakePrompts(typed={"Madeira": 12})
+    window = _window(app, prompts)
+
+    _select(window.resources, {"Madeira"})
+    window.reread_resources.click()
+
+    assert app.market.calls == []
+    assert ("list", "Preço de compra", "recursos", [("Madeira", 10)]) in prompts.asked
+    assert app.resources()["Madeira"]["price"] == 12
+
+
+def test_with_reading_off_the_selected_items_come_as_one_list(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    app.config.automation = False
+    questions: list[str] = []
+    prompts = FakePrompts(typed={"Espada": 1100}, confirm=_noting(questions))
+    window = _window(app, prompts, levels=(1, 200))
+
+    _select(window.table, {"Espada", "Machado"})
+    window.reread_items.click()
+
+    assert "A leitura automática está desligada: você digita os preços." in questions[0]
+    assert prompts.asked[1] == ("list", "Preço de venda", "equipamentos", [("Espada", 900), ("Machado", 900)])
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 1100
+
+
+def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    window = _window(app, FakePrompts(), levels=(1, 200))
+    _select(window.table, {"Espada", "Arco"})
+    window.table.setCurrentItem(window.table.selectedItems()[0], 0, QItemSelectionModel.SelectionFlag.NoUpdate)
+    current = window.selected_item()
+    _select(window.resources, {"Couro"})
+
+    window.sort.setCurrentIndex(1)  # ranked in another order
+    window.resource_sort.setCurrentIndex(1)
+    window.reload.click()
+
+    assert set(window.selected_items()) == {"Espada", "Arco"}
+    assert window.selected_item() == current and current is not None  # Editar preços still acts on it
+    assert window.selected_resources() == ["Couro"]
+
+
+def test_declining_a_reread_reads_nothing(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    prompts = FakePrompts(confirm=lambda text: False)
+    window = _window(app, prompts)
+    window.start_items_reread()  # nothing selected: not even asked
+    window.start_resources_reread()
+
+    _select(window.resources, {"Ferro"})
+    window.reread_resources.click()
+    _select(window.table, {"Espada"})
+    window.reread_items.click()
+
+    assert prompts.asked == [] and window.running is None
+
+
+def test_the_reread_buttons_are_locked_during_an_update(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    states: list[tuple[bool, bool]] = []
+    window: RankingWindow | None = None
+
+    def note() -> None:
+        assert window is not None
+        states.append((window.reread_items.isEnabled(), window.reread_resources.isEnabled()))
+
+    window = _window(app, FakePrompts(on_question=note))
+    _select(window.table, {"Espada"})
+    _select(window.resources, {"Ferro"})
+    assert window.reread_items.isEnabled() and window.reread_resources.isEnabled()
+
+    window.reread_items.click()
+
+    assert states and all(state == (False, False) for state in states)
+    assert window.reread_items.isEnabled() and window.reread_resources.isEnabled()
 
 
 # ---------------------------------------------------------------- the switch (D-22)
