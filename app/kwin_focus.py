@@ -10,6 +10,13 @@ the game is then recognised by its process, as on Windows (``Dofus.x64`` on Linu
 Measured with the game on the owner's Fedora (Plasma 6.8.4, 2026-12-07): every switch between
 the game, the terminal and a browser was reported.
 
+**The cursor too.** X knows the cursor only while it is over an XWayland window (the game), so
+under Wayland it reports a stale position: the virtual mouse started its moves there, and the
+cursor jumped to it (owner, 2026-12-08: "to the middle of the screen"). The same script reports
+where KWin's cursor is, at every move, and ``pointer`` converts it to screen pixels: KWin counts
+in logical units, smaller than pixels when the display is scaled (2048 × 1152 for the owner's
+2560 × 1440 at 125 %). Measured: about 180 reports a second while the mouse moves, none at rest.
+
 **Fail-safe:** when the reports stop (the connection was lost, or the tracker was stopped), the
 focus becomes "no window", so the next checkpoint stops the automation instead of trusting an
 old report. When KWin cannot be asked at all (another desktop, no D-Bus), ``start`` returns
@@ -21,6 +28,7 @@ The D-Bus connection itself is ``Bus``; ``app/desktop.py`` provides it with jeep
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import tempfile
@@ -64,14 +72,22 @@ class Bus(Protocol):
 
 
 def kwin_script(destination: str) -> str:
-    """The KWin script (Plasma 6 API): report the focused window now and at every change. The
-    values go as strings, so their D-Bus types always match."""
+    """The KWin script (Plasma 6 API): report the focused window, and the cursor with the size of
+    the screen it is measured in, now and at every change. The values go as strings, so their
+    D-Bus types always match."""
     return f"""function report(w) {{
     callDBus({json.dumps(destination)}, "/", "{INTERFACE}", "focus",
              w ? String(w.internalId) : "", w ? String(w.pid) : "", w ? String(w.caption) : "");
 }}
+function pointer() {{
+    var p = workspace.cursorPos, s = workspace.virtualScreenSize;
+    callDBus({json.dumps(destination)}, "/", "{INTERFACE}", "pointer",
+             String(p.x), String(p.y), String(s.width), String(s.height));
+}}
 report(workspace.activeWindow);
 workspace.windowActivated.connect(report);
+pointer();
+workspace.cursorPosChanged.connect(pointer);
 """
 
 
@@ -85,8 +101,28 @@ def process_name(pid: str, proc: Path = Path("/proc")) -> str:
         return ""
 
 
+def cursor(width: int, height: int) -> tuple[int, int] | None:
+    """Where the cursor is, in pixels of a ``width`` × ``height`` screen, as the running tracker
+    reports it; None when no tracker runs (no automation session, or not KDE)."""
+    tracker = FocusTracker.running
+    return tracker.pointer(width, height) if tracker is not None else None
+
+
+def _number(text: object) -> float | None:
+    if not isinstance(text, str):
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        return None
+    return value if math.isfinite(value) else None
+
+
 class FocusTracker:
-    """KWin's reports of the focused window, for one automation run. Use ``start`` and ``stop``."""
+    """KWin's reports of the focused window and the cursor, for one automation run. Use ``start``
+    and ``stop``."""
+
+    running: FocusTracker | None = None  # the tracker of the current automation run, for ``cursor``
 
     def __init__(self, connect: Callable[[], Bus], *, proc: Path = Path("/proc")) -> None:
         self._connect = connect
@@ -99,6 +135,7 @@ class FocusTracker:
         self._stopping = Event()
         self._first = Event()
         self._window = NO_WINDOW
+        self._pointer: tuple[float, float, float, float] | None = None  # x, y, screen width and height
 
     @classmethod
     def start(
@@ -115,11 +152,23 @@ class FocusTracker:
         if not tracker._first.wait(wait):
             tracker.stop()
             return None
+        cls.running = tracker
         return tracker
 
     def window(self) -> Window:
         """The focused window KWin reported last; ``NO_WINDOW`` once the reports have stopped."""
         return self._window
+
+    def pointer(self, width: int, height: int) -> tuple[int, int] | None:
+        """Where KWin reported the cursor last, in pixels of a ``width`` × ``height`` screen; None
+        before the first report and once the reports have stopped."""
+        if self._pointer is None:
+            return None
+        x, y, screen_width, screen_height = self._pointer
+        return (
+            min(width - 1, max(0, int(x * width / screen_width))),
+            min(height - 1, max(0, int(y * height / screen_height))),
+        )
 
     def stop(self) -> None:
         """Unload the KWin script and close the connections. Safe to call more than once."""
@@ -137,6 +186,9 @@ class FocusTracker:
             shutil.rmtree(self._folder, ignore_errors=True)
         self._control = self._reports = self._folder = self._thread = None
         self._window = NO_WINDOW
+        self._pointer = None
+        if FocusTracker.running is self:
+            FocusTracker.running = None
 
     def _load(self) -> None:
         self._control = control = self._connect()
@@ -162,8 +214,15 @@ class FocusTracker:
                 if call is not None:
                     self._report(*call)
         self._window = NO_WINDOW  # stopped or lost: an old report must not be trusted
+        self._pointer = None
 
     def _report(self, interface: str, method: str, values: tuple[object, ...]) -> None:
+        if interface == INTERFACE and method == "pointer" and len(values) == 4:
+            x, y, screen_width, screen_height = (_number(value) for value in values)
+            if x is not None and y is not None and screen_width and screen_height:  # a size of 0 is no screen
+                if screen_width > 0 and screen_height > 0:
+                    self._pointer = (x, y, screen_width, screen_height)
+            return
         if interface != INTERFACE or method != "focus" or len(values) != 3:
             return
         handle, pid, title = values
