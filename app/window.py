@@ -148,6 +148,16 @@ class RankingWindow(QMainWindow):
         self.item_search = self._search_box(self.tr("Buscar item"))
         self.resource_search = self._search_box(self.tr("Buscar recurso"))
         # Options 4 and 5 on what is selected: read again even when recent
+        # Owner, 2026-12-08: items are chosen by name by listing every item of the profession, then
+        # searching and selecting them; a recipe is never typed in the window
+        self.every_item = QCheckBox(self.tr("Todos os itens da profissão"))
+        self.every_item.setToolTip(self.tr("Lista também os itens com receita que ainda não têm preço"))
+        self.update_selected = QPushButton(self.tr("Atualizar selecionados"))
+        self.update_selected.setToolTip(
+            self.tr(
+                "Atualiza o preço de venda dos itens selecionados e os preços dos seus ingredientes; os recentes são mantidos"
+            )
+        )
         self.reread_items = QPushButton(self.tr("Reler preços selecionados"))
         self.reread_items.setToolTip(self.tr("Lê de novo o preço de venda dos itens selecionados, mesmo os recentes"))
         self.reread_resources = QPushButton(self.tr("Reler preços selecionados"))
@@ -222,13 +232,19 @@ class RankingWindow(QMainWindow):
         )
         for level_widget in level_widgets:
             filters.addWidget(level_widget)
-        filters.addWidget(self.item_search)
         filters.addStretch()
-        filters.addWidget(self.edit_prices)
-        filters.addWidget(self.reread_items)
+        # A second row, so the window fits a 1366-pixel screen: what is listed, then what to do with it
+        choosing = QHBoxLayout()
+        choosing.addWidget(self.item_search)
+        choosing.addWidget(self.every_item)
+        choosing.addStretch()
+        choosing.addWidget(self.edit_prices)
+        choosing.addWidget(self.update_selected)
+        choosing.addWidget(self.reread_items)
         items_tab = QWidget()
         items_layout = QVBoxLayout(items_tab)
         items_layout.addLayout(filters)
+        items_layout.addLayout(choosing)
         items_layout.addWidget(self.table)
 
         resource_filters = QHBoxLayout()
@@ -272,6 +288,8 @@ class RankingWindow(QMainWindow):
         self.item_search.textChanged.connect(self._search_items)
         self.resource_search.textChanged.connect(self._search_resources)
         self.reread_items.clicked.connect(self.start_items_reread)
+        self.update_selected.clicked.connect(self.start_selected_update)
+        self.every_item.toggled.connect(self.show_ranking)
         self.reread_resources.clicked.connect(self.start_resources_reread)
         self.table.itemDoubleClicked.connect(lambda *_: self.open_price_dialog())
         self.sort.currentIndexChanged.connect(self.show_ranking)
@@ -293,6 +311,7 @@ class RankingWindow(QMainWindow):
             self.reload,
             self.update_prices,
             self.reading,
+            self.every_item,
         )
         self.load_data()
         self._enable_for_selection()
@@ -373,10 +392,11 @@ class RankingWindow(QMainWindow):
                 self.tr("Intervalo de níveis inválido: o primeiro nível deve ser menor ou igual ao último.")
             )
             return
+        every = self.every_item.isChecked()
         if sort.uses_xp:
-            ranking = self._data.ranking(sort, user_level=self.user_level.value())
+            ranking = self._data.ranking(sort, user_level=self.user_level.value(), every_recipe=every)
         else:
-            ranking = self._data.ranking(sort, levels=levels)
+            ranking = self._data.ranking(sort, levels=levels, every_recipe=every)
         self._fill(ranking)
         self._search_items()
         self.statusBar().showMessage(
@@ -480,6 +500,7 @@ class RankingWindow(QMainWindow):
         idle = self.running is None
         self.edit_prices.setEnabled(idle and self.selected_item() is not None)
         self.reread_items.setEnabled(idle and bool(self.selected_items()))
+        self.update_selected.setEnabled(idle and bool(self.selected_items()))
         self.reread_resources.setEnabled(idle and bool(self.selected_resources()))
 
     def open_price_dialog(self) -> None:
@@ -537,19 +558,30 @@ class RankingWindow(QMainWindow):
             question += "\n\n" + self.tr("{0} receita(s) de {1} sem nível conhecido não entram no intervalo.").format(
                 unknown, profession
             )
-        if not self._prompts.confirm_update(question):
-            return
-        try:
-            for name in names:
-                data.items.ensure_record(name)  # every chosen item stays listed, even without a price (Q-01)
-        except DataFileError as error:
-            self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
+        if not self._prompts.confirm_update(question) or not self._keep_listed(names):
             return
         config = self._config
         self._run(
             lambda io: update_profits(
                 data, names, thresholds=config.thresholds, blacklists=blacklists(config), io=io, levels=levels
             )
+        )
+
+    def start_selected_update(self) -> None:
+        """Option 1 on the items selected (as the terminal's choice by name): their sell prices, then
+        their ingredients' buy prices; recent prices are kept."""
+        names = self.selected_items()
+        if self._data is None or not names or self.running is not None:
+            return
+        question = self.tr("Atualizar os preços de {0} item(ns) selecionado(s) e dos seus ingredientes?").format(
+            len(names)
+        )
+        question += "\n\n" + self.tr("Os preços recentes são mantidos.") + " " + self._how_prices_come()
+        if not self._prompts.confirm_update(question) or not self._keep_listed(names):
+            return
+        data, config = self._data, self._config
+        self._run(
+            lambda io: update_profits(data, names, thresholds=config.thresholds, blacklists=blacklists(config), io=io)
         )
 
     def start_items_reread(self) -> None:
@@ -561,6 +593,8 @@ class RankingWindow(QMainWindow):
             len(names)
         )
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
+            return
+        if not self._keep_listed(names):
             return
         data, config = self._data, self._config
         self._run(lambda io: update_items(data, names, blacklists=blacklists(config), io=io))
@@ -577,6 +611,18 @@ class RankingWindow(QMainWindow):
             return
         book, blacklist = self._data.resources, self._config.resources_blacklist
         self._run(lambda io: update_resources(book, names, blacklist=blacklist, io=io))
+
+    def _keep_listed(self, names: list[str]) -> bool:
+        """Every item updated stays listed, even while its price is unknown (Q-01), as in the terminal.
+        False when a file could not be written: the update does not start."""
+        assert self._data is not None
+        try:
+            for name in names:
+                self._data.items.ensure_record(name)
+        except DataFileError as error:
+            self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
+            return False
+        return True
 
     def _how_prices_come(self) -> str:
         text = self.tr("O programa diz qual mercado abrir no jogo.")
