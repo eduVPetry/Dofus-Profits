@@ -94,7 +94,16 @@ Mostra a **classificação da opção 2** numa janela: escolha servidor, profiss
 
 Ao fechar, a classificação se atualiza. A janela e o terminal podem ficar abertos juntos: cada preço salvo por um não desfaz os do outro.
 
-Ler os preços do jogo (automação) ainda é feito pelo menu do terminal (`main.py`); depois, clique em **Recarregar**. A janela também terá a automação, opcional (veja o plano, D-22 e D-23). Ela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
+**Atualizar preços…** faz a **opção 1** com o que a janela mostra: os itens da profissão e do intervalo de níveis escolhidos (nas ordenações por XP, os itens ao alcance do seu nível), depois de confirmar quantos são. Como no terminal: primeiro os itens, depois os ingredientes, mercado por mercado; os preços recentes são mantidos.
+
+- A janela diz qual mercado abrir no jogo; clique em **Pronto** quando ele estiver aberto (ou **Parar**).
+- Com **Ler preços do jogo** marcado, a leitura começa quando você clica na janela do Dofus (veja Automação). Desmarcado, nenhum clique ou tecla é enviado e você digita os preços. É a mesma escolha da opção 7 do terminal, e fica salva.
+- Os preços a digitar vêm numa **lista por mercado**, um campo por nome: os da blacklist (antes da leitura), os que não foram lidos (no fim do mercado, se você quiser) ou, com a leitura desligada, todos. Cada campo copia o nome para a busca no mercado; vazio mantém o preço atual; fechar a lista guarda o que foi digitado.
+- O andamento aparece embaixo da tabela, uma linha por nome, como no terminal.
+- **Parar** interrompe antes da próxima leitura, mercado ou pergunta. Clicar na janela durante a leitura também interrompe (o jogo perde o foco), assim como F8 e o canto da tela. Os preços já obtidos ficam salvos. Fechar a janela durante uma atualização para a atualização primeiro.
+- Enquanto a atualização roda, o resto da janela fica bloqueado; no fim, a classificação se atualiza.
+
+Escolher itens por nome e reler preços (opções 4 e 5) ainda é feito pelo terminal; depois, clique em **Recarregar**. A janela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
 
 ---
 
@@ -149,7 +158,7 @@ A área de transferência é restaurada ao final.
 
 Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
 
-**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Depois de buscar, o programa espera o resultado aparecer; se nada aparecer em alguns segundos, nenhum clique é feito. Se o item abrir com o aviso "Este item não está à venda no momento", esse é o motivo informado e a janela é fechada. Depois de abrir o item, o programa **lê o título da janela do item** e confere se é o nome buscado (sem diferenciar maiúsculas, acentos e pontuação): o primeiro resultado pode ser outro item ("Astuto" também encontra "Astuto maior"). Se o título for outro ou não puder ser lido, o preço **não é gravado** e o preço anterior fica; é uma falha de leitura como as outras (a opção 4 pede o preço na hora; as opções 1 e 5 oferecem a digitação no fim). A linha mostra qual item foi aberto. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
+**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Depois de buscar, o programa espera o resultado aparecer; se nada aparecer em alguns segundos, nenhum clique é feito. Se o item abrir com o aviso "Este item não está à venda no momento", esse é o motivo informado e a janela é fechada. Depois de abrir o item, o programa **lê o título da janela do item** e confere se é o nome buscado (sem diferenciar maiúsculas, acentos e pontuação): o primeiro resultado pode ser outro item ("Astuto" também encontra "Astuto maior"). Se o título for outro ou não puder ser lido, o preço **não é gravado** e o preço anterior fica; é uma falha de leitura como as outras (as opções 1, 4 e 5 oferecem a digitação no fim do mercado). A linha mostra qual item foi aberto. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham.
 
 Testado com o jogo no Fedora e no Windows a 2560 × 1440; outras resoluções e escalas ainda não foram testadas.
 
@@ -265,6 +274,7 @@ Dofus-Profits/
 │   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
 │   ├── profession.py    # Dados de uma profissão num servidor e a classificação
 │   ├── window.py        # A janela (PySide6)
+│   ├── window_update.py # A atualização de preços da janela, em segundo plano
 │   ├── updates.py       # Passos das opções 1, 4 e 5, mercado por mercado (terminal e janela)
 │   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
 │   ├── refresh_cli.py   # Mostra no terminal o andamento da atualização
