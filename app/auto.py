@@ -27,7 +27,7 @@ import cv2
 import numpy as np
 from pytesseract import get_languages, image_to_string
 
-from . import automation, uinput_input
+from . import automation, kwin_focus, uinput_input
 from .automation import pause
 from .display_server import wayland_session
 from .market_reading import (
@@ -134,8 +134,14 @@ def _get_gui() -> _Gui:
         keyboard: Keyboard = KeyboardController()
         if wayland_session():
             # X input (pynput) does not move the compositor's pointer under Wayland: use
-            # kernel virtual devices instead. The X pointer still tells where the cursor starts.
-            mouse, keyboard = uinput_input.create(width, height, start=lambda: MouseController().position)
+            # kernel virtual devices instead. Where the cursor is comes from KWin when it can tell
+            # (X's position is stale there: moves started from it made the cursor jump), else from X.
+            mouse, keyboard = uinput_input.create(
+                width,
+                height,
+                start=lambda: MouseController().position,
+                where=lambda: kwin_focus.cursor(width, height),
+            )
         _gui = _Gui(
             mouse=mouse,
             keyboard=keyboard,

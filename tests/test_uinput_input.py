@@ -40,6 +40,22 @@ def test_moving_writes_an_absolute_position_and_remembers_it() -> None:
     assert mouse.position == (1007, 423)
 
 
+def test_a_move_starts_where_the_compositor_says_the_cursor_is() -> None:
+    # Owner, 2026-12-08: the cursor jumped to the middle of the screen when a move started from
+    # X's stale position, or from the last position written after the user had moved the mouse
+    device = FakeDevice()
+    real: list[tuple[int, int] | None] = [(300, 40)]
+    mouse = ui.Mouse(device, start=lambda: (1233, 512), where=lambda: real[0])
+
+    assert mouse.position == (300, 40)  # not X's (1233, 512)
+    mouse.position = (1000, 700)
+    real[0] = (5, 900)  # the user moved the mouse
+    assert mouse.position == (5, 900)
+
+    real[0] = None  # the compositor cannot tell (the reports stopped): the last position written
+    assert mouse.position == (1000, 700)
+
+
 def test_click_presses_and_releases_the_left_button() -> None:
     device = FakeDevice()
     ui.Mouse(device, start=lambda: (0, 0)).click(Named("left"))
