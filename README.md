@@ -69,6 +69,7 @@ Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `sc
 | 4. Reler preços de venda de itens | **Correção manual**: relê o preço dos itens indicados, mesmo que sejam recentes |
 | 5. Reler preços de compra de recursos | Relê o preço dos recursos indicados, mesmo que sejam recentes. O nome é ajustado à grafia do catálogo (maiúsculas, acentos); nomes que não estão nele são ignorados com um aviso |
 | 6 | Troca o servidor |
+| 7. Leitura automática de preços | Liga ou desliga a leitura dos preços no jogo (veja Automação). Desligada, cada preço é digitado. A escolha fica salva para as próximas vezes |
 
 Nomes de itens são digitados entre colchetes: `[Espada] [Machado]`. Preços aceitam `1500` ou `1.500`; deixe vazio para pular.
 
@@ -127,7 +128,9 @@ Se um item não tiver receita, as opções 1 e 4 pedem os recursos e as quantida
 
 ## 🤖 Automação
 
-Antes de enviar qualquer clique ou tecla, o programa:
+A leitura automática de preços pode ser **ligada ou desligada na opção 7** do menu; a escolha fica salva em `config/state.yaml`. Por enquanto ela começa **ligada**; na primeira versão para jogadores começará desligada. Desligada, o programa não envia nenhum clique ou tecla ao jogo: ele diz qual mercado abrir, copia cada nome para a área de transferência (para a busca no mercado) e pede o preço. Os preços recentes continuam sendo mantidos na opção 1.
+
+Com a leitura ligada, antes de enviar qualquer clique ou tecla, o programa:
 1. **Verifica** se mouse, teclado, captura de tela, Tesseract e área de transferência estão disponíveis. Se algo faltar, lista o problema, **não envia nada** e pede os preços à mão.
 2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus"). Onde o sistema informa o processo de cada janela (Windows; KDE em Wayland), o jogo é reconhecido **só pelo processo** (`Dofus.exe`, `Dofus.x64`): outra janela com "Dofus" no título (outro terminal, uma aba do navegador) nunca é tomada pelo jogo. Se você já tiver clicado no jogo quando a automação começar, ela começa na hora.
 
