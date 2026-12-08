@@ -4,32 +4,26 @@ import logging
 import sys
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
+from dataclasses import replace
 from sys import exit
 from typing import cast
 
 from app import automation, clock, refresh_cli
 from app.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from app.automation import AutomationAborted, AutomationUnavailable
+from app.catalogue import names_by_market
 from app.clipboard import copy
 from app.config import Config, load_config, save_state
 from app.dofus_types import RecipeEntry
-from app.io_utils import (
-    DataFileError,
-    load_csv_data,
-)
+from app.io_utils import DataFileError
 from app.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
 from app.market_reading import Reading, normalize_name
-from app.path_utils import (
-    get_game_data_consumables_path,
-    get_game_data_equipment_path,
-    get_game_data_resources_path,
-    get_resources_path,
-)
+from app.path_utils import get_resources_path
 from app.price_book import PriceBook
 from app.pricing import is_fresh
 from app.profession import Profession
 from app.ranking import SORTS, sort_by_number
-from app.refresh import OPTION4_POLICY, OPTION5_POLICY, RefreshIO, enter_manually, option1_policy, refresh_prices
+from app.refresh import RefreshIO
 from app.render import format_price, render_items, render_ranking
 from app.scraping import ScrapeError, scrape
 from app.ui import (
@@ -42,12 +36,10 @@ from app.ui import (
     get_quantities_input,
     get_ready_input,
 )
+from app.updates import Notification, Stage, UpdateIO, blacklists, update_items, update_profits, update_resources
 
 # Market price readers by category (app/auto.py): each returns a Reading.
 FetchPrice = Callable[[str], Reading]
-
-# Notify by email when more than this many prices were read by OCR in one category.
-NOTIFY_AFTER_READS = 20
 
 
 # ----------------------------------------------------------------------------- shared helpers
@@ -104,25 +96,12 @@ def refresh_io(fetch: FetchPrice) -> RefreshIO:
     )
 
 
-def classify_by_market(names: set[str]) -> dict[str, set[str]]:
-    """Split names by the in-game market that sells them, using the catalogue CSVs."""
-    return {
-        "equipamentos": names & set(load_csv_data(get_game_data_equipment_path())),
-        "recursos": names & set(load_csv_data(get_game_data_resources_path())),
-        "consumíveis": names & set(load_csv_data(get_game_data_consumables_path())),
-    }
-
-
 def catalogue_spelling(names: Iterable[str]) -> list[str]:
     """Typed names as the catalogue writes them: recipes look prices up by the exact name, while the
     market search and the title check ignore case and accents. Unknown or ambiguous names are left
     out with a message. Without a catalogue (never downloaded) the names are kept as typed.
     The order is kept and repeats are dropped."""
-    catalogue = {
-        name
-        for path in (get_game_data_equipment_path(), get_game_data_resources_path(), get_game_data_consumables_path())
-        for name in load_csv_data(path)
-    }
+    catalogue = set().union(*names_by_market().values())
     if not catalogue:
         return list(dict.fromkeys(names))
     by_key: dict[str, set[str]] = {}
@@ -144,17 +123,6 @@ def catalogue_spelling(names: Iterable[str]) -> list[str]:
     return list(spelled)
 
 
-def one_market_per_name(names: list[str]) -> dict[str, list[str]]:
-    """Like classify_by_market, but each name goes to one market only, keeping the order. A name sold in
-    two markets counts as equipment, and so does any name when there is no catalogue."""
-    markets = classify_by_market(set(names))
-    grouped: dict[str, list[str]] = {}
-    for name in names:
-        category = next((c for c, sold in markets.items() if name in sold), "equipamentos")
-        grouped.setdefault(category, []).append(name)
-    return grouped
-
-
 def fetcher(category: str) -> FetchPrice:
     """OCR price reader for a market category (resolved at call time, so tests can replace the readers)."""
     return {
@@ -164,30 +132,50 @@ def fetcher(category: str) -> FetchPrice:
     }[category]
 
 
-def notify(config: Config, *, subject: str, text: str) -> None:
+def notify(config: Config, notification: Notification) -> None:
     """E-mail the configured recipients. Without config/local.yaml there is no recipient and nothing is sent."""
     settings = config.notifications
     if settings is None:
         print("(Notificação por e-mail não enviada: nenhum destinatário configurado em config/local.yaml.)")
         return
-    send_email_in_background(config=SMTPConfig(), to=list(settings.recipients), subject=subject, text=text)
+    send_email_in_background(
+        config=SMTPConfig(), to=list(settings.recipients), subject=notification.subject, text=notification.text
+    )
 
 
-def blacklist_by_category(config: Config) -> dict[str, set[str]]:
-    return {
-        "equipamentos": set(config.equipment_blacklist),
-        "recursos": set(config.resources_blacklist),
-        "consumíveis": set(config.consumables_blacklist),
-    }
+STAGE_TEXT = {
+    Stage.ITEMS: "Iniciando a extração de preços de itens craftáveis.",
+    Stage.INGREDIENTS: "Iniciando a extração de preços de recursos para o craft.",
+}
+
+
+def go_to_market(category: str) -> None:
+    print(f"Vá para o mercado de {category}.")
+    get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
+
+
+def offer_manual_entry(category: str) -> bool:
+    return get_bool_input(
+        f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
+    )
+
+
+def update_io(config: Config) -> UpdateIO:
+    """The terminal's side of the shared update steps (app/updates.py)."""
+    return UpdateIO(
+        refresh=lambda category: refresh_io(fetcher(category)),
+        go_to_market=go_to_market,
+        offer_manual_entry=offer_manual_entry,
+        notify=lambda notification: notify(config, notification),
+        stage=lambda stage: print(STAGE_TEXT[stage], end="\n\n"),
+    )
 
 
 # ----------------------------------------------------------------------------- menu options
 def option1(config: Config) -> None:
     """
-    (1) Calculate profits.
+    (1) Atualizar preços e calcular lucros.
     """
-    thresholds = config.thresholds
-
     profession = get_profession_input(config.professions)
     if profession is None:
         return  # User chose to go back to main menu
@@ -203,12 +191,13 @@ def option1(config: Config) -> None:
     if input_option == 3:
         return  # User chose to go back to main menu
 
+    levels: tuple[int, int] | None = None
     if input_option == 1:
         # Ask user for item names
         item_names: list[str] = get_names_input('Itens ("[item1] [item2] [item3] ...") para calcular: ')
     else:  # input_option == 2
         # Ask user for level interval
-        start_level, end_level = get_level_interval_input()
+        levels = start_level, end_level = get_level_interval_input()
         item_names, unknown_level = data.recipes_in_levels(start_level, end_level)
         if unknown_level:
             print(f"{unknown_level} receita(s) de {profession} sem nível conhecido não entram no intervalo.")
@@ -233,54 +222,14 @@ def option1(config: Config) -> None:
     for item_name in item_names:
         data.items.ensure_record(item_name)
 
-    blacklists = blacklist_by_category(config)
-
-    def refresh(book: PriceBook, names: set[str], label: str, max_age_hours: int, mail_subject: str) -> None:
-        for category, to_extract in classify_by_market(names).items():
-            if not to_extract:
-                continue
-
-            print(f"Vá para o mercado de {category}.")
-            get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
-
-            io = refresh_io(fetcher(category))
-            report = refresh_prices(
-                book,
-                to_extract,
-                blacklists[category],
-                label=label,
-                category=category,
-                policy=option1_policy(max_age_hours),
-                io=io,
-            )
-
-            # Send mail notifying success of the extraction
-            subject_category = mail_subject.format(category=category)
-            mail_text = f"Os preços dos {subject_category} de {profession} foram extraídos com sucesso."
-            if input_option == 2:
-                mail_text = f"Os preços dos {subject_category} de {profession} dos níveis {start_level}-{end_level} foram extraídos com sucesso."
-            if not report.automation_unavailable and len(report.read) > NOTIFY_AFTER_READS:
-                notify(
-                    config,
-                    subject=f"[Dofus Profits] Preços de {subject_category} de {profession} extraídos com sucesso",
-                    text=mail_text,
-                )
-
-            # Ask user to manually input the prices that could not be read
-            if report.not_found and get_bool_input(
-                f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
-            ):
-                enter_manually(book, report.not_found, label, io)
-                print()
-
-    # Extract item prices
-    print("Iniciando a extração de preços de itens craftáveis.", end="\n\n")
-    refresh(data.items, set(item_names), "Preço de venda", thresholds.item_update_hours, "{category} craftáveis")
-
-    # Extract ingredient prices
-    print("Iniciando a extração de preços de recursos para o craft.", end="\n\n")
-    refresh(
-        data.resources, data.ingredients(item_names), "Preço de compra", thresholds.resource_update_hours, "{category}"
+    # Items, then their ingredients, market by market (app/updates.py)
+    update_profits(
+        data,
+        item_names,
+        thresholds=config.thresholds,
+        blacklists=blacklists(config),
+        io=update_io(config),
+        levels=levels,
     )
 
     # Display results: derived values are always computed from current prices (BL-02)
@@ -348,11 +297,11 @@ def option3(config: Config) -> None:
 
 def option4(config: Config) -> None:
     """
-    (4) Atualizar itens — manual correction workflow (Q-05).
+    (4) Reler preços de venda de itens — manual correction workflow (Q-05).
 
     Unlike option 1 it does not reuse fresh prices and sends no notification.
-    When OCR fails, the stored price is kept and the user is asked for the
-    price right away (D-8).
+    When OCR fails, the stored price is kept; the prices that could not be read
+    are offered for typing once the market is read (D-8, as amended).
     """
     profession = get_profession_input(config.professions)
     if profession is None:
@@ -375,36 +324,15 @@ def option4(config: Config) -> None:
     for name in item_names:
         data.items.ensure_record(name)
 
-    # Update the prices, one market at a time: potions, planks etc. are not sold with the equipment
-    blacklists = blacklist_by_category(config)
-    for category, names in one_market_per_name(item_names).items():
-        print(f"Vá para o mercado de {category}.")
-        get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
-        io = refresh_io(fetcher(category))
-        report = refresh_prices(
-            data.items,
-            names,
-            blacklists[category],
-            label="Preço de venda",
-            category=category,
-            policy=OPTION4_POLICY,
-            io=io,
-        )
-
-        # As in options 1 and 5 (D-8, as amended by the owner on 2026-12-08): the prices that could not be
-        # read are offered once the whole market has been read, not one by one as they fail.
-        if report.not_found and get_bool_input(
-            f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
-        ):
-            enter_manually(data.items, report.not_found, "Preço de venda", io)
-            print()
+    # One market at a time: potions, planks etc. are not sold with the equipment (app/updates.py)
+    update_items(data, item_names, blacklists=blacklists(config), io=update_io(config))
 
     display_items(render_items(data.rows(item_names)))
 
 
 def option5(config: Config) -> None:
     """
-    (5) Atualizar recursos
+    (5) Reler preços de compra de recursos.
     """
     resources = PriceBook.resources(get_resources_path(config.current_server))
 
@@ -413,22 +341,16 @@ def option5(config: Config) -> None:
     if not resources_to_update:
         return
 
-    io = refresh_io(fetcher("recursos"))
-    report = refresh_prices(
-        resources,
-        resources_to_update,
-        config.resources_blacklist,
-        label="Preço de compra",
-        category="recursos",
-        policy=OPTION5_POLICY,
-        io=io,
+    # The terminal's option 5 names no market (the user is already at the resources) and words its question
+    # in the singular, as it always did
+    io = replace(
+        update_io(config),
+        go_to_market=lambda category: None,
+        offer_manual_entry=lambda category: get_bool_input(
+            "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
+        ),
     )
-
-    if report.not_found and get_bool_input(
-        "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
-    ):
-        enter_manually(resources, report.not_found, "Preço de compra", io)
-        print()
+    update_resources(resources, resources_to_update, blacklist=config.resources_blacklist, io=io)
     # Items that use these resources are revalued whenever they are displayed (BL-02).
 
 
