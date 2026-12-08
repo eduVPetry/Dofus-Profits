@@ -107,7 +107,11 @@ Ao fechar, a classificação se atualiza. A janela e o terminal podem ficar aber
 - **Parar** interrompe antes da próxima leitura, mercado ou pergunta. Clicar na janela durante a leitura também interrompe (o jogo perde o foco), assim como F8 e o canto da tela. Os preços já obtidos ficam salvos. Fechar a janela durante uma atualização para a atualização primeiro.
 - Enquanto a atualização roda, o resto da janela fica bloqueado; no fim, a classificação se atualiza.
 
-Escolher itens por nome e reler preços (opções 4 e 5) ainda é feito pelo terminal; depois, clique em **Recarregar**. A janela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
+**Buscar:** cada aba tem um campo de busca que mostra só os nomes com o texto digitado, sem diferenciar maiúsculas, acentos e pontuação ("la" encontra "Lã"). A busca só muda o que é mostrado: Atualizar preços continua usando o intervalo de níveis, e um item escondido pela busca não é relido nem editado.
+
+**Reler preços selecionados** faz as **opções 4 e 5** com o que está selecionado (Ctrl ou Shift para selecionar vários): na aba Itens, relê o preço de venda dos itens; na aba Recursos, o preço de compra dos recursos. Lê de novo mesmo os preços recentes, como no terminal, sem os ingredientes. O resto funciona como em Atualizar preços: o mercado a abrir, a lista dos que não foram lidos, Parar. A seleção continua depois da atualização.
+
+Escolher itens por nome (inclusive itens ainda não listados) ainda é feito pelo terminal; depois, clique em **Recarregar**. A janela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
 
 ---
 

@@ -335,6 +335,75 @@ def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
     assert window.shown_resources() == [("Ferro", "7")]
 
 
+# ---------------------------------------------------------------- searching (owner, 2026-12-08)
+def _shown_rows(window: RankingWindow) -> dict[str, list[str]]:
+    """Each group's title with its count, as shown -> the item names shown in it."""
+    groups: dict[str, list[str]] = {}
+    for i in range(window.table.topLevelItemCount()):
+        header = window.table.topLevelItem(i)
+        assert header is not None
+        if header.isHidden():
+            continue
+        children = [header.child(j) for j in range(header.childCount())]
+        groups[header.text(NAME)] = [c.text(NAME) for c in children if c is not None and not c.isHidden()]
+    return groups
+
+
+def test_the_item_search_shows_only_the_names_with_the_text(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    window.item_search.setText("  a  ")  # spaces do not count
+
+    assert _shown_rows(window) == {"Classificação (1 de 4)": ["A"]}  # E (incomplete) and F hidden: no match
+
+    window.item_search.setText("")
+    assert _shown_rows(window) == {
+        "Classificação (4)": ["D", "A", "B", "C"],  # best first
+        "Cálculo incompleto (fora da classificação) (1)": ["E"],
+        "Nível desconhecido (fora da classificação e do filtro de nível) (1)": ["F"],
+    }
+
+
+def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: App) -> None:
+    app.write_resources(
+        {n: {"price": 1, "time_updated": ts(1)} for n in ("Lã de Rama", "Lâmina", "Madeira", "Poção-Ácida")}
+    )
+    window = _window(app)
+
+    window.resource_search.setText("LA")
+    assert [n for n, _ in _visible_resources(window)] == ["Lâmina", "Lã de Rama"]
+    window.resource_search.setText("pocao acida")
+    assert [n for n, _ in _visible_resources(window)] == ["Poção-Ácida"]
+
+
+def _visible_resources(window: RankingWindow) -> list[tuple[str, str]]:
+    rows = [window.resources.topLevelItem(i) for i in range(window.resources.topLevelItemCount())]
+    return [(r.text(0), r.text(1)) for r in rows if r is not None and not r.isHidden()]
+
+
+def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    window.item_search.setText("b")
+    window.resource_search.setText("nada")
+
+    window.sort.setCurrentIndex(1)
+    window.reload.click()
+
+    assert [names for names in _shown_rows(window).values()] == [["B"]]
+    assert _visible_resources(window) == []
+
+
+def test_hidden_rows_are_not_acted_on(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    _select(window, "A")
+    assert window.selected_items() == ["A"] and window.selected_item() == "A"
+
+    window.item_search.setText("b")  # A is hidden, still selected underneath
+
+    assert window.selected_items() == [] and window.selected_item() is None
+    assert not window.reread_items.isEnabled() and not window.edit_prices.isEnabled()
+
+
 # ---------------------------------------------------------------- typing prices, as in the terminal
 def _select(window: RankingWindow, name: str) -> None:
     for i in range(window.table.topLevelItemCount()):

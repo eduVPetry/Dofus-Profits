@@ -981,6 +981,26 @@ So the shared refresh asks typed prices a list at a time: `RefreshIO.ask_prices(
 
 **Verification:** 734 passed, 1 skipped; `app/window.py` and `app/price_book.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen: the prices next to their names.
 
+#### (b) Rereading the selected items and resources (options 4 and 5), and a search in each tab — done (this pull request)
+
+**Reler preços selecionados**, in each tab, runs the terminal's option 4 on the items selected (`update_items`: their sell prices, read again even when recent, each name in its own market, no ingredients) or option 5 on the resources selected (`update_resources`). Both tables now allow several rows (Ctrl or Shift). The update is the same as Atualizar preços (Phase 12 e): a confirmation with the count, the market to open, typed prices as a list, Parar, the window locked; `PriceUpdate` now runs any of the shared steps it is given.
+
+What differs from the terminal, as the window works from what it lists: the names are selected, not typed, so they need no catalogue spelling and always have a recipe (choosing items by name, and typing a missing recipe, is step c). The window names the market for option 5 too (the terminal does not, the user being already at the resources), so every update in the window works alike.
+
+**The selection stays** when the tables are shown again (after an update, a price typed, a new sort, Recarregar), with the item Editar preços acts on: a reread can be repeated, and before, any change cleared it. Also: the update buttons kept their size while the progress bar is hidden (they stretched across the window).
+
+**A search in each tab (owner request, 2026-12-08):** a field that shows only the names containing the text, case, accents and punctuation not counting (`normalize_name`, the title check's rule: "la" finds "Lã"). A group of the ranking with no match is hidden; otherwise its count reads "(2 de 3)". The search stays when the tables are shown again. It only changes what is shown: Atualizar preços still covers the level range, and a selected row the search hides is not reread nor edited (the buttons follow). The window's minimum width went from 1100 to 1147 pixels (the Itens row; the sort box, sized for its longest choice, takes most of it).
+
+| Change | Files |
+|---|---|
+| `PriceUpdate(work=…)`: any of the shared steps | `app/window_update.py` |
+| Reler preços selecionados in both tabs, several rows selectable, the selection kept, the buttons' size; the search fields | `app/window.py` |
+| Tests of the search: only the names with the text, the groups' counts; case, accents and punctuation; kept when shown again; hidden rows not acted on | `tests/test_window.py` |
+| README | `README.md` |
+| Tests: items and resources reread even when recent (no ingredients; unread resources typed at the end), blacklisted resources typed, reading off as one list, declined or nothing selected, the buttons locked during an update and back after, the selection kept across a new sort and Recarregar | `tests/test_window_update.py` |
+
+**Verification:** 745 passed, 1 skipped; `app/window.py` and `app/window_update.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen. **To confirm in the game:** rereading a few selected items and resources.
+
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
 An audit of Phases 9 onwards (owner request) asked whether the window behaves exactly like the terminal. **Before it, only the ranking was held to that, and only partly:** which items, in which group and order. The problems below were confirmed on throwaway data, never on the owner's.
