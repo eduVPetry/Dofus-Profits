@@ -681,7 +681,13 @@ An incomplete item listed each ingredient without a price as "preço de X": "fal
 | `NO_CHART_SHIFT = 0.23`; `title_cell(..., chart_button=False)`; `title_cells` gives the four places, most common first | `app/market_screen.py` |
 | The Gorro's positions pinned | `tests/test_market_screen.py` |
 
-**Not seen yet:** a plain item never sold (its place is computed, not measured).
+**Confirmed in the game (owner, 2026-12-08):** a plain item never sold, Adagas Pontiagudas, was found and priced (79.900). Only the new place for a plain item without the button read its title; the usual one read "Adanae Dantianndae", so before this fix it would have been refused like the Gorro. Its computed place is now measured.
+
+**Verification:** 662 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+
+### Menu options renamed (owner request, 2026-12-08) — done
+
+Options 1 and 4 looked alike ("Calcular lucros", "Atualizar preços de itens"), and option 2 ranks the items rather than listing prices. New names, in `main.py` and the README's table: 1. **Atualizar preços e calcular lucros** (items and their ingredients, recent prices kept), 2. **Ver classificação de itens**, 3. Ver preços de recursos, 4. **Reler preços de venda de itens** and 5. **Reler preços de compra de recursos** (the prices named, read again even when recent), 6. Escolher servidor, 7. Encerrar. Only the labels changed: the numbers and what each option does are the same. The main menu test now pins the seven labels (`tests/test_flows.py`).
 
 **Verification:** 662 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 

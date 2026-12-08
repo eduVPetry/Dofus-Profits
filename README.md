@@ -63,11 +63,11 @@ Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `sc
 
 | Opção | O que faz |
 |---|---|
-| 1. Calcular lucros | Escolhe itens (por nome ou intervalo de nível), lê os preços que estão velhos e mostra custo, lucro e ROI |
-| 2. Ver preços de itens | Lista os itens de uma profissão, ordenados por lucro, nível, ROI, custo, min(venda, custo), custo/XP ou lucro×XP |
+| 1. Atualizar preços e calcular lucros | Escolhe itens (por nome ou intervalo de nível), lê os preços que estão velhos e mostra custo, lucro e ROI |
+| 2. Ver classificação de itens | Lista os itens de uma profissão, ordenados por lucro, nível, ROI, custo, min(venda, custo), custo/XP ou lucro×XP |
 | 3. Ver preços de recursos | Lista os recursos, em ordem alfabética ou por preço |
-| 4. Atualizar preços de itens | **Correção manual**: relê o preço dos itens indicados, mesmo que sejam recentes |
-| 5. Atualizar preços de recursos | Relê o preço dos recursos indicados, mesmo que sejam recentes. O nome é ajustado à grafia do catálogo (maiúsculas, acentos); nomes que não estão nele são ignorados com um aviso |
+| 4. Reler preços de venda de itens | **Correção manual**: relê o preço dos itens indicados, mesmo que sejam recentes |
+| 5. Reler preços de compra de recursos | Relê o preço dos recursos indicados, mesmo que sejam recentes. O nome é ajustado à grafia do catálogo (maiúsculas, acentos); nomes que não estão nele são ignorados com um aviso |
 | 6 | Troca o servidor |
 
 Nomes de itens são digitados entre colchetes: `[Espada] [Machado]`. Preços aceitam `1500` ou `1.500`; deixe vazio para pular.
