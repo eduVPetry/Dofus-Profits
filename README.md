@@ -117,7 +117,7 @@ Alguns nomes não podem ser buscados com segurança no mercado. Por exemplo, bus
 
 ## ✏️ Opção 4: correção manual
 
-Use a opção 4 quando um preço salvo estiver errado. Ela relê o preço de cada item indicado, mesmo que seja recente, e não envia notificações. O programa pede o mercado de cada tipo de item (equipamentos, recursos ou consumíveis), conforme o catálogo. Se a leitura falhar, o programa avisa, **mantém o preço anterior** e pede o preço na hora:
+Use a opção 4 quando um preço salvo estiver errado. Ela relê o preço de cada item indicado, mesmo que seja recente, e não envia notificações. O programa pede o mercado de cada tipo de item (equipamentos, recursos ou consumíveis), conforme o catálogo. Se a leitura falhar, o programa avisa e **mantém o preço anterior**. Como nas opções 1 e 5, os preços que não puderam ser lidos só são pedidos **depois que todos os itens do mercado foram lidos**: o programa pergunta se você quer informá-los manualmente:
 - um inteiro positivo é salvo;
 - deixar vazio mantém o preço anterior (ou deixa o preço desconhecido, se não havia um).
 
@@ -230,7 +230,7 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
    - deve aparecer "Automação interrompida";
    - os preços já lidos ficam salvos.
 5. Repita com **F8**, e clicando no terminal durante a leitura.
-6. **Opção 4** com um item cujo preço não pode ser lido: o programa deve pedir o preço na hora.
+6. **Opção 4** com um item cujo preço não pode ser lido, seguido de outro que pode: o programa lê os dois e só então pergunta se você quer informar o preço que faltou.
 7. **Opção 2**, ordenada por lucro: itens incompletos aparecem no bloco separado.
 
 ---

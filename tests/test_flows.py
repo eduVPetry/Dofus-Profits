@@ -504,8 +504,8 @@ def test_option4_saves_a_recipe_entered_by_the_user(priced: App) -> None:
 
 
 def test_option4_ocr_failure_keeps_existing_price_when_skipped(priced: App) -> None:
-    # D-8: report the failure, ask right away; an empty answer keeps the previous valid price
-    priced.run(main.option4, [*OPTION4_ESPADA, ""])  # Espada cannot be read
+    # D-8: report the failure, offer manual entry at the end; an empty answer keeps the previous valid price
+    priced.run(main.option4, [*OPTION4_ESPADA, "s", ""])  # Espada cannot be read
 
     assert priced.items("ferreiro")["Espada"]["sell_price"] == 900
     assert priced.items("ferreiro")["Espada"]["time_updated"] == ts(1)  # not touched
@@ -513,7 +513,7 @@ def test_option4_ocr_failure_keeps_existing_price_when_skipped(priced: App) -> N
 
 
 def test_option4_ocr_failure_saves_the_manual_price(priced: App) -> None:
-    priced.run(main.option4, [*OPTION4_ESPADA, "1.250"])
+    priced.run(main.option4, [*OPTION4_ESPADA, "s", "1.250"])
 
     assert priced.items("ferreiro")["Espada"] == {"sell_price": 1250, "time_updated": NOW.isoformat()}
 
@@ -524,7 +524,7 @@ def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> No
     )
 
     # zero and a decimal are rejected (not stored); then the user skips
-    app.run(main.option4, [*OPTION4_ESPADA, "0", "1.5", ""])
+    app.run(main.option4, [*OPTION4_ESPADA, "s", "0", "1.5", ""])
 
     assert app.items("ferreiro")["Espada"] == {}  # listed, price unknown (Q-01)
     shown = parse_items(app.displayed[-1])["Espada"]
@@ -533,9 +533,35 @@ def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> No
 
 
 def test_option4_ocr_failure_without_record_saves_the_manual_price(app: App) -> None:
-    app.run(main.option4, [*OPTION4_ESPADA, "800"])
+    app.run(main.option4, [*OPTION4_ESPADA, "s", "800"])
 
     assert app.items("ferreiro")["Espada"]["sell_price"] == 800
+
+
+def test_option4_manual_entry_may_be_declined(priced: App) -> None:
+    priced.run(main.option4, [*OPTION4_ESPADA, "n"])  # Espada cannot be read; no price asked
+
+    assert priced.items("ferreiro")["Espada"] == {"sell_price": 900, "time_updated": ts(1)}
+
+
+def test_option4_asks_for_unread_prices_after_each_market_as_option1(app: App) -> None:
+    # Owner, 2026-12-08: option 4 works like options 1 and 5
+    app.write_catalogue(equipment=["Espada"], resources=["Tábua"])
+    app.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 1}}, "Tábua": {"recipe": {"Ferro": 1}}})
+    # neither price can be read: each market is confirmed ("s"), read, then its question answered
+    app.run(main.option4, ["1", "[Espada] [Tábua]", "s", "s", "950", "s", "s", "30"])
+
+    assert app.market.calls == [("equipamentos", "Espada"), ("recursos", "Tábua")]
+    assert {name: record["sell_price"] for name, record in app.items("ferreiro").items()} == {
+        "Espada": 950,
+        "Tábua": 30,
+    }
+    assert [prompt for prompt in app.input.prompts if "?" in prompt] == [
+        "Pronto para iniciar a extração de preços dos equipamentos? [Entre com s/S] ",
+        "Os preços de alguns equipamentos não foram encontrados. Deseja atualizá-los manualmente? [S/N] ",
+        "Pronto para iniciar a extração de preços dos recursos? [Entre com s/S] ",
+        "Os preços de alguns recursos não foram encontrados. Deseja atualizá-los manualmente? [S/N] ",
+    ]
 
 
 def test_option4_does_not_notify(priced: App) -> None:
@@ -666,24 +692,29 @@ def test_unavailable_automation_falls_back_to_manual_entry(app: App, capsys: pyt
     assert "Nenhum clique ou tecla foi enviado" in out
 
 
-def test_option4_unavailable_automation_asks_for_each_price(priced: App) -> None:
+def test_option4_unavailable_automation_offers_each_price(priced: App) -> None:
     priced.desktop.problem_list = ["sem DISPLAY"]
 
-    priced.run(main.option4, [*OPTION4_ESPADA, "1.100"])
+    priced.run(main.option4, [*OPTION4_ESPADA, "s", "1.100"])
 
     assert priced.market.calls == []
     assert priced.items("ferreiro")["Espada"]["sell_price"] == 1100
 
 
-def test_option4_manual_entry_mid_batch_waits_for_the_game_again(priced: App) -> None:
+def test_option4_asks_only_after_reading_every_item(priced: App) -> None:
     priced.write_recipes("ferreiro", {**FERREIRO_RECIPES})
-    priced.market.prices = {"Machado": 700}  # Espada cannot be read
+    priced.market.prices = {"Machado": 700}  # Espada, read first, cannot be read
 
-    priced.run(main.option4, ["1", "[Espada] [Machado]", "s", "950"])
+    def offered_after_both_were_read(prompt: str) -> str:
+        assert "não foram encontrados" in prompt
+        assert [name for _, name in priced.market.calls] == ["Espada", "Machado"]
+        assert priced.desktop.closed == 1  # the automation session has ended
+        return "s"
+
+    priced.run(main.option4, ["1", "[Espada] [Machado]", "s", offered_after_both_were_read, "950"])
 
     assert priced.items("ferreiro")["Espada"]["sell_price"] == 950
     assert priced.items("ferreiro")["Machado"]["sell_price"] == 700
-    assert [name for _, name in priced.market.calls] == ["Espada", "Machado"]
 
 
 def test_abort_mid_batch_keeps_prices_already_read(app: App) -> None:

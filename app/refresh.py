@@ -4,9 +4,12 @@ What differs between the options is stated as a ``RefreshPolicy``:
 
 * option 1: reuse prices younger than the configured threshold; OCR failures are
   collected and offered for manual entry after the batch;
-* option 4 (correction workflow, Q-05): always read; on an OCR failure ask for
-  the price at once (D-8);
-* option 5: always read; failures are collected as in option 1.
+* options 4 (correction workflow, Q-05) and 5: always read; failures are collected
+  as in option 1 (D-8 as amended by the owner on 2026-12-08: the automation reads
+  every price first, so the user can leave it running and type prices at the end).
+
+OCR failures are never asked for during the batch: the caller offers manual entry
+afterwards (``enter_manually``).
 
 Rules common to all options:
 
@@ -29,30 +32,23 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
-from enum import Enum
 
 from .automation import AutomationUnavailable, Session
 from .market_reading import Outcome, Reading
 from .price_book import PriceBook
 
 
-class OnReadFailure(Enum):
-    COLLECT = "collect"  # report it; the caller may offer manual entry afterwards
-    ASK_NOW = "ask_now"  # ask the user for the price right away (D-8)
-
-
 @dataclass(frozen=True)
 class RefreshPolicy:
     reuse_fresh_hours: int | None  # None: read every price, even recent ones
-    on_read_failure: OnReadFailure
 
 
 def option1_policy(max_age_hours: int) -> RefreshPolicy:
-    return RefreshPolicy(reuse_fresh_hours=max_age_hours, on_read_failure=OnReadFailure.COLLECT)
+    return RefreshPolicy(reuse_fresh_hours=max_age_hours)
 
 
-OPTION4_POLICY = RefreshPolicy(reuse_fresh_hours=None, on_read_failure=OnReadFailure.ASK_NOW)
-OPTION5_POLICY = RefreshPolicy(reuse_fresh_hours=None, on_read_failure=OnReadFailure.COLLECT)
+OPTION4_POLICY = RefreshPolicy(reuse_fresh_hours=None)
+OPTION5_POLICY = RefreshPolicy(reuse_fresh_hours=None)
 
 
 # ---------------------------------------------------------------- progress events
@@ -118,7 +114,6 @@ class PriceRequest:
 
     name: str
     current: int | None
-    after_failed_read: bool  # True: OCR just failed (D-8); False: a blacklisted name or manual entry
 
 
 @dataclass(frozen=True)
@@ -139,7 +134,7 @@ class RefreshReport:
     read: list[str] = field(default_factory=list)  # read by OCR and saved
     manual: list[str] = field(default_factory=list)  # typed by the user and saved
     skipped: list[str] = field(default_factory=list)  # the user left the answer empty
-    not_found: list[str] = field(default_factory=list)  # OCR failed, nothing asked yet (COLLECT)
+    not_found: list[str] = field(default_factory=list)  # OCR failed, nothing asked yet
     suspicious: list[str] = field(default_factory=list)  # read, but not trusted (D-11): now incomplete
     automated: list[str] = field(default_factory=list)  # names handled by the automatic step
     automation_unavailable: bool = False
@@ -154,7 +149,7 @@ def enter_manually(
     for count, name in enumerate(names, start=1):
         io.progress(ItemStarted(count, len(names), label, name))
         io.copy(name)
-        _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name), after_failed_read=False)), report)
+        _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name))), report)
     return report
 
 
@@ -186,13 +181,6 @@ def refresh_prices(
         hours = policy.reuse_fresh_hours
         return hours is not None and book.is_fresh(name, hours)
 
-    def ask(name: str, *, after_failed_read: bool) -> None:
-        request = PriceRequest(name, book.price(name), after_failed_read)
-        _store_answer(book, name, io.ask_price(request), report)
-
-    def ask_now(name: str) -> None:
-        ask(name, after_failed_read=True)
-
     def kept(count: int, total: int, name: str) -> None:
         io.progress(ItemStarted(count, total, label, name))
         io.progress(PriceKept(name, book.price(name)))
@@ -207,7 +195,7 @@ def refresh_prices(
         else:
             io.progress(ItemStarted(count, len(blacklisted), label, name))
             io.copy(name)
-            ask(name, after_failed_read=False)
+            _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name))), report)
     if blacklisted:
         io.progress(StepEnded())
 
@@ -218,7 +206,7 @@ def refresh_prices(
             kept(count, len(others), name)
     else:
         try:
-            with io.session() as session:
+            with io.session():
                 for count, name in enumerate(others, start=1):
                     if fresh(name):
                         kept(count, len(others), name)
@@ -238,22 +226,12 @@ def refresh_prices(
                         io.progress(ReadingSuspicious(name))
                         continue
                     io.progress(PriceNotFound(name, reading.note))
-                    if policy.on_read_failure is OnReadFailure.ASK_NOW:
-                        # The user types in the terminal: focus checks pause, and input resumes
-                        # only once the game has the focus again.
-                        with session.user_turn():
-                            ask_now(name)
-                    else:
-                        report.not_found.append(name)
+                    report.not_found.append(name)  # offered for manual entry after the batch
         except AutomationUnavailable as error:
             # Manual fallback (Q-08): nothing was sent
             io.report_unavailable(error)
             report.automation_unavailable = True
-            if policy.on_read_failure is OnReadFailure.ASK_NOW:
-                for name in to_read:
-                    ask_now(name)
-            else:
-                report.not_found = to_read
+            report.not_found = to_read
     if others:
         io.progress(StepEnded())
 
