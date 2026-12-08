@@ -35,6 +35,12 @@ def test_loss_is_red() -> None:
     assert "Lucro: [#FF0000]-110[/#FF0000]" in render_item("x", 1, Valuation(sell_price=500, craft_cost=600))
 
 
+def test_breaking_even_is_not_shown_as_a_profit() -> None:
+    # 100 - 2 (tax) - 98 = 0 is red; one kama more is green
+    assert "Lucro: [#FF0000]0[/#FF0000]" in render_item("x", 1, Valuation(sell_price=100, craft_cost=98))
+    assert "Lucro: [#00FF00]1[/#00FF00]" in render_item("x", 1, Valuation(sell_price=100, craft_cost=97))
+
+
 def test_incomplete_item_lists_every_missing_input() -> None:
     v = value_item({"Ferro": 1, "Couro": 2}, {"Ferro": 10}.get, sell_price=None)
 
@@ -59,9 +65,14 @@ def test_names_that_look_like_markup_stay_visible() -> None:
 
 def test_multiple_items_are_separated_by_a_blank_line() -> None:
     v = Valuation(sell_price=10, craft_cost=1)
-    parts = render_items([("a", 1, v), ("b", 2, v)]).split("\n\n")
-    assert len(parts) == 2
-    assert "a" in parts[0] and "b" in parts[1]
+    assert render_items([("a", 1, v), ("b", 2, v)]) == render_item("a", 1, v) + "\n\n" + render_item("b", 2, v)
+
+
+def test_with_nothing_ranked_the_listing_starts_with_the_incomplete_block() -> None:
+    incomplete = [("b", 1, Valuation(None, 1))]
+    assert render_ranking([], incomplete) == "========== Cálculo incompleto (fora da classificação) ==========\n\n" + (
+        render_items(incomplete)
+    )
 
 
 def test_ranking_puts_unrankable_items_in_a_separate_block() -> None:

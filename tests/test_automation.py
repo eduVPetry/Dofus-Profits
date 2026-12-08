@@ -190,6 +190,18 @@ def test_session_cleans_up_after_an_abort() -> None:
         automation.checkpoint()
 
 
+@pytest.mark.parametrize(
+    "desktop",
+    [FakeDesktop(problem_list=["sem DISPLAY"]), FakeDesktop(focus_script=[None])],
+    ids=["unavailable", "confirmation-declined"],
+)
+def test_a_session_that_cannot_start_leaves_the_clipboard_alone(desktop: FakeDesktop) -> None:
+    with pytest.raises(AutomationUnavailable), automation.session(desktop, lambda: False):
+        pass
+
+    assert desktop.clipboard_writes == []  # nothing was copied, so nothing is restored over the user's text
+
+
 def test_unreadable_clipboard_is_not_overwritten() -> None:
     desktop = FakeDesktop(clipboard=None)
     with automation.session(desktop, _never):

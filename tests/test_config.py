@@ -92,10 +92,15 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("  scraping_update_hours: 6\n", "  scraping_update_hours: 6\n  extra_hours: 1\n", "chaves desconhecidas: extra_hours"),
         ("thresholds:", "thresholds_old:", "'thresholds' deve ser um mapeamento"),
         ("equipment_blacklist:\n  - chapéu-rüim", "equipment_blacklist: chapéu-rüim", "'equipment_blacklist' deve ser"),
+        ("professions:\n  - alfaiate\n  - ferreiro\n", "professions: []\n", "'professions' deve ser uma lista não vazia de textos"),
+        ("  - madeira-podrë", "  - '  '", "'resources_blacklist' deve ser uma lista de textos"),
+        ("  - chapéu-rüim", "  - 5", "'equipment_blacklist' deve ser uma lista de textos"),
+        ("  - poção-estragada", "  - [poção]", "'consumables_blacklist' deve ser uma lista de textos"),
     ],
     ids=[
         "no-servers", "unknown-profession", "threshold-missing",
         "threshold-text", "threshold-zero", "threshold-unknown-key", "thresholds-missing", "blacklist-not-list",
+        "no-professions", "blank-name", "name-not-text", "consumable-not-text",
     ],
 )  # fmt: skip
 def test_invalid_config_is_reported_in_portuguese(tmp_path: Path, old: str, new: str, message: str) -> None:
@@ -107,6 +112,11 @@ def test_invalid_config_is_reported_in_portuguese(tmp_path: Path, old: str, new:
 
     assert message in excinfo.value.detail
     assert excinfo.value.path.name == "config.yaml"
+
+
+def test_a_threshold_of_one_hour_is_accepted(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED.replace("  item_update_hours: 12", "  item_update_hours: 1"))
+    assert load_config().thresholds.item_update_hours == 1
 
 
 def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
