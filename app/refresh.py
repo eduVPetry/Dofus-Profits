@@ -19,7 +19,9 @@ Rules common to all options:
 * a suspicious reading (D-5, D-11) is not stored and not asked for: the stored
   price is set aside and the item is incomplete until a price is read or typed;
 * automated input only runs inside a checked automation session (Q-09); when
-  automation is unavailable, nothing is sent and the names go to manual entry (Q-08).
+  automation is unavailable, nothing is sent and the names go to manual entry (Q-08);
+* when the player has turned automatic reading off (D-22, ``RefreshIO.automated``),
+  no session is opened: every price that is not recent is typed, as blacklisted ones are.
 
 The service prints nothing (Phase 10): it reports each step as an event to
 ``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_price``
@@ -101,11 +103,20 @@ class PriceNotFound:
 
 
 @dataclass(frozen=True)
+class TypingNotice:
+    """Automatic reading is off (D-22): the prices of this market that are not recent are typed."""
+
+    category: str
+
+
+@dataclass(frozen=True)
 class StepEnded:
     """The blacklisted names, or the others, are done."""
 
 
-Event = BlacklistNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound | StepEnded
+Event = (
+    BlacklistNotice | TypingNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound | StepEnded
+)
 
 
 @dataclass(frozen=True)
@@ -126,6 +137,7 @@ class RefreshIO:
     read_price: Callable[[str], Reading]  # OCR for one name
     session: Callable[[], AbstractContextManager[Session]]
     report_unavailable: Callable[[AutomationUnavailable], None]
+    automated: bool = True  # False: the player turned automatic reading off (D-22); every price is typed
 
 
 @dataclass
@@ -136,7 +148,7 @@ class RefreshReport:
     skipped: list[str] = field(default_factory=list)  # the user left the answer empty
     not_found: list[str] = field(default_factory=list)  # OCR failed, nothing asked yet
     suspicious: list[str] = field(default_factory=list)  # read, but not trusted (D-11): now incomplete
-    automated: list[str] = field(default_factory=list)  # names handled by the automatic step
+    automated: list[str] = field(default_factory=list)  # names handled by the automatic step (none when it is off)
     automation_unavailable: bool = False
 
 
@@ -175,7 +187,7 @@ def refresh_prices(
     wanted = set(names)
     blacklisted = sorted(wanted & set(blacklist))
     others = sorted(wanted - set(blacklist))
-    report.automated = others
+    report.automated = others if io.automated else []
 
     def fresh(name: str) -> bool:
         hours = policy.reuse_fresh_hours
@@ -186,18 +198,26 @@ def refresh_prices(
         io.progress(PriceKept(name, book.price(name)))
         report.cached.append(name)
 
-    # Blacklisted names: the market search is unreliable for them, so the user types the price (Q-06)
-    if blacklisted:
-        io.progress(BlacklistNotice(category))
-    for count, name in enumerate(blacklisted, start=1):
-        if fresh(name):
-            kept(count, len(blacklisted), name)
-        else:
-            io.progress(ItemStarted(count, len(blacklisted), label, name))
-            io.copy(name)
-            _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name))), report)
-    if blacklisted:
+    def typed(names: list[str], notice: Event) -> None:
+        """Each price the user types, the name on the clipboard for the market search; recent ones kept."""
+        if not names:
+            return
+        io.progress(notice)
+        for count, name in enumerate(names, start=1):
+            if fresh(name):
+                kept(count, len(names), name)
+            else:
+                io.progress(ItemStarted(count, len(names), label, name))
+                io.copy(name)
+                _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name))), report)
         io.progress(StepEnded())
+
+    # Blacklisted names: the market search is unreliable for them, so the user types the price (Q-06)
+    typed(blacklisted, BlacklistNotice(category))
+
+    if not io.automated:  # D-22: nothing is sent to the game
+        typed(others, TypingNotice(category))
+        return report
 
     # Everything else is read automatically
     to_read = [name for name in others if not fresh(name)]
