@@ -129,7 +129,7 @@ Se um item não tiver receita, as opções 1 e 4 pedem os recursos e as quantida
 
 Antes de enviar qualquer clique ou tecla, o programa:
 1. **Verifica** se mouse, teclado, captura de tela, Tesseract e área de transferência estão disponíveis. Se algo faltar, lista o problema, **não envia nada** e pede os preços à mão.
-2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus").
+2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus"). Onde o sistema informa o processo de cada janela (Windows; KDE em Wayland), o jogo é reconhecido **só pelo processo** (`Dofus.exe`, `Dofus.x64`): outra janela com "Dofus" no título (outro terminal, uma aba do navegador) nunca é tomada pelo jogo. Se você já tiver clicado no jogo quando a automação começar, ela começa na hora.
 
 **Para interromper** a qualquer momento:
 - tecla **F8**;
@@ -142,7 +142,7 @@ A área de transferência é restaurada ao final.
 |---|---|
 | Windows | **Testado com o jogo** (Windows 11, 2560 × 1440). O jogo é reconhecido pelo processo `Dofus.exe`, porque o título da janela do Dofus 3 não contém "Dofus". F8 e a interrupção ao perder o foco funcionaram; o canto do mouse ainda não foi confirmado no jogo |
 | Linux X11 | Suportado: detecção de janela com python-xlib. **Ainda não testado com o jogo** |
-| Linux Wayland | O jogo precisa rodar via **XWayland** (no Fedora/KDE ele roda). Em Wayland **não é possível saber qual janela está em foco**: o sistema continua informando o jogo como ativo mesmo com o terminal em foco. Por isso o programa pede confirmação, dá 5 segundos para você clicar no jogo e **não interrompe ao perder o foco**: use F8 ou o canto do mouse. O mouse e o teclado são simulados por dispositivos virtuais do kernel (`/dev/uinput`; no Fedora o usuário já tem acesso), porque o mouse simulado pelo X não move o cursor real em Wayland. **Leitura de preços testada com o jogo** no Fedora/KDE, e F8 funcionou; o canto do mouse ainda não foi confirmado |
+| Linux Wayland | O jogo precisa rodar via **XWayland** (no Fedora/KDE ele roda). O X continua informando o jogo como ativo mesmo com o terminal em foco, então **no KDE o foco é perguntado ao gerenciador de janelas (KWin)**: durante a automação, um pequeno script do KWin informa cada troca de foco ao programa por D-Bus, e é removido no fim. Assim o programa começa assim que você clica no jogo e **interrompe se o jogo perder o foco**, como no Windows (o processo do jogo é `Dofus.x64`). **Em outros ambientes Wayland** (GNOME e outros) não é possível saber qual janela está em foco: o programa pede confirmação, dá 5 segundos para você clicar no jogo e não interrompe ao perder o foco; use F8 ou o canto do mouse. O mouse e o teclado são simulados por dispositivos virtuais do kernel (`/dev/uinput`; no Fedora o usuário já tem acesso), porque o mouse simulado pelo X não move o cursor real em Wayland. **Leitura de preços testada com o jogo** no Fedora/KDE, e F8 funcionou; o canto do mouse ainda não foi confirmado |
 
 Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
 
@@ -271,7 +271,8 @@ Dofus-Profits/
 │   ├── clipboard.py     # Área de transferência (xclip em Wayland)
 │   ├── display_server.py # Detecta sessão Wayland
 │   ├── uinput_input.py  # Mouse e teclado virtuais em Wayland (/dev/uinput)
-│   ├── desktop.py       # Adaptador por sistema (Windows, X11; em Wayland o foco é desconhecido)
+│   ├── desktop.py       # Adaptador por sistema (Windows, X11, KDE em Wayland)
+│   ├── kwin_focus.py    # Janela em foco no KDE em Wayland, perguntada ao KWin
 │   ├── auto.py          # Mouse, teclado, captura de tela e OCR
 │   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
 │   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
