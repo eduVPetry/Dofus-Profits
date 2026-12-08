@@ -4,6 +4,13 @@ Every price is saved as soon as it is set (REL-02): an interrupted batch keeps
 everything read before the interruption. An unknown price is never written
 (Q-01), and an existing valid price is never replaced by an unknown one (D-8).
 
+Each change reads the file again and changes only its own entry, so a price saved
+meanwhile by another program (the window and the terminal open at the same time)
+is kept instead of being overwritten with the copy loaded earlier. A file that
+became unreadable meanwhile raises ``DataFileError`` and is not written. The copy
+in memory follows the file only after a successful write: a failed write leaves
+both as they were. Two writes in the same instant can still lose one of them.
+
 Existing files keep their format: name-keyed records with ``sell_price`` (items)
 or ``price`` (resources) and ``time_updated``. Fields that older versions
 stored (``craft_cost``, ``profit``, ``roi``) are left as they are and ignored:
@@ -16,6 +23,7 @@ item is incomplete. The next price set for the name removes it.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -26,19 +34,23 @@ from .pricing import is_fresh, known_price, parse_timestamp
 SUSPICIOUS_FIELD = "suspicious_reading"
 
 
+Loader = Callable[[Path], Mapping[str, Any]]
+
+
 class PriceBook:
-    def __init__(self, path: Path, field: str, entries: dict[str, Any]) -> None:
+    def __init__(self, path: Path, field: str, load: Loader) -> None:
         self._path = path
         self._field = field
-        self._entries = entries
+        self._load = load
+        self._entries: dict[str, Any] = dict(load(path))
 
     @classmethod
     def items(cls, path: Path) -> PriceBook:
-        return cls(path, "sell_price", dict(load_items(path)))
+        return cls(path, "sell_price", load_items)
 
     @classmethod
     def resources(cls, path: Path) -> PriceBook:
-        return cls(path, "price", dict(load_resources(path)))
+        return cls(path, "price", load_resources)
 
     def names(self) -> list[str]:
         return list(self._entries)
@@ -62,19 +74,40 @@ class PriceBook:
     def set_price(self, name: str, price: int) -> None:
         if known_price(price) is None:
             raise ValueError(f"not a valid price for {name!r}: {price!r}")
-        entry = self._entries.setdefault(name, {})
-        entry[self._field] = price
-        entry["time_updated"] = clock.now().isoformat()
-        entry.pop(SUSPICIOUS_FIELD, None)
-        save_data(self._entries, self._path)
+
+        def change(entries: dict[str, Any]) -> bool:
+            entry = entries.setdefault(name, {})
+            entry[self._field] = price
+            entry["time_updated"] = clock.now().isoformat()
+            entry.pop(SUSPICIOUS_FIELD, None)
+            return True
+
+        self._update(change)
 
     def mark_suspicious(self, name: str) -> None:
         """D-11 (d): a suspicious reading makes the item incomplete; the old price stays in the file, unused."""
-        self._entries.setdefault(name, {})[SUSPICIOUS_FIELD] = clock.now().isoformat()
-        save_data(self._entries, self._path)
+
+        def change(entries: dict[str, Any]) -> bool:
+            entries.setdefault(name, {})[SUSPICIOUS_FIELD] = clock.now().isoformat()
+            return True
+
+        self._update(change)
 
     def ensure_record(self, name: str) -> None:
         """Create an empty record so the item stays listed while its price is unknown."""
-        if name not in self._entries:
-            self._entries[name] = {}
-            save_data(self._entries, self._path)
+
+        def change(entries: dict[str, Any]) -> bool:
+            if name in entries:
+                return False
+            entries[name] = {}
+            return True
+
+        self._update(change)
+
+    def _update(self, change: Callable[[dict[str, Any]], bool]) -> None:
+        """Read the file again, apply ``change`` to what it holds now and save it if ``change``
+        changed something. Memory takes the file's content only once it is saved."""
+        entries = dict(self._load(self._path))  # DataFileError: the file is not written
+        if change(entries):
+            save_data(entries, self._path)
+        self._entries = entries

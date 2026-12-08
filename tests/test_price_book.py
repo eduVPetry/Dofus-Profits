@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
+import app.price_book
 from app import clock
+from app.io_utils import CorruptDataFileError, DataFileWriteError
 from app.price_book import PriceBook
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
@@ -90,3 +92,68 @@ def test_ensure_record_creates_an_empty_entry_once(tmp_path: Path) -> None:
         "Espada": {"sell_price": 10, "time_updated": NOW.isoformat()}
     }
     assert book.names() == ["Espada"]
+
+
+# ---------------------------------------------------------------- two programs on the same file
+# The window and the terminal may be open at the same time, each with its own copy of a file.
+WRITERS = {
+    "set_price": lambda book: book.set_price("Ouro", 50),
+    "mark_suspicious": lambda book: book.mark_suspicious("Ouro"),
+    "ensure_record": lambda book: book.ensure_record("Ouro"),
+}
+
+
+@pytest.mark.parametrize("write", WRITERS.values(), ids=WRITERS)
+def test_a_change_keeps_what_another_program_saved_meanwhile(tmp_path: Path, write: object) -> None:
+    path = tmp_path / "recursos.json"
+    _write(path, {"Ferro": {"price": 10, "time_updated": "2026-12-01T00:00:00"}})
+    window, terminal = PriceBook.resources(path), PriceBook.resources(path)
+
+    terminal.set_price("Ferro", 777)
+    assert callable(write)
+    write(window)
+
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    assert stored["Ferro"] == {"price": 777, "time_updated": NOW.isoformat()}  # not put back to 10
+    assert "Ouro" in stored
+    assert window.price("Ferro") == 777  # memory follows the file once it is written
+
+
+def test_a_file_broken_meanwhile_is_reported_and_not_overwritten(tmp_path: Path) -> None:
+    path = tmp_path / "recursos.json"
+    _write(path, {"Ferro": {"price": 10}})
+    book = PriceBook.resources(path)
+    path.write_text("{not json", encoding="utf-8")
+
+    with pytest.raises(CorruptDataFileError):
+        book.set_price("Ferro", 20)
+
+    assert path.read_text(encoding="utf-8") == "{not json"
+    assert book.price("Ferro") == 10
+
+
+def test_a_failed_write_leaves_memory_as_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "recursos.json"
+    _write(path, {"Ferro": {"price": 10}})
+    book = PriceBook.resources(path)
+
+    def fail(data: object, filename: Path) -> None:
+        raise DataFileWriteError(filename, "disco cheio")
+
+    monkeypatch.setattr(app.price_book, "save_data", fail)
+    with pytest.raises(DataFileWriteError):
+        book.set_price("Ferro", 20)
+
+    assert book.price("Ferro") == 10  # not a price that only exists in memory
+    assert json.loads(path.read_text(encoding="utf-8")) == {"Ferro": {"price": 10}}
+
+
+def test_a_record_already_on_disk_is_not_written_again(tmp_path: Path) -> None:
+    path = tmp_path / "ferreiro.json"
+    _write(path, {"Espada": {"sell_price": 10}})
+    book = PriceBook.items(path)
+    before = path.stat().st_mtime_ns, path.read_bytes()
+
+    book.ensure_record("Espada")
+
+    assert (path.stat().st_mtime_ns, path.read_bytes()) == before
