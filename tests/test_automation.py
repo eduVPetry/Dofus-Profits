@@ -67,7 +67,58 @@ def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
     game = Window(handle=4, title="Xabraladora - Sacrier - 3.7.14.18 - Release", process="Dofus")
     assert is_game_window(game, TERMINAL)
     assert not is_game_window(Window(handle=5, title="Notas - Release", process="notepad"), TERMINAL)
-    assert not is_game_window(Window(handle=1, title="", process="Dofus"), TERMINAL)  # same handle as the terminal
+    # The process decides even for the window that had the focus when the session began
+    assert is_game_window(game, game)
+
+
+def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
+    # Measured on KDE Wayland (owner's Fedora, 2026-12-07): process and title of the game
+    assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), TERMINAL)
+
+
+@pytest.mark.parametrize(
+    "window",
+    [
+        Window(handle="{konsole}", title="Dofus-Profits : bash — Konsole", process="konsole"),  # another terminal
+        Window(handle="{firefox}", title="Dofus Encyclopédie — Mozilla Firefox", process="firefox"),
+        Window(handle=7, title="Dofus 3", process="notepad"),
+    ],
+)
+def test_where_the_process_is_known_a_dofus_title_is_not_enough(window: Window) -> None:
+    assert not is_game_window(window, TERMINAL)
+
+
+def test_a_game_clicked_before_the_session_looked_starts_it_at_once() -> None:
+    # Seen on KDE (owner, 2026-12-08): the game was clicked during the startup checks, so it had the
+    # focus when the session looked for the terminal; the session then waited 30 s for it in vain
+    game = Window(handle="{game}", title="Dofus", process="Dofus.x64")
+    desktop = FakeDesktop(focus_script=[game], focused=game)
+    time = FakeTime()
+    session, _ = _session(desktop, time)
+
+    session.start(_never)
+
+    session.checkpoint()  # input allowed
+    assert time.now < 1
+
+
+def test_the_terminal_is_read_before_the_slow_checks() -> None:
+    class ClickDuringChecks(FakeDesktop):
+        """The user clicks the game while the checks run (creating the virtual devices takes seconds)."""
+
+        def problems(self) -> list[str]:
+            self.new_session = False  # from now on, the game has the focus
+            self.focus.clear()
+            return super().problems()
+
+    desktop = ClickDuringChecks()  # the game is known by its title only (X11): the terminal must be known
+    time = FakeTime()
+    session, _ = _session(desktop, time)
+
+    session.start(_never)
+
+    session.checkpoint()
+    assert time.now < 1
 
 
 def test_gives_up_when_the_game_never_gets_the_focus() -> None:
@@ -188,6 +239,18 @@ def test_session_cleans_up_after_an_abort() -> None:
     assert desktop.clipboard_writes == ["texto do usuário"]
     with pytest.raises(RuntimeError, match="outside"):
         automation.checkpoint()
+
+
+def test_the_backend_is_released_after_every_session() -> None:
+    desktop = FakeDesktop()
+    with automation.session(desktop, _never):
+        assert desktop.closed == 0
+    assert desktop.closed == 1
+
+    unavailable = FakeDesktop(problem_list=["Tesseract OCR não encontrado"])
+    with pytest.raises(AutomationUnavailable), automation.session(unavailable, _never):
+        pass
+    assert unavailable.closed == 1  # also when it could not start
 
 
 @pytest.mark.parametrize(
