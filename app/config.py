@@ -6,8 +6,9 @@ Three files under ``<data root>/config`` (see app/path_utils.py):
 * ``local.yaml``  — per-user settings written by the user, git-ignored: e-mail
   addresses. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
-  of the last API refresh. Optional. Older versions kept ``last_scraped`` in
-  ``config.yaml``; that value is still read when ``state.yaml`` has none.
+  of the last API refresh, and whether prices are read from the game (D-22, switched
+  in the menu). Optional. Older versions kept ``last_scraped`` in ``config.yaml``;
+  that value is still read when ``state.yaml`` has none.
 
 Every file is validated when loaded, and each problem is reported in Portuguese
 with the file it is in.
@@ -48,6 +49,11 @@ class NotificationSettings:
     recipients: tuple[str, ...]
 
 
+# D-22: reading prices from the game is the player's choice. It stays on by default until the first
+# release (Phase 16), when the default becomes manual entry.
+AUTOMATION_DEFAULT = True
+
+
 @dataclass(slots=True)
 class Config:
     servers: list[str] = field(default_factory=list)
@@ -58,6 +64,7 @@ class Config:
     equipment_blacklist: list[str] = field(default_factory=list)
     consumables_blacklist: list[str] = field(default_factory=list)
     notifications: NotificationSettings | None = None
+    automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed (D-22)
 
     # Runtime only
     current_server: str = ""
@@ -196,9 +203,13 @@ def load_config() -> Config:
     state = _read_yaml_mapping(state_path, required=False) or {}
     problems: list[str] = []
     last_scraped = _timestamp(state, "last_scraped", problems)
+    automation = state.get("automation", AUTOMATION_DEFAULT)
+    if not isinstance(automation, bool):
+        problems.append("'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)")
     _raise_if_problems(state_path, problems)
     if last_scraped is not None:
         config.last_scraped = last_scraped  # otherwise keep the legacy value from config.yaml
+    config.automation = automation
 
     return config
 
@@ -209,6 +220,14 @@ def save_state(config: Config) -> None:
     yaml = YAML()
     yaml.default_flow_style = False
     stream = StringIO()
-    stream.write("# Estado gravado pelo programa (não versionado). Pode ser apagado com segurança.\n")
-    yaml.dump({"last_scraped": config.last_scraped.isoformat() if config.last_scraped else None}, stream)
+    stream.write(
+        "# Estado gravado pelo programa (não versionado). Pode ser apagado com segurança: os valores padrão voltam.\n"
+    )
+    yaml.dump(
+        {
+            "last_scraped": config.last_scraped.isoformat() if config.last_scraped else None,
+            "automation": config.automation,  # read prices from the game (D-22); switched in the menu
+        },
+        stream,
+    )
     atomic_write_text(get_state_path(), stream.getvalue())

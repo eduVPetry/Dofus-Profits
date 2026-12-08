@@ -20,7 +20,7 @@ from app.automation import AutomationAborted
 from app.config import Config
 from app.io_utils import load_data
 from app.market_reading import Reading
-from app.path_utils import get_resources_path
+from app.path_utils import get_resources_path, get_state_path
 
 # ----------------------------------------------------------------------------- fixtures
 
@@ -63,6 +63,43 @@ def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
     assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
     assert app.items("ferreiro")["Espada"]["time_updated"] == NOW.isoformat()
     assert app.notifications == []
+
+
+def test_option1_with_reading_off_asks_every_price_and_touches_no_game(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # D-22: the player turned automatic reading off; each market is still named, for the user's own search
+    app.config.automation = False
+    app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}  # would be read if it were on
+
+    app.run(main.option1, ["1", "1", "[Espada]", "s", "1.000", "s", "100", "50"])
+
+    assert app.market.calls == [] and app.desktop.sessions == 0
+    assert app.clipboard.copied == ["Espada", "Ferro", "Madeira"]
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
+    assert {name: record["price"] for name, record in app.resources().items()} == {"Ferro": 100, "Madeira": 50}
+    out = capsys.readouterr().out
+    assert "Leitura automática de preços desligada: digite os preços dos equipamentos." in out
+    assert "Leitura automática de preços desligada: digite os preços dos recursos." in out
+    assert "Clique na janela do Dofus" not in out
+    assert app.notifications == []
+
+
+def test_the_menu_switches_reading_off_and_on_for_the_next_runs(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.run(main.toggle_automation, [])
+
+    assert main.automation_label(app.config) == "desligada"
+    assert "automation: false\n" in get_state_path().read_text(encoding="utf-8")  # kept for the next runs
+    assert "Leitura automática de preços desligada" in capsys.readouterr().out
+    app.input.push(["8"])
+    main.menu(app.config)
+    assert "7. Leitura automática de preços: desligada\n" in capsys.readouterr().out
+
+    app.run(main.toggle_automation, [])
+
+    assert main.automation_label(app.config) == "ligada"
+    assert "automation: true\n" in get_state_path().read_text(encoding="utf-8")
+    assert "Leitura automática de preços ligada" in capsys.readouterr().out
 
 
 def test_option1_reuses_fresh_prices_without_ocr(app: App) -> None:
@@ -808,13 +845,13 @@ def test_the_option_after_the_servers_ends_the_program(app: App) -> None:
     assert excinfo.value.code == 0
 
 
-def test_the_main_menu_offers_options_1_to_7(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["0", "8", "7"])
+def test_the_main_menu_offers_options_1_to_8(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.input.push(["0", "9", "8"])
 
-    assert main.menu(app.config) == 7
+    assert main.menu(app.config) == 8
     out = capsys.readouterr().out
-    assert out.count("entre 1 e 7") == 2
-    # Owner, 2026-12-08: names that tell options 1 and 4 apart
+    assert out.count("entre 1 e 8") == 2
+    # Owner, 2026-12-08: names that tell options 1 and 4 apart, and the automation switch (D-22)
     assert (
         "1. Atualizar preços e calcular lucros\n"
         "2. Ver classificação de itens\n"
@@ -822,7 +859,8 @@ def test_the_main_menu_offers_options_1_to_7(app: App, capsys: pytest.CaptureFix
         "4. Reler preços de venda de itens\n"
         "5. Reler preços de compra de recursos\n"
         "6. Escolher servidor\n"
-        "7. Encerrar\n"
+        "7. Leitura automática de preços: ligada\n"
+        "8. Encerrar\n"
     ) in out
 
 

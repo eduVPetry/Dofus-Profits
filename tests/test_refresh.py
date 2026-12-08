@@ -30,6 +30,7 @@ from app.refresh import (
     RefreshPolicy,
     RefreshReport,
     StepEnded,
+    TypingNotice,
     enter_manually,
     option1_policy,
     refresh_prices,
@@ -45,9 +46,15 @@ def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 class FakeIO:
     def __init__(
-        self, market: dict[str, int | Reading], answers: Iterable[int | None] = (), desktop: FakeDesktop | None = None
+        self,
+        market: dict[str, int | Reading],
+        answers: Iterable[int | None] = (),
+        desktop: FakeDesktop | None = None,
+        *,
+        automated: bool = True,
     ) -> None:
         self.market = market
+        self.automated = automated
         self.answers: Iterator[int | None] = iter(answers)
         self.desktop = desktop or FakeDesktop()
         self.copied: list[str] = []
@@ -82,6 +89,7 @@ class FakeIO:
             read_price=self.read,
             session=self.session,
             report_unavailable=self.unavailable.append,
+            automated=self.automated,
         )
 
 
@@ -191,6 +199,47 @@ def test_option1_reuses_fresh_blacklisted_prices(book: PriceBook) -> None:
     io = FakeIO({}, answers=[])
     report = _run(book, io, ["Fresco"], option1_policy(2), blacklist=["Fresco"])
     assert report.cached == ["Fresco"]
+
+
+# ---------------------------------------------------------------- automatic reading turned off (D-22)
+def test_with_reading_off_every_stale_price_is_typed_and_the_game_is_not_touched(book: PriceBook) -> None:
+    io = FakeIO({"Velho": 25, "Novo": 7}, answers=[30, None], automated=False)
+
+    report = _run(book, io, ["Fresco", "Velho", "Novo"], option1_policy(2))
+
+    assert io.desktop.sessions == 0 and io.reads == []  # no session: nothing is sent to the game
+    assert io.copied == ["Novo", "Velho"]  # for the user's own market search
+    assert (report.cached, report.manual, report.skipped) == (["Fresco"], ["Novo"], ["Velho"])
+    assert (book.price("Novo"), book.price("Velho")) == (30, 20)  # an empty answer keeps the price
+    assert report.automated == [] and report.not_found == []  # nothing to offer afterwards
+    label = "Preço de compra"
+    assert io.events == [
+        TypingNotice("recursos"),
+        ItemStarted(1, 3, label, "Fresco"),
+        PriceKept("Fresco", 10),  # recent: kept, as when reading (option 1)
+        ItemStarted(2, 3, label, "Novo"),
+        ItemStarted(3, 3, label, "Velho"),
+        StepEnded(),
+    ]
+
+
+def test_with_reading_off_options_4_and_5_ask_even_recent_prices(book: PriceBook) -> None:
+    io = FakeIO({}, answers=[11], automated=False)
+    report = _run(book, io, ["Fresco"], OPTION4_POLICY)
+    assert report.manual == ["Fresco"] and book.price("Fresco") == 11
+
+
+def test_with_reading_off_blacklisted_names_come_first_with_their_own_notice(book: PriceBook) -> None:
+    io = FakeIO({}, answers=[1, 2], automated=False)
+    _run(book, io, ["Velho", "Novo"], OPTION5_POLICY, blacklist=["Velho"])
+    notices = [event for event in io.events if isinstance(event, (BlacklistNotice, TypingNotice))]
+    assert notices == [BlacklistNotice("recursos"), TypingNotice("recursos")]
+    assert [request.name for request in io.requests] == ["Velho", "Novo"]
+
+
+def test_the_terminal_says_that_reading_is_off(capsys: pytest.CaptureFixture[str]) -> None:
+    refresh_cli.show(TypingNotice("equipamentos"))
+    assert capsys.readouterr().out == "Leitura automática de preços desligada: digite os preços dos equipamentos.\n"
 
 
 def test_automated_lists_the_non_blacklisted_names(book: PriceBook) -> None:

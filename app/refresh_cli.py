@@ -17,6 +17,7 @@ from .refresh import (
     PriceRequest,
     ReadingSuspicious,
     StepEnded,
+    TypingNotice,
 )
 from .render import format_kamas, format_price
 from .ui import get_price_input
@@ -28,6 +29,8 @@ def show(event: Event) -> None:
     match event:
         case BlacklistNotice(category):
             print(f"Alguns {category} estão na blacklist e precisam ser atualizados manualmente.")
+        case TypingNotice(category):
+            print(f"Leitura automática de preços desligada: digite os preços dos {category}.")
         case ItemStarted(count, total, label, name):
             # The rest of the line follows: the price, a reason, or what the user types
             print(f"[{count}/{total}] {label} de [{name}]: ", end="", flush=True)

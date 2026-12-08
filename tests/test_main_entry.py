@@ -41,7 +41,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     refreshed: list[bool] = []
     monkeypatch.setattr(main, "scrape", lambda: refreshed.append(True))
-    app.input.push(["1", "7"])  # server draco, then "Encerrar"
+    app.input.push(["1", "8"])  # server draco, then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -54,7 +54,7 @@ def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: py
     app.clock.advance(hours=25)
     refreshed: list[bool] = []
     monkeypatch.setattr(main, "scrape", lambda: refreshed.append(True))
-    app.input.push(["1", "7"])
+    app.input.push(["1", "8"])
 
     with pytest.raises(SystemExit):
         main.run()
@@ -75,7 +75,7 @@ def test_run_continues_offline_and_keeps_last_scraped(
 
     monkeypatch.setattr(scraping, "make_session", lambda: object())
     monkeypatch.setattr(scraping, "fetch_json", offline)
-    app.input.push(["1", "7"])
+    app.input.push(["1", "8"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -107,7 +107,7 @@ def test_ctrl_c_during_an_operation_returns_to_the_menu(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(main, "option3", interrupted)
-    app.input.push(["1", "3", "7"])  # server, option 3 (interrupted), then "Encerrar"
+    app.input.push(["1", "3", "8"])  # server, option 3 (interrupted), then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -136,7 +136,7 @@ def test_automation_abort_returns_to_the_menu(
         raise AutomationAborted("tecla F8 pressionada")
 
     monkeypatch.setattr(main, "option5", aborted)
-    app.input.push(["1", "5", "7"])
+    app.input.push(["1", "5", "8"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()

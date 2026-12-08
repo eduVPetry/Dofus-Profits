@@ -84,8 +84,9 @@ def prompt_recipe(item_name: str) -> RecipeEntry:
     }
 
 
-def refresh_io(fetch: FetchPrice) -> RefreshIO:
-    """The CLI's side effects for the refresh service, looked up at call time (tests replace them here)."""
+def refresh_io(fetch: FetchPrice, *, automated: bool = True) -> RefreshIO:
+    """The CLI's side effects for the refresh service, looked up at call time (tests replace them here).
+    ``automated``: the player's choice to read prices from the game (D-22); False: every price is typed."""
     return RefreshIO(
         copy=copy,
         ask_price=refresh_cli.ask_price,
@@ -93,6 +94,7 @@ def refresh_io(fetch: FetchPrice) -> RefreshIO:
         read_price=fetch,
         session=automated_reading,
         report_unavailable=report_unavailable,
+        automated=automated,
     )
 
 
@@ -163,7 +165,7 @@ def offer_manual_entry(category: str) -> bool:
 def update_io(config: Config) -> UpdateIO:
     """The terminal's side of the shared update steps (app/updates.py)."""
     return UpdateIO(
-        refresh=lambda category: refresh_io(fetcher(category)),
+        refresh=lambda category: refresh_io(fetcher(category), automated=config.automation),
         go_to_market=go_to_market,
         offer_manual_entry=offer_manual_entry,
         notify=lambda notification: notify(config, notification),
@@ -354,6 +356,20 @@ def option5(config: Config) -> None:
     # Items that use these resources are revalued whenever they are displayed (BL-02).
 
 
+def automation_label(config: Config) -> str:
+    return "ligada" if config.automation else "desligada"
+
+
+def toggle_automation(config: Config) -> None:
+    """Switch reading prices from the game on or off (D-22). Saved for the next runs (state.yaml)."""
+    config.automation = not config.automation
+    save_state(config)
+    if config.automation:
+        print("Leitura automática de preços ligada: os preços são lidos do jogo.")
+    else:
+        print("Leitura automática de preços desligada: os preços serão digitados. Nenhum clique ou tecla é enviado.")
+
+
 def quit(config: Config) -> None:
     print("Encerrando...")
     exit(0)
@@ -380,9 +396,10 @@ def menu(config: Config) -> int:
         "4. Reler preços de venda de itens\n"
         "5. Reler preços de compra de recursos\n"
         "6. Escolher servidor\n"
-        "7. Encerrar\n"
+        f"7. Leitura automática de preços: {automation_label(config)}\n"
+        "8. Encerrar\n"
     )
-    return get_integer_input("", low=1, high=7)
+    return get_integer_input("", low=1, high=8)
 
 
 # Type alias
@@ -450,6 +467,7 @@ def run() -> None:
         option4,
         option5,
         choose_server,
+        toggle_automation,
         quit,
     ]
 
