@@ -34,24 +34,36 @@ def get_integer_input(prompt: str = "", low: int = 0, high: int = maxsize, end: 
 PRICE_RETRY_PROMPT = "Preço (vazio para pular): "
 
 
+def parse_price(raw: str) -> int:
+    """A typed price in kamas: a positive integer, optionally with "." as the thousands separator
+    ("1500" or "1.500"). Zero, decimals ("1.5") and anything else raise ValueError (D-8, UI-01).
+    Shared by the terminal and the window."""
+    text = raw.strip()
+    if fullmatch(r"\d+|\d{1,3}(?:\.\d{3})+", text):
+        value = int(text.replace(".", ""))
+        if value > 0:
+            return value
+    raise ValueError(f"not a price: {raw!r}")
+
+
 def get_price_input(prompt: str = "", end: str = "\n") -> int | None:
     """
-    Prompt for a price in kamas: a positive integer, optionally with "." as the
-    thousands separator ("1500" or "1.500"). An empty answer skips and returns None.
-    Zero, decimals ("1.5") and anything else are rejected with a message (D-8, UI-01).
+    Prompt for a price in kamas (``parse_price``). An empty answer skips and returns None.
+    An invalid one is rejected with a message and asked again.
     """
     while True:
         raw = input(prompt).strip()
         if not raw:
             print(end=end)
             return None
-        if fullmatch(r"\d+|\d{1,3}(?:\.\d{3})+", raw):
-            value = int(raw.replace(".", ""))
-            if value > 0:
-                print(end=end)
-                return value
-        show_error("Preço inválido: informe um inteiro positivo (ex.: 1500 ou 1.500) ou deixe vazio para pular.")
-        prompt = PRICE_RETRY_PROMPT
+        try:
+            value = parse_price(raw)
+        except ValueError:
+            show_error("Preço inválido: informe um inteiro positivo (ex.: 1500 ou 1.500) ou deixe vazio para pular.")
+            prompt = PRICE_RETRY_PROMPT
+            continue
+        print(end=end)
+        return value
 
 
 def get_bool_input(prompt: str = "", end: str = "\n") -> bool:
