@@ -55,6 +55,15 @@ class PriceBook:
     def names(self) -> list[str]:
         return list(self._entries)
 
+    def listing(self, *, by_price: bool) -> list[str]:
+        """The names in option 3's order: alphabetical, or by price, cheapest first. Unknown prices
+        cannot be ordered by price: they come last (D-7). Ties keep the file order."""
+        if not by_price:
+            return sorted(self.names())
+        known = [name for name in self.names() if self.price(name) is not None]
+        unknown = [name for name in self.names() if self.price(name) is None]
+        return sorted(known, key=lambda name: self.price(name) or 0) + unknown
+
     def price(self, name: str) -> int | None:
         entry = self._entries.get(name)
         if not isinstance(entry, dict) or SUSPICIOUS_FIELD in entry:

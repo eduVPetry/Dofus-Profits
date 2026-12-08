@@ -82,7 +82,11 @@ uv run python window.py        # com uv
 python window.py               # com o ambiente ativado
 ```
 
-Mostra a **classificação da opção 2** numa janela: escolha servidor, profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
+O servidor e **Recarregar** ficam no alto; embaixo, duas abas.
+
+**Itens** mostra a **classificação da opção 2**: escolha profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
+
+**Recursos** mostra os preços de compra dos recursos do servidor, como a **opção 3**: em ordem alfabética ou por preço (do mais barato; os de preço desconhecido no fim).
 
 **Digitar preços:** clique duas vezes num item (ou selecione-o e clique em **Editar preços…**) para informar o preço de venda dele e o preço de compra de cada ingrediente. Funciona como no terminal:
 
