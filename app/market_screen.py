@@ -47,6 +47,13 @@ SET_LINE_SHIFT = -0.56
 # Gorro do Gluende, a set item, read from -5.05 to -4.70 without the button, against -5.30 to
 # -4.90 for set items with it; its title was read as "Gorro do Eluende" and the item refused.
 NO_CHART_SHIFT = 0.23
+# Since a game update (owner, 2026-12-08), a lot nobody sells has its own row, with "Nenhuma
+# oferta" where the price and the COMPRAR button would be. The text starts at 0.65 of the row,
+# inside the price cell, so a digit could be misread there. Such a row has no button: where the
+# button sits, it shows the plain row background. On the owner's capture (Madeira carcomida,
+# lot of 1.000) that was 0.69 of the button's place, against 0.00 for the rows with offers.
+BUY_BUTTON = (0.77, 0.95)  # horizontal span of the COMPRAR button within the row
+NO_OFFER_MIN_PLAIN = 0.4  # share of plain row background there above which the row has no offer
 
 
 @dataclass(frozen=True)
@@ -103,6 +110,14 @@ def lot_cell(row: Box) -> Box:
 
 def price_cell(row: Box) -> Box:
     return row.part(PRICE_CELL)
+
+
+def has_offer(img: Img, row: Box) -> bool:
+    """False for a lot row without offers ("Nenhuma oferta"): no COMPRAR button."""
+    button = row.part(BUY_BUTTON)
+    middle = Box(button.x, row.y + row.h // 4, button.w, row.h // 2).crop(img)  # the button's height
+    distance = np.abs(middle.astype(np.int16) - np.array(ROW_BGR, dtype=np.int16)).max(axis=2)
+    return bool((distance <= COLOR_TOLERANCE).mean() <= NO_OFFER_MIN_PLAIN)
 
 
 def title_cell(first_row: Box, set_item: bool = False, chart_button: bool = True) -> Box:
