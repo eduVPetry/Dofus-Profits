@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .dofus_types import RecipeEntry
+from .dofus_types import Recipe, RecipeEntry
 from .io_utils import load_recipes, save_data
 from .path_utils import get_profession_path, get_recipes_path, get_resources_path
 from .price_book import PriceBook
@@ -54,6 +54,11 @@ class Profession:
     # ---- recipes
     def has_recipe(self, item: str) -> bool:
         return item in self.recipes
+
+    def recipe(self, item: str) -> Recipe:
+        """Ingredient -> quantity; empty when the recipe is unknown."""
+        entry = self.recipes.get(item)
+        return dict(entry["recipe"]) if isinstance(entry, dict) else {}
 
     def add_recipe(self, item: str, entry: RecipeEntry) -> None:
         """Store a recipe typed by the user, saved at once (BL-04). An API refresh may replace it (D-9)."""
