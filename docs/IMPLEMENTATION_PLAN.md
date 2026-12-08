@@ -670,6 +670,21 @@ An incomplete item listed each ingredient without a price as "preço de X": "fal
 
 **Verification:** 661 passed, 1 skipped (with main merged in); ruff, mypy (Linux and Windows) and deptry clean.
 
+### The title of an item never sold is found (owner report, 2026-12-08) — done
+
+**Seen by the owner:** "Gorro do Gluende" was refused as `item aberto: "Gorro do Eluende"`, although the right item was open. **Cause:** the title is read at fixed heights above the first price row (a plain item, and a set item one line higher). "Preço médio" has a chart button, taller than the text, except for an item never sold ("Preço médio: 0"). Without the button the lines above the rows are shorter, so the rows came up 9 px while the title stayed put. One title box then held the title cut off at the bottom, the other the title plus half of the next line, which the reader turned into "Eluende".
+
+**Measured** on the 41 saved debug captures with price rows: the title of a plain item reads from −4.75 to −4.35 row heights above the first row, of a set item from −5.30 to −4.90, and of the set item without the button from −5.05 to −4.70: 0.23 lower. **Fix:** two more places are tried, after the usual two: a plain item and a set item, each without the button. The exact-match rule still decides, so an extra try cannot accept another item; it only costs time when the earlier ones fail. All 41 captures match their name again, the Gorro included (0.32 s).
+
+| Change | Files |
+|---|---|
+| `NO_CHART_SHIFT = 0.23`; `title_cell(..., chart_button=False)`; `title_cells` gives the four places, most common first | `app/market_screen.py` |
+| The Gorro's positions pinned | `tests/test_market_screen.py` |
+
+**Not seen yet:** a plain item never sold (its place is computed, not measured).
+
+**Verification:** 662 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+
 ### Next
 
 - ~~In the game: the faster not-for-sale detection; the mouse-corner abort~~ both confirmed by the owner on Fedora/KDE and Windows 11 (2026-12-08). F8 works on both systems (confirmed by the owner).
