@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.pricing import Valuation
-from app.ranking import SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
+from app.ranking import COLUMN_ONLY_SORTS, SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
 
 COMPLETE = Entry("complete", 10, Valuation(sell_price=1000, craft_cost=400))
 NO_SELL = Entry("no-sell", 12, Valuation(sell_price=None, craft_cost=300))
@@ -25,6 +25,8 @@ def _names(entries: list[Entry]) -> list[str]:
         (3, ["complete"], ["no-sell", "no-cost"]),  # ROI: needs both
         (4, ["complete", "no-sell"], ["no-cost"]),  # craft cost (desc): needs only the cost
         (5, ["complete"], ["no-sell", "no-cost"]),  # min(sell, cost): needs both
+        (8, ["no-sell", "no-cost", "complete"], []),  # the window's Item: needs no price (best last: Z to A)
+        (9, ["no-cost", "complete"], ["no-sell"]),  # the window's Preço de venda: needs the sell price
     ],
 )
 def test_items_missing_the_sort_key_are_not_ranked(option: int, ranked: list[str], unrankable: list[str]) -> None:
@@ -71,7 +73,21 @@ def test_xp_factor_matches_the_original_formula() -> None:
 
 def test_unknown_sort_option_is_rejected() -> None:
     with pytest.raises(ValueError):
-        sort_by_number(9)
+        sort_by_number(10)
+
+
+def test_the_window_only_sorts_are_not_in_the_terminal_menu() -> None:
+    assert [sort.number for sort in SORTS] == [1, 2, 3, 4, 5, 6, 7]
+    assert [sort.number for sort in COLUMN_ONLY_SORTS] == [8, 9]
+
+
+def test_the_item_sort_ignores_case_and_accents() -> None:
+    names = ["bota", "Água", "Zarabatana", "Anel", "Écharpe"]
+    entries = [Entry(name, 1, Valuation(sell_price=None, craft_cost=None)) for name in names]
+
+    ranked, _ = rank(entries, sort_by_number(8))
+
+    assert _names(list(reversed(ranked))) == ["Água", "Anel", "bota", "Écharpe", "Zarabatana"]  # as the window shows
 
 
 def test_sorts_are_numbered_1_to_7_in_menu_order() -> None:

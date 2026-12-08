@@ -28,7 +28,7 @@ from app.path_utils import get_state_path
 from app.price_book import PriceBook
 from app.ranking import SORTS
 from app.refresh import PriceRequest
-from app.window import PriceListDialog, RankingWindow
+from app.window import RESOURCE_PRICE, PriceListDialog, RankingWindow
 from app.window_update import Bridge, Prompts
 
 RECIPES = {
@@ -506,7 +506,6 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
             "server",
             "profession",
             "sort",
-            "resource_sort",
             "first_level",
             "reload",
             "update_prices",
@@ -546,7 +545,7 @@ def test_declining_the_confirmation_starts_nothing(app: App, qt: QApplication) -
 
 def test_with_an_xp_sort_the_update_covers_the_items_within_reach(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
-    window.sort.setCurrentIndex(next(i for i, sort in enumerate(SORTS) if sort.uses_xp))
+    window.sort.setCurrentIndex(window.sort.findData(next(sort.number for sort in SORTS if sort.uses_xp)))
 
     window.user_level.setValue(30)
     assert window.update_levels() == (6, 30)
@@ -670,8 +669,8 @@ def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QAppl
     current = window.selected_item()
     _select(window.resources, {"Couro"})
 
-    window.sort.setCurrentIndex(1)  # ranked in another order
-    window.resource_sort.setCurrentIndex(1)
+    window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost): ranked in another order
+    window.sort_resources_by_column(RESOURCE_PRICE)
     window.reload.click()
 
     assert set(window.selected_items()) == {"Espada", "Arco"}
@@ -794,9 +793,11 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
 def test_the_switch_is_the_terminals_setting_and_is_saved(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
     assert window.reading.isChecked()
+    assert window.reading.toolTip().startswith("Ligado:")  # the tooltip says the state it is in
 
     window.reading.setChecked(False)
 
+    assert window.reading.toolTip().startswith("Desligado:")
     assert app.config.automation is False
     assert "automation: false\n" in get_state_path().read_text(encoding="utf-8")
     assert window.statusBar().currentMessage().startswith("Leitura automática de preços desligada")

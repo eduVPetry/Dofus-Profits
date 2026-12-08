@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from flow_harness import SERVER, App, parse_items, split_ranking, ts, unknown_level_names
 from pyperclip import PyperclipException
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
@@ -27,7 +27,21 @@ from app.io_utils import DataFileWriteError, save_data
 from app.path_utils import get_profession_path, get_resources_path
 from app.price_book import PriceBook
 from app.ranking import SORTS
-from app.window import NAME, PriceDialog, PriceField, RankingWindow
+from app.window import (
+    COST,
+    LEVEL,
+    MISSING,
+    NAME,
+    PROFIT,
+    RESOURCE_NAME,
+    RESOURCE_PRICE,
+    ROI,
+    SELL,
+    SORT_COLUMNS,
+    PriceDialog,
+    PriceField,
+    RankingWindow,
+)
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Classificação",
@@ -75,7 +89,15 @@ def _window(app: App) -> RankingWindow:
 
 
 def _choose_sort(window: RankingWindow, number: int) -> None:
-    window.sort.setCurrentIndex([sort.number for sort in SORTS].index(number))
+    """Profit, level, ROI and craft cost by their column's header (one click); the rest in the box."""
+    columns = {sort: column for column, sort in SORT_COLUMNS.items()}
+    if number in columns:
+        window.sort_by_column(columns[number])
+        if window.turned_around():  # it was sorted by that column already: once more, best on top
+            window.sort_by_column(columns[number])
+    else:
+        window.sort.setCurrentIndex(window.sort.findData(number))
+    assert window.chosen_sort().number == number
 
 
 # ---------------------------------------------------------------- the same results as option 2
@@ -179,6 +201,173 @@ def test_every_sort_and_filter_shows_what_option_2_shows_best_first(
         window.user_level.setValue(int(terminal_answer))
 
     assert _window_rows(window) == _terminal_rows(app.displayed[-1])
+
+
+# ---------------------------------------------------------------- sorting by the column headers (owner, 2026-12-08)
+def _click_header(window: RankingWindow, column: int) -> None:
+    """A real click on the header, so Qt's own handling of the sort arrow takes part."""
+    header = window.table.header()
+    x = header.sectionViewportPosition(column) + header.sectionSize(column) // 2
+    QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, header.height() // 2))
+
+
+def _arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder] | None:
+    header = window.table.header()
+    section = header.sortIndicatorSection()
+    return None if section < 0 or section >= header.count() else (section, header.sortIndicatorOrder())
+
+
+@pytest.fixture
+def shown_window(qt: QApplication, app: App) -> Iterator[RankingWindow]:
+    _every_kind_of_row(app)
+    window = _window(app)
+    window.resize(1100, 500)
+    window.show()  # the header needs a size to be clicked
+    yield window
+    window.close()
+
+
+def test_the_window_opens_sorted_by_profit_best_on_top(shown_window: RankingWindow) -> None:
+    window = shown_window
+    assert window.sort.currentIndex() == -1 and window.sort.currentText() == ""  # empty: sorted by a header
+    assert [window.sort.itemData(i) for i in range(window.sort.count())] == [5, 6, 7]  # the others: the headers
+    assert window.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
+
+
+def test_clicking_the_header_again_turns_the_ranking_around(shown_window: RankingWindow) -> None:
+    window = shown_window
+    others = {title: rows for title, rows in window.shown().items() if title != RANKED}
+
+    _click_header(window, PROFIT)
+    assert window.shown()[RANKED] == ["C", "B", "A", "D"]  # worst on top
+    assert {title: rows for title, rows in window.shown().items() if title != RANKED} == others  # as they were
+    assert _arrow(window) == (PROFIT, Qt.SortOrder.AscendingOrder)
+
+    _click_header(window, PROFIT)
+    assert window.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
+
+
+def _ranked_values(window: RankingWindow, column: int) -> list[float]:
+    """The numbers of one column in the ranked group, top to bottom ("1.000" -> 1000, "8.89%" -> 8.89)."""
+    header = window.table.topLevelItem(0)
+    assert header is not None and header.text(NAME).startswith(RANKED)
+    rows = [header.child(i) for i in range(header.childCount())]
+    return [
+        float(row.text(column).replace(".", "").replace("%", "")) / (100 if "%" in row.text(column) else 1)
+        for row in rows
+        if row is not None
+    ]
+
+
+@pytest.mark.parametrize(
+    "column, best_first, order",
+    [
+        (LEVEL, True, Qt.SortOrder.DescendingOrder),  # highest level on top
+        (SELL, True, Qt.SortOrder.DescendingOrder),  # highest sell price on top
+        (ROI, True, Qt.SortOrder.DescendingOrder),
+        (COST, False, Qt.SortOrder.AscendingOrder),  # cheapest on top
+    ],
+)
+def test_another_header_sorts_by_it_best_on_top_first(
+    shown_window: RankingWindow, column: int, best_first: bool, order: Qt.SortOrder
+) -> None:
+    window = shown_window
+    _click_header(window, PROFIT)  # turned around: another column starts best on top all the same
+
+    _click_header(window, column)
+    values = _ranked_values(window, column)
+    assert len(values) >= 4 and values == sorted(values, reverse=best_first)
+    assert _arrow(window) == (column, order) and not window.turned_around()
+    first = window.shown()[RANKED]
+
+    _click_header(window, column)
+    assert window.shown()[RANKED] == list(reversed(first))
+    assert _arrow(window) == (column, Qt.SortOrder.AscendingOrder if best_first else Qt.SortOrder.DescendingOrder)
+
+
+def test_the_item_header_sorts_by_name(shown_window: RankingWindow) -> None:
+    window = shown_window
+
+    _click_header(window, NAME)
+    first = window.shown()[RANKED]
+    assert first == sorted(first) and len(first) > 4  # every item has a name: all ranked
+    assert _arrow(window) == (NAME, Qt.SortOrder.AscendingOrder)
+
+    _click_header(window, NAME)
+    assert window.shown()[RANKED] == list(reversed(first))
+    assert _arrow(window) == (NAME, Qt.SortOrder.DescendingOrder)
+
+
+def test_a_header_without_a_sort_changes_nothing(shown_window: RankingWindow) -> None:
+    window = shown_window
+    for column in (MISSING,):
+        _click_header(window, column)
+
+        assert window.shown()[RANKED] == ["D", "A", "B", "C"]
+        assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)  # Qt moved it: put back
+
+
+def test_the_box_and_the_headers_take_turns(shown_window: RankingWindow) -> None:
+    window = shown_window  # sorted by profit, best on top
+
+    window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost)
+    assert _arrow(window) is None and not window.turned_around()
+    assert window.chosen_sort().number == 5 and window.sort.currentText().startswith("min(")
+
+    _click_header(window, PROFIT)  # back to the headers: a first click, so best on top, not turned around
+    assert window.sort.currentIndex() == -1  # the box empty again
+    assert window.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
+
+
+def _pick(window: RankingWindow, number: int) -> None:
+    """The user chooses an entry of the box, as Qt reports it: the index changes (if it does), then
+    ``activated``, which comes also when the entry was already chosen."""
+    index = window.sort.findData(number)
+    window.sort.setCurrentIndex(index)
+    window.sort.activated.emit(index)
+
+
+def test_choosing_the_box_entry_again_turns_the_ranking_around(shown_window: RankingWindow) -> None:
+    window = shown_window
+    _pick(window, 5)  # min(sell, cost)
+    best_on_top = window.shown()[RANKED]
+    others = {title: rows for title, rows in window.shown().items() if title != RANKED}
+    assert len(best_on_top) > 1 and not window.turned_around()
+
+    _pick(window, 5)
+    assert window.shown()[RANKED] == list(reversed(best_on_top))
+    assert {title: rows for title, rows in window.shown().items() if title != RANKED} == others
+    assert window.sort.currentText().endswith(" (invertida)") and _arrow(window) is None
+
+    _pick(window, 5)
+    assert window.shown()[RANKED] == best_on_top
+    assert not window.sort.currentText().endswith(" (invertida)")
+
+
+def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingWindow) -> None:
+    window = shown_window
+    window.user_level.setValue(30)
+    _pick(window, 5)
+    _pick(window, 5)  # turned around
+
+    _pick(window, 6)  # another entry: best on top, and no entry says it is turned
+    assert not window.turned_around()
+    assert [window.sort.itemText(i) for i in range(window.sort.count())] == [
+        "min(Preço de Venda, Custo de Craft)",
+        "Custo de Craft/XP",
+        "Lucro*XP",
+    ]
+
+    _pick(window, 6)  # turned around again
+    _click_header(window, PROFIT)  # a header: best on top, the box empty
+    assert not window.turned_around() and window.sort.currentIndex() == -1
+    assert window.shown()[RANKED] == ["D", "A", "B", "C"]
+
+    _pick(window, 6)  # back to the box after a header: a first choice, so best on top
+    assert not window.turned_around()
 
 
 def test_the_level_range_filters(qt: QApplication, app: App) -> None:
@@ -295,8 +484,9 @@ def test_the_resources_tab_lists_them_as_option_3_does(
     qt: QApplication, app: App, capsys: pytest.CaptureFixture[str], by_price: bool
 ) -> None:
     app.write_resources(RESOURCES)
-    window = _window(app)
-    window.resource_sort.setCurrentIndex(int(by_price))
+    window = _window(app)  # sorted by name
+    if by_price:
+        window.sort_resources_by_column(RESOURCE_PRICE)
 
     shown = window.shown_resources()
 
@@ -305,6 +495,42 @@ def test_the_resources_tab_lists_them_as_option_3_does(
         assert shown == [("Madeira", "50"), ("Lã", "50"), ("Ferro", "100"), ("Couro", "desconhecido")]
     else:
         assert [name for name, _ in shown] == ["Couro", "Ferro", "Lã", "Madeira"]
+
+
+def _resource_arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder]:
+    header = window.resources.header()
+    return header.sortIndicatorSection(), header.sortIndicatorOrder()
+
+
+def _click_resource_header(window: RankingWindow, column: int) -> None:
+    header = window.resources.header()
+    x = header.sectionViewportPosition(column) + header.sectionSize(column) // 2
+    QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, header.height() // 2))
+
+
+def test_the_resources_are_sorted_by_their_headers(qt: QApplication, app: App) -> None:
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    window.resize(1100, 500)
+    window.show()  # the header needs a size to be clicked
+    window.tabs.setCurrentIndex(1)
+    assert _resource_arrow(window) == (RESOURCE_NAME, Qt.SortOrder.AscendingOrder)  # opens from A
+
+    _click_resource_header(window, RESOURCE_NAME)  # again: from Z
+    assert [name for name, _ in window.shown_resources()] == ["Madeira", "Lã", "Ferro", "Couro"]
+    assert _resource_arrow(window) == (RESOURCE_NAME, Qt.SortOrder.DescendingOrder)
+
+    _click_resource_header(window, RESOURCE_PRICE)  # another header: the cheapest first
+    assert [name for name, _ in window.shown_resources()] == ["Madeira", "Lã", "Ferro", "Couro"]
+    assert _resource_arrow(window) == (RESOURCE_PRICE, Qt.SortOrder.AscendingOrder)
+
+    _click_resource_header(window, RESOURCE_PRICE)  # the dearest first, ties in the file's order
+    assert window.shown_resources() == [("Ferro", "100"), ("Madeira", "50"), ("Lã", "50"), ("Couro", "desconhecido")]
+    assert _resource_arrow(window) == (RESOURCE_PRICE, Qt.SortOrder.DescendingOrder)  # unknown still last
+
+    _click_resource_header(window, RESOURCE_PRICE)
+    assert not window.resources_turned_around()
+    window.close()
 
 
 def test_the_resources_tab_is_read_again_with_the_rest(qt: QApplication, app: App) -> None:
@@ -386,7 +612,7 @@ def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app:
     window.item_search.setText("b")
     window.resource_search.setText("nada")
 
-    window.sort.setCurrentIndex(1)
+    window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost)
     window.reload.click()
 
     assert [names for names in _shown_rows(window).values()] == [["B"]]

@@ -1001,7 +1001,7 @@ What differs from the terminal, as the window works from what it lists: the name
 
 **Verification:** 745 passed, 1 skipped; `app/window.py` and `app/window_update.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen. **To confirm in the game:** rereading a few selected items and resources.
 
-#### (c) Choosing items by name, also items not yet listed — done (this pull request)
+#### (c) Choosing items by name, also items not yet listed — done (pull request #34)
 
 **Decided (owner, 2026-12-08):** no recipe is typed in the window, and items are chosen by listing them rather than in a dialog. **Todos os itens da profissão**, a checkbox in Itens, adds every item with a recipe and no price record yet (`Profession.ranking(every_recipe=True)`): without a sell price they rank as incomplete, or under unknown level, and the level filter and sorts apply as for the rest. The search of step (b) finds one by name; the catalogue's spelling is not needed, as the names come from the recipes and the search ignores case, accents and punctuation.
 
@@ -1019,6 +1019,30 @@ The Itens filters are now two rows (profession, sort, levels; then the search, t
 | Tests: every recipe listed once, in the right group, and the level filter; the selected items and their ingredients updated (recent kept) and ranked after; an item reread without a price stays listed; an unwritable items file starts nothing; the new controls locked | `tests/test_window_update.py` |
 
 **Verification:** 749 passed, 1 skipped; `app/profession.py`, `app/window.py` and `app/window_update.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean; planted bugs (a duplicate in the listing; a reread without keeping the item listed) are caught. Looked at offscreen. **To confirm in the game:** updating an item not yet listed.
+
+#### Sorting by the column headers, and the reading switch (owner, 2026-12-08) — done (this pull request)
+
+**Sorting.** Lucro, Nível, ROI and Custo de craft left the **Ordenar por** box: a click on the column's header sorts by it. The first click shows the best on top, as the window always has (the highest profit, ROI and level; the lowest cost); another click on the same header turns the ranked group around (the incomplete and unknown-level groups keep their order). The box keeps the other three sorts (min(venda, custo), custo/XP, lucro×XP) and **is empty while the table is sorted by a header** (owner): choosing one of the three takes the arrow away, and a header click empties the box again. **Choosing the box's entry again turns the ranking around** (owner), as a header clicked again; the entry then reads "… (invertida)", as the box's sorts have no arrow. Qt reports a choice of the entry already chosen only through `activated`, not `currentIndexChanged`. Another entry, or a header, starts best on top. The window opens sorted by profit, as before, with the box empty. Faltando, the only header without a sort, changes nothing.
+
+**Item and Preço de venda sort too** (owner), in the window only (`COLUMN_ONLY_SORTS`, numbers 8 and 9 after the terminal's seven; the terminal's menu accepts 1 to 8, 8 being Voltar, so it never reaches them). Item: from A on top, case and accents not counting ("Água" before "Bota"; the resources tab keeps option 3's plain order); every item has a name, so all are ranked. Preço de venda: the highest on top; an item without one is incomplete (D-7).
+
+**Kept (owner, 2026-12-08):** with the sorts that do not need what an incomplete item lacks (Item, Nível, Preço de venda, Custo de craft, Custo de craft/XP), such an item is ranked in place and the Cálculo incompleto group is not shown, as in the terminal (D-7). The order is still the shared `SORTS` record of each sort, so it stays the terminal's option 2 order, the best shown first (the check against option 2 runs for every sort); only the turned-around order is the window's alone. The terminal keeps its seven options.
+
+**The resources tab too (owner):** its Ordenar por box and label are gone; the headers sort. **Recurso** from A (it opens so), **Preço de compra** from the cheapest: option 3's two orders (`PriceBook.listing`, so the first click still matches the terminal, checked for both). The same header again turns it around (`listing(reverse=True)`: from Z, or the dearest first, ties still in the file's order); unknown prices stay last either way (D-7), as the items' incomplete group keeps its place. Both search fields now have the same width (about 30 letters), as the resources' row lost its box.
+
+**The reading switch.** Its label is now **Ler preços do jogo automaticamente** (owner: "Ler preços do jogo" was vague). Its tooltip, which only described the off state ("Desligado, nenhum clique…") and so read as wrong while the box was ticked, now says what the switch does in the state it is in, and changes with it.
+
+| Change | Files |
+|---|---|
+| The Item and Preço de venda sorts | `app/ranking.py` |
+| `listing(reverse=…)` | `app/price_book.py` |
+| Sorting by the headers; the box with three sorts, empty while sorted by a header; the switch's label and tooltip | `app/window.py` |
+| README | `README.md` |
+| Tests: the two window sorts (what they need, not in the terminal's menu, the name order) | `tests/test_ranking.py` |
+| Tests: opens sorted by profit, best on top, with the arrow and the box empty; a second click turns the ranked group around and a third back; Nível, Preço de venda, ROI and Custo de craft best on top first, then turned (by the column's numbers); Item from A, then turned; Faltando changes nothing; the box and the headers take turns, the box emptied by a header; the box's entry chosen again turns the ranking around and back, with "(invertida)", and another entry or a header starts best on top; the resources by their headers, each turned around by a second click, unknown prices last; the terminal check chooses its sorts by header or box | `tests/test_window.py` |
+| Test: the tooltip follows the switch | `tests/test_window_update.py` |
+
+**Verification:** 765 passed, 1 skipped; `app/ranking.py`, `app/price_book.py` and `app/window.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean; planted bugs (a header from the box turned around; the arrow left where Qt moved it; the sell price lowest first; names case-sensitive; the box not emptied by a header; the box's last choice kept across a header; a turned order kept on another entry; unknown resource prices first when turned around; a resource header turned around when the other was clicked) are caught. Looked at offscreen.
 
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
