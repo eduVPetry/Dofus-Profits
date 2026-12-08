@@ -648,6 +648,12 @@ The owner starts the automation and leaves the computer; option 4 stopped at the
 
 **Verification:** 646 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
+### Missing ingredients listed by name alone (owner request, 2026-12-08) — done
+
+An incomplete item listed each ingredient without a price as "preço de X": "faltando: preço de Aveia, preço de Dose de suco saboroso, preço de Menta selvagem". The owner asked for the names alone, in the terminal and in the window: "faltando: Aveia, Dose de suco saboroso, Menta selvagem". "preço de venda" and "receita" are unchanged. One function (`missing_inputs` in `app/render.py`) builds the list for both, and the window's "Faltando" column shows it. A test pins the new list.
+
+**Verification:** 647 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+
 ### Next
 
 - ~~In the game: the faster not-for-sale detection; the mouse-corner abort~~ both confirmed by the owner on Fedora/KDE and Windows 11 (2026-12-08). F8 works on both systems (confirmed by the owner).
