@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.pricing import Valuation
-from app.ranking import SORTS, XP_TABLES, Entry, rank, sort_by_number, xp_factor
+from app.ranking import SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
 
 COMPLETE = Entry("complete", 10, Valuation(sell_price=1000, craft_cost=400))
 NO_SELL = Entry("no-sell", 12, Valuation(sell_price=None, craft_cost=300))
@@ -48,6 +48,12 @@ def test_profit_times_xp_excludes_incomplete_items() -> None:
 def test_xp_sorts_drop_items_outside_the_level_window_entirely() -> None:
     # window for level 40 is 16..40: every entry (levels 10-12) is outside, ranked or not
     assert rank(ENTRIES, sort_by_number(7), user_level=40) == ([], [])
+
+
+@pytest.mark.parametrize("level, inside", [(15, False), (16, True), (40, True), (41, False)])
+def test_the_xp_window_reaches_24_levels_below_the_user(level: int, inside: bool) -> None:
+    # both ends belong to the window: a level-40 crafter ranks items of levels 16 to 40
+    assert in_xp_window(level, 40) is inside
 
 
 def test_xp_sorts_require_user_level() -> None:
