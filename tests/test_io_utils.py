@@ -126,7 +126,8 @@ def test_data_files_stay_readable_and_diffable(tmp_path: Path) -> None:
 
     io_utils.save_data({"Ferro": {"price": 12}}, target)
 
-    assert target.read_bytes() == b'{\n    "Ferro": {\n        "price": 12\n    }\n}'
+    # (read as text: Windows ends the lines with \r\n, as it always has)
+    assert target.read_text(encoding="utf-8") == '{\n    "Ferro": {\n        "price": 12\n    }\n}'
 
 
 @POSIX_ONLY
