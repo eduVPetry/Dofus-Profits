@@ -686,6 +686,23 @@ An incomplete item listed each ingredient without a price as "preço de X": "fal
 
 **Verification:** 662 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
+### Lots nobody sells, "Nenhuma oferta" (owner report, 2026-12-08) — done; confirmed in the game
+
+**After a game update**, the item window lists every lot size, and a lot nobody sells has its own row with **"Nenhuma oferta"** where the price and the COMPRAR button were (owner's capture: Madeira carcomida, the lot of 1.000). Before, such a lot had no row.
+
+**Run on the owner's capture:** the rows are found and the price is right (1.333, from 133.333 for 100); the unsold row's price cell OCR was empty. But the text starts at 0.65 of the row and the price cell runs to 0.68, so its first letters are inside the cell, read with a digits-only whitelist. A letter misread as "1" would give a lot of 1.000 for 1 kama: a lone single-digit unit price, so the whole reading would be **suspicious** (D-11) and the price lost, at random depending on the screen size.
+
+**Fix:** a lot row without the COMPRAR button is not read (`has_offer`): where the button sits, the unsold row shows the plain row background (0.69 of that place on the capture; 0.00 on the rows with offers; threshold 0.4). When no row has an offer, the reading says "nenhuma oferta em nenhum lote", instead of "preços ilegíveis". Equipment lists one row per offer, so it is unchanged. The unsold row still counts for placing the title, which is measured from the first row.
+
+| Change | Files |
+|---|---|
+| `BUY_BUTTON`, `has_offer` | `app/market_screen.py` |
+| Only rows with an offer are read; none: `NO_OFFERS` | `app/auto.py` |
+| The README: how prices are found, and the troubleshooting row | `README.md` |
+| Tests: an unsold row has no offer, a button under its own text still counts; the capture's case (the fourth row never read: on the old code the reading was suspicious); no offer in any lot; the synthetic screens now draw the button | `tests/test_market_screen.py`, `tests/test_auto.py` |
+
+**Verification:** 730 passed, 1 skipped; `app/auto.py` and `app/market_screen.py` 100 % covered; `has_offer` on the owner's capture: rows 1–3 offered, row 4 not. ruff, mypy (Linux and Windows) and deptry clean. **Confirmed in the game by the owner (2026-12-08).** Checked on the run's debug captures: Multigely, Blugely, Rougely and Vergely read from their three lots on offer, the lot of 1.000 ("Nenhuma oferta") left out; Tronco de carvalho, Seiva de carvalho, Lúpulo Brilhante and Briochette Mágico from their only lot on offer, the three others "Nenhuma oferta", as the captures show. Over all 51 captures of the day (before and after the fix): the 20 rows without a button never had a price in their price cell, and the 298 rows with one always had a readable price. Not seen yet: an item with no offer in any lot.
+
 ### Menu options renamed (owner request, 2026-12-08) — done
 
 Options 1 and 4 looked alike ("Calcular lucros", "Atualizar preços de itens"), and option 2 ranks the items rather than listing prices. New names, in `main.py` and the README's table: 1. **Atualizar preços e calcular lucros** (items and their ingredients, recent prices kept), 2. **Ver classificação de itens**, 3. Ver preços de recursos, 4. **Reler preços de venda de itens** and 5. **Reler preços de compra de recursos** (the prices named, read again even when recent), 6. Escolher servidor, 7. Encerrar. Only the labels changed: the numbers and what each option does are the same. The main menu test now pins the seven labels (`tests/test_flows.py`).
