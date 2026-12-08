@@ -215,12 +215,15 @@ _current: Session | None = None
 
 
 @contextmanager
-def session(backend: Backend, confirm_unverifiable: Callable[[], bool]) -> Iterator[Session]:
-    """Run automated input inside a checked session. Raises AutomationUnavailable or AutomationAborted."""
+def session(
+    backend: Backend, confirm_unverifiable: Callable[[], bool], say: Callable[[str], None] = print
+) -> Iterator[Session]:
+    """Run automated input inside a checked session. Raises AutomationUnavailable or AutomationAborted.
+    ``say`` shows the session's messages (click the game window…): the terminal prints them."""
     global _current
     if _current is not None:
         raise RuntimeError("automation sessions cannot be nested")
-    active = Session(backend)
+    active = Session(backend, say=say)
     try:
         active.start(confirm_unverifiable)
         _current = active
