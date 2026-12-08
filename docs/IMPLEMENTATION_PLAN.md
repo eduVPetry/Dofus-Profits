@@ -58,7 +58,7 @@ Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.
 | REL-01 offline startup | **Fixed (Phase 4)** | |
 | REL-02 no incremental saves | **Fixed (Phase 3)** | |
 | INT-01 unvalidated API refresh | **Fixed (Phase 4)** | |
-| INT-02 automation safety/portability | **Fixed (Phases 4 and 7)** | Tested with the game on Fedora/KDE Wayland and Windows 11 (see §6). F8 works on both (confirmed by the owner); the mouse corner is not confirmed in the game; Linux X11 not tested |
+| INT-02 automation safety/portability | **Fixed (Phases 4 and 7)** | Tested with the game on Fedora/KDE Wayland and Windows 11 (see §6). F8 works on both (confirmed by the owner); the mouse corner is confirmed in the game on both (owner, 2026-12-08); Linux X11 not tested |
 | INT-03 mailer | **Fixed (Phase 4)** | |
 | UI-01 input validation | **Fixed (Phases 3 and 8)** | |
 | UI-02 Rich markup escaping | **Fixed (Phase 3)** | Item names escaped in `render.py` |
@@ -577,7 +577,7 @@ Feasibility first: in a scratch virtualenv with a uv-managed Python 3.15.2, ever
 | With the terminal in front, an item was reported as "mercado não encontrado" instead of the run stopping | Focus checkpoint before the first capture of each item | `app/auto.py` |
 | Level 11–15 run: 28 of 31 read. "Machado Vôr'Om" rejected: its title read as "Vôr'0Om" | The title is read again at a larger scale; the match stays exact | `app/auto.py` |
 | Same run: "Aclou Mallet" has no offers; reported as "the price window did not open", window left open | The notice "não está à venda" is recognised, reported and the window closed. Confirmed in the game | `app/auto.py`, `app/market_reading.py` |
-| That detection took about 4.4 s after the click | The notice is looked for during the wait (two reads in a row): 1.49 s measured on the saved capture, **not confirmed in the game**. A window that never opens now takes about 2 s longer to report | `app/auto.py` |
+| That detection took about 4.4 s after the click | The notice is looked for during the wait (two reads in a row): 1.49 s measured on the saved capture; confirmed in the game by the owner on Fedora/KDE and Windows 11 (2026-12-08). A window that never opens now takes about 2 s longer to report | `app/auto.py` |
 | Clicks sometimes landed just right of the search box: the spread passed the box's edge and covered its clear (x) button (the test's limits were wrong too) | Aim moved left and spread narrowed (Windows: 842 to 988 px; the box's text area is 835 to 995). **Not confirmed in the game**; the Fedora limits are scaled from Windows | `app/market_screen.py`, tests |
 | `cv2.imwrite` / `imread` fail silently on Windows paths with accents | Images are encoded and written (read and decoded) through Python's file I/O | `app/auto.py`, tests |
 
@@ -650,7 +650,7 @@ The owner starts the automation and leaves the computer; option 4 stopped at the
 
 ### Next
 
-- In the game: the faster not-for-sale detection; the mouse-corner abort (README "Teste manual"). F8 works on both systems (confirmed by the owner).
+- ~~In the game: the faster not-for-sale detection; the mouse-corner abort~~ both confirmed by the owner on Fedora/KDE and Windows 11 (2026-12-08). F8 works on both systems (confirmed by the owner).
 - ~~mypy for both platforms~~ done: CI and pre-commit run `mypy --platform linux` and `--platform win32`, clean from either system (before, a Windows-only error passed locally in pull request #2).
 - Not tested: Linux X11, resolutions other than 2560×1440, names that wrap onto two lines.
 
