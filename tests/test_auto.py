@@ -152,7 +152,11 @@ def _no_debug_output(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---------------------------------------------------------------- synthetic screens
-def _screen(market: bool = True, result: bool = False, price_rows: int = 0) -> ms.Img:
+BUTTON_BGR = (107, 74, 72)  # the COMPRAR button, as on the owner's capture
+
+
+def _screen(market: bool = True, result: bool = False, price_rows: int = 0, no_offer: tuple[int, ...] = ()) -> ms.Img:
+    """``no_offer``: the rows (0 first) of a lot nobody sells: "Nenhuma oferta", no COMPRAR button."""
     img = np.zeros((1000, 1600, 3), np.uint8)
     img[:] = PANEL_BGR
 
@@ -167,6 +171,8 @@ def _screen(market: bool = True, result: bool = False, price_rows: int = 0) -> m
         row = ms.Box(100, 400 + i * 42, 400, 36)
         band(row, ms.ROW_BGR)
         band(ms.Box(row.x + 50, row.y + 6, 60, row.h - 12), (65, 38, 36))  # the lot box
+        if i not in no_offer:
+            band(ms.Box(row.x + 308, row.y + 7, 72, row.h - 14), BUTTON_BGR)
     return img
 
 
@@ -174,6 +180,8 @@ EMPTY = _screen()  # market open, no result: before the search runs, or when it 
 RESULT = _screen(result=True)
 PANEL = _screen(result=True, price_rows=1)
 PANEL_3_LOTS = _screen(result=True, price_rows=3)
+PANEL_4_LOTS_LAST_UNSOLD = _screen(result=True, price_rows=4, no_offer=(3,))
+PANEL_NO_OFFERS = _screen(result=True, price_rows=4, no_offer=(0, 1, 2, 3))
 
 
 def _inside(point: tuple[int, int], target: ms.Target, scale: float = 1.0) -> bool:
@@ -366,6 +374,30 @@ def test_resource_lots_are_cross_checked(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert auto.fetch_resource_price("Lã celeste") == price(110)
     assert rig.actions()[-1] == "esc"
+
+
+def test_a_lot_nobody_sells_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Owner's capture after the game update (2026-12-08): Madeira carcomida, the lot of 1.000
+    # shows "Nenhuma oferta". Only the three rows with offers are read; a "1" misread from that
+    # text would have made the reading suspicious and lost the price.
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL_4_LOTS_LAST_UNSOLD)
+    rig.titles = ["Madeira carcomida"]
+    rig.cells = ["1", "1.390", "10", "13.997", "100", "133.333", "1.000", "1"]
+
+    assert auto.fetch_resource_price("Madeira carcomida") == price(1333)
+    assert rig.cells == ["1.000", "1"]  # the fourth row was never read
+
+
+def test_a_resource_with_no_offer_in_any_lot(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL_NO_OFFERS)
+    rig.titles = ["Madeira carcomida"]
+
+    reading = auto.fetch_resource_price("Madeira carcomida")
+
+    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_OFFERS)
+    assert rig.actions()[-1] == "esc"  # the item window is closed
 
 
 def test_another_resource_opened(monkeypatch: pytest.MonkeyPatch) -> None:

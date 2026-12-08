@@ -47,6 +47,7 @@ from .market_screen import (
     find_price_rows,
     find_result_list,
     first_result,
+    has_offer,
     lot_cell,
     prepare_for_ocr,
     price_cell,
@@ -241,6 +242,7 @@ NO_SEARCH_RESULT = "a busca não encontrou nenhum item"
 NO_PRICE_PANEL = "a janela de preços do item não abriu"
 NOT_FOR_SALE = "o item não está à venda no momento"
 UNREADABLE_PRICES = "preços ilegíveis"
+NO_OFFERS = "nenhuma oferta em nenhum lote"
 
 
 def _open_item() -> tuple[Img, str | None]:
@@ -422,8 +424,12 @@ def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]]
 
 
 def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Resources and consumables: every lot is read and cross-checked (Q-02, D-5)."""
-    texts = [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in rows]
+    """Resources and consumables: every lot on offer is read and cross-checked (Q-02, D-5).
+    A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
+    offered = [row for row in rows if has_offer(shot, row)]
+    if not offered:
+        return [("lotes", "nenhuma oferta")], _not_found(NO_OFFERS)
+    texts = [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in offered]
     lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
     reading = lots_reading(lots)
     if reading.outcome is Outcome.NOT_FOUND:
