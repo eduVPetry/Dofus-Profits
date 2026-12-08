@@ -21,17 +21,23 @@ Rules common to all options:
 * automated input only runs inside a checked automation session (Q-09); when
   automation is unavailable, nothing is sent and the names go to manual entry (Q-08);
 * when the player has turned automatic reading off (D-22, ``RefreshIO.automated``),
-  no session is opened: every price that is not recent is typed, as blacklisted ones are.
+  no session is opened: every price of the market that is not recent is typed, the
+  blacklisted names among the others.
+
+Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the blacklisted
+names of a market, the names that could not be read, or the whole market with reading
+off. The window shows the list as one form; the terminal asks the names one by one,
+each when the service takes its answer, so its lines come in the same order as before.
 
 The service prints nothing (Phase 10): it reports each step as an event to
-``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_price``
-with a ``PriceRequest``. ``app/refresh_cli.py`` shows them in the terminal; a
+``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_prices``
+with a list of ``PriceRequest``. ``app/refresh_cli.py`` shows them in the terminal; a
 window can show the same events its own way.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 
@@ -131,8 +137,11 @@ class PriceRequest:
 class RefreshIO:
     """The side effects the service needs, supplied by the CLI (and replaced in tests)."""
 
-    copy: Callable[[str], None]  # put the name on the clipboard for the market search
-    ask_price: Callable[[PriceRequest], int | None]  # a price typed by the user; None = skipped
+    copy: Callable[[str], None]  # put the name on the clipboard for the automatic market search
+    # Prices the user types (label: "Preço de venda" or "Preço de compra"): one answer per request, in
+    # order; None = skipped. They may come all at once (the window's list) or each as it is taken (the
+    # terminal asks one by one). Putting the names on the clipboard for the user's search is up to it.
+    ask_prices: Callable[[str, Sequence[PriceRequest]], Iterable[int | None]]
     progress: Callable[[Event], None]  # what happened, to show
     read_price: Callable[[str], Reading]  # OCR for one name
     session: Callable[[], AbstractContextManager[Session]]
@@ -155,14 +164,20 @@ class RefreshReport:
 def enter_manually(
     book: PriceBook, names: Iterable[str], label: str, io: RefreshIO, report: RefreshReport | None = None
 ) -> RefreshReport:
-    """Ask for each price; an empty answer leaves the stored price as it was."""
+    """Ask for each price, as one list; an empty answer leaves the stored price as it was."""
     report = report if report is not None else RefreshReport()
     names = list(names)
+    answers = _ask(book, names, label, io)
     for count, name in enumerate(names, start=1):
         io.progress(ItemStarted(count, len(names), label, name))
-        io.copy(name)
-        _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name))), report)
+        _store_answer(book, name, next(answers), report)
     return report
+
+
+def _ask(book: PriceBook, names: list[str], label: str, io: RefreshIO) -> Iterator[int | None]:
+    """The answers for ``names``, in order. Taken one at a time with ``next``, right after the
+    name's ``ItemStarted``: the terminal asks each only then, on the line that event began."""
+    return iter(io.ask_prices(label, [PriceRequest(name, book.price(name)) for name in names]))
 
 
 def _store_answer(book: PriceBook, name: str, price: int | None, report: RefreshReport) -> None:
@@ -199,25 +214,27 @@ def refresh_prices(
         report.cached.append(name)
 
     def typed(names: list[str], notice: Event) -> None:
-        """Each price the user types, the name on the clipboard for the market search; recent ones kept."""
+        """The user types these prices, asked as one list; recent ones are kept."""
         if not names:
             return
         io.progress(notice)
+        # Decided once: the user may take long enough to type that a price would turn old in between
+        recent = {name for name in names if fresh(name)}
+        answers = _ask(book, [name for name in names if name not in recent], label, io)
         for count, name in enumerate(names, start=1):
-            if fresh(name):
+            if name in recent:
                 kept(count, len(names), name)
             else:
                 io.progress(ItemStarted(count, len(names), label, name))
-                io.copy(name)
-                _store_answer(book, name, io.ask_price(PriceRequest(name, book.price(name))), report)
+                _store_answer(book, name, next(answers), report)
         io.progress(StepEnded())
+
+    if not io.automated:  # D-22: nothing is sent to the game; the whole market is one list
+        typed(sorted(wanted), TypingNotice(category))
+        return report
 
     # Blacklisted names: the market search is unreliable for them, so the user types the price (Q-06)
     typed(blacklisted, BlacklistNotice(category))
-
-    if not io.automated:  # D-22: nothing is sent to the game
-        typed(others, TypingNotice(category))
-        return report
 
     # Everything else is read automatically
     to_read = [name for name in others if not fresh(name)]
