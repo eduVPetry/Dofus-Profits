@@ -183,6 +183,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-22 | **Automation is opt-in (owner, 2026-12-07):** when the project is open sourced, it ships with **manual price entry as the default**; automated price reading is an explicit opt-in, because it may break Ankama's terms of service. Applies **everywhere**, the owner's own setup included: the owner opts in like any player. **Confirmed (owner, 2026-12-07):** in the future the default is manual, and the player can opt in to automation, in the window too (D-24) | Scheduled: the setting in Phase 12, in the window and in the terminal; manual by default at the latest from the release (Phase 16). Until then automation stays on as today |
 | D-23 | **The window behaves exactly like the terminal (owner, 2026-12-07):** same results, same rules, same files. Every difference is listed in §7 ("Differences from the terminal") and approved by the owner. **Typing prices works as in the terminal:** each price is saved as soon as it is confirmed; an invalid price is refused and asked again without affecting the others; nothing typed is thrown away; the name whose price is asked goes to the clipboard, for the market search | Typing prices: done (Phase 11). Enforced by shared code and by tests comparing both (§7, "Keeping the window and the terminal alike") |
 | D-24 | **The window reads prices from the game too (owner, 2026-12-07):** everything the terminal can read by automation (OCR), the window can, with the same rules (Q-06, Q-08, Q-09, D-5, D-8, D-10, D-11). Off by default in the future, opt-in (D-22) | Phase 12 |
+| D-25 | **An ingredient listed without a quantity counts 0 (owner, 2026-12-07):** if the game's website lists a recipe ingredient with no quantity, it is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item | Kept as it was; pinned by `tests/test_scraping.py` |
 
 ### Still open
 
@@ -595,6 +596,44 @@ Feasibility first: in a scratch virtualenv with a uv-managed Python 3.15.2, ever
 Reviewed and not changed: the API refresh replacing typed recipes (D-9) and unnamed ingredients (D-15).
 
 **Verification:** 477 passed, 16 skipped on Windows, coverage 98.1 %; CI passed. Not run in the game.
+
+### Do the tests check the business rules? Mutation testing (owner question, 2026-12-07) — done
+
+Coverage shows which lines ran, not whether a test fails when a rule breaks. So mutmut planted 3,537 small bugs in `app/` and `main.py`, one at a time (`<` made `<=`, `continue` made `break`, a value replaced...), and ran the whole suite against each, on a copy of the project. Not mutated: the window and the desktop adapters (they need Qt or a desktop), as in the coverage omit list. The tests against the owner's screenshots are git-ignored, so they ran neither here nor in CI.
+
+| Area | Planted bugs | Caught before | Caught now |
+|---|---|---|---|
+| Business rules (pricing, reading prices, ranking, price updates, automation safety) | 872 | 95 % | 97 % |
+| Data files and settings | 610 | 80 % | 83 % |
+| Terminal menus and prompts | 848 | 65 % | 72 % |
+| Screen reading and game control | 825 | 78 % | 78 % |
+| Website (recipes) | 217 | 66 % | 68 % |
+
+The business rules were already well pinned: of the 43 bugs missed there, about 7 mattered. What is still missed changes no behaviour, or only wording: prompt texts, file encodings (UTF-8 is Python 3.15's default), placeholder values after an error is already recorded, CSV line-ending options, the HTTP retry settings. Every gap below now has a test; none of them found a bug in the code, so no program code changed.
+
+| Gap (a bug that would have passed) | Test |
+|---|---|
+| Picking server 2 (every test had one server): prices would go to the other server's files | `test_flows.py`: prices saved for the chosen server; "Encerrar" and a number past it |
+| A Windows file locked through every retry reported as saved | `test_io_utils.py`: an error, the old content intact, no temporary file left |
+| An item left out of the recipe download (no recipe, unknown type, unknown ingredient) ending the whole list | `test_scraping.py` |
+| D-11: a lot at exactly 10 per unit taken for a single-digit price | `test_market_reading.py` |
+| The XP window's ends (levels 16 and 40 for a level-40 crafter) | `test_ranking.py` |
+| A typed price of 1 kama; level ranges `1-1` and `200-200`; levels 0 and 201 | `test_ui.py` |
+| A session that cannot start overwriting the user's clipboard | `test_automation.py` |
+| The "more than 20 readings" e-mail at exactly 20; the e-mail's subject and text | `test_flows.py` |
+| The confirmation when the focus cannot be checked (Wayland outside KDE): declining sends nothing | `test_flows.py` |
+| Each menu's range and its "Voltar"; the main menu's 1 to 7; the user level 1 to 200 | `test_flows.py` |
+| The catalogue's exact spelling winning over a look-alike; names kept as typed without a catalogue | `test_flows.py` |
+| The current price in the "type the price" question; the `[1/2]` counters of names kept without reading; each progress line's wording | `test_refresh.py` |
+| A zero profit shown green; the blank line between items; a listing with nothing ranked | `test_render.py` |
+| Data files: a text ROI, a numeric timestamp (crashed instead of the message); the JSON layout; a new file's permissions | `test_io_utils.py` |
+| Settings: no professions, a blank or non-text blacklist name (crashed instead of the message), a one-hour threshold | `test_config.py` |
+
+**Question answered by the owner (D-25):** an ingredient the website lists without a quantity is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item: keep 0. Now pinned by a test.
+
+**To repeat:** `mutmut run` (configured in `pyproject.toml`, about 9 minutes; too slow for CI). `main.py` is not in its `source_paths` yet; this audit added it on the copy.
+
+**Verification:** 617 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. Each targeted planted bug rerun and caught.
 
 ### Next
 
