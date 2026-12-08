@@ -1,0 +1,168 @@
+"""Price updates of options 1, 4 and 5, shared by the terminal and the window (Phase 12 b).
+
+Each option reads its prices market by market. For one market (``update_market``):
+
+1. the user is told which market to open, and says when it is ready;
+2. the prices are read (``app/refresh.py``, with the option's policy);
+3. option 1 e-mails the user after more than ``NOTIFY_AFTER_READS`` readings, so a long run
+   left alone can be checked from elsewhere (only when the prices were really read);
+4. the prices that could not be read are offered for typing, once the whole market is read
+   (D-8, as amended by the owner on 2026-12-08).
+
+What differs between the options:
+
+* option 1 (``update_profits``): the items, then their ingredients; recent prices are kept
+  (thresholds in ``config.yaml``); every market that sells one of the names;
+* option 4 (``update_items``): the items only, read again even when recent; each name in one market;
+* option 5 (``update_resources``): the resources named, read again even when recent.
+
+The steps print nothing and ask nothing themselves: the questions and messages go through
+``UpdateIO``, which the terminal (``main.py``) and the window supply. How to choose the items,
+and the recipes typed for items without one, stay with each interface.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from enum import Enum
+
+from .catalogue import classify_by_market, one_market_per_name
+from .config import Config, Thresholds
+from .price_book import PriceBook
+from .profession import Profession
+from .refresh import (
+    OPTION4_POLICY,
+    OPTION5_POLICY,
+    RefreshIO,
+    RefreshPolicy,
+    RefreshReport,
+    StepEnded,
+    enter_manually,
+    option1_policy,
+    refresh_prices,
+)
+
+NOTIFY_AFTER_READS = 20  # e-mail after more than this many prices read in one market (option 1)
+
+SELL_PRICE = "Preço de venda"
+BUY_PRICE = "Preço de compra"
+
+
+class Stage(Enum):
+    """Option 1's two stages, announced as each begins."""
+
+    ITEMS = "items"
+    INGREDIENTS = "ingredients"
+
+
+@dataclass(frozen=True)
+class Notification:
+    subject: str
+    text: str
+
+
+@dataclass(frozen=True)
+class UpdateIO:
+    """What the update steps need from an interface."""
+
+    refresh: Callable[[str], RefreshIO]  # the refresh service's side effects for a market
+    go_to_market: Callable[[str], None]  # the user opens this market; returns once it is ready
+    offer_manual_entry: Callable[[str], bool]  # type the prices of this market that could not be read?
+    notify: Callable[[Notification], None]  # e-mail the user (nothing is sent when none is configured)
+    stage: Callable[[Stage], None]  # option 1: the items or the ingredients begin
+
+
+def blacklists(config: Config) -> dict[str, set[str]]:
+    """The names typed by hand in each market (Q-06)."""
+    return {
+        "equipamentos": set(config.equipment_blacklist),
+        "recursos": set(config.resources_blacklist),
+        "consumíveis": set(config.consumables_blacklist),
+    }
+
+
+def update_market(
+    book: PriceBook,
+    category: str,
+    names: Iterable[str],
+    *,
+    label: str,
+    policy: RefreshPolicy,
+    blacklist: Iterable[str],
+    io: UpdateIO,
+    notification: Notification | None = None,
+) -> RefreshReport:
+    """Read the prices of ``names`` in one market, then offer to type the ones that could not be read."""
+    io.go_to_market(category)
+    refresh_io = io.refresh(category)
+    report = refresh_prices(book, names, blacklist, label=label, category=category, policy=policy, io=refresh_io)
+    # Only prices really read count: none are when the automation could not start
+    if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
+        io.notify(notification)
+    if report.not_found and io.offer_manual_entry(category):
+        enter_manually(book, report.not_found, label, refresh_io, report)
+        refresh_io.progress(StepEnded())
+    return report
+
+
+def _notification(what: str, profession: str, levels: tuple[int, int] | None) -> Notification:
+    scope = f" dos níveis {levels[0]}-{levels[1]}" if levels is not None else ""
+    return Notification(
+        subject=f"[Dofus Profits] Preços de {what} de {profession} extraídos com sucesso",
+        text=f"Os preços dos {what} de {profession}{scope} foram extraídos com sucesso.",
+    )
+
+
+def update_profits(
+    data: Profession,
+    item_names: Iterable[str],
+    *,
+    thresholds: Thresholds,
+    blacklists: Mapping[str, Iterable[str]],
+    io: UpdateIO,
+    levels: tuple[int, int] | None = None,
+) -> None:
+    """Option 1: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
+    ``levels`` is the range the items were chosen by, for the e-mail (None: chosen by name)."""
+    items = list(item_names)
+    steps = (
+        (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, "{} craftáveis"),
+        (Stage.INGREDIENTS, data.resources, data.ingredients(items), BUY_PRICE, thresholds.resource_update_hours, "{}"),
+    )
+    for stage, book, names, label, max_age_hours, what in steps:
+        io.stage(stage)
+        for category, to_read in classify_by_market(names).items():
+            if not to_read:
+                continue
+            update_market(
+                book,
+                category,
+                to_read,
+                label=label,
+                policy=option1_policy(max_age_hours),
+                blacklist=blacklists[category],
+                io=io,
+                notification=_notification(what.format(category), data.name, levels),
+            )
+
+
+def update_items(
+    data: Profession, item_names: list[str], *, blacklists: Mapping[str, Iterable[str]], io: UpdateIO
+) -> None:
+    """Option 4: the items' sell prices, read again even when recent; each name in one market."""
+    for category, names in one_market_per_name(item_names).items():
+        update_market(
+            data.items,
+            category,
+            names,
+            label=SELL_PRICE,
+            policy=OPTION4_POLICY,
+            blacklist=blacklists[category],
+            io=io,
+        )
+
+
+def update_resources(book: PriceBook, names: Iterable[str], *, blacklist: Iterable[str], io: UpdateIO) -> None:
+    """Option 5: the resources' buy prices, read again even when recent."""
+    update_market(book, "recursos", names, label=BUY_PRICE, policy=OPTION5_POLICY, blacklist=blacklist, io=io)

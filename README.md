@@ -262,6 +262,7 @@ Dofus-Profits/
 │   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
 │   ├── profession.py    # Dados de uma profissão num servidor e a classificação
 │   ├── window.py        # A janela (PySide6)
+│   ├── updates.py       # Passos das opções 1, 4 e 5, mercado por mercado (terminal e janela)
 │   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
 │   ├── refresh_cli.py   # Mostra no terminal o andamento da atualização
 │   ├── price_book.py    # Preços salvos (grava cada preço na hora)
@@ -277,6 +278,7 @@ Dofus-Profits/
 │   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
 │   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
 │   ├── scraping.py      # Receitas e catálogo pela API
+│   ├── catalogue.py     # Catálogo do jogo: o mercado que vende cada nome
 │   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
 │   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV
 │   ├── path_utils.py    # Localização dos dados
