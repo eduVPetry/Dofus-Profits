@@ -15,6 +15,7 @@ import pytest
 from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
 
 import main
+from app import catalogue
 from app.automation import AutomationAborted
 from app.config import Config
 from app.io_utils import load_data
@@ -863,4 +864,4 @@ def test_the_exact_catalogue_spelling_wins_over_a_lookalike(app: App, capsys: py
 def test_without_a_catalogue_names_are_kept_as_typed() -> None:
     # No app fixture: the game catalogue was never downloaded
     assert main.catalogue_spelling(["Ferro", "ferro", "Ferro"]) == ["Ferro", "ferro"]
-    assert main.one_market_per_name(["Ferro", "Espada"]) == {"equipamentos": ["Ferro", "Espada"]}
+    assert catalogue.one_market_per_name(["Ferro", "Espada"]) == {"equipamentos": ["Ferro", "Espada"]}
