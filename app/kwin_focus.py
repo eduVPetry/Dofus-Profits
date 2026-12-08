@@ -1,0 +1,173 @@
+"""The focused window on a KDE Plasma Wayland session, asked of KDE's window manager (KWin).
+
+Under Wayland, X keeps reporting the game as active while a native Wayland window such as the
+terminal has the focus (``app/desktop.py``), so the automation could not verify the focus: it
+asked for a confirmation and waited 5 s blind. KWin decides the focus, so it is asked instead.
+For one automation run, a small KWin script sends every focus change to this program over
+D-Bus, and ``FocusTracker.window()`` returns the latest one, with the window's process name:
+the game is then recognised by its process, as on Windows (``Dofus.x64`` on Linux).
+
+Measured with the game on the owner's Fedora (Plasma 6.8.4, 2026-12-07): every switch between
+the game, the terminal and a browser was reported.
+
+**Fail-safe:** when the reports stop (the connection was lost, or the tracker was stopped), the
+focus becomes "no window", so the next checkpoint stops the automation instead of trusting an
+old report. When KWin cannot be asked at all (another desktop, no D-Bus), ``start`` returns
+None and the focus stays unknown, as before: the user confirms and gets 5 s to click the game.
+
+The D-Bus connection itself is ``Bus``; ``app/desktop.py`` provides it with jeepney.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tempfile
+from collections.abc import Callable
+from contextlib import suppress
+from pathlib import Path
+from threading import Event, Thread
+from typing import Protocol
+
+from .automation import Window
+
+SCRIPTING_PATH = "/Scripting"
+SCRIPTING_INTERFACE = "org.kde.kwin.Scripting"
+SCRIPT_INTERFACE = "org.kde.kwin.Script"
+INTERFACE = "org.dofusprofits.Focus"  # what the KWin script calls on this program
+FIRST_REPORT_SECONDS = 1.0  # KWin reports the focused window as soon as the script runs
+POLL_SECONDS = 0.2  # how often the receiving thread checks whether it should stop
+NO_WINDOW = Window(handle=0, title="")
+
+
+class Bus(Protocol):
+    """One D-Bus session connection (``app/desktop.py`` adapts jeepney's)."""
+
+    @property
+    def name(self) -> str:
+        """This connection's unique name: where the KWin script sends its reports."""
+        ...
+
+    def call(
+        self, path: str, interface: str, method: str, signature: str = "", body: tuple[object, ...] = ()
+    ) -> tuple[object, ...]:
+        """Call a KWin method and return the values of its reply. Raises on an error reply."""
+        ...
+
+    def next_call(self, timeout: float) -> tuple[str, str, tuple[object, ...]] | None:
+        """The next method call made to this connection, as (interface, method, values), already
+        answered; None when none came within ``timeout`` seconds (or another kind of message came)."""
+        ...
+
+    def close(self) -> None: ...
+
+
+def kwin_script(destination: str) -> str:
+    """The KWin script (Plasma 6 API): report the focused window now and at every change. The
+    values go as strings, so their D-Bus types always match."""
+    return f"""function report(w) {{
+    callDBus({json.dumps(destination)}, "/", "{INTERFACE}", "focus",
+             w ? String(w.internalId) : "", w ? String(w.pid) : "", w ? String(w.caption) : "");
+}}
+report(workspace.activeWindow);
+workspace.windowActivated.connect(report);
+"""
+
+
+def process_name(pid: str, proc: Path = Path("/proc")) -> str:
+    """The name of process ``pid`` (as ``/proc/<pid>/comm`` gives it), or "" when unknown."""
+    if not pid.isdigit():
+        return ""
+    try:
+        return (proc / pid / "comm").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+class FocusTracker:
+    """KWin's reports of the focused window, for one automation run. Use ``start`` and ``stop``."""
+
+    def __init__(self, connect: Callable[[], Bus], *, proc: Path = Path("/proc")) -> None:
+        self._connect = connect
+        self._proc = proc
+        self._plugin = f"dofusprofits_focus_{os.getpid()}"  # one per program: the window and the terminal may both run
+        self._control: Bus | None = None  # calls KWin (this thread)
+        self._reports: Bus | None = None  # receives the reports (the receiving thread)
+        self._folder: Path | None = None
+        self._thread: Thread | None = None
+        self._stopping = Event()
+        self._first = Event()
+        self._window = NO_WINDOW
+
+    @classmethod
+    def start(
+        cls, connect: Callable[[], Bus], *, proc: Path = Path("/proc"), wait: float = FIRST_REPORT_SECONDS
+    ) -> FocusTracker | None:
+        """Load the KWin script and wait for its first report. None when KWin cannot be asked
+        (another desktop, no D-Bus session, the script refused or silent): nothing is left loaded."""
+        tracker = cls(connect, proc=proc)
+        try:
+            tracker._load()
+        except Exception:  # any failure means "focus unknown", never a crash (as in app/desktop.py)
+            tracker.stop()
+            return None
+        if not tracker._first.wait(wait):
+            tracker.stop()
+            return None
+        return tracker
+
+    def window(self) -> Window:
+        """The focused window KWin reported last; ``NO_WINDOW`` once the reports have stopped."""
+        return self._window
+
+    def stop(self) -> None:
+        """Unload the KWin script and close the connections. Safe to call more than once."""
+        self._stopping.set()
+        if self._control is not None:
+            with suppress(Exception):
+                self._control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "unloadScript", "s", (self._plugin,))
+        if self._thread is not None:
+            self._thread.join(timeout=5 * POLL_SECONDS)
+        for bus in (self._control, self._reports):
+            if bus is not None:
+                with suppress(Exception):
+                    bus.close()
+        if self._folder is not None:
+            shutil.rmtree(self._folder, ignore_errors=True)
+        self._control = self._reports = self._folder = self._thread = None
+        self._window = NO_WINDOW
+
+    def _load(self) -> None:
+        self._control = control = self._connect()
+        self._reports = reports = self._connect()
+        self._folder = Path(tempfile.mkdtemp(prefix="dofus-profits-kwin-"))
+        script = self._folder / "focus.js"
+        script.write_text(kwin_script(reports.name), encoding="utf-8")
+        # A script of this program left by an interrupted run would report to a closed connection
+        control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "unloadScript", "s", (self._plugin,))
+        (script_id,) = control.call(
+            SCRIPTING_PATH, SCRIPTING_INTERFACE, "loadScript", "ss", (str(script), self._plugin)
+        )
+        if not isinstance(script_id, int) or script_id < 0:
+            raise RuntimeError(f"KWin did not load the script ({script_id!r})")
+        self._thread = Thread(target=self._receive, args=(reports,), name="kwin-focus", daemon=True)
+        self._thread.start()  # before the script runs, so its first report is received
+        control.call(f"{SCRIPTING_PATH}/Script{script_id}", SCRIPT_INTERFACE, "run")
+
+    def _receive(self, reports: Bus) -> None:
+        with suppress(Exception):  # the connection was lost: no later report can come
+            while not self._stopping.is_set():
+                call = reports.next_call(POLL_SECONDS)
+                if call is not None:
+                    self._report(*call)
+        self._window = NO_WINDOW  # stopped or lost: an old report must not be trusted
+
+    def _report(self, interface: str, method: str, values: tuple[object, ...]) -> None:
+        if interface != INTERFACE or method != "focus" or len(values) != 3:
+            return
+        handle, pid, title = values
+        if not (isinstance(handle, str) and isinstance(pid, str) and isinstance(title, str)):
+            return
+        self._window = Window(handle, title, process_name(pid, self._proc)) if handle else NO_WINDOW
+        self._first.set()
