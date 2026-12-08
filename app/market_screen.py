@@ -41,6 +41,12 @@ TITLE_SPAN_Y = (-4.6, -3.6)
 # the rows down: their title is this many row heights higher still (reads from -0.45
 # to -0.7 on the owner's Fedora capture of Boonihime).
 SET_LINE_SHIFT = -0.56
+# "Preço médio" has a chart button, taller than the text, except for an item never sold
+# ("Preço médio: 0"): without it the lines are shorter, so the rows come up and the title is
+# this many row heights lower from them. Measured on the owner's Fedora captures (2026-12-08):
+# Gorro do Gluende, a set item, read from -5.05 to -4.70 without the button, against -5.30 to
+# -4.90 for set items with it; its title was read as "Gorro do Eluende" and the item refused.
+NO_CHART_SHIFT = 0.23
 
 
 @dataclass(frozen=True)
@@ -99,10 +105,10 @@ def price_cell(row: Box) -> Box:
     return row.part(PRICE_CELL)
 
 
-def title_cell(first_row: Box, set_item: bool = False) -> Box:
+def title_cell(first_row: Box, set_item: bool = False, chart_button: bool = True) -> Box:
     left, right = TITLE_SPAN_X
     top, bottom = TITLE_SPAN_Y
-    shift = SET_LINE_SHIFT if set_item else 0.0
+    shift = (SET_LINE_SHIFT if set_item else 0.0) + (0.0 if chart_button else NO_CHART_SHIFT)
     return Box(
         first_row.x + round(left * first_row.w),
         first_row.y + round((top + shift) * first_row.h),
@@ -112,8 +118,14 @@ def title_cell(first_row: Box, set_item: bool = False) -> Box:
 
 
 def title_cells(first_row: Box) -> list[Box]:
-    """Where the title can be: a plain item, then an item of a set (one line higher)."""
-    return [title_cell(first_row), title_cell(first_row, set_item=True)]
+    """Where the title can be: a plain item, an item of a set (one line higher), then the same
+    for an item never sold (no chart button). The most common first: each is read until one matches."""
+    return [
+        title_cell(first_row),
+        title_cell(first_row, set_item=True),
+        title_cell(first_row, chart_button=False),
+        title_cell(first_row, set_item=True, chart_button=False),
+    ]
 
 
 def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:

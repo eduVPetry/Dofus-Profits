@@ -79,9 +79,17 @@ def test_title_is_above_the_first_row_and_scales_with_it() -> None:
 
 def test_set_items_have_their_title_one_line_higher() -> None:
     # Boonihime (Fedora): rows 20 px lower than a plain item's, title at the same height
-    plain, set_item = ms.title_cells(ms.Box(449, 540, 399, 36))
+    plain, set_item, *_ = ms.title_cells(ms.Box(449, 540, 399, 36))
     assert plain == ms.Box(521, 374, 343, 36)  # reads "Nív. 1 · Espada": the line under the title
     assert set_item == ms.Box(521, 354, 343, 36)  # where a plain item's title is
+
+
+def test_items_never_sold_have_their_title_lower_from_the_rows() -> None:
+    # Gorro do Gluende (Fedora, 2026-12-08), "Preço médio: 0" without its chart button: rows at 531
+    # instead of 540, title at the same height on the screen. It reads from y 349 to 362.
+    *_, plain, set_item = ms.title_cells(ms.Box(449, 531, 399, 36))
+    assert set_item == ms.Box(521, 354, 343, 36)
+    assert plain == ms.Box(521, 374, 343, 36)  # a plain item never sold: a line lower
 
 
 def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
