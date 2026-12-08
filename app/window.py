@@ -6,22 +6,31 @@ level (D-9) are listed in their own groups, as in the terminal. The results come
 ``Profession.ranking``, the same function option 2 uses.
 
 Prices can be typed here (``PriceDialog``): an item's sell price and its ingredients' prices,
-each saved as soon as it is confirmed, as in the terminal. Reading them from the game is still
-done with the terminal menu (``main.py``). Texts go through Qt's ``tr`` so they can be
-translated later (D-20).
+each saved as soon as it is confirmed, as in the terminal.
+
+Atualizar preços runs option 1 for the profession and level range shown (Phase 12, owner
+2026-12-08; ``app/window_update.py``): the items, then their ingredients, market by market,
+read from the game in a background thread or typed, as the switch Ler preços do jogo says
+(D-22, shared with the terminal's menu option 7). Prices to type come as one form per list
+(``PriceListDialog``). While it runs, the rest of the window is locked.
+
+Texts go through Qt's ``tr`` so they can be translated later (D-20).
 """
 
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Sequence
+import threading
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 
 from pyperclip import PyperclipException
 from PySide6.QtCore import QCoreApplication, Qt
-from PySide6.QtGui import QBrush, QColor, QFocusEvent
+from PySide6.QtGui import QBrush, QCloseEvent, QColor, QFocusEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QFormLayout,
@@ -30,6 +39,8 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QSpinBox,
     QTreeWidget,
@@ -38,14 +49,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import clipboard
-from .config import Config, load_config
+from . import automation, clipboard
+from .config import Config, load_config, save_state
 from .io_utils import DataFileError
+from .mailer import wait_for_pending_emails
 from .price_book import PriceBook
 from .profession import Profession, Ranking, Row
-from .ranking import SORTS, Sort
+from .ranking import SORTS, XP_LEVEL_WINDOW, Sort
+from .refresh import PriceRequest
 from .render import format_kamas, format_price, missing_inputs
 from .ui import parse_price
+from .window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
 
@@ -57,6 +71,14 @@ NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
 NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
 
 Loader = Callable[[str, str], Profession]  # (server, profession) -> its data
+Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
+
+# Time background e-mails get to finish when the window closes, as in the terminal
+EMAIL_EXIT_TIMEOUT_SECONDS = 15
+
+
+def in_background(work: Callable[[], None]) -> None:
+    threading.Thread(target=work, name="price-update", daemon=True).start()
 
 
 def tr(text: str) -> str:
@@ -65,11 +87,33 @@ def tr(text: str) -> str:
 
 
 class RankingWindow(QMainWindow):
-    def __init__(self, config: Config, load: Loader = Profession.load) -> None:
+    def __init__(
+        self,
+        config: Config,
+        load: Loader = Profession.load,
+        *,
+        prompts: Prompts | None = None,
+        start: Starter = in_background,
+        backend: Callable[[], automation.Backend] = desktop_backend,
+        readers: Callable[[], Mapping[str, Reader]] = game_readers,
+    ) -> None:
         super().__init__()
         self._config = config
         self._load = load
         self._data: Profession | None = None
+        self._prompts = prompts or Prompts(
+            confirm_update=self.confirm_update,
+            go_to_market=self.ask_market_open,
+            offer_manual_entry=self.offer_typing,
+            ask_prices=self.ask_price_list,
+            confirm_unverifiable=self.confirm_unverifiable_focus,
+        )
+        self._start = start
+        self._backend = backend
+        self._readers = readers
+        self._bridge = Bridge()
+        self.running: PriceUpdate | None = None  # the update running, if any
+        self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
         self.server = QComboBox()
@@ -95,6 +139,22 @@ class RankingWindow(QMainWindow):
             self.tr("Preço de venda do item e preços dos ingredientes (ou clique duas vezes no item)")
         )
         self.edit_prices.setEnabled(False)
+        self.update_prices = QPushButton(self.tr("Atualizar preços…"))
+        self.update_prices.setToolTip(
+            self.tr("Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes")
+        )
+        self.stop = QPushButton(self.tr("Parar"))
+        self.stop.setEnabled(False)
+        self.reading = QCheckBox(self.tr("Ler preços do jogo"))
+        self.reading.setChecked(config.automation)
+        self.reading.setToolTip(self.tr("Desligado, nenhum clique ou tecla é enviado ao jogo: os preços são digitados"))
+        self.progress = QProgressBar()
+        self.progress.setFormat(self.tr("%v de %m"))
+        self.progress.hide()
+        self.log = QPlainTextEdit()
+        self.log.setReadOnly(True)
+        self.log.setMaximumHeight(140)
+        self.log.setPlaceholderText(self.tr("O andamento das atualizações de preços aparece aqui."))
 
         self.table = QTreeWidget()
         self.table.setHeaderLabels(
@@ -133,9 +193,17 @@ class RankingWindow(QMainWindow):
         filters.addWidget(self.edit_prices)
         filters.addWidget(self.reload)
 
+        updates = QHBoxLayout()
+        updates.addWidget(self.update_prices)
+        updates.addWidget(self.stop)
+        updates.addWidget(self.reading)
+        updates.addWidget(self.progress, 1)
+
         layout = QVBoxLayout()
         layout.addLayout(filters)
         layout.addWidget(self.table)
+        layout.addLayout(updates)
+        layout.addWidget(self.log)
         central = QWidget()
         central.setLayout(layout)
         self.setCentralWidget(central)
@@ -150,6 +218,21 @@ class RankingWindow(QMainWindow):
         self.sort.currentIndexChanged.connect(self.show_ranking)
         for box in (self.first_level, self.last_level, self.user_level):
             box.valueChanged.connect(self.show_ranking)
+        self.update_prices.clicked.connect(self.start_update)
+        self.stop.clicked.connect(self.stop_update)
+        self.reading.toggled.connect(self.switch_reading)
+        # Locked while an update runs: they read or write the prices it is writing
+        self._locked: tuple[QWidget, ...] = (
+            self.server,
+            self.profession,
+            self.sort,
+            self.first_level,
+            self.last_level,
+            self.user_level,
+            self.reload,
+            self.update_prices,
+            self.reading,
+        )
         self.load_data()
 
     def _level_box(self, value: int) -> QSpinBox:
@@ -263,12 +346,176 @@ class RankingWindow(QMainWindow):
 
     def open_price_dialog(self) -> None:
         name = self.selected_item()
-        if self._data is None or name is None:
+        if self._data is None or name is None or self.running is not None:
             return
         dialog = PriceDialog(self._data, name, self)
         dialog.exec()
         if dialog.saved:
             self.show_ranking()  # prices were saved: rank again
+
+    # ---- reading prices from the game (D-22)
+    def switch_reading(self, on: bool) -> None:
+        """The same setting as the terminal's menu option 7, saved for the next runs (state.yaml)."""
+        self._config.automation = on
+        try:
+            save_state(self._config)
+        except DataFileError as error:
+            self.statusBar().showMessage(self.tr("A escolha não foi salva para as próximas vezes: {0}").format(error))
+            return
+        if on:
+            self.statusBar().showMessage(self.tr("Leitura automática de preços ligada: os preços são lidos do jogo."))
+        else:
+            self.statusBar().showMessage(
+                self.tr(
+                    "Leitura automática de preços desligada: os preços serão digitados. Nenhum clique ou tecla é enviado."
+                )
+            )
+
+    # ---- updating prices (option 1 on what is shown)
+    def update_levels(self) -> tuple[int, int] | None:
+        """The levels an update covers: the range chosen, or with an XP sort the items within reach
+        of the player's level. None when the range is backwards."""
+        if self.chosen_sort().uses_xp:
+            user = self.user_level.value()
+            return max(MIN_LEVEL, user - XP_LEVEL_WINDOW), user
+        return self.chosen_levels()
+
+    def start_update(self) -> None:
+        """Confirm with the item count, as option 1 does by level range, then update in the background."""
+        levels = self.update_levels()
+        if self._data is None or levels is None or self.running is not None:
+            return
+        data = self._data
+        profession = self.profession.currentText()
+        names, unknown = data.recipes_in_levels(*levels)
+        if not names:
+            self.statusBar().showMessage(self.tr("Não há itens de {0} de nível {1}-{2}.").format(profession, *levels))
+            return
+        if not self._prompts.confirm_update(self._update_question(len(names), profession, levels, unknown)):
+            return
+        try:
+            for name in names:
+                data.items.ensure_record(name)  # every chosen item stays listed, even without a price (Q-01)
+        except DataFileError as error:
+            self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
+            return
+        self.log.clear()
+        self.running = PriceUpdate(
+            config=self._config,
+            data=data,
+            names=names,
+            levels=levels,
+            prompts=self._prompts,
+            view=View(say=self.log.appendPlainText, progress=self._show_progress, finished=self._update_finished),
+            bridge=self._bridge,
+            backend=self._backend,
+            readers=self._readers(),
+        )
+        self._lock(True)
+        self._start(self.running.run)
+
+    def _update_question(self, count: int, profession: str, levels: tuple[int, int], unknown: int) -> str:
+        text = self.tr("Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?").format(
+            count, profession, *levels
+        )
+        text += "\n\n" + self.tr("Os preços recentes são mantidos. O programa diz qual mercado abrir no jogo.")
+        if self._config.automation:
+            text += " " + self.tr(
+                "Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, "
+                "mouse no canto superior esquerdo da tela, clicar em outra janela ou o botão Parar."
+            )
+        else:
+            text += " " + self.tr("A leitura automática está desligada: você digita os preços.")
+        if unknown:
+            text += "\n\n" + self.tr("{0} receita(s) de {1} sem nível conhecido não entram no intervalo.").format(
+                unknown, profession
+            )
+        return text
+
+    def stop_update(self) -> None:
+        if self.running is not None:
+            self.running.stop()
+            self.stop.setEnabled(False)
+            self.statusBar().showMessage(self.tr("Parando a atualização…"))
+
+    def _lock(self, locked: bool) -> None:
+        for widget in self._locked:
+            widget.setEnabled(not locked)
+        self.edit_prices.setEnabled(not locked and self.selected_item() is not None)
+        self.stop.setEnabled(locked)
+        self.progress.setVisible(locked)
+        self.progress.reset()
+
+    def _show_progress(self, count: int, total: int, text: str) -> None:
+        self.progress.setRange(0, total)
+        self.progress.setValue(count)
+        self.statusBar().showMessage(text)
+
+    def _update_finished(self, message: str) -> None:
+        self.running = None
+        self._lock(False)
+        self.log.appendPlainText(message)
+        self.show_ranking()  # prices were saved: rank again
+        self.statusBar().showMessage(message.splitlines()[0])
+        QApplication.alert(self)  # the player may be in the game window
+        if self._close_when_done:
+            self.close()
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Closing during an update stops it first, so the automation ends cleanly (the clipboard
+        restored, the focus tracker released); the window closes when it has stopped."""
+        if self.running is None:
+            event.accept()
+            return
+        self._close_when_done = True
+        self.stop_update()
+        event.ignore()
+
+    # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
+    def confirm_update(self, text: str) -> bool:
+        answer = QMessageBox.question(self, self.tr("Atualizar preços"), text)
+        return answer == QMessageBox.StandardButton.Yes
+
+    def ask_market_open(self, category: str) -> bool:
+        QApplication.alert(self)
+        box = QMessageBox(self)
+        box.setWindowTitle(self.tr("Atualizar preços"))
+        text = self.tr("Abra o mercado de {0} no jogo e clique em Pronto.").format(category)
+        if self.running is not None and self.running.automated:
+            text += " " + self.tr("Depois clique na janela do Dofus: a leitura começa.")
+        box.setText(text)
+        ready = box.addButton(self.tr("Pronto"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(self.tr("Parar"), QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return box.clickedButton() is ready
+
+    def offer_typing(self, category: str) -> bool:
+        QApplication.alert(self)
+        answer = QMessageBox.question(
+            self,
+            self.tr("Atualizar preços"),
+            self.tr("Os preços de alguns {0} não foram lidos. Deseja digitá-los?").format(category),
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def ask_price_list(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        QApplication.alert(self)
+        dialog = PriceListDialog(label, category, requests, self)
+        dialog.exec()
+        return dialog.answers
+
+    def confirm_unverifiable_focus(self) -> bool:
+        answer = QMessageBox.warning(
+            self,
+            self.tr("Atualizar preços"),
+            self.tr(
+                "Neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
+                "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: "
+                "tecla F8 ou mouse no canto superior esquerdo da tela.\n\nDeseja continuar mesmo assim?"
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     # ---- what the table shows, for tests
     def shown(self) -> dict[str, list[str]]:
@@ -453,6 +700,87 @@ class PriceDialog(QDialog):
             self.error.hide()
 
 
+class PriceListDialog(QDialog):
+    """The prices of one list in an update, typed together (owner, 2026-12-08): a market's
+    blacklisted names, the names that could not be read, or a whole market with reading off.
+
+    A field per name, its current price shown; clicking a field (or reaching it with Enter or Tab)
+    puts its name on the clipboard for the market search. Empty keeps the price (Q-01). Salvar,
+    Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
+    price is refused with a message and the dialog stays open. The update saves the answers."""
+
+    def __init__(self, label: str, category: str, requests: Sequence[PriceRequest], parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setWindowTitle(self.tr("{0} — {1}").format(label, category))
+        self.requests = list(requests)
+        self.answers: list[int | None] = [None] * len(self.requests)
+        self.edits: list[QLineEdit] = []
+        self._copied: str | None = None
+        form = QFormLayout()
+        form.addRow(
+            QLabel(
+                self.tr(
+                    "Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."
+                )
+            )
+        )
+        for request in self.requests:
+            edit = _PriceEdit(partial(self._turn_of, request.name))
+            edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(request.current)))
+            edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price, then Salvar
+            form.addRow(request.name, edit)
+            self.edits.append(edit)
+        self.error = QLabel()
+        self.error.setStyleSheet(f"color: {LOSS_COLOR}")
+        self.error.setWordWrap(True)
+        self.error.hide()
+        self.save = QPushButton(self.tr("Salvar"))
+        self.save.setAutoDefault(False)  # Enter goes to the next price; it does not close the dialog
+        self.save.clicked.connect(self.accept)
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        buttons.addWidget(self.save)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(self.error)
+        layout.addLayout(buttons)
+
+    def _turn_of(self, name: str) -> None:
+        if name == self._copied:
+            return  # not again when the player comes back from the game to the same field
+        self._copied = name
+        try:
+            clipboard.copy(name)
+        except PyperclipException as error:
+            self._show_error(self.tr("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
+
+    def done(self, result: int) -> None:
+        """Salvar, Esc or closing: keep the answers if every price is valid; otherwise stay open."""
+        answers: list[int | None] = []
+        for request, edit in zip(self.requests, self.edits, strict=True):
+            text = edit.text()
+            if not text.strip():
+                answers.append(None)
+                continue
+            try:
+                answers.append(parse_price(text))
+            except ValueError:
+                edit.setFocus()
+                self._show_error(
+                    self.tr(
+                        "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
+                        "ou deixe vazio para manter o preço atual."
+                    ).format(request.name)
+                )
+                return
+        self.answers = answers
+        super().done(result)
+
+    def _show_error(self, text: str) -> None:
+        self.error.setText(text)
+        self.error.show()
+
+
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
     app = QApplication(sys.argv)
     try:
@@ -462,4 +790,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         return 1
     window = RankingWindow(config)
     window.show()
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        wait_for_pending_emails(EMAIL_EXIT_TIMEOUT_SECONDS)
