@@ -811,7 +811,18 @@ def test_the_main_menu_offers_options_1_to_7(app: App, capsys: pytest.CaptureFix
     app.input.push(["0", "8", "7"])
 
     assert main.menu(app.config) == 7
-    assert capsys.readouterr().out.count("entre 1 e 7") == 2
+    out = capsys.readouterr().out
+    assert out.count("entre 1 e 7") == 2
+    # Owner, 2026-12-08: names that tell options 1 and 4 apart
+    assert (
+        "1. Atualizar preços e calcular lucros\n"
+        "2. Ver classificação de itens\n"
+        "3. Ver preços de recursos\n"
+        "4. Reler preços de venda de itens\n"
+        "5. Reler preços de compra de recursos\n"
+        "6. Escolher servidor\n"
+        "7. Encerrar\n"
+    ) in out
 
 
 @pytest.mark.parametrize(
