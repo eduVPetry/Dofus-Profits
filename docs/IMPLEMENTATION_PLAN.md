@@ -183,6 +183,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-22 | **Automation is opt-in (owner, 2026-12-07):** when the project is open sourced, it ships with **manual price entry as the default**; automated price reading is an explicit opt-in, because it may break Ankama's terms of service. Applies **everywhere**, the owner's own setup included: the owner opts in like any player. **Confirmed (owner, 2026-12-07):** in the future the default is manual, and the player can opt in to automation, in the window too (D-24) | Scheduled: the setting in Phase 12, in the window and in the terminal; manual by default at the latest from the release (Phase 16). Until then automation stays on as today |
 | D-23 | **The window behaves exactly like the terminal (owner, 2026-12-07):** same results, same rules, same files. Every difference is listed in §7 ("Differences from the terminal") and approved by the owner. **Typing prices works as in the terminal:** each price is saved as soon as it is confirmed; an invalid price is refused and asked again without affecting the others; nothing typed is thrown away; the name whose price is asked goes to the clipboard, for the market search | Typing prices: done (Phase 11). Enforced by shared code and by tests comparing both (§7, "Keeping the window and the terminal alike") |
 | D-24 | **The window reads prices from the game too (owner, 2026-12-07):** everything the terminal can read by automation (OCR), the window can, with the same rules (Q-06, Q-08, Q-09, D-5, D-8, D-10, D-11). Off by default in the future, opt-in (D-22) | Phase 12 |
+| D-25 | **An ingredient listed without a quantity counts 0 (owner, 2026-12-07):** if the game's website lists a recipe ingredient with no quantity, it is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item | Kept as it was; pinned by `tests/test_scraping.py` |
 
 ### Still open
 
@@ -628,11 +629,11 @@ The business rules were already well pinned: of the 43 bugs missed there, about 
 | Data files: a text ROI, a numeric timestamp (crashed instead of the message); the JSON layout; a new file's permissions | `test_io_utils.py` |
 | Settings: no professions, a blank or non-text blacklist name (crashed instead of the message), a one-hour threshold | `test_config.py` |
 
-**Open question for the owner:** an ingredient the website lists without a quantity is stored with quantity 0, so it adds nothing to the craft cost. Not changed (a business decision): skip the item, use 1, or keep 0?
+**Question answered by the owner (D-25):** an ingredient the website lists without a quantity is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item: keep 0. Now pinned by a test.
 
 **To repeat:** `mutmut run` (configured in `pyproject.toml`, about 9 minutes; too slow for CI). `main.py` is not in its `source_paths` yet; this audit added it on the copy.
 
-**Verification:** 616 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. Each targeted planted bug rerun and caught.
+**Verification:** 617 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. Each targeted planted bug rerun and caught.
 
 ### Next
 
