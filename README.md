@@ -84,9 +84,9 @@ python window.py               # com o ambiente ativado
 
 O servidor e **Recarregar** ficam no alto; embaixo, duas abas.
 
-**Itens** mostra a **classificação da opção 2**: escolha profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
+**Itens** mostra a **classificação da opção 2**: escolha profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Para ordenar por **Item, Nível, Preço de venda, Custo de craft, Lucro ou ROI**, clique no título da coluna: o primeiro clique põe o melhor no topo (de A a Z; o maior nível, preço de venda, lucro e ROI; o menor custo), e outro clique na mesma coluna inverte. As outras ordenações (min(venda, custo), custo/XP, lucro×XP) ficam em **Ordenar por**, que fica vazio enquanto a tabela está ordenada por uma coluna; escolher de novo a mesma ordenação inverte, como clicar de novo na coluna (o campo mostra "(invertida)"). A janela abre ordenada por lucro. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
 
-**Recursos** mostra os preços de compra dos recursos do servidor, como a **opção 3**: em ordem alfabética ou por preço (do mais barato; os de preço desconhecido no fim).
+**Recursos** mostra os preços de compra dos recursos do servidor, como a **opção 3**: clique no título **Recurso** para a ordem alfabética ou em **Preço de compra** para ordenar do mais barato; outro clique na mesma coluna inverte. Os de preço desconhecido ficam sempre no fim.
 
 **Digitar preços:** clique duas vezes num item (ou selecione-o e clique em **Editar preços…**) para informar o preço de venda dele e o preço de compra de cada ingrediente. Funciona como no terminal:
 
@@ -101,7 +101,7 @@ Ao fechar, a classificação se atualiza. A janela e o terminal podem ficar aber
 **Atualizar preços…** faz a **opção 1** com o que a janela mostra: os itens da profissão e do intervalo de níveis escolhidos (nas ordenações por XP, os itens ao alcance do seu nível), depois de confirmar quantos são. Como no terminal: primeiro os itens, depois os ingredientes, mercado por mercado; os preços recentes são mantidos.
 
 - A janela diz qual mercado abrir no jogo; clique em **Pronto** quando ele estiver aberto (ou **Parar**).
-- Com **Ler preços do jogo** marcado, a leitura começa quando você clica na janela do Dofus (veja Automação). Desmarcado, nenhum clique ou tecla é enviado e você digita os preços. É a mesma escolha da opção 7 do terminal, e fica salva.
+- Com **Ler preços do jogo automaticamente** marcado, a leitura começa quando você clica na janela do Dofus (veja Automação). Desmarcado, nenhum clique ou tecla é enviado e você digita os preços. É a mesma escolha da opção 7 do terminal, e fica salva.
 - Os preços a digitar vêm numa **lista por mercado**, um campo por nome: os da blacklist (antes da leitura), os que não foram lidos (no fim do mercado, se você quiser) ou, com a leitura desligada, todos. Cada campo copia o nome para a busca no mercado; vazio mantém o preço atual; fechar a lista guarda o que foi digitado.
 - O andamento aparece embaixo da tabela, uma linha por nome, como no terminal.
 - **Parar** interrompe antes da próxima leitura, mercado ou pergunta. Clicar na janela durante a leitura também interrompe (o jogo perde o foco), assim como F8 e o canto da tela. Os preços já obtidos ficam salvos. Fechar a janela durante uma atualização para a atualização primeiro.
