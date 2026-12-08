@@ -452,11 +452,11 @@ def menu(config: Config) -> int:
     print(f"\n<Servidor: {config.current_server.capitalize()}>")
     print(
         "========== Menu ==========\n"
-        "1. Calcular lucros\n"
-        "2. Ver preços de itens\n"
+        "1. Atualizar preços e calcular lucros\n"
+        "2. Ver classificação de itens\n"
         "3. Ver preços de recursos\n"
-        "4. Atualizar preços de itens\n"
-        "5. Atualizar preços de recursos\n"
+        "4. Reler preços de venda de itens\n"
+        "5. Reler preços de compra de recursos\n"
         "6. Escolher servidor\n"
         "7. Encerrar\n"
     )
