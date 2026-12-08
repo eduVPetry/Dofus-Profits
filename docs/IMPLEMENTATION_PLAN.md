@@ -596,6 +596,44 @@ Reviewed and not changed: the API refresh replacing typed recipes (D-9) and unna
 
 **Verification:** 477 passed, 16 skipped on Windows, coverage 98.1 %; CI passed. Not run in the game.
 
+### Do the tests check the business rules? Mutation testing (owner question, 2026-12-07) — done
+
+Coverage shows which lines ran, not whether a test fails when a rule breaks. So mutmut planted 3,537 small bugs in `app/` and `main.py`, one at a time (`<` made `<=`, `continue` made `break`, a value replaced...), and ran the whole suite against each, on a copy of the project. Not mutated: the window and the desktop adapters (they need Qt or a desktop), as in the coverage omit list. The tests against the owner's screenshots are git-ignored, so they ran neither here nor in CI.
+
+| Area | Planted bugs | Caught before | Caught now |
+|---|---|---|---|
+| Business rules (pricing, reading prices, ranking, price updates, automation safety) | 872 | 95 % | 97 % |
+| Data files and settings | 610 | 80 % | 83 % |
+| Terminal menus and prompts | 848 | 65 % | 72 % |
+| Screen reading and game control | 825 | 78 % | 78 % |
+| Website (recipes) | 217 | 66 % | 68 % |
+
+The business rules were already well pinned: of the 43 bugs missed there, about 7 mattered. What is still missed changes no behaviour, or only wording: prompt texts, file encodings (UTF-8 is Python 3.15's default), placeholder values after an error is already recorded, CSV line-ending options, the HTTP retry settings. Every gap below now has a test; none of them found a bug in the code, so no program code changed.
+
+| Gap (a bug that would have passed) | Test |
+|---|---|
+| Picking server 2 (every test had one server): prices would go to the other server's files | `test_flows.py`: prices saved for the chosen server; "Encerrar" and a number past it |
+| A Windows file locked through every retry reported as saved | `test_io_utils.py`: an error, the old content intact, no temporary file left |
+| An item left out of the recipe download (no recipe, unknown type, unknown ingredient) ending the whole list | `test_scraping.py` |
+| D-11: a lot at exactly 10 per unit taken for a single-digit price | `test_market_reading.py` |
+| The XP window's ends (levels 16 and 40 for a level-40 crafter) | `test_ranking.py` |
+| A typed price of 1 kama; level ranges `1-1` and `200-200`; levels 0 and 201 | `test_ui.py` |
+| A session that cannot start overwriting the user's clipboard | `test_automation.py` |
+| The "more than 20 readings" e-mail at exactly 20; the e-mail's subject and text | `test_flows.py` |
+| The confirmation when the focus cannot be checked (Wayland outside KDE): declining sends nothing | `test_flows.py` |
+| Each menu's range and its "Voltar"; the main menu's 1 to 7; the user level 1 to 200 | `test_flows.py` |
+| The catalogue's exact spelling winning over a look-alike; names kept as typed without a catalogue | `test_flows.py` |
+| The current price in the "type the price" question; the `[1/2]` counters of names kept without reading; each progress line's wording | `test_refresh.py` |
+| A zero profit shown green; the blank line between items; a listing with nothing ranked | `test_render.py` |
+| Data files: a text ROI, a numeric timestamp (crashed instead of the message); the JSON layout; a new file's permissions | `test_io_utils.py` |
+| Settings: no professions, a blank or non-text blacklist name (crashed instead of the message), a one-hour threshold | `test_config.py` |
+
+**Open question for the owner:** an ingredient the website lists without a quantity is stored with quantity 0, so it adds nothing to the craft cost. Not changed (a business decision): skip the item, use 1, or keep 0?
+
+**To repeat:** `mutmut run` (configured in `pyproject.toml`, about 9 minutes; too slow for CI). `main.py` is not in its `source_paths` yet; this audit added it on the copy.
+
+**Verification:** 616 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. Each targeted planted bug rerun and caught.
+
 ### Next
 
 - In the game: the faster not-for-sale detection; the mouse-corner abort (README "Teste manual"). F8 works on both systems (confirmed by the owner).

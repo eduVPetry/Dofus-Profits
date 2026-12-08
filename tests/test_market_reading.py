@@ -92,6 +92,9 @@ def _lots(*pairs: tuple[int, int]) -> list[Lot]:
         (_lots((1, 7), (10, 70000)), SUSPICIOUS),
         (_lots((1, 7)), SUSPICIOUS),  # nothing to back it up
         (_lots((1, 300), (1000, 9000)), SUSPICIOUS),  # 9 per unit in the big lot, alone
+        # 10 per unit is not single-digit: no other lot needed (D-11 is about prices under 10)
+        (_lots((1, 10)), price(10)),
+        (_lots((10, 100), (100, 1500)), price(10)),
         # Under 1 kama per unit, backed up: at least 1
         (_lots((100, 40), (1000, 300)), price(1)),
         # Order of the rows does not matter
