@@ -511,6 +511,8 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
             "reload",
             "update_prices",
             "reading",
+            "every_item",
+            "update_selected",
             "edit_prices",
         )
         states.append({name: getattr(window, name).isEnabled() for name in controls})
@@ -682,6 +684,7 @@ def test_declining_a_reread_reads_nothing(app: App, qt: QApplication) -> None:
     prompts = FakePrompts(confirm=lambda text: False)
     window = _window(app, prompts)
     window.start_items_reread()  # nothing selected: not even asked
+    window.start_selected_update()
     window.start_resources_reread()
 
     _select(window.resources, {"Ferro"})
@@ -710,6 +713,81 @@ def test_the_reread_buttons_are_locked_during_an_update(app: App, qt: QApplicati
 
     assert states and all(state == (False, False) for state in states)
     assert window.reread_items.isEnabled() and window.reread_resources.isEnabled()
+
+
+# ---------------------------------------------------------------- every item of the profession (step c)
+INCOMPLETE = "Cálculo incompleto (fora da classificação)"
+UNKNOWN_LEVEL = "Nível desconhecido (fora da classificação e do filtro de nível)"
+
+
+def test_every_item_lists_the_recipes_without_a_price_too(app: App, qt: QApplication) -> None:
+    app.write_recipes("ferreiro", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})  # no level (D-9)
+    app.write_items("ferreiro", {"Machado": {"sell_price": 900, "time_updated": ts(1)}})
+    window = _window(app, FakePrompts(), levels=(1, 30))
+    assert window.shown() == {INCOMPLETE: ["Machado"]}  # no ingredient prices: incomplete
+
+    window.every_item.setChecked(True)
+
+    assert window.shown() == {INCOMPLETE: ["Machado", "Espada"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
+    window.last_level.setValue(200)
+    assert window.shown()[INCOMPLETE] == ["Machado", "Espada", "Arco"]  # each listed once
+
+    window.every_item.setChecked(False)
+    assert window.shown() == {INCOMPLETE: ["Machado"]}
+
+
+def test_updating_selected_items_reads_them_and_their_ingredients(app: App, qt: QApplication) -> None:
+    app.write_resources({"Madeira": {"price": 40, "time_updated": ts(1)}})  # recent: kept
+    app.market.prices = {"Arco": 3000}
+    questions: list[str] = []
+    prompts = FakePrompts(confirm=_noting(questions))
+    window = _window(app, prompts, levels=(1, 200))
+    window.every_item.setChecked(True)
+    assert not window.update_selected.isEnabled()
+
+    window.item_search.setText("arco")
+    _select(window.table, {"Arco"})
+    window.update_selected.click()
+
+    assert questions[0].startswith(
+        "Atualizar os preços de 1 item(ns) selecionado(s) e dos seus ingredientes?\n\nOs preços recentes são mantidos."
+    )
+    assert app.market.calls == [("equipamentos", "Arco")]  # Madeira, its only ingredient, is recent
+    assert app.items("ferreiro")["Arco"]["sell_price"] == 3000
+    window.every_item.setChecked(False)
+    window.item_search.setText("")
+    assert window.shown() == {"Classificação": ["Arco"]}  # listed now, ranked with its prices
+
+
+def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication) -> None:
+    window = _window(app, FakePrompts(type_unread=False), levels=(1, 200))
+    window.every_item.setChecked(True)
+
+    _select(window.table, {"Arco"})
+    window.reread_items.click()
+
+    assert app.market.calls == [("equipamentos", "Arco")]  # not found
+    window.every_item.setChecked(False)
+    assert window.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as option 4 does (Q-01)
+
+
+def test_selected_items_that_cannot_be_kept_listed_start_nothing(
+    app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(self: PriceBook, name: str) -> None:
+        raise DataFileWriteError(Path("itens.json"), "disco cheio")
+
+    prompts = FakePrompts()
+    window = _window(app, prompts, levels=(1, 200))
+    window.every_item.setChecked(True)
+    _select(window.table, {"Arco"})
+    monkeypatch.setattr(PriceBook, "ensure_record", full_disk)
+
+    window.update_selected.click()
+    window.reread_items.click()
+
+    assert window.statusBar().currentMessage().startswith("Erro em um arquivo de dados")
+    assert prompts.asked == [] and window.running is None
 
 
 # ---------------------------------------------------------------- the switch (D-22)

@@ -111,7 +111,9 @@ Ao fechar, a classificação se atualiza. A janela e o terminal podem ficar aber
 
 **Reler preços selecionados** faz as **opções 4 e 5** com o que está selecionado (Ctrl ou Shift para selecionar vários): na aba Itens, relê o preço de venda dos itens; na aba Recursos, o preço de compra dos recursos. Lê de novo mesmo os preços recentes, como no terminal, sem os ingredientes. O resto funciona como em Atualizar preços: o mercado a abrir, a lista dos que não foram lidos, Parar. A seleção continua depois da atualização.
 
-Escolher itens por nome (inclusive itens ainda não listados) ainda é feito pelo terminal; depois, clique em **Recarregar**. A janela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
+**Todos os itens da profissão** lista também os itens que têm receita mas ainda não têm preço (é o "escolher itens por nome" das opções 1 e 4 do terminal): busque o item, selecione e clique em **Atualizar selecionados** (opção 1: o preço de venda e os dos ingredientes, mantendo os recentes) ou em **Reler preços selecionados** (opção 4). Um item atualizado continua listado, mesmo sem preço. Na janela não se digita receita: só aparecem itens com receita.
+
+A janela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
 
 ---
 

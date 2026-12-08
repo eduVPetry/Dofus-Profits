@@ -96,12 +96,18 @@ class Profession:
     def rows(self, items: Iterable[str]) -> list[Row]:
         return [(item, self.level(item), self.valuation(item)) for item in items]
 
-    def ranking_entries(self) -> tuple[list[Entry], list[Row]]:
+    def ranking_entries(self, *, every_recipe: bool = False) -> tuple[list[Entry], list[Row]]:
         """Every item with a stored price record, split into rankable entries and those of unknown level.
-        An unknown level cannot be placed by a level filter, the level sort or the XP sorts (D-9)."""
+        An unknown level cannot be placed by a level filter, the level sort or the XP sorts (D-9).
+        ``every_recipe`` adds the items with a recipe and no record yet (the window's "every item"):
+        without a sell price they are incomplete."""
+        names = self.items.names()
+        if every_recipe:
+            listed = set(names)
+            names += [item for item in self.recipes if item not in listed]
         entries: list[Entry] = []
         unknown_level: list[Row] = []
-        for item in self.items.names():
+        for item in names:
             level = self.level(item)
             valuation = self.valuation(item)
             if level is None:
@@ -110,10 +116,18 @@ class Profession:
                 entries.append(Entry(item, level, valuation))
         return entries, unknown_level
 
-    def ranking(self, sort: Sort, *, levels: tuple[int, int] | None = None, user_level: int | None = None) -> Ranking:
-        """Rank the stored items. ``levels`` (first, last) filters the other sorts; the XP sorts
-        take ``user_level`` instead and keep only the items within reach of it."""
-        entries, unknown_level = self.ranking_entries()
+    def ranking(
+        self,
+        sort: Sort,
+        *,
+        levels: tuple[int, int] | None = None,
+        user_level: int | None = None,
+        every_recipe: bool = False,
+    ) -> Ranking:
+        """Rank the stored items (``every_recipe``: and those with a recipe and no record yet).
+        ``levels`` (first, last) filters the other sorts; the XP sorts take ``user_level`` instead
+        and keep only the items within reach of it."""
+        entries, unknown_level = self.ranking_entries(every_recipe=every_recipe)
         if levels is not None and not sort.uses_xp:
             first, last = levels
             entries = [e for e in entries if first <= e.level <= last]

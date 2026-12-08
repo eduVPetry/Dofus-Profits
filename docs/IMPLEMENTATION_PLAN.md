@@ -763,7 +763,7 @@ Each one ends with a working program.
 | 10 | **Separate the logic from the terminal:** the steps of each option move out of `print`/`input`. The menu keeps working | Existing tests pass; the moved logic is tested without faking `input` |
 | 11 | **Ranking window**, and typing prices as in the terminal (D-23) | Same results as option 2 for the same data and filters, every value shown compared; prices typed as in the terminal |
 | 12 | **Price updates in the window, with automation (D-24)** — **done** (below). First: (a) the in-game check of the shared reading routine (pull request #12: one equipment, one resource, one consumable), so a problem there is not first seen in the window (**done**, owner, 2026-12-07); (b) options 1, 4 and 5's steps move out of `main.py` into shared code that the terminal and the window both call, as `refresh_prices` did in Phase 10 (the confirmation with the item count, reusing recent prices, market by market, the offer to type what could not be read, the e-mail after more than 20 readings, items then resources) (**done**, below); (c) the automation setting (D-22), in both (**done in the terminal**, below; the window's switch comes with its update step). (d) Typed prices asked a list at a time, for the window's form (**done**, below). (e) The window's update: option 1 on what the window shows, in a background thread, with a form per list, progress, Parar and the switch (**done, confirmed in the game by the owner**, below). Then the window: OCR in a background thread, progress, stop. While an update runs, prices are not typed elsewhere in the window, or every save goes through one thread (`PriceBook` is not thread-safe) | The flow tests run through the shared code; tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora, with automation on and off |
-| 13 | **The rest of the menu, in the window** (the terminal stays, D-27). Includes the resource prices (option 3), rereading chosen items and resources (options 4 and 5), choosing items by name, also items not yet listed, with the recipe typed when one is missing, the spelling of typed names (catalogue), the recipe update from the API at start (REL-01), and the data-file error message with how to restore a backup. The flow tests (`tests/test_flows.py`) keep driving `main.py`; the window's own tests check the same behaviour through the shared code | Every option behaves as in the terminal (D-23); both interfaces pass their tests |
+| 13 | **The rest of the menu, in the window** (the terminal stays, D-27). Includes the resource prices (option 3), rereading chosen items and resources (options 4 and 5), choosing items by name, also items not yet listed (in the window: every item with a recipe listed, then searched and selected; no recipe typed, owner 2026-12-08), the recipe update from the API at start (REL-01), and the data-file error message with how to restore a backup. The flow tests (`tests/test_flows.py`) keep driving `main.py`; the window's own tests check the same behaviour through the shared code | Every option behaves as in the terminal (D-23); both interfaces pass their tests |
 | 14 | **Items stored by `ankama_id`** instead of by name (BL-05; lifts the deferral recorded in §2 once Phases 9–13 are stable). Needed so a player can change the game language without losing prices and recipes | Existing data is **copied** to the new form only after a backup and the owner's confirmation (R-6); nothing is deleted; old files still load |
 | 15 | **Languages (D-20):** English, French and Spanish, besides Portuguese. Includes the number format, shown and typed (`1.500` today; `1,500` in English, `1 500` in French), the texts not marked yet (audit below), and the terminal's texts (D-27) | Each language listed below works, the game part confirmed in the game |
 | 16 | **First release:** package the real program (Phase 9 packaged only a proof), **the window and the terminal** (D-27); a per-user folder for data and settings, with existing data **copied** only after a backup and confirmation (R-6); licence notices (Qt's LGPL, Tesseract); D-17 to D-21 answered; manual entry the default (D-22); errors in the window shown to the player, since a packaged window has no console | A player installs it on Windows and on Linux without Python, and their prices survive an update of the program |
@@ -966,7 +966,7 @@ So the shared refresh asks typed prices a list at a time: `RefreshIO.ask_prices(
 
 ### Phase 13 — The rest of the menu, in the window — **in progress**
 
-**The terminal stays (D-27, owner, 2026-12-08):** Phase 13 no longer retires the menu. Order of the steps: (a) the resource prices (option 3); (b) rereading chosen items and resources (options 4 and 5); (c) choosing items by name, also items not yet listed, with the recipe typed when one is missing and the catalogue's spelling; (d) at start, the recipe update from the API (REL-01) and data-file errors shown in the window with how to restore a backup.
+**The terminal stays (D-27, owner, 2026-12-08):** Phase 13 no longer retires the menu. Order of the steps: (a) the resource prices (option 3); (b) rereading chosen items and resources (options 4 and 5); (c) choosing items by name, also items not yet listed (no recipe typed in the window, owner 2026-12-08); (d) at start, the recipe update from the API (REL-01) and data-file errors shown in the window with how to restore a backup.
 
 #### (a) The resource prices, in a tab — done (this pull request)
 
@@ -981,7 +981,7 @@ So the shared refresh asks typed prices a list at a time: `RefreshIO.ask_prices(
 
 **Verification:** 734 passed, 1 skipped; `app/window.py` and `app/price_book.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen: the prices next to their names.
 
-#### (b) Rereading the selected items and resources (options 4 and 5), and a search in each tab — done (this pull request)
+#### (b) Rereading the selected items and resources (options 4 and 5), and a search in each tab — done (pull request #33)
 
 **Reler preços selecionados**, in each tab, runs the terminal's option 4 on the items selected (`update_items`: their sell prices, read again even when recent, each name in its own market, no ingredients) or option 5 on the resources selected (`update_resources`). Both tables now allow several rows (Ctrl or Shift). The update is the same as Atualizar preços (Phase 12 e): a confirmation with the count, the market to open, typed prices as a list, Parar, the window locked; `PriceUpdate` now runs any of the shared steps it is given.
 
@@ -989,7 +989,7 @@ What differs from the terminal, as the window works from what it lists: the name
 
 **The selection stays** when the tables are shown again (after an update, a price typed, a new sort, Recarregar), with the item Editar preços acts on: a reread can be repeated, and before, any change cleared it. Also: the update buttons kept their size while the progress bar is hidden (they stretched across the window).
 
-**A search in each tab (owner request, 2026-12-08):** a field that shows only the names containing the text, case, accents and punctuation not counting (`normalize_name`, the title check's rule: "la" finds "Lã"). A group of the ranking with no match is hidden; otherwise its count reads "(2 de 3)". The search stays when the tables are shown again. It only changes what is shown: Atualizar preços still covers the level range, and a selected row the search hides is not reread nor edited (the buttons follow). The window's minimum width went from 1100 to 1147 pixels (the Itens row; the sort box, sized for its longest choice, takes most of it).
+**A search in each tab (owner request, 2026-12-08):** a field that shows only the names containing the text, case, accents and punctuation not counting (`normalize_name`, the title check's rule: "la" finds "Lã"). A group of the ranking with no match is hidden; otherwise its count reads "(2 de 3)". The search stays when the tables are shown again. It only changes what is shown: Atualizar preços still covers the level range, and a selected row the search hides is not reread nor edited (the buttons follow). The window's minimum width went from 1100 to 1147 pixels (the Itens row; the sort box, sized for its longest choice, takes most of it); step (c) splits that row in two.
 
 | Change | Files |
 |---|---|
@@ -1000,6 +1000,25 @@ What differs from the terminal, as the window works from what it lists: the name
 | Tests: items and resources reread even when recent (no ingredients; unread resources typed at the end), blacklisted resources typed, reading off as one list, declined or nothing selected, the buttons locked during an update and back after, the selection kept across a new sort and Recarregar | `tests/test_window_update.py` |
 
 **Verification:** 745 passed, 1 skipped; `app/window.py` and `app/window_update.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen. **To confirm in the game:** rereading a few selected items and resources.
+
+#### (c) Choosing items by name, also items not yet listed — done (this pull request)
+
+**Decided (owner, 2026-12-08):** no recipe is typed in the window, and items are chosen by listing them rather than in a dialog. **Todos os itens da profissão**, a checkbox in Itens, adds every item with a recipe and no price record yet (`Profession.ranking(every_recipe=True)`): without a sell price they rank as incomplete, or under unknown level, and the level filter and sorts apply as for the rest. The search of step (b) finds one by name; the catalogue's spelling is not needed, as the names come from the recipes and the search ignores case, accents and punctuation.
+
+**Atualizar selecionados** runs option 1 on the items selected (`update_profits` on those names: their sell prices, then their ingredients', recent prices kept), as the terminal's choice by name does. With Reler preços selecionados (option 4, step b) it covers what the terminal's options 1 and 4 do with typed names. **An item updated stays listed** even when no price was found, as in the terminal (`ensure_record`, Q-01), for the three updates on selected items; if the items file cannot be written, the update does not start and the status bar says why.
+
+What the terminal still does alone: an item with no recipe in the file (typed with its recipe there; BL-04).
+
+The Itens filters are now two rows (profession, sort, levels; then the search, the checkbox and the buttons), so the window is 1100 pixels wide again.
+
+| Change | Files |
+|---|---|
+| `ranking(every_recipe=…)`: also the items with a recipe and no record | `app/profession.py` |
+| The checkbox, Atualizar selecionados, items kept listed, the two rows | `app/window.py` |
+| README | `README.md` |
+| Tests: every recipe listed once, in the right group, and the level filter; the selected items and their ingredients updated (recent kept) and ranked after; an item reread without a price stays listed; an unwritable items file starts nothing; the new controls locked | `tests/test_window_update.py` |
+
+**Verification:** 749 passed, 1 skipped; `app/profession.py`, `app/window.py` and `app/window_update.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean; planted bugs (a duplicate in the listing; a reread without keeping the item listed) are caught. Looked at offscreen. **To confirm in the game:** updating an item not yet listed.
 
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
