@@ -178,9 +178,11 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-12 | The notification **sender is always `dofusprofits@gmail.com`** (a constant in `app/mailer.py`, the owner's explicit choice; this supersedes "no default sender" for the sender only). Its keyring entry (`dofusprofits.smtp` / `password`) **must not change**; a test pins both. `local.yaml` holds only `recipients`. A `sender` equal to the fixed address (from the earlier template) is accepted; any other is rejected with a message | Done |
 | D-14 | **The city does not matter (owner, 2026-12-07):** prices are the same across a server's cities (the city once changed where the market was on screen). All city settings are removed | Done |
 | D-15 | **The API is trusted (owner, 2026-12-07):** no guard against ingredients it fails to name | No change |
-| D-16 | **Players are the future audience (owner, 2026-12-07):** the project is to be open sourced, mostly for players, with a **desktop window** instead of the terminal menu. The owner mostly browses rankings with different filters, and uses the level range to update prices. Tab completion of names is not wanted | Planned, not started: §7 |
-| D-20 | **Translation (owner, 2026-12-07):** the interface and the game language are to support **English, French and Spanish** besides Portuguese. Portuguese stays the default. This extends Q-11 (code in English, interface in Portuguese) | Planned, not started: §7 |
-| D-22 | **Automation is opt-in (owner, 2026-12-07):** when the project is open sourced, it ships with **manual price entry as the default**; automated price reading is an explicit opt-in, because it may break Ankama's terms of service. Applies **everywhere**, the owner's own setup included: the owner opts in like any player | Planned, not started: §7 |
+| D-16 | **Players are the future audience (owner, 2026-12-07):** the project is to be open sourced, mostly for players, with a **desktop window** instead of the terminal menu. The owner mostly browses rankings with different filters, and uses the level range to update prices. Tab completion of names is not wanted | In progress: §7 (Phases 9 to 11) |
+| D-20 | **Translation (owner, 2026-12-07):** the interface and the game language are to support **English, French and Spanish** besides Portuguese. Portuguese stays the default. This extends Q-11 (code in English, interface in Portuguese) | Planned: Phase 15. Window texts are marked for translation from Phase 11 on, with gaps (§7, audit) |
+| D-22 | **Automation is opt-in (owner, 2026-12-07):** when the project is open sourced, it ships with **manual price entry as the default**; automated price reading is an explicit opt-in, because it may break Ankama's terms of service. Applies **everywhere**, the owner's own setup included: the owner opts in like any player. **Confirmed (owner, 2026-12-07):** in the future the default is manual, and the player can opt in to automation, in the window too (D-24) | Scheduled: the setting in Phase 12, in the window and in the terminal; manual by default at the latest from the release (Phase 16). Until then automation stays on as today |
+| D-23 | **The window behaves exactly like the terminal (owner, 2026-12-07):** same results, same rules, same files. Every difference is listed in §7 ("Differences from the terminal") and approved by the owner. **Typing prices works as in the terminal:** each price is saved as soon as it is confirmed; an invalid price is refused and asked again without affecting the others; nothing typed is thrown away; the name whose price is asked goes to the clipboard, for the market search | Typing prices: done (Phase 11). Enforced by shared code and by tests comparing both (§7, "Keeping the window and the terminal alike") |
+| D-24 | **The window reads prices from the game too (owner, 2026-12-07):** everything the terminal can read by automation (OCR), the window can, with the same rules (Q-06, Q-08, Q-09, D-5, D-8, D-10, D-11). Off by default in the future, opt-in (D-22) | Phase 12 |
 
 ### Still open
 
@@ -602,15 +604,15 @@ Reviewed and not changed: the API refresh replacing typed recipes (D-9) and unna
 
 ---
 
-## 7. Desktop window for players (D-16) — proposed, not started
+## 7. Desktop window for players (D-16) — in progress (Phases 9 to 11)
 
-No code has been written for this. The goal (a desktop window, for players) is the owner's decision. The toolkit, the order and the details below are a proposal to review.
+The goal (a desktop window, for players) is the owner's decision. The window behaves exactly like the terminal (D-23) and reads prices from the game too, as an opt-in (D-22, D-24). Phases 9 to 11 are done or waiting on a test (progress below); the order and the details of the later phases are a proposal to review.
 
 ### Toolkit
 
 **PySide6 (Qt), packaged with PyInstaller**, so a player downloads a program and does not install Python.
 
-- `uv pip compile --only-binary :all:` resolves both for Python 3.15 on Linux and Windows (2026-12-07; PySide6 6.9.3 for the default Linux target, 6.12.1 for Windows). **Nothing was installed or run**, so this does not show that they work.
+- PySide6 6.12.1 (`pyside6-essentials`, pinned in `constraints.txt`) and PyInstaller 6.22.3. The window's tests run in CI on Linux and Windows (Qt's offscreen mode). The packaging proof was built and run on Fedora; **the Windows build is still to test** (Phase 9).
 - PySide6's LGPL licence is compatible with the project's GPL-3.
 - Rejected: **Textual** (still a terminal, which does not suit players); **a local web page** (adds a server and web code for no clear gain to players); **Typer/Click** (the app is not driven by commands).
 
@@ -618,7 +620,9 @@ No code has been written for this. The goal (a desktop window, for players) is t
 
 - **Filters:** profession, level range, sort (the seven of option 2). The XP sorts ask for the profession level instead of a range, as today.
 - **Ranking table** that updates when a filter changes. Best item **first** (the terminal puts it last, next to the prompt). Incomplete items and items of unknown level stay clearly separated (D-7, D-9).
-- **"Atualizar preços"** for the same profession and level range, with progress and a stop button. It asks for each price by hand unless the player has turned automation on (D-22). F8, the mouse corner and loss of focus still abort (Q-09). As in option 1, it covers every **recipe** in the range, including items with no stored price that the ranking does not list yet.
+- **The same behaviour as the terminal (D-23):** same results, rules and files; the differences are listed below and approved by the owner.
+- **"Atualizar preços"** for the same profession and level range, with progress and a stop button. **It reads prices from the game as the terminal does (D-24)** when the player has turned automation on, and asks for each price by hand otherwise (D-22). F8, the mouse corner and loss of focus still abort (Q-09). As in option 1, it covers every **recipe** in the range, including items with no stored price that the ranking does not list yet.
+- **Later (owner, 2026-12-07):** a light/dark mode switch. Not in a phase yet.
 - Then the rest of the menu: resource prices, updating chosen items and resources, manual price and recipe entry, server choice, notifications.
 
 Unchanged: the business rules (unknown ≠ 0, cheapest unit lot, 2 % tax), the data files and their location, English code (Q-11). The interface stays in Portuguese until Phase 15 (D-20).
@@ -631,11 +635,12 @@ Each one ends with a working program.
 |---|---|---|
 | 9 | **Packaging proof:** a minimal PySide6 window that reads a saved image with Tesseract, built with PyInstaller | It runs on a Windows machine **without Python**. Linux is checked separately |
 | 10 | **Separate the logic from the terminal:** the steps of each option move out of `print`/`input`. The menu keeps working | Existing tests pass; the moved logic is tested without faking `input` |
-| 11 | **Ranking window**, manual price entry only | Same results as option 2 for the same data and filters |
-| 12 | **Price updates in the window:** OCR in a background thread, progress, stop | Tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora |
-| 13 | **The rest of the menu**, then retire the terminal interface | Every option has an equivalent; the owner approves removing the menu |
+| 11 | **Ranking window**, and typing prices as in the terminal (D-23) | Same results as option 2 for the same data and filters, every value shown compared; prices typed as in the terminal |
+| 12 | **Price updates in the window, with automation (D-24).** First: (a) the in-game check of the shared reading routine (pull request #12: one equipment, one resource, one consumable), so a problem there is not first seen in the window (**done**, owner, 2026-12-07); (b) options 1, 4 and 5's steps move out of `main.py` into shared code that the terminal and the window both call, as `refresh_prices` did in Phase 10 (the confirmation with the item count, reusing recent prices, market by market, the offer to type what could not be read, the e-mail after more than 20 readings, items then resources); (c) the automation setting (D-22), in both. Then the window: OCR in a background thread, progress, stop. While an update runs, prices are not typed elsewhere in the window, or every save goes through one thread (`PriceBook` is not thread-safe) | The flow tests run through the shared code; tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora, with automation on and off |
+| 13 | **The rest of the menu**, then retire the terminal interface. Includes the recipe update from the API at start (REL-01), the spelling of typed names (catalogue), choosing items not yet listed, and the data-file error message with how to restore a backup. **Before the menu goes, the flow tests (`tests/test_flows.py`, which drive `main.py`) move to drive the shared code or the window**, so the behaviour they describe is kept | Every option behaves as in the terminal (D-23); the flow tests pass without the menu; the owner approves removing the menu |
 | 14 | **Items stored by `ankama_id`** instead of by name (BL-05; lifts the deferral recorded in §2 once Phases 9–13 are stable). Needed so a player can change the game language without losing prices and recipes | Existing data is **copied** to the new form only after a backup and the owner's confirmation (R-6); nothing is deleted; old files still load |
-| 15 | **Languages (D-20):** English, French and Spanish, besides Portuguese | Each language listed below works, the game part confirmed in the game |
+| 15 | **Languages (D-20):** English, French and Spanish, besides Portuguese. Includes the number format, shown and typed (`1.500` today; `1,500` in English, `1 500` in French), and the texts not marked yet (audit below) | Each language listed below works, the game part confirmed in the game |
+| 16 | **First release:** package the real program (Phase 9 packaged only a proof); a per-user folder for data and settings, with existing data **copied** only after a backup and confirmation (R-6); licence notices (Qt's LGPL, Tesseract); D-17 to D-21 answered; manual entry the default (D-22); errors in the window shown to the player, since a packaged window has no console | A player installs it on Windows and on Linux without Python, and their prices survive an update of the program |
 
 ### Languages (D-20)
 
@@ -706,34 +711,79 @@ Done in small pull requests, smallest first: the mouse and keyboard protocol, on
 | Change | Files |
 |---|---|
 | **Mouse and keyboard protocols:** `Mouse` and `Keyboard` in `app/auto.py` list the calls it makes; `_Gui.mouse` and `_Gui.keyboard` use them instead of `Any`. mypy now checks that pynput's controllers and the Wayland devices (`app/uinput_input.py`) both have those calls (shown by renaming `Mouse.click` in `uinput_input.py`: mypy reports it). The test's fake keyboard accepted only text keys; widened to match | `app/auto.py`, `tests/test_auto.py` |
-| **One reading routine:** `_read_item` in `app/auto.py` does the steps every market shares (open the item, read the title, save the debug files, Esc); only reading the price rows differs, passed in as `_equipment_prices` or `_lot_prices`. Replaces `fetch_equipment_price`'s and `_fetch_lots_price`'s copies of those steps; the three `fetch_*_price` functions stay. **To check in the game:** one equipment, one resource and one consumable read as before | `app/auto.py` |
+| **One reading routine:** `_read_item` in `app/auto.py` does the steps every market shares (open the item, read the title, save the debug files, Esc); only reading the price rows differs, passed in as `_equipment_prices` or `_lot_prices`. Replaces `fetch_equipment_price`'s and `_fetch_lots_price`'s copies of those steps; the three `fetch_*_price` functions stay. **Checked in the game (owner, 2026-12-07):** equipment, resources and consumables read as before | `app/auto.py` |
 | **Profession object:** `Profession` (`app/profession.py`) loads a profession's item prices, its recipes and the server's resource prices once, and answers what options 1, 2 and 4 asked of them in loose variables: an item's level and valuation, the recipes in a level range, the ingredients, the rows to show, the ranking entries. `main.py`'s `valuation_of`, `level_of` and `item_rows` move into it. No change in behaviour; the option tests run through it unchanged | `app/profession.py`, `main.py`, `tests/test_profession.py` |
 | **Progress events (Observer):** `refresh_prices` and `enter_manually` print nothing. Each step is an event passed to `RefreshIO.progress` (`ItemStarted`, `PriceKept`, `PriceRead`, `ReadingSuspicious`, `PriceNotFound`, `BlacklistNotice`, `StepEnded`), and a typed price is asked with a `PriceRequest` (name, current price, whether a reading just failed) through `RefreshIO.ask_price`. `app/refresh_cli.py` prints them as before. **The terminal output is unchanged:** every test's printed output was recorded before the change and compared after it; the only difference was a temporary folder's name. New tests pin the event order a window will rely on | `app/refresh.py`, `app/refresh_cli.py`, `main.py`, `tests/test_refresh.py` |
 
 **Verification:** 502 passed, 1 skipped (`app/auto.py`, `app/profession.py`, `app/refresh.py` and `app/refresh_cli.py` 100 % covered; `main.py` leaves the same 17 lines uncovered as before); ruff, mypy (Linux and Windows) and deptry clean. The protocols change no behaviour; the reading routine is meant not to either, but only the game can confirm it.
 
-### Phase 11 — Ranking window — **in progress**
+### Phase 11 — Ranking window — **the three planned steps done** (pull requests #16, #17 and this one)
 
 Started before the Windows packaging test (Phase 9), on the owner's instruction (2026-12-07): assume for now that Qt and PyInstaller work for players on Windows. If that test fails, the window's toolkit is revisited.
 
 Steps, each its own pull request:
 1. **A record per sort** (this one).
 2. **The window:** PySide6 becomes an application dependency; a separate entry point opens it, and `main.py` keeps the terminal menu. Profession, level range and sort; the table updates when they change, best item first; incomplete items and items of unknown level in their own groups (D-7, D-9). Texts marked for translation (D-20). Tested with the same data as option 2's characterization tests.
-3. **Manual prices in the window:** typing a sell or resource price, saved at once as in the terminal.
+3. **Typing prices in the window,** as in the terminal (D-23).
 
 | Change | Files |
 |---|---|
 | **A record per sort:** `Sort` (`app/ranking.py`) holds each sort's menu number, label, key and direction; `SORTS` lists the seven in menu order and `sort_by_number` finds one. `rank` takes a `Sort`. Option 2's menu is built from `SORTS` (its text checked identical to the old one) | `app/ranking.py`, `main.py`, `tests/test_ranking.py` |
-| **The window:** `python window.py` opens it; `main.py` keeps the terminal menu. Server, profession, sort, and the level range (or the profession level for the XP sorts); the table updates when one changes, **best item first**, with incomplete items (D-7) and items of unknown level (D-9) in their own groups and what each incomplete item lacks. **Recarregar** reads the files again after prices change in the terminal. A broken data file is reported in the status bar and left alone. Texts go through Qt's `tr` (D-20). The results come from `Profession.ranking`, which option 2 now uses too, so both rank the same way by construction. `pyside6-essentials` 6.12.1 (and `shiboken6`) added to the requirements and pins; no other pin moved. The window does not refresh recipes from the API: `main.py` still does that at start | `window.py`, `app/window.py`, `app/profession.py`, `main.py`, `requirements.txt`, `constraints.txt`, `pyproject.toml`, `tests/test_window.py`, `README.md` |
+| **The window:** `python window.py` opens it; `main.py` keeps the terminal menu. Server, profession, sort, and the level range (or the profession level for the XP sorts); the table updates when one changes, **best item first**, with incomplete items (D-7) and items of unknown level (D-9) in their own groups and what each incomplete item lacks. **Recarregar** reads the files again after prices change in the terminal. A broken data file is reported in the status bar and left alone. Texts go through Qt's `tr` (D-20). The results come from `Profession.ranking`, which option 2 now uses too, so both rank the same way by construction. `pyside6-essentials` 6.12.1 (and `shiboken6`) added to the requirements and pins; no other pin moved. The window does not refresh recipes from the API: `main.py` still does that at start. CI installs Qt's system libraries on Linux (`libEGL` was missing on the runner) | `window.py`, `app/window.py`, `app/profession.py`, `main.py`, `requirements.txt`, `constraints.txt`, `pyproject.toml`, `.github/workflows/ci.yml`, `tests/test_window.py`, `README.md` |
+| **Typing prices in the window, as in the terminal (D-23):** double-click an item (or **Editar preços…**) to type its sell price and each ingredient's price, with the quantity and current price shown. Each price is saved as soon as it is confirmed (Enter, which goes on to the next price, or leaving the field; REL-02). An empty field keeps the price (Q-01). An invalid price is refused with a message and asked again; the others are not affected. Closing saves what was typed and not confirmed; if that refuses a price, the dialog stays open once to say so. The name whose price is asked goes to the clipboard, as in the terminal; a clipboard that cannot be used is reported and typing goes on. A price that cannot be saved is reported with the file, the problem and how to restore a backup. The ranking updates on closing. The terminal's price check moved into `parse_price` (`app/ui.py`), shared by both, with the terminal's behaviour unchanged | `app/window.py`, `app/ui.py`, `app/profession.py`, `typings/pyperclip.pyi`, `tests/test_window.py`, `tests/test_ui.py`, `README.md` |
+| **Prices saved by another program are kept (audit, below):** each change of a `PriceBook` reads the file again and changes only its own entry, so the window and the terminal can be open together. A file that became unreadable meanwhile is reported and not written; memory follows the file only after a successful write. **One change for the terminal:** a data file broken while an option runs now stops it with the usual message, where before it was overwritten with the copy loaded at the start | `app/price_book.py`, `tests/test_price_book.py` |
+| **Every value compared with option 2:** the window's tests compare each row's level, sell price, craft cost, profit, ROI and missing values with option 2's output, for the seven sorts over four level ranges and three profession levels (26 cases), on data with a missing ingredient price, a suspicious reading, an item without a recipe, an incomplete item and an unknown level | `tests/test_window.py` |
 
-**Verification:** 517 passed, 1 skipped; every test's printed output unchanged; `app/ranking.py`, `app/profession.py` and `app/window.py` 100 % covered. The window's tests compare it with option 2 run through the menu, for all seven sorts, on data with incomplete and unknown-level items; they run without a screen (Qt's offscreen mode). Rendered offscreen with sample data and looked at: the terminal's bright green was unreadable on white, so the window has darker colours. Not yet opened on a real desktop or on Windows; ruff, mypy (Linux and Windows) and deptry clean.
+**Verification:** 567 passed, 1 skipped; every test's printed output unchanged (525 tests compared before and after the price book change); `app/ranking.py`, `app/profession.py` and `app/window.py` 100 % covered. The window's tests compare it with option 2 run through the menu, value by value; with every number in the table made wrong on purpose, the 26 comparisons fail (before the audit, every test still passed). They run without a screen (Qt's offscreen mode). The new price-book tests fail on the previous code. Rendered offscreen with sample data and looked at: the terminal's bright green was unreadable on white, so the window has darker colours. **Opened by the owner on a real desktop (2026-12-07): it renders correctly**, with the ranking and the price dialog. Not yet opened on Windows; ruff, mypy (Linux and Windows) and deptry clean.
+
+### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
+
+An audit of Phases 9 onwards (owner request) asked whether the window behaves exactly like the terminal. **Before it, only the ranking was held to that, and only partly:** which items, in which group and order. The problems below were confirmed on throwaway data, never on the owner's.
+
+**How it is enforced now:**
+- **Shared code:** the window calls what the terminal calls: `Profession.ranking`, `format_price` and `format_kamas`, `missing_inputs`, `parse_price`, `PriceBook`. From Phase 12 on, the options' steps too (Phase 12 b).
+- **Tests comparing both:** every value of the ranking against option 2 (26 cases); typing prices against the terminal's rules (saved when confirmed, refused and asked again, empty keeps, nothing thrown away, the clipboard).
+- **A rule for each phase:** Phases 12 and 13 are done only when their flows behave as in the terminal; each difference is listed below.
+
+| Finding | Status |
+|---|---|
+| A save in the window **undid prices the terminal had saved meanwhile**: each save wrote the whole file from the copy loaded when the window opened. Resource prices are shared by every profession on a server | **Fixed** (Phase 11): `PriceBook` reads the file again before each change |
+| A **failed save was invisible** (the error went to the console only, which a packaged window lacks) and partial, and the window went on ranking with the unsaved price | **Fixed**: the dialog shows the file, the problem and how to restore a backup; memory follows the file only after a successful write. Errors elsewhere in the window: Phase 16 |
+| The window's tests compared **only names and order**: with every number in the table wrong, all of them still passed | **Fixed**: every value compared, 26 cases |
+| **Typing prices differed** from the terminal: all prices saved together on Save, nothing saved if one was invalid, Cancel threw them away, no clipboard | **Fixed** (D-23) |
+| Options 1, 4 and 5's steps are still in `main.py`: the window would have to write them again, and the two would drift apart | Phase 12 (b) |
+| D-22 had no phase; the terminal still reads by automation by default | Phase 12 (c) and Phase 16 |
+| The window cannot add an item: it lists only items with a saved price, so a new player sees an empty table | Phase 12 (the update covers every recipe in the range) and Phase 13 (choosing items) |
+| The window does not update recipes from the API; Phase 13's list did not include it, nor the spelling of typed names | Phase 13 |
+| Retiring the terminal would drop the behaviour it is tested against (`tests/test_flows.py` drives `main.py`) | Phase 13: the flow tests move first |
+| No phase packaged the real program. Its data root is the code's folder (D-4): replacing the program to update it would delete a player's prices, and on Windows it may not be writable | Phase 16 |
+| Phase 12 runs OCR in a thread, and `PriceBook` is not thread-safe | Phase 12 |
+| The shared reading routine (pull request #12) is not yet checked in the game | **Done (owner, 2026-12-07):** price updates in the terminal with automation and the OCR debug output on worked in all three markets (equipment, resources, consumables). Phase 12 (a) is done |
+| **Translations:** Qt's extractor (`pyside6-lupdate`) finds 32 texts in the window, but not the seven sort names (passed as a variable), "desconhecido" in the price cells, the words of the "Faltando" column, or error details. Number formats are not planned: an English player typing `1,500` is refused | Phase 15 |
+| Out-of-date text: §7's title, the toolkit paragraph, the status of D-16, D-20 and D-22 | **Fixed** in this update |
+
+### Differences from the terminal
+
+Each one needs the owner's approval (D-23); any other difference is a bug. Answers from the owner on 2026-12-07.
+
+| Difference | Status |
+|---|---|
+| The best item first (the terminal puts it last, next to the prompt) | In the plan since D-16 ("What the window does") |
+| ~~A level range typed backwards is accepted and turned around~~ | **Not approved:** now refused as in the terminal. The window shows nothing and says why, with the two levels in red, until the first level is at most the last |
+| Item counts in the group headings and in the status bar | Approved |
+| Darker colours: the terminal's are made for a dark background | Approved. A light/dark mode switch is planned for later |
+| The filters start already chosen (sort Lucro, levels 1–200, profession level 200), so a ranking shows as soon as the window opens; the terminal shows nothing until you have answered its three questions (sort, then range or profession level) | Approved |
+| The window opens on the first server in `config/config.yaml`; the terminal asks for the server first | Approved |
+| The price dialog shows each ingredient's quantity and current price, and marks each price "salvo" or "inválido, não salvo" | Approved |
+| The window does not update recipes from the API at start | Temporary: Phase 13 |
 
 ### Risks
 
+- **Two programs saving the same file in the same instant** can still lose one price: `PriceBook` reads the file again before each change, but there is no lock.
 - **Packaging** is the largest unknown, which is why it comes first: bundling Tesseract and its Portuguese data, the Linux input libraries, the download size, and Windows warnings about an unsigned program.
 - **Focus:** the window takes focus when the player clicks it, so an update must give the player time to switch to the game before any input is sent. On one monitor the progress is hidden while the game is in front.
-- **Data location:** a packaged program cannot keep data under `<repo>/app/` (D-4). A per-user folder is needed, and existing data must be **copied** to it only with confirmation and a backup (R-6).
-- **Configuration:** `config/config.yaml` and `config/local.yaml` need a per-user place too, and the e-mail sender (D-12) depends on a password in each machine's keyring, which other players will not have.
+- **Data location:** a packaged program cannot keep data under `<repo>/app/` (D-4). A per-user folder is needed, and existing data must be **copied** to it only with confirmation and a backup (R-6). Phase 16.
+- **Configuration:** `config/config.yaml` and `config/local.yaml` need a per-user place too, and the e-mail sender (D-12) depends on a password in each machine's keyring, which other players will not have. Phase 16.
 
 ### Open questions (before publishing)
 

@@ -83,7 +83,17 @@ python window.py               # com o ambiente ativado
 
 Mostra a **classificação da opção 2** numa janela: escolha servidor, profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
 
-Por enquanto a janela só **mostra** os preços: para atualizá-los, use o menu do terminal (`main.py`) e clique em **Recarregar**. A janela também não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
+**Digitar preços:** clique duas vezes num item (ou selecione-o e clique em **Editar preços…**) para informar o preço de venda dele e o preço de compra de cada ingrediente. Funciona como no terminal:
+
+- cada preço é salvo assim que confirmado, com Enter (que passa ao próximo) ou ao sair do campo;
+- campo vazio mantém o preço atual; os preços aceitam `1500` ou `1.500`;
+- um preço inválido é recusado com uma mensagem e os outros não são afetados;
+- ao fechar, o que foi digitado e não confirmado é salvo;
+- o nome do item ou recurso da vez vai para a área de transferência, para colar na busca do mercado.
+
+Ao fechar, a classificação se atualiza. A janela e o terminal podem ficar abertos juntos: cada preço salvo por um não desfaz os do outro.
+
+Ler os preços do jogo (automação) ainda é feito pelo menu do terminal (`main.py`); depois, clique em **Recarregar**. A janela também terá a automação, opcional (veja o plano, D-22 e D-23). Ela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
 
 ---
 

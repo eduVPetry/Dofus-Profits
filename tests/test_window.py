@@ -1,4 +1,5 @@
-"""The ranking window (Phase 11): the same results as option 2, best item first."""
+"""The ranking window (Phase 11): the same results as option 2, best item first, and prices
+typed as in the terminal (D-23)."""
 
 from __future__ import annotations
 
@@ -6,16 +7,27 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set before Qt loads
 
+import json
+import re
 from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
 import pytest
-from flow_harness import SERVER, App, split_ranking, ts, unknown_level_names
-from PySide6.QtWidgets import QApplication
+from flow_harness import SERVER, App, parse_items, split_ranking, ts, unknown_level_names
+from pyperclip import PyperclipException
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QFocusEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QPushButton
 
 import main
-from app.path_utils import get_profession_path
+from app import clipboard, price_book
+from app.io_utils import DataFileWriteError, save_data
+from app.path_utils import get_profession_path, get_resources_path
+from app.price_book import PriceBook
 from app.ranking import SORTS
-from app.window import RankingWindow
+from app.window import NAME, PriceDialog, PriceField, RankingWindow
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Classificação",
@@ -50,6 +62,14 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     return app
 
 
+@pytest.fixture(autouse=True)
+def copied(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The names the window puts on the clipboard. The real clipboard is never touched."""
+    names: list[str] = []
+    monkeypatch.setattr(clipboard, "copy", names.append)
+    return names
+
+
 def _window(app: App) -> RankingWindow:
     return RankingWindow(app.config)
 
@@ -58,35 +78,137 @@ def _choose_sort(window: RankingWindow, number: int) -> None:
     window.sort.setCurrentIndex([sort.number for sort in SORTS].index(number))
 
 
-@pytest.mark.parametrize(
-    "number, terminal_answer",
-    [(1, "1-200"), (2, "1-200"), (3, "1-200"), (4, "1-200"), (5, "1-200"), (6, "30"), (7, "30")],
+# ---------------------------------------------------------------- the same results as option 2
+# A row as both show it: (name, level, sell price, craft cost, profit, ROI, what is missing)
+Shown = tuple[str, int | None, int | None, int | None, int | None, str | None, list[str]]
+
+_TERMINAL_ROI = re.compile(
+    r"\\?\[(?P<name>[^\]\n]+)\]\[/#00AAFF\][^\n]*\n(?:[^\n]*\n){2}Lucro: [^\n]*\(ROI: (?P<roi>[^)]+)\)"
 )
-def test_every_sort_shows_what_option_2_shows_best_first(
+
+
+def _every_kind_of_row(app: App) -> None:
+    """Besides the fixture's items: a missing ingredient price, a suspicious reading (D-11) and a
+    price without a recipe."""
+    recipes = {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()}
+    recipes |= {
+        "E": {"level": 15, "recipe": {"Ferro": 100}},
+        "F": {"recipe": {"Ferro": 100}},
+        "G": {"level": 12, "recipe": {"Ferro": 1, "Ouro": 2}},
+        "H": {"level": 22, "recipe": {"Ferro": 3}},
+    }
+    app.write_recipes("ferreiro", recipes)
+    items: dict[str, Any] = {n: {"sell_price": sell, "time_updated": ts(1)} for n, (_, sell, _) in ITEMS.items()}
+    items |= {
+        "E": {},
+        "F": {"sell_price": 500, "time_updated": ts(1)},
+        "G": {"sell_price": 90, "time_updated": ts(1)},
+        "H": {"sell_price": 80, "time_updated": ts(2), "suspicious_reading": ts(1)},
+        "Sem receita": {"sell_price": 70, "time_updated": ts(1)},
+    }
+    app.write_items("ferreiro", items)
+
+
+def _number(text: str) -> int | None:
+    return None if text in ("desconhecido", "incompleto") else int(text.replace(".", ""))
+
+
+def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
+    groups: dict[str, list[Shown]] = {}
+    for i in range(window.table.topLevelItemCount()):
+        header = window.table.topLevelItem(i)
+        assert header is not None
+        rows: list[Shown] = []
+        for j in range(header.childCount()):
+            child = header.child(j)
+            assert child is not None
+            name, level, sell, cost, profit, roi, missing = (child.text(c) for c in range(7))
+            rows.append(
+                (
+                    name,
+                    _number(level),
+                    _number(sell),
+                    _number(cost),
+                    _number(profit),
+                    roi or None,
+                    missing.split(", ") if missing else [],
+                )
+            )
+        groups[header.text(NAME).rsplit(" (", 1)[0]] = rows
+    return groups
+
+
+def _terminal_rows(rendered: str) -> dict[str, list[Shown]]:
+    """Option 2's output as the window shows it: the ranking turned around, best first."""
+    items = parse_items(rendered)
+    roi = {m["name"]: m["roi"] for m in _TERMINAL_ROI.finditer(rendered)}
+
+    def rows(names: list[str]) -> list[Shown]:
+        shown = [(n, items[n]) for n in names]
+        return [(n, i.level, i.sell_price, i.craft_cost, i.profit, roi.get(n), i.missing) for n, i in shown]
+
+    ranked, incomplete = split_ranking(rendered)
+    groups = {
+        RANKED: rows(list(reversed(ranked))),
+        INCOMPLETE: rows(incomplete),
+        UNKNOWN: rows(unknown_level_names(rendered)),
+    }
+    return {title: shown for title, shown in groups.items() if shown}
+
+
+CASES = [
+    (sort.number, answer) for sort in SORTS if not sort.uses_xp for answer in ("1-200", "10-25", "26-200", "12-12")
+]
+CASES += [(sort.number, answer) for sort in SORTS if sort.uses_xp for answer in ("30", "20", "12")]
+
+
+@pytest.mark.parametrize("number, terminal_answer", CASES)
+def test_every_sort_and_filter_shows_what_option_2_shows_best_first(
     qt: QApplication, app: App, number: int, terminal_answer: str
 ) -> None:
+    _every_kind_of_row(app)
     app.run(main.option2, ["1", str(number), terminal_answer])
-    ranked, incomplete = split_ranking(app.displayed[-1])
-    unknown = unknown_level_names(app.displayed[-1])
 
     window = _window(app)
-    window.user_level.setValue(30)
     _choose_sort(window, number)
+    if "-" in terminal_answer:
+        first, last = map(int, terminal_answer.split("-"))
+        window.first_level.setValue(first)
+        window.last_level.setValue(last)
+    else:
+        window.user_level.setValue(int(terminal_answer))
 
-    shown = window.shown()
-    assert shown.get(RANKED, []) == list(reversed(ranked))
-    assert shown.get(INCOMPLETE, []) == incomplete
-    assert shown.get(UNKNOWN, []) == unknown
+    assert _window_rows(window) == _terminal_rows(app.displayed[-1])
 
 
-def test_the_level_range_filters_and_may_be_typed_backwards(qt: QApplication, app: App) -> None:
+def test_the_level_range_filters(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    _choose_sort(window, 2)
+
+    window.first_level.setValue(15)
+    window.last_level.setValue(25)
+
+    assert window.shown()[RANKED] == ["D", "B", "E"]  # highest level first; E has a level but no price
+
+
+def test_a_backwards_range_is_refused_as_in_the_terminal(qt: QApplication, app: App) -> None:
+    # The terminal refuses 25-15 and asks again: run() fails if an answer is left unused
+    app.run(main.option2, ["1", "2", "25-15", "15-25"])
+    assert app.input.prompts.count(app.input.prompts[-1]) == 2  # the range was asked twice
+
     window = _window(app)
     _choose_sort(window, 2)
 
     window.first_level.setValue(25)
     window.last_level.setValue(15)
 
-    assert window.shown()[RANKED] == ["D", "B", "E"]  # highest level first; E has a level but no price
+    assert window.shown() == {}  # nothing ranked until the range is valid
+    assert "Intervalo de níveis inválido" in window.statusBar().currentMessage()
+
+    window.last_level.setValue(30)
+
+    assert window.shown()[RANKED] == ["C", "D"]
+    assert window.first_level.styleSheet() == ""
 
 
 def test_xp_sorts_ask_for_the_profession_level_instead_of_a_range(qt: QApplication, app: App) -> None:
@@ -150,3 +272,258 @@ def test_without_professions_the_window_says_so(qt: QApplication, app: App) -> N
 
     assert window.shown() == {}
     assert "Nenhum servidor ou profissão" in window.statusBar().currentMessage()
+
+
+# ---------------------------------------------------------------- typing prices, as in the terminal
+def _select(window: RankingWindow, name: str) -> None:
+    for i in range(window.table.topLevelItemCount()):
+        header = window.table.topLevelItem(i)
+        assert header is not None
+        for j in range(header.childCount()):
+            row = header.child(j)
+            if row is not None and row.text(0) == name:
+                window.table.setCurrentItem(row)
+                return
+    raise AssertionError(f"{name} is not shown")
+
+
+def _saved(path: Path) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def _items() -> dict[str, Any]:
+    return _saved(get_profession_path(SERVER, "ferreiro"))
+
+
+def _resources() -> dict[str, Any]:
+    return _saved(get_resources_path(SERVER))
+
+
+def _files() -> tuple[bytes, bytes]:
+    return get_profession_path(SERVER, "ferreiro").read_bytes(), get_resources_path(SERVER).read_bytes()
+
+
+def _dialog(qt: QApplication, app: App, item: str = "E") -> PriceDialog:
+    """E's dialog, open: E has no sell price, and its recipe is Ferro ×100."""
+    window = _window(app)
+    assert window._data is not None
+    dialog = PriceDialog(window._data, item)
+    dialog.show()
+    qt.processEvents()
+    return dialog
+
+
+def _type(qt: QApplication, field: PriceField, text: str, key: Qt.Key = Qt.Key.Key_Return) -> None:
+    """Click the field, type ``text`` and press ``key``."""
+    field.edit.setFocus()
+    qt.processEvents()
+    field.edit.clear()
+    QTest.keyClicks(field.edit, text)
+    QTest.keyClick(field.edit, key)
+    qt.processEvents()
+
+
+def test_each_price_is_saved_as_soon_as_it_is_confirmed(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    sell, ferro = dialog.fields
+    assert (sell.name, ferro.name) == ("E", "Ferro")  # the sell price, then each ingredient
+
+    _type(qt, sell, "1.500")  # Enter
+
+    assert _items()["E"] == {"sell_price": 1500, "time_updated": ts(0)}  # before the next price is typed
+    assert ferro.edit.hasFocus()  # Enter goes on to the next price, as the terminal asks for the next one
+    assert (sell.status.text(), sell.edit.placeholderText()) == ("salvo", "atual: 1.500")
+
+    _type(qt, ferro, "7", Qt.Key.Key_Tab)  # leaving the field confirms it too
+
+    assert _resources()["Ferro"] == {"price": 7, "time_updated": ts(0)}
+    assert dialog.saved == ["E", "Ferro"]
+
+
+def test_confirming_the_same_text_again_saves_nothing_new(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    sell = dialog.fields[0]
+    _type(qt, sell, "1500")
+    app.clock.advance(hours=1)
+
+    sell.edit.setFocus()
+    QTest.keyClick(sell.edit, Qt.Key.Key_Return)
+
+    assert _items()["E"]["time_updated"] == ts(0)
+    assert dialog.saved == ["E"]
+
+
+def test_an_invalid_price_is_refused_and_asked_again_without_touching_the_others(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    sell, ferro = dialog.fields
+    resources_before = get_resources_path(SERVER).read_bytes()
+
+    _type(qt, sell, "1500")
+    _type(qt, ferro, "1.5")  # not a whole number of kamas
+
+    assert ferro.edit.hasFocus()  # asked again, as in the terminal
+    assert ferro.status.text() == "inválido, não salvo"
+    assert not dialog.error.isHidden() and "Ferro" in dialog.error.text()
+    assert get_resources_path(SERVER).read_bytes() == resources_before
+    assert _items()["E"]["sell_price"] == 1500  # the price typed before stays saved
+
+    _type(qt, ferro, "15")
+
+    assert (ferro.status.text(), dialog.error.isHidden()) == ("salvo", True)
+    assert _resources()["Ferro"]["price"] == 15
+
+
+def test_an_empty_field_keeps_the_price(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    ferro = dialog.fields[1]
+    before = _files()
+
+    _type(qt, ferro, "")
+    _type(qt, ferro, "   ")
+
+    assert _files() == before
+    assert dialog.saved == []
+    assert ferro.edit.placeholderText() == "atual: 1"
+
+
+def test_closing_saves_what_was_typed_and_not_confirmed(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    dialog.fields[0].edit.setText("2000")  # typed, Enter not pressed
+
+    close = dialog.findChild(QPushButton)  # Fechar
+    assert close is not None
+    close.click()
+
+    assert not dialog.isVisible()
+    assert _items()["E"]["sell_price"] == 2000
+    assert dialog.saved == ["E"]
+
+
+def test_closing_with_an_invalid_price_stays_open_once_to_say_so(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    dialog.fields[1].edit.setText("abc")
+    before = _files()
+
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+    assert dialog.isVisible() and "Ferro" in dialog.error.text()
+
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+    assert not dialog.isVisible()
+    assert _files() == before
+
+
+def test_each_name_goes_to_the_clipboard_when_its_turn_comes(qt: QApplication, app: App, copied: list[str]) -> None:
+    dialog = _dialog(qt, app)
+    sell = dialog.fields[0]
+
+    _type(qt, sell, "1500")  # Enter: Ferro's turn
+    assert copied == ["E", "Ferro"]  # what the terminal copies before asking each price
+
+    # Back from the game to the same field: the clipboard is left alone
+    focus_in = QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason)
+    QApplication.sendEvent(dialog.fields[1].edit, focus_in)
+    assert copied == ["E", "Ferro"]
+
+
+def test_a_clipboard_that_cannot_be_used_is_said_and_typing_goes_on(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(text: str) -> None:
+        raise PyperclipException("nenhum programa de área de transferência")
+
+    monkeypatch.setattr(clipboard, "copy", fail)
+    dialog = _dialog(qt, app)
+    sell = dialog.fields[0]
+    sell.edit.setFocus()
+    qt.processEvents()
+
+    assert "área de transferência" in dialog.error.text() and not dialog.error.isHidden()
+
+    _type(qt, sell, "1500")
+    assert _items()["E"]["sell_price"] == 1500
+
+
+def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def resources_cannot_be_written(data: dict[str, Any], filename: Path) -> None:
+        if filename.name == "recursos.json":
+            raise DataFileWriteError(filename, "disco cheio")
+        save_data(data, filename)
+
+    monkeypatch.setattr(price_book, "save_data", resources_cannot_be_written)
+    dialog = _dialog(qt, app)
+    sell, ferro = dialog.fields
+
+    _type(qt, sell, "1500")
+    _type(qt, ferro, "15")
+
+    assert ferro.status.text() == "não salvo" and ferro.edit.hasFocus()
+    error = dialog.error.text()
+    assert "recursos.json" in error and "disco cheio" in error and "backup" in error
+    assert _items()["E"]["sell_price"] == 1500
+    assert _resources()["Ferro"]["price"] == 1
+    assert dialog.saved == ["E"]
+
+
+def test_prices_saved_meanwhile_by_the_terminal_are_kept(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)  # loaded before the terminal saves
+    PriceBook.items(get_profession_path(SERVER, "ferreiro")).set_price("A", 999)
+    PriceBook.resources(get_resources_path(SERVER)).set_price("Ouro", 50)
+    sell, ferro = dialog.fields
+
+    _type(qt, sell, "1500")
+    _type(qt, ferro, "7")
+
+    assert (_items()["A"]["sell_price"], _items()["E"]["sell_price"]) == (999, 1500)
+    assert (_resources()["Ouro"]["price"], _resources()["Ferro"]["price"]) == (50, 7)
+
+
+def test_an_item_without_recipe_only_asks_its_sell_price(qt: QApplication, app: App) -> None:
+    app.write_items("ferreiro", {"Avulso": {"sell_price": 10, "time_updated": ts(1)}})
+
+    assert [field.name for field in _dialog(qt, app, "Avulso").fields] == ["Avulso"]
+
+
+def test_saving_in_the_dialog_ranks_again(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    assert "E" in window.shown()[INCOMPLETE]
+
+    def type_and_close(dialog: PriceDialog) -> int:
+        dialog.fields[0].edit.setText("5000")
+        dialog.reject()  # closing saves it
+        return dialog.result()
+
+    monkeypatch.setattr(PriceDialog, "exec", type_and_close)
+    _select(window, "E")
+    window.edit_prices.click()
+
+    assert INCOMPLETE not in window.shown()
+    assert window.shown()[RANKED][0] == "E"  # profit 4800: the best
+
+
+def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    opened: list[str] = []
+
+    def record(dialog: PriceDialog) -> int:
+        opened.append(dialog.windowTitle())
+        return 0  # closed without typing
+
+    monkeypatch.setattr(PriceDialog, "exec", record)
+    assert not window.edit_prices.isEnabled()
+
+    header = window.table.topLevelItem(0)
+    assert header is not None
+    window.table.setCurrentItem(header)  # a group header is not an item
+    assert not window.edit_prices.isEnabled()
+    window.open_price_dialog()
+    assert opened == []
+
+    _select(window, "A")
+    assert window.edit_prices.isEnabled()
+    window.table.itemDoubleClicked.emit(window.table.currentItem(), 0)
+    assert opened == ["Preços de A"]

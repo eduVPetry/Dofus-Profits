@@ -13,6 +13,7 @@ from app.ui import (
     get_profession_input,
     get_quantities_input,
     get_ready_input,
+    parse_price,
     rprint,
 )
 
@@ -163,6 +164,17 @@ def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: in
 
     assert get_price_input("Preço: ") == expected
     assert mock_rprint.call_count == len(answers) - 1  # one message per rejected answer
+
+
+@pytest.mark.parametrize("raw, expected", [("1500", 1500), ("1.500", 1500), (" 7 ", 7), ("1.234.567", 1234567)])
+def test_parse_price_accepts_whole_kamas(raw: str, expected: int) -> None:
+    assert parse_price(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["", "0", "1.5", "12.34", "-3", "abc", "1,500"])
+def test_parse_price_rejects_anything_else(raw: str) -> None:
+    with pytest.raises(ValueError):
+        parse_price(raw)
 
 
 # -------------------------
