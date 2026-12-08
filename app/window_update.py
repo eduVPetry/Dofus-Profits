@@ -1,5 +1,6 @@
-"""The price update run from the window (Phase 12): option 1 on the profession and level range
-the window shows (owner, 2026-12-08), with the terminal's steps (``app/updates.py``).
+"""The price updates run from the window, with the terminal's steps (``app/updates.py``): option 1
+on the profession and level range the window shows (Phase 12, owner 2026-12-08), and rereading
+the items or resources selected (options 4 and 5, Phase 13 b).
 
 The update runs in a background thread, so the window keeps answering while prices are read.
 Each question (open a market, type a list of prices, type the ones that could not be read) is
@@ -30,7 +31,6 @@ from .config import Config
 from .io_utils import DataFileError
 from .mailer import SMTPConfig, send_email_in_background
 from .market_reading import Reading
-from .profession import Profession
 from .refresh import (
     BlacklistNotice,
     Event,
@@ -46,7 +46,7 @@ from .refresh import (
 )
 from .refresh_cli import SUSPICIOUS_TEXT
 from .render import format_kamas, format_price
-from .updates import Notification, Stage, UpdateIO, blacklists, update_profits
+from .updates import Notification, Stage, UpdateIO
 
 logger = logging.getLogger(__name__)
 
@@ -171,12 +171,11 @@ def desktop_backend() -> Backend:  # pragma: no cover - needs a graphical sessio
 # ---------------------------------------------------------------- one update
 @dataclass
 class PriceUpdate:
-    """Option 1 for ``names`` (chosen by ``levels``), run by ``run`` in a background thread."""
+    """One of the shared update steps (``work``, given this update's side effects), run by ``run``
+    in a background thread."""
 
     config: Config
-    data: Profession
-    names: list[str]
-    levels: tuple[int, int]
+    work: Callable[[UpdateIO], None]
     prompts: Prompts
     view: View
     bridge: Bridge
@@ -197,14 +196,7 @@ class PriceUpdate:
         """The whole update. Always ends with ``view.finished``, so the window is unlocked."""
         message = tr("Atualização interrompida por um erro. {0}").format(tr(PRICES_SAVED))
         try:
-            update_profits(
-                self.data,
-                self.names,
-                thresholds=self.config.thresholds,
-                blacklists=blacklists(self.config),
-                io=self._io(),
-                levels=self.levels,
-            )
+            self.work(self._io())
             message = tr("Atualização concluída.")
         except UpdateStopped:
             message = tr("Atualização interrompida. {0}").format(tr(PRICES_SAVED))

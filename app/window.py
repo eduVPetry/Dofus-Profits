@@ -9,7 +9,8 @@ Prices can be typed here (``PriceDialog``): an item's sell price and its ingredi
 each saved as soon as it is confirmed, as in the terminal.
 
 Atualizar preços runs option 1 for the profession and level range shown (Phase 12, owner
-2026-12-08; ``app/window_update.py``): the items, then their ingredients, market by market,
+2026-12-08; ``app/window_update.py``), and Reler preços rereads the items or resources selected,
+as options 4 and 5 do (Phase 13 b): the items, then their ingredients, market by market,
 read from the game in a background thread or typed, as the switch Ler preços do jogo says
 (D-22, shared with the terminal's menu option 7). Prices to type come as one form per list
 (``PriceListDialog``). While it runs, the rest of the window is locked.
@@ -26,7 +27,7 @@ from dataclasses import dataclass
 from functools import partial
 
 from pyperclip import PyperclipException
-from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtCore import QCoreApplication, QItemSelectionModel, Qt
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QFocusEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -54,12 +55,14 @@ from . import automation, clipboard
 from .config import Config, load_config, save_state
 from .io_utils import DataFileError
 from .mailer import wait_for_pending_emails
+from .market_reading import normalize_name
 from .price_book import PriceBook
 from .profession import Profession, Ranking, Row
 from .ranking import SORTS, XP_LEVEL_WINDOW, Sort
 from .refresh import PriceRequest
 from .render import format_kamas, format_price, missing_inputs
 from .ui import parse_price
+from .updates import UpdateIO, blacklists, update_items, update_profits, update_resources
 from .window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
@@ -114,6 +117,7 @@ class RankingWindow(QMainWindow):
         self._readers = readers
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
+        self._kept: tuple[set[str], str | None] = (set(), None)  # the selection, while the table is refilled
         self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
@@ -140,6 +144,16 @@ class RankingWindow(QMainWindow):
             self.tr("Preço de venda do item e preços dos ingredientes (ou clique duas vezes no item)")
         )
         self.edit_prices.setEnabled(False)
+        # Owner, 2026-12-08: a search in each tab; case, accents and punctuation do not count
+        self.item_search = self._search_box(self.tr("Buscar item"))
+        self.resource_search = self._search_box(self.tr("Buscar recurso"))
+        # Options 4 and 5 on what is selected: read again even when recent
+        self.reread_items = QPushButton(self.tr("Reler preços selecionados"))
+        self.reread_items.setToolTip(self.tr("Lê de novo o preço de venda dos itens selecionados, mesmo os recentes"))
+        self.reread_resources = QPushButton(self.tr("Reler preços selecionados"))
+        self.reread_resources.setToolTip(
+            self.tr("Lê de novo o preço de compra dos recursos selecionados, mesmo os recentes")
+        )
         self.update_prices = QPushButton(self.tr("Atualizar preços…"))
         self.update_prices.setToolTip(
             self.tr("Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes")
@@ -171,6 +185,7 @@ class RankingWindow(QMainWindow):
         )
         self.table.setRootIsDecorated(False)
         self.table.setUniformRowHeights(True)
+        self.table.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
 
         # Option 3: the resources' buy prices, by name or by price (owner, 2026-12-08: a tab)
         self.resource_sort = QComboBox()
@@ -180,6 +195,7 @@ class RankingWindow(QMainWindow):
         self.resources.setHeaderLabels([self.tr("Recurso"), self.tr("Preço de compra")])
         self.resources.setRootIsDecorated(False)
         self.resources.setUniformRowHeights(True)
+        self.resources.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         header = self.resources.header()
         header.setStretchLastSection(False)  # the price next to its name, not at the far edge
 
@@ -206,8 +222,10 @@ class RankingWindow(QMainWindow):
         )
         for level_widget in level_widgets:
             filters.addWidget(level_widget)
+        filters.addWidget(self.item_search)
         filters.addStretch()
         filters.addWidget(self.edit_prices)
+        filters.addWidget(self.reread_items)
         items_tab = QWidget()
         items_layout = QVBoxLayout(items_tab)
         items_layout.addLayout(filters)
@@ -216,7 +234,9 @@ class RankingWindow(QMainWindow):
         resource_filters = QHBoxLayout()
         resource_filters.addWidget(QLabel(self.tr("Ordenar por")))
         resource_filters.addWidget(self.resource_sort)
+        resource_filters.addWidget(self.resource_search)
         resource_filters.addStretch()
+        resource_filters.addWidget(self.reread_resources)
         resources_tab = QWidget()
         resources_layout = QVBoxLayout(resources_tab)
         resources_layout.addLayout(resource_filters)
@@ -231,6 +251,7 @@ class RankingWindow(QMainWindow):
         updates.addWidget(self.stop)
         updates.addWidget(self.reading)
         updates.addWidget(self.progress, 1)
+        updates.addStretch()  # the buttons keep their size while the bar is hidden
 
         layout = QVBoxLayout()
         layout.addLayout(top)
@@ -246,7 +267,12 @@ class RankingWindow(QMainWindow):
         self.profession.currentIndexChanged.connect(self.load_data)
         self.reload.clicked.connect(self.load_data)
         self.edit_prices.clicked.connect(self.open_price_dialog)
-        self.table.itemSelectionChanged.connect(lambda: self.edit_prices.setEnabled(self.selected_item() is not None))
+        self.table.itemSelectionChanged.connect(self._enable_for_selection)
+        self.resources.itemSelectionChanged.connect(self._enable_for_selection)
+        self.item_search.textChanged.connect(self._search_items)
+        self.resource_search.textChanged.connect(self._search_resources)
+        self.reread_items.clicked.connect(self.start_items_reread)
+        self.reread_resources.clicked.connect(self.start_resources_reread)
         self.table.itemDoubleClicked.connect(lambda *_: self.open_price_dialog())
         self.sort.currentIndexChanged.connect(self.show_ranking)
         self.resource_sort.currentIndexChanged.connect(self.show_resources)
@@ -269,6 +295,13 @@ class RankingWindow(QMainWindow):
             self.reading,
         )
         self.load_data()
+        self._enable_for_selection()
+
+    def _search_box(self, placeholder: str) -> QLineEdit:
+        box = QLineEdit()
+        box.setPlaceholderText(placeholder)
+        box.setClearButtonEnabled(True)
+        return box
 
     def _level_box(self, value: int) -> QSpinBox:
         box = QSpinBox()
@@ -307,6 +340,7 @@ class RankingWindow(QMainWindow):
 
     def show_resources(self) -> None:
         """Option 3: every resource of the server with its buy price, in the order chosen."""
+        kept = set(self.selected_resources())
         self.resources.clear()
         if self._data is None:
             return
@@ -314,8 +348,10 @@ class RankingWindow(QMainWindow):
         for name in book.listing(by_price=bool(self.resource_sort.currentData())):
             row = QTreeWidgetItem(self.resources, [name, format_price(book.price(name))])
             row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            row.setSelected(name in kept)  # shown again after prices change: the selection stays
         for column in range(self.resources.columnCount()):
             self.resources.resizeColumnToContents(column)
+        self._search_resources()
 
     def show_ranking(self) -> None:
         sort = self.chosen_sort()
@@ -324,6 +360,7 @@ class RankingWindow(QMainWindow):
         for widget in (self.user_level_label, self.user_level):
             widget.setVisible(sort.uses_xp)
 
+        self._kept = set(self.selected_items()), self.selected_item()  # selected again in _row
         self.table.clear()
         levels = self.chosen_levels()
         backwards = levels is None and not sort.uses_xp
@@ -341,6 +378,7 @@ class RankingWindow(QMainWindow):
         else:
             ranking = self._data.ranking(sort, levels=levels)
         self._fill(ranking)
+        self._search_items()
         self.statusBar().showMessage(
             self.tr("Classificados: {0} · Cálculo incompleto: {1} · Nível desconhecido: {2}").format(
                 len(ranking.ranked), len(ranking.incomplete), len(ranking.unknown_level)
@@ -361,6 +399,7 @@ class RankingWindow(QMainWindow):
         if not rows:
             return
         header = QTreeWidgetItem(self.table, [f"{title} ({len(rows)})"])
+        header.setData(NAME, Qt.ItemDataRole.UserRole + 1, title)  # the count changes with the search
         header.setFirstColumnSpanned(True)
         font = header.font(NAME)
         font.setBold(True)
@@ -381,6 +420,10 @@ class RankingWindow(QMainWindow):
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
         item.setData(NAME, Qt.ItemDataRole.UserRole, name)  # group headers have none
+        selected, current = self._kept
+        if name == current:  # the item Editar preços acts on, without changing the selection
+            self.table.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
+        item.setSelected(name in selected)  # ranked again after prices change: the selection stays
         for column in NUMBER_COLUMNS:
             item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         if profit is None:
@@ -390,11 +433,54 @@ class RankingWindow(QMainWindow):
         item.setForeground(PROFIT, QBrush(QColor(color)))
 
     # ---- typing prices
+    # ---- searching
+    def _search_items(self) -> None:
+        """Hide the items whose name does not have the text searched; a group without one is hidden,
+        and its count says how many are shown. Only what is shown changes, never what is updated."""
+        wanted = normalize_name(self.item_search.text())
+        for i in range(self.table.topLevelItemCount()):
+            header = self.table.topLevelItem(i)
+            assert header is not None
+            rows = [header.child(j) for j in range(header.childCount())]
+            shown = 0
+            for row in rows:
+                assert row is not None
+                row.setHidden(wanted not in normalize_name(row.text(NAME)))
+                shown += not row.isHidden()
+            header.setHidden(shown == 0)
+            title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
+            header.setText(NAME, f"{title} ({total})" if shown == total else f"{title} ({shown} de {total})")
+        self._enable_for_selection()  # a selected row may have been hidden
+
+    def _search_resources(self) -> None:
+        wanted = normalize_name(self.resource_search.text())
+        for i in range(self.resources.topLevelItemCount()):
+            row = self.resources.topLevelItem(i)
+            assert row is not None
+            row.setHidden(wanted not in normalize_name(row.text(0)))
+        self._enable_for_selection()
+
     def selected_item(self) -> str | None:
         """The item of the selected row, or None (nothing selected, or a group header)."""
         row = self.table.currentItem()
-        name = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and row.isSelected() else None
+        chosen = row is not None and row.isSelected() and not row.isHidden()
+        name = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and chosen else None
         return name if isinstance(name, str) else None
+
+    def selected_items(self) -> list[str]:
+        """The items of the selected rows that are shown (group headers are not items). A row the search
+        hides is left out: nothing hidden is updated."""
+        names = [row.data(NAME, Qt.ItemDataRole.UserRole) for row in self.table.selectedItems() if not row.isHidden()]
+        return [name for name in names if isinstance(name, str)]
+
+    def selected_resources(self) -> list[str]:
+        return [row.text(0) for row in self.resources.selectedItems() if not row.isHidden()]
+
+    def _enable_for_selection(self) -> None:
+        idle = self.running is None
+        self.edit_prices.setEnabled(idle and self.selected_item() is not None)
+        self.reread_items.setEnabled(idle and bool(self.selected_items()))
+        self.reread_resources.setEnabled(idle and bool(self.selected_resources()))
 
     def open_price_dialog(self) -> None:
         name = self.selected_item()
@@ -443,7 +529,15 @@ class RankingWindow(QMainWindow):
         if not names:
             self.statusBar().showMessage(self.tr("Não há itens de {0} de nível {1}-{2}.").format(profession, *levels))
             return
-        if not self._prompts.confirm_update(self._update_question(len(names), profession, levels, unknown)):
+        question = self.tr("Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?").format(
+            len(names), profession, *levels
+        )
+        question += "\n\n" + self.tr("Os preços recentes são mantidos.") + " " + self._how_prices_come()
+        if unknown:
+            question += "\n\n" + self.tr("{0} receita(s) de {1} sem nível conhecido não entram no intervalo.").format(
+                unknown, profession
+            )
+        if not self._prompts.confirm_update(question):
             return
         try:
             for name in names:
@@ -451,12 +545,58 @@ class RankingWindow(QMainWindow):
         except DataFileError as error:
             self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
             return
+        config = self._config
+        self._run(
+            lambda io: update_profits(
+                data, names, thresholds=config.thresholds, blacklists=blacklists(config), io=io, levels=levels
+            )
+        )
+
+    def start_items_reread(self) -> None:
+        """Option 4 on the items selected: their sell prices, read again even when recent."""
+        names = self.selected_items()
+        if self._data is None or not names or self.running is not None:
+            return
+        question = self.tr("Reler o preço de venda de {0} item(ns) selecionado(s), mesmo os recentes?").format(
+            len(names)
+        )
+        if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
+            return
+        data, config = self._data, self._config
+        self._run(lambda io: update_items(data, names, blacklists=blacklists(config), io=io))
+
+    def start_resources_reread(self) -> None:
+        """Option 5 on the resources selected: their buy prices, read again even when recent."""
+        names = self.selected_resources()
+        if self._data is None or not names or self.running is not None:
+            return
+        question = self.tr("Reler o preço de compra de {0} recurso(s) selecionado(s), mesmo os recentes?").format(
+            len(names)
+        )
+        if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
+            return
+        book, blacklist = self._data.resources, self._config.resources_blacklist
+        self._run(lambda io: update_resources(book, names, blacklist=blacklist, io=io))
+
+    def _how_prices_come(self) -> str:
+        text = self.tr("O programa diz qual mercado abrir no jogo.")
+        if self._config.automation:
+            return (
+                text
+                + " "
+                + self.tr(
+                    "Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, "
+                    "mouse no canto superior esquerdo da tela, clicar em outra janela ou o botão Parar."
+                )
+            )
+        return text + " " + self.tr("A leitura automática está desligada: você digita os preços.")
+
+    def _run(self, work: Callable[[UpdateIO], None]) -> None:
+        """Run one of the shared update steps in the background, the window locked meanwhile."""
         self.log.clear()
         self.running = PriceUpdate(
             config=self._config,
-            data=data,
-            names=names,
-            levels=levels,
+            work=work,
             prompts=self._prompts,
             view=View(say=self.log.appendPlainText, progress=self._show_progress, finished=self._update_finished),
             bridge=self._bridge,
@@ -465,24 +605,6 @@ class RankingWindow(QMainWindow):
         )
         self._lock(True)
         self._start(self.running.run)
-
-    def _update_question(self, count: int, profession: str, levels: tuple[int, int], unknown: int) -> str:
-        text = self.tr("Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?").format(
-            count, profession, *levels
-        )
-        text += "\n\n" + self.tr("Os preços recentes são mantidos. O programa diz qual mercado abrir no jogo.")
-        if self._config.automation:
-            text += " " + self.tr(
-                "Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, "
-                "mouse no canto superior esquerdo da tela, clicar em outra janela ou o botão Parar."
-            )
-        else:
-            text += " " + self.tr("A leitura automática está desligada: você digita os preços.")
-        if unknown:
-            text += "\n\n" + self.tr("{0} receita(s) de {1} sem nível conhecido não entram no intervalo.").format(
-                unknown, profession
-            )
-        return text
 
     def stop_update(self) -> None:
         if self.running is not None:
@@ -493,7 +615,7 @@ class RankingWindow(QMainWindow):
     def _lock(self, locked: bool) -> None:
         for widget in self._locked:
             widget.setEnabled(not locked)
-        self.edit_prices.setEnabled(not locked and self.selected_item() is not None)
+        self._enable_for_selection()  # what needs a selection, only when idle
         self.stop.setEnabled(locked)
         self.progress.setVisible(locked)
         self.progress.reset()
