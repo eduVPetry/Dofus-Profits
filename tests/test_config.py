@@ -176,6 +176,31 @@ def test_save_state_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     assert sorted(p.name for p in state.parent.iterdir()) == ["config.yaml", "state.yaml"]
 
 
+# ---------------------------------------------------------------- reading prices from the game (D-22)
+def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    assert load_config().automation is True  # no state.yaml: the default (on until the first release)
+
+    _write(tmp_path, "state.yaml", "last_scraped: '2026-01-01T00:00:00'\n")
+    assert load_config().automation is True  # a state.yaml from before the setting
+
+    cfg = load_config()
+    cfg.automation = False
+    save_state(cfg)
+
+    reloaded = load_config()
+    assert reloaded.automation is False
+    assert reloaded.last_scraped == datetime(2026, 1, 1)  # the rest of the state is kept
+
+
+@pytest.mark.parametrize("value", ["sim", "1", "'true'", "null"])
+def test_a_wrong_automation_value_is_refused(tmp_path: Path, value: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"automation: {value}\n")
+    with pytest.raises(InvalidDataError, match="'automation' deve ser true"):
+        load_config()
+
+
 def test_corrupt_state_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_scraped: [\n")
