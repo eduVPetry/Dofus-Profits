@@ -43,18 +43,6 @@ def show(event: Event) -> None:
             print()
 
 
-def prompt(request: PriceRequest) -> None:
-    """Print the question for ``request``. A blacklisted name or manual entry needs none: the
-    ``ItemStarted`` line just printed ends where the answer goes."""
-    if request.after_failed_read:
-        print(
-            f"Não foi possível ler o preço de [{request.name}]. Informe-o manualmente "
-            f"(vazio mantém o preço atual: {format_price(request.current)}): ",
-            end="",
-            flush=True,
-        )
-
-
 def ask_price(request: PriceRequest) -> int | None:
-    prompt(request)
+    # No question to print: the ``ItemStarted`` line just printed ends where the answer goes
     return get_price_input(end="")

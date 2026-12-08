@@ -167,7 +167,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-2 | A `0` already stored in existing data (`sell_price: 0`, `price: 0`) is **unknown** | No data rewrite is needed. Loaders treat a stored 0 as "no price", so the next run reads it again. Phase 3.1 |
 | D-6 | Setups: **owner on Fedora, Wayland session, 2560×1440**. **Boyfriend on Windows 11**. Screenshots to follow | Windows is the setup most likely to work fully (see §1). For the Fedora/Wayland setup the capability probe (Phase 4) must establish whether input, screenshots and focus detection work with the game under XWayland. Without screenshots, region scaling stays as is (Phase 7) |
 | D-7 | Incomplete items under sorts whose key needs a missing value go into a separate **"Cálculo incompleto"** block after the ranking. Sort 2 (level) keeps them in place, marked as incomplete | Phase 3.1 / 5 |
-| D-8 | Option 4, OCR failure: report it, keep the stored price, ask for the price at once. Only a positive integer is accepted. An empty answer (or an abort) keeps the previous valid price, or leaves it unknown if there was none. No freshness rules and no notifications in option 4 | Done in Phase 3 |
+| D-8 | Option 4, OCR failure: report it, keep the stored price, ~~ask for the price at once~~ **offer manual entry once the whole market has been read, exactly as options 1 and 5 do (amended by the owner, 2026-12-08: the owner starts the automation and leaves the computer, and types the missing prices on coming back)**. Only a positive integer is accepted. An empty answer (or an abort) keeps the previous valid price, or leaves it unknown if there was none. No freshness rules and no notifications in option 4 | Done in Phase 3 |
 | D-3 | **Rejected.** No legacy recipe migration. Hand-entered recipes are an obsolete feature, and a recipe missing from the API may have been removed or renamed upstream | See D-9 |
 | D-9 | **Recipes:** keep manual recipe entry in options 1 and 4 when a recipe is missing; save and use it as before. An API refresh may overwrite it. No preservation system, migration or override layer. **Levels:** no manual level prompts. A missing level never blocks a calculation; it is shown as unknown and handled explicitly by level filters and level-based sorts | Done (before Phase 4) |
 | D-4 | Data root: keep `<repo>/app/...`, resolved from the code location instead of the CWD, with a `DOFUS_PROFITS_DATA` override. No data move | Phase 6 |
@@ -634,6 +634,19 @@ The business rules were already well pinned: of the 43 bugs missed there, about 
 **To repeat:** `mutmut run` (configured in `pyproject.toml`, about 9 minutes; too slow for CI). `main.py` is not in its `source_paths` yet; this audit added it on the copy.
 
 **Verification:** 617 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean. Each targeted planted bug rerun and caught.
+
+### Option 4 asks for unread prices at the end (owner request, 2026-12-08) — done
+
+The owner starts the automation and leaves the computer; option 4 stopped at the first price it could not read and waited for it to be typed. D-8 is amended: option 4 now works exactly like options 1 and 5. It collects its failed readings, and once a market has been read it asks whether to type them ("Os preços de alguns equipamentos não foram encontrados. Deseja atualizá-los manualmente? [S/N]"). The stored price is still kept until a valid price is typed, and an empty answer still keeps it.
+
+| Change | Files |
+|---|---|
+| The refresh service has one way to handle an OCR failure: it is reported and collected. `OnReadFailure` and `PriceRequest.after_failed_read` are gone, and with them the terminal's at-once question ("Não foi possível ler o preço de [X]. Informe-o manualmente…") | `app/refresh.py`, `app/refresh_cli.py` |
+| Option 4 asks after each market, with option 1's question | `main.py` |
+| `Session.user_turn` (the pause that let the user type mid-session) had no other use and is removed | `app/automation.py` |
+| Tests: option 4 collects failures without asking; the question comes only after every item of the market (checked at the moment it is asked), and after each market as in option 1; declining it keeps the stored price. They fail against the previous code | `tests/test_refresh.py`, `tests/test_flows.py`, `tests/test_automation.py` |
+
+**Verification:** 646 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
 ### Next
 
