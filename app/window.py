@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QSpinBox,
+    QTabWidget,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -171,9 +172,25 @@ class RankingWindow(QMainWindow):
         self.table.setRootIsDecorated(False)
         self.table.setUniformRowHeights(True)
 
+        # Option 3: the resources' buy prices, by name or by price (owner, 2026-12-08: a tab)
+        self.resource_sort = QComboBox()
+        self.resource_sort.addItem(self.tr("Ordem alfabética"), False)
+        self.resource_sort.addItem(self.tr("Preço"), True)
+        self.resources = QTreeWidget()
+        self.resources.setHeaderLabels([self.tr("Recurso"), self.tr("Preço de compra")])
+        self.resources.setRootIsDecorated(False)
+        self.resources.setUniformRowHeights(True)
+        header = self.resources.header()
+        header.setStretchLastSection(False)  # the price next to its name, not at the far edge
+
+        top = QHBoxLayout()
+        top.addWidget(QLabel(self.tr("Servidor")))
+        top.addWidget(self.server)
+        top.addStretch()
+        top.addWidget(self.reload)
+
         filters = QHBoxLayout()
         for label, widget in (
-            (self.tr("Servidor"), self.server),
             (self.tr("Profissão"), self.profession),
             (self.tr("Ordenar por"), self.sort),
         ):
@@ -191,7 +208,23 @@ class RankingWindow(QMainWindow):
             filters.addWidget(level_widget)
         filters.addStretch()
         filters.addWidget(self.edit_prices)
-        filters.addWidget(self.reload)
+        items_tab = QWidget()
+        items_layout = QVBoxLayout(items_tab)
+        items_layout.addLayout(filters)
+        items_layout.addWidget(self.table)
+
+        resource_filters = QHBoxLayout()
+        resource_filters.addWidget(QLabel(self.tr("Ordenar por")))
+        resource_filters.addWidget(self.resource_sort)
+        resource_filters.addStretch()
+        resources_tab = QWidget()
+        resources_layout = QVBoxLayout(resources_tab)
+        resources_layout.addLayout(resource_filters)
+        resources_layout.addWidget(self.resources)
+
+        self.tabs = QTabWidget()
+        self.tabs.addTab(items_tab, self.tr("Itens"))
+        self.tabs.addTab(resources_tab, self.tr("Recursos"))
 
         updates = QHBoxLayout()
         updates.addWidget(self.update_prices)
@@ -200,8 +233,8 @@ class RankingWindow(QMainWindow):
         updates.addWidget(self.progress, 1)
 
         layout = QVBoxLayout()
-        layout.addLayout(filters)
-        layout.addWidget(self.table)
+        layout.addLayout(top)
+        layout.addWidget(self.tabs)
         layout.addLayout(updates)
         layout.addWidget(self.log)
         central = QWidget()
@@ -216,6 +249,7 @@ class RankingWindow(QMainWindow):
         self.table.itemSelectionChanged.connect(lambda: self.edit_prices.setEnabled(self.selected_item() is not None))
         self.table.itemDoubleClicked.connect(lambda *_: self.open_price_dialog())
         self.sort.currentIndexChanged.connect(self.show_ranking)
+        self.resource_sort.currentIndexChanged.connect(self.show_resources)
         for box in (self.first_level, self.last_level, self.user_level):
             box.valueChanged.connect(self.show_ranking)
         self.update_prices.clicked.connect(self.start_update)
@@ -226,6 +260,7 @@ class RankingWindow(QMainWindow):
             self.server,
             self.profession,
             self.sort,
+            self.resource_sort,
             self.first_level,
             self.last_level,
             self.user_level,
@@ -252,7 +287,7 @@ class RankingWindow(QMainWindow):
 
     # ---- data
     def load_data(self) -> None:
-        """Read the chosen server's and profession's files, then show the ranking."""
+        """Read the chosen server's and profession's files, then show the ranking and the resources."""
         self._data = None
         server, profession = self.server.currentData(), self.profession.currentData()
         if server is None or profession is None:
@@ -263,7 +298,24 @@ class RankingWindow(QMainWindow):
             except DataFileError as error:
                 # The file is never written: the terminal explains how to fix it
                 self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
+        self.show_prices()
+
+    def show_prices(self) -> None:
+        """Show the ranking and the resources again: prices were read, saved or typed."""
         self.show_ranking()
+        self.show_resources()
+
+    def show_resources(self) -> None:
+        """Option 3: every resource of the server with its buy price, in the order chosen."""
+        self.resources.clear()
+        if self._data is None:
+            return
+        book = self._data.resources
+        for name in book.listing(by_price=bool(self.resource_sort.currentData())):
+            row = QTreeWidgetItem(self.resources, [name, format_price(book.price(name))])
+            row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        for column in range(self.resources.columnCount()):
+            self.resources.resizeColumnToContents(column)
 
     def show_ranking(self) -> None:
         sort = self.chosen_sort()
@@ -351,7 +403,7 @@ class RankingWindow(QMainWindow):
         dialog = PriceDialog(self._data, name, self)
         dialog.exec()
         if dialog.saved:
-            self.show_ranking()  # prices were saved: rank again
+            self.show_prices()  # prices were saved: rank again
 
     # ---- reading prices from the game (D-22)
     def switch_reading(self, on: bool) -> None:
@@ -455,7 +507,7 @@ class RankingWindow(QMainWindow):
         self.running = None
         self._lock(False)
         self.log.appendPlainText(message)
-        self.show_ranking()  # prices were saved: rank again
+        self.show_prices()  # prices were saved: rank again
         self.statusBar().showMessage(message.splitlines()[0])
         QApplication.alert(self)  # the player may be in the game window
         if self._close_when_done:
@@ -517,7 +569,16 @@ class RankingWindow(QMainWindow):
         )
         return answer == QMessageBox.StandardButton.Yes
 
-    # ---- what the table shows, for tests
+    # ---- what the tables show, for tests
+    def shown_resources(self) -> list[tuple[str, str]]:
+        """The resources tab, top to bottom: (name, price as shown)."""
+        rows = []
+        for i in range(self.resources.topLevelItemCount()):
+            row = self.resources.topLevelItem(i)
+            assert row is not None
+            rows.append((row.text(0), row.text(1)))
+        return rows
+
     def shown(self) -> dict[str, list[str]]:
         """Each group's title (without its count) -> the item names in it, top to bottom."""
         groups: dict[str, list[str]] = {}
