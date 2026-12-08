@@ -648,6 +648,22 @@ The owner starts the automation and leaves the computer; option 4 stopped at the
 
 **Verification:** 646 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
+### The cursor no longer jumps on KDE Wayland (owner report, 2026-12-08) — done
+
+**Seen by the owner:** on Linux the cursor jumped to the middle of the screen when the automation started, and at other times. **Cause:** a virtual mouse cannot tell where the cursor is. Its first move started from X's position, and X knows the cursor only while it is over an XWayland window, so it kept a stale spot (measured: (1233, 512) on a 2560 × 1440 screen, with the cursor over the terminal). Later moves started from the last position the program wrote, also wrong once the user had moved the mouse. Each move went there first, then glided to its target. **The same cache made the mouse-corner stop blind on Wayland:** it read the program's own last position. The owner's corner test passed most likely through KDE's top-left hot corner, which opens the Overview and takes the focus from the game.
+
+**Fix:** the KWin script that reports the focus also reports the cursor and the size of KWin's screen, at start and at every move (measured: about 180 reports a second while the mouse moves, none at rest). KWin counts in logical units (2048 × 1152 for the owner's 2560 × 1440 at 125 %), so positions are converted to pixels from the two sizes, for any scale. Each move now starts where the cursor really is, and the corner check reads KWin's cursor. Without KWin (other Wayland desktops) the cursor is unknown: the corner check is off there and the README says so; moves start from the last position written, as before.
+
+| Change | Files |
+|---|---|
+| The script reports `pointer(x, y, screen width, screen height)` on `workspace.cursorPosChanged`; the tracker keeps the latest, converts it to pixels, forgets it when the reports stop, and `cursor()` gives the running tracker's | `app/kwin_focus.py` |
+| The virtual mouse asks where the cursor is before each move; the corner check under Wayland asks KWin | `app/uinput_input.py`, `app/auto.py`, `app/desktop.py` |
+| Tests: conversion at 125 % and 100 %, the far edge, odd reports ignored, the cursor forgotten when the reports stop or the tracker stops, a move starting at the reported cursor, the corner check under Wayland with and without KWin | `tests/test_kwin_focus.py`, `tests/test_uinput_input.py`, `tests/test_desktop.py` |
+
+**Not handled:** several monitors with different scales (KWin reports one size for the whole desktop). **To check in the game (owner, Fedora/KDE):** no jump at the start or after moving the mouse during a pause; the corner stop with KDE's hot corner turned off.
+
+**Verification:** 660 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+
 ### Next
 
 - ~~In the game: the faster not-for-sale detection; the mouse-corner abort~~ both confirmed by the owner on Fedora/KDE and Windows 11 (2026-12-08). F8 works on both systems (confirmed by the owner).
