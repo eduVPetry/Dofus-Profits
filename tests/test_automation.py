@@ -219,6 +219,18 @@ def test_the_backend_is_released_after_every_session() -> None:
     assert unavailable.closed == 1  # also when it could not start
 
 
+@pytest.mark.parametrize(
+    "desktop",
+    [FakeDesktop(problem_list=["sem DISPLAY"]), FakeDesktop(focus_script=[None])],
+    ids=["unavailable", "confirmation-declined"],
+)
+def test_a_session_that_cannot_start_leaves_the_clipboard_alone(desktop: FakeDesktop) -> None:
+    with pytest.raises(AutomationUnavailable), automation.session(desktop, lambda: False):
+        pass
+
+    assert desktop.clipboard_writes == []  # nothing was copied, so nothing is restored over the user's text
+
+
 def test_unreadable_clipboard_is_not_overwritten() -> None:
     desktop = FakeDesktop(clipboard=None)
     with automation.session(desktop, _never):

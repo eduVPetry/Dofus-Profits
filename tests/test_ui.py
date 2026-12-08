@@ -64,6 +64,21 @@ def test_get_level_interval_input_valid(mocker: MockerFixture) -> None:
     assert get_level_interval_input("Interval: ", 1, 50) == (10, 20)
 
 
+@pytest.mark.parametrize("answer, expected", [("1-1", (1, 1)), ("200-200", (200, 200)), ("1-200", (1, 200))])
+def test_level_range_reaches_levels_1_and_200(mocker: MockerFixture, answer: str, expected: tuple[int, int]) -> None:
+    mocker.patch("builtins.input", side_effect=[answer])  # one answer: a refusal fails instead of asking forever
+    assert get_level_interval_input() == expected
+
+
+@pytest.mark.parametrize("outside", ["0-10", "10-201"])
+def test_level_range_outside_1_to_200_is_refused(mocker: MockerFixture, outside: str) -> None:
+    mocker.patch("builtins.input", side_effect=[outside, "10-20"])
+    shown = mocker.patch("app.ui.rprint")
+
+    assert get_level_interval_input() == (10, 20)
+    assert "entre 1-200" in shown.call_args.args[0]
+
+
 def test_get_level_interval_input_invalid_then_valid(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["30-10", "5-15"])
     mock_rprint = mocker.patch("app.ui.rprint")
@@ -166,7 +181,9 @@ def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: in
     assert mock_rprint.call_count == len(answers) - 1  # one message per rejected answer
 
 
-@pytest.mark.parametrize("raw, expected", [("1500", 1500), ("1.500", 1500), (" 7 ", 7), ("1.234.567", 1234567)])
+@pytest.mark.parametrize(
+    "raw, expected", [("1500", 1500), ("1.500", 1500), (" 7 ", 7), ("1.234.567", 1234567), ("1", 1)]
+)
 def test_parse_price_accepts_whole_kamas(raw: str, expected: int) -> None:
     assert parse_price(raw) == expected
 

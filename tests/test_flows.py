@@ -9,13 +9,17 @@ finding and must become a plain test when that finding is fixed.
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Callable
 
 import pytest
 from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
 
 import main
 from app.automation import AutomationAborted
+from app.config import Config
+from app.io_utils import load_data
 from app.market_reading import Reading
+from app.path_utils import get_resources_path
 
 # ----------------------------------------------------------------------------- fixtures
 
@@ -175,6 +179,41 @@ def test_option1_notifies_when_more_than_20_names_were_read(app: App) -> None:
     assert "recursos" in app.notifications[0]["subject"]
     assert app.notifications[0]["to"] == ["dono@example.com"]
     assert app.notifications[0]["config"].username == "dofusprofits@gmail.com"
+
+
+def _martelo_with_ingredients(app: App, count: int) -> None:
+    """Martelo (level 50), made of ``count`` resources that all read 10 kamas."""
+    ingredients = [f"Recurso {i:02d}" for i in range(count)]
+    app.write_catalogue(equipment=["Martelo"], resources=ingredients)
+    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.market.prices = {"Martelo": 5000, **dict.fromkeys(ingredients, 10)}
+
+
+@pytest.mark.parametrize("read, mails", [(20, 0), (21, 1)])
+def test_option1_notifies_only_after_more_than_20_readings(app: App, read: int, mails: int) -> None:
+    _martelo_with_ingredients(app, read)
+
+    app.run(main.option1, ["1", "1", "[Martelo]", "s", "s"])
+
+    assert len(app.notifications) == mails
+
+
+@pytest.mark.parametrize(
+    "entry, text",
+    [
+        (["1", "[Martelo]"], "Os preços dos recursos de ferreiro foram extraídos com sucesso."),
+        (["2", "40-60", "s"], "Os preços dos recursos de ferreiro dos níveis 40-60 foram extraídos com sucesso."),
+    ],
+    ids=["names", "level-range"],
+)
+def test_option1_notification_says_what_was_read(app: App, entry: list[str], text: str) -> None:
+    _martelo_with_ingredients(app, 21)
+
+    app.run(main.option1, ["1", *entry, "s", "s"])
+
+    (mail,) = app.notifications
+    assert mail["subject"] == "[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso"
+    assert mail["text"] == text
 
 
 def test_option1_without_recipient_sends_no_notification(app: App, capsys: pytest.CaptureFixture[str]) -> None:
@@ -692,3 +731,94 @@ def test_no_success_notification_when_nothing_could_be_read(app: App) -> None:
     app.run(main.option1, ["1", "1", "[Martelo]", "s", "n", "s", "n"])  # decline manual entry twice
 
     assert app.notifications == []
+
+
+def test_when_the_focus_cannot_be_checked_declining_sends_nothing(app: App) -> None:
+    app.desktop.focus_script = [None]  # the focused window is unknown (Wayland outside KDE)
+
+    app.run(main.option5, ["[Ferro]", "n", "s", "130"])  # decline, then type the price
+
+    assert "Deseja continuar mesmo assim? [S/N] " in app.input.prompts
+    assert app.market.calls == []  # no click or key went anywhere
+    assert app.resources()["Ferro"]["price"] == 130
+
+
+def test_when_the_focus_cannot_be_checked_accepting_reads_the_prices(app: App) -> None:
+    app.desktop.focus_script = [None]
+    app.market.prices = {"Ferro": 120}
+
+    app.run(main.option5, ["[Ferro]", "s"])
+
+    assert "Deseja continuar mesmo assim? [S/N] " in app.input.prompts
+    assert app.resources()["Ferro"]["price"] == 120
+
+
+# ============================================================================= servers, menus and names
+@pytest.mark.parametrize("answer, chosen, other", [("1", "draco", "orukam"), ("2", "orukam", "draco")])
+def test_prices_are_saved_for_the_chosen_server(app: App, answer: str, chosen: str, other: str) -> None:
+    app.config.servers = ["draco", "orukam"]
+    app.market.prices = {"Ferro": 120}
+
+    app.run(main.choose_server, ["4", answer])  # 4 is past "Encerrar" (3): refused
+    app.run(main.option5, ["[Ferro]"])
+
+    assert app.config.current_server == chosen
+    assert load_data(get_resources_path(chosen))["Ferro"]["price"] == 120
+    assert not get_resources_path(other).exists()  # the other server's prices are not touched
+
+
+def test_the_option_after_the_servers_ends_the_program(app: App) -> None:
+    app.config.servers = ["draco", "orukam"]
+
+    with pytest.raises(SystemExit) as excinfo:
+        app.run(main.choose_server, ["3"])
+
+    assert excinfo.value.code == 0
+
+
+def test_the_main_menu_offers_options_1_to_7(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.input.push(["0", "8", "7"])
+
+    assert main.menu(app.config) == 7
+    assert capsys.readouterr().out.count("entre 1 e 7") == 2
+
+
+@pytest.mark.parametrize(
+    "handler, answers, refused",
+    [
+        (main.option1, ["1", "4", "3"], "entre 1 e 3"),  # 1 by name, 2 by level range, 3 back
+        (main.option2, ["1", "9", "8"], "entre 1 e 8"),  # seven sorts, 8 back
+        (main.option3, ["4", "3"], "entre 1 e 3"),  # 1 alphabetical, 2 by price, 3 back
+    ],
+    ids=["option1", "option2", "option3"],
+)
+def test_each_menu_ends_with_back(
+    app: App, capsys: pytest.CaptureFixture[str], handler: Callable[[Config], None], answers: list[str], refused: str
+) -> None:
+    app.write_resources({"Ferro": {"price": 100, "time_updated": ts(1)}})  # something a listing would show
+
+    app.run(handler, answers)  # a number past "back" is refused; "back" asks nothing more
+
+    out = capsys.readouterr().out
+    assert refused in out
+    assert "Ferro" not in out
+    assert (app.market.calls, app.displayed) == ([], [])
+
+
+def test_option2_asks_for_a_level_from_1_to_200(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.run(main.option2, ["1", "6", "0", "201", "1"])  # sort 6 (cost per XP) asks for the user's level
+
+    assert capsys.readouterr().out.count("entre 1 e 200") == 2
+
+
+def test_the_exact_catalogue_spelling_wins_over_a_lookalike(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_catalogue(equipment=["Espada"], resources=["Pá", "Pa"])
+
+    assert main.catalogue_spelling(["Pá", "pa"]) == ["Pá"]
+    assert "[pa] pode ser [Pa], [Pá]" in capsys.readouterr().out
+
+
+def test_without_a_catalogue_names_are_kept_as_typed() -> None:
+    # No app fixture: the game catalogue was never downloaded
+    assert main.catalogue_spelling(["Ferro", "ferro", "Ferro"]) == ["Ferro", "ferro"]
+    assert main.one_market_per_name(["Ferro", "Espada"]) == {"equipamentos": ["Ferro", "Espada"]}
