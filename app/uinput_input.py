@@ -124,6 +124,24 @@ class Keyboard:
                 self.release(key)
 
 
+def write_only(uinput: type[Any]) -> type[Any]:
+    """``evdev.UInput`` without the read-back of the device it creates.
+
+    After creating a device, evdev opens its ``/dev/input/event*`` node for reading, retrying for up
+    to 2 s until the permissions allow it. Only the ``input`` group may read those nodes, so for a user
+    outside it every device cost the full 2 s (measured on the owner's Fedora, 2026-12-08: 4 s of the
+    6.7 s before the automation could start). The devices are only written to, so the read-back is
+    skipped: ``device`` is then None, which evdev documents for a node it cannot open.
+    ``tests/test_uinput_input.py`` checks that evdev still works this way.
+    """
+
+    class WriteOnlyUInput(uinput):  # type: ignore[misc]  # evdev is untyped here: a subclass of Any
+        def _find_device(self, fd: int) -> None:
+            return None
+
+    return WriteOnlyUInput
+
+
 def create(width: int, height: int, start: Callable[[], tuple[int, int]]) -> tuple[Mouse, Keyboard]:  # pragma: no cover
     """Create the two virtual devices (needs /dev/uinput; exercised in the game, not in tests)."""
     import evdev  # Linux only (installed there with pynput, which needs it too)
@@ -136,8 +154,9 @@ def create(width: int, height: int, start: Callable[[], tuple[int, int]]) -> tup
             (ABS_Y, evdev.AbsInfo(value=0, min=0, max=height - 1, fuzz=0, flat=0, resolution=0)),
         ],
     }
-    pointer = evdev.UInput(capabilities, name=f"{DEVICE_NAME} mouse")
-    keyboard = evdev.UInput(name=f"{DEVICE_NAME} keyboard")  # default: a full keyboard
+    uinput = write_only(evdev.UInput)
+    pointer = uinput(capabilities, name=f"{DEVICE_NAME} mouse")
+    keyboard = uinput(name=f"{DEVICE_NAME} keyboard")  # default: a full keyboard
     import atexit
     import time
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import inspect
 import os
 
 import pytest
@@ -97,3 +98,18 @@ def test_problem_without_access(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ui.problem() == ui.UINPUT_MISSING
     monkeypatch.setattr(os, "access", lambda path, mode: True)
     assert ui.problem() is None
+
+
+def test_the_virtual_devices_skip_evdevs_read_back() -> None:
+    # write_only (app/uinput_input.py) saves 2 s per device by overriding the step that evdev's
+    # constructor uses to open the new device for reading. Fails if a new evdev works differently.
+    evdev = pytest.importorskip("evdev")  # Linux only
+    assert "self._find_device(self.fd)" in inspect.getsource(evdev.UInput.__init__)
+    assert "if self.device is not None" in inspect.getsource(evdev.UInput.close)  # None is closed safely
+    for used in (evdev.UInput.write, evdev.UInput.syn):  # what Mouse and Keyboard call
+        assert "self.device" not in inspect.getsource(used)
+
+    uinput = ui.write_only(evdev.UInput)
+
+    assert issubclass(uinput, evdev.UInput)
+    assert uinput._find_device(object.__new__(uinput), 3) is None

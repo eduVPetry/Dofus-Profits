@@ -125,12 +125,15 @@ class FakeDesktop:
     listening: bool = False
     sessions: int = 0
     closed: int = 0  # sessions that released the backend (close)
+    new_session: bool = True  # the next active_window() is a session's first call: replay the script
 
-    def problems(self) -> list[str]:  # the first call of every session
-        self.focus = deque(self.focus_script)
+    def problems(self) -> list[str]:
         return list(self.problem_list)
 
     def active_window(self) -> Window | None:
+        if self.new_session:
+            self.focus = deque(self.focus_script)
+            self.new_session = False
         if self.focus:
             return self.focus.popleft()
         return self.focused
@@ -156,6 +159,7 @@ class FakeDesktop:
 
     def close(self) -> None:
         self.closed += 1
+        self.new_session = True
 
 
 class FakeClock:
