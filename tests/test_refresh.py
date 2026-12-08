@@ -66,8 +66,7 @@ class FakeIO:
         return automation.session(self.desktop, lambda: True)
 
     def ask_price(self, request: PriceRequest) -> int | None:
-        # The terminal's prompt, with the answer taken from the list instead of the keyboard
-        refresh_cli.prompt(request)
+        # The answer is taken from the list instead of the keyboard
         self.requests.append(request)
         return next(self.answers)
 
@@ -134,31 +133,32 @@ def test_option1_collects_failures_without_asking(book: PriceBook) -> None:
     assert book.price("Novo") is None
 
 
-# ---------------------------------------------------------------- option 4: always read, ask at once (D-8)
+# ---------------------------------------------------------------- option 4: always read, collect failures
 def test_option4_reads_even_fresh_prices(book: PriceBook) -> None:
     io = FakeIO({"Fresco": 11})
     report = _run(book, io, ["Fresco"], OPTION4_POLICY)
     assert report.read == ["Fresco"] and book.price("Fresco") == 11
 
 
-def test_option4_asks_at_once_and_keeps_price_when_skipped(book: PriceBook) -> None:
-    io = FakeIO({"Fresco": 11}, answers=[None, 99])
+def test_option4_collects_failures_without_asking(book: PriceBook) -> None:
+    # D-8 as amended (owner, 2026-12-08): every price is read first; the caller asks at the end,
+    # so the user can leave the automation running
+    io = FakeIO({"Fresco": 11}, answers=[])  # any question would raise StopIteration
 
     report = _run(book, io, ["Velho", "Novo", "Fresco"], OPTION4_POLICY)
 
     assert io.reads == ["Fresco", "Novo", "Velho"]
-    assert (report.manual, report.skipped, report.not_found) == (["Velho"], ["Novo"], [])
-    assert (book.price("Novo"), book.price("Velho")) == (None, 99)
+    assert (report.read, report.not_found, report.manual) == (["Fresco"], ["Novo", "Velho"], [])
+    assert (book.price("Novo"), book.price("Velho")) == (None, 20)  # a failure never replaces a price
 
 
-def test_option4_unavailable_automation_asks_for_every_price(book: PriceBook) -> None:
-    io = FakeIO({}, answers=[30, None], desktop=FakeDesktop(problem_list=["sem Tesseract"]))
+def test_option4_unavailable_automation_reports_every_name(book: PriceBook) -> None:
+    io = FakeIO({}, answers=[], desktop=FakeDesktop(problem_list=["sem Tesseract"]))
 
     report = _run(book, io, ["Novo", "Velho"], OPTION4_POLICY)
 
     assert io.reads == [] and len(io.unavailable) == 1
-    assert report.automation_unavailable
-    assert (report.manual, report.skipped) == (["Novo"], ["Velho"])
+    assert report.automation_unavailable and report.not_found == ["Novo", "Velho"]
 
 
 # ---------------------------------------------------------------- option 5: always read, collect failures
@@ -259,21 +259,8 @@ def test_events_describe_each_name_in_order(book: PriceBook) -> None:
         PriceRead("Velho", 25),
         StepEnded(),
     ]
-    # The blacklisted name was asked as a typed price, not as a failed reading
-    assert io.requests == [PriceRequest("Bloqueado", None, after_failed_read=False)]
-
-
-def test_a_failed_reading_asks_with_the_current_price(book: PriceBook, capsys: pytest.CaptureFixture[str]) -> None:
-    io = FakeIO({}, answers=[None])
-
-    _run(book, io, ["Velho"], OPTION4_POLICY)
-
-    assert io.requests == [PriceRequest("Velho", 20, after_failed_read=True)]
-    assert io.events[-2:] == [PriceNotFound("Velho", None), StepEnded()]
-    assert (
-        "[1/1] Preço de compra de [Velho]: não encontrado\n"
-        "Não foi possível ler o preço de [Velho]. Informe-o manualmente (vazio mantém o preço atual: 20): "
-    ) in capsys.readouterr().out
+    # Only the blacklisted name was asked for; the failed reading waits for the end of the batch
+    assert io.requests == [PriceRequest("Bloqueado", None)]
 
 
 def test_names_kept_without_a_session_are_counted_too(book: PriceBook) -> None:
@@ -319,8 +306,8 @@ def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: Pr
 
     assert io.events == [ItemStarted(1, 2, "Preço de compra", "Velho"), ItemStarted(2, 2, "Preço de compra", "Novo")]
     assert io.requests == [
-        PriceRequest("Velho", 20, after_failed_read=False),
-        PriceRequest("Novo", None, after_failed_read=False),
+        PriceRequest("Velho", 20),
+        PriceRequest("Novo", None),
     ]
 
 

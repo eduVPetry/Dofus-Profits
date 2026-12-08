@@ -207,15 +207,6 @@ def test_pause_honours_the_abort_signals() -> None:
         session.pause(10)
 
 
-def test_user_turn_suspends_focus_checks_and_waits_for_the_game_again(running: tuple[Session, FakeDesktop]) -> None:
-    session, desktop = running
-    desktop.focused = TERMINAL
-    with session.user_turn():
-        session.checkpoint()  # the user is typing in the terminal: not an abort
-        desktop.focused = GAME  # the user clicks the game again; leaving the turn waits for it
-    session.checkpoint()
-
-
 # ---------------------------------------------------------------- module-level session
 def test_session_restores_the_clipboard_and_stops_listening() -> None:
     desktop = FakeDesktop(clipboard="anotação do usuário")

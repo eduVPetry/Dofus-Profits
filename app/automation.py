@@ -155,13 +155,6 @@ class Session:
             )
             self.pause(UNVERIFIED_START_DELAY_SECONDS)
 
-    @contextmanager
-    def user_turn(self) -> Iterator[None]:
-        """Let the user type in the terminal mid-session; no input is sent until the game has the focus again."""
-        self._game = None
-        yield
-        self._hand_back_to_game()
-
     def close(self) -> None:
         if self._stop_listener is not None:
             self._stop_listener()

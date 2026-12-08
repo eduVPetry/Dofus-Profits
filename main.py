@@ -380,15 +380,24 @@ def option4(config: Config) -> None:
     for category, names in one_market_per_name(item_names).items():
         print(f"Vá para o mercado de {category}.")
         get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
-        refresh_prices(
+        io = refresh_io(fetcher(category))
+        report = refresh_prices(
             data.items,
             names,
             blacklists[category],
             label="Preço de venda",
             category=category,
             policy=OPTION4_POLICY,
-            io=refresh_io(fetcher(category)),
+            io=io,
         )
+
+        # As in options 1 and 5 (D-8, as amended by the owner on 2026-12-08): the prices that could not be
+        # read are offered once the whole market has been read, not one by one as they fail.
+        if report.not_found and get_bool_input(
+            f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
+        ):
+            enter_manually(data.items, report.not_found, "Preço de venda", io)
+            print()
 
     display_items(render_items(data.rows(item_names)))
 
