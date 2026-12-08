@@ -3,15 +3,17 @@
 Each capability is detected at run time; nothing here claims to work where it
 was not verified. Status (see docs/IMPLEMENTATION_PLAN.md §1):
 
-* Windows: focused window via pygetwindow. Not yet tested on a real machine.
+* Windows: focused window and its process via pygetwindow and the Win32 API.
+  Tested with the game (Windows 11).
 * Linux X11 session: focused window via python-xlib (EWMH ``_NET_ACTIVE_WINDOW``).
   Not yet tested with the game.
-* Linux Wayland session (even with the game on XWayland), macOS: the focused
-  window is reported as unknown, so the session asks the user to confirm before
-  any input. Measured on KDE Wayland (owner's Fedora): while a native Wayland
-  window such as the terminal has the focus, X keeps reporting the last X window
-  (the game) as active, input-focused and ``_NET_WM_STATE_FOCUSED``, so X cannot
-  tell the terminal from the game.
+* Linux Wayland session: X cannot be trusted there. Measured on KDE Wayland
+  (owner's Fedora): while a native Wayland window such as the terminal has the
+  focus, X kept reporting the last X window (the game) as active, input-focused
+  and ``_NET_WM_STATE_FOCUSED``. On KDE the focused window and its process are
+  asked of KDE's window manager instead (``app/kwin_focus.py``, over D-Bus with
+  jeepney). On other Wayland desktops, and on macOS, the focused window is
+  reported as unknown, so the session asks the user to confirm before any input.
 
 This module needs a desktop session, so it is excluded from coverage; the
 safety logic itself is in app/automation.py and is fully tested.
@@ -27,14 +29,19 @@ from typing import Any
 
 from pytesseract import get_tesseract_version
 
-from . import auto, clipboard, uinput_input
+from . import auto, clipboard, kwin_focus, uinput_input
 from .automation import Window
 from .display_server import wayland_session
+
+KWIN_SERVICE = "org.kde.KWin"
+DBUS_CALL_SECONDS = 2.0
 
 
 class DesktopBackend:
     def __init__(self) -> None:
         self._x_display: Any = None
+        self._kwin: kwin_focus.FocusTracker | None = None
+        self._kwin_tried = False  # once per session: a desktop without KWin is not asked again
 
     # ---- capability probe
     def problems(self) -> list[str]:
@@ -76,8 +83,22 @@ class DesktopBackend:
             return self._windows_active_window()
         elif sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not wayland_session():
             return self._x11_active_window()
-        else:  # macOS, or Wayland, where X reports a stale window (see above)
+        elif wayland_session():  # X reports a stale window there (see above): ask KDE's window manager
+            return self._kwin_active_window()
+        else:  # macOS
             return None
+
+    def _kwin_active_window(self) -> Window | None:
+        if not self._kwin_tried:
+            self._kwin_tried = True
+            self._kwin = kwin_focus.FocusTracker.start(_JeepneyBus)
+        return self._kwin.window() if self._kwin is not None else None
+
+    def close(self) -> None:
+        if self._kwin is not None:
+            self._kwin.stop()
+        self._kwin = None
+        self._kwin_tried = False
 
     def _windows_active_window(self) -> Window | None:
         try:
@@ -150,6 +171,47 @@ class DesktopBackend:
             clipboard.copy(text)
         except Exception:
             pass  # restoring the clipboard is best effort
+
+
+class _JeepneyBus:
+    """A D-Bus session connection for app/kwin_focus.py, with jeepney (Linux only, loaded at run time)."""
+
+    def __init__(self) -> None:
+        self._jeepney: Any = import_module("jeepney")
+        self._unwrap: Any = import_module("jeepney.wrappers").unwrap_msg  # not exported by jeepney itself
+        self._connection: Any = import_module("jeepney.io.blocking").open_dbus_connection(bus="SESSION")
+
+    @property
+    def name(self) -> str:
+        return str(self._connection.unique_name)
+
+    def call(
+        self, path: str, interface: str, method: str, signature: str = "", body: tuple[object, ...] = ()
+    ) -> tuple[object, ...]:
+        jeepney = self._jeepney
+        address = jeepney.DBusAddress(path, bus_name=KWIN_SERVICE, interface=interface)
+        message = jeepney.new_method_call(address, method, signature or None, body)
+        reply = self._connection.send_and_get_reply(message, timeout=DBUS_CALL_SECONDS)
+        return tuple(self._unwrap(reply))  # raises DBusErrorResponse on an error reply
+
+    def next_call(self, timeout: float) -> tuple[str, str, tuple[object, ...]] | None:
+        jeepney = self._jeepney
+        try:
+            message = self._connection.receive(timeout=timeout)
+        except TimeoutError:
+            return None
+        header = message.header
+        if header.message_type != jeepney.MessageType.method_call:
+            return None  # e.g. the bus's own signals
+        if not header.flags & jeepney.MessageFlag.no_reply_expected:
+            self._connection.send(jeepney.new_method_return(message))
+        fields = header.fields
+        interface = fields.get(jeepney.HeaderFields.interface, "")
+        method = fields.get(jeepney.HeaderFields.member, "")
+        return str(interface), str(method), tuple(message.body)
+
+    def close(self) -> None:
+        self._connection.close()
 
 
 def _windows_process_name(hwnd: int) -> str:

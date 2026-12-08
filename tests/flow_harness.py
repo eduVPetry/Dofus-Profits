@@ -124,6 +124,7 @@ class FakeDesktop:
     clipboard_writes: list[str] = field(default_factory=list)
     listening: bool = False
     sessions: int = 0
+    closed: int = 0  # sessions that released the backend (close)
 
     def problems(self) -> list[str]:  # the first call of every session
         self.focus = deque(self.focus_script)
@@ -152,6 +153,9 @@ class FakeDesktop:
 
     def write_clipboard(self, text: str) -> None:
         self.clipboard_writes.append(text)
+
+    def close(self) -> None:
+        self.closed += 1
 
 
 class FakeClock:

@@ -70,6 +70,23 @@ def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
     assert not is_game_window(Window(handle=1, title="", process="Dofus"), TERMINAL)  # same handle as the terminal
 
 
+def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
+    # Measured on KDE Wayland (owner's Fedora, 2026-12-07): process and title of the game
+    assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), TERMINAL)
+
+
+@pytest.mark.parametrize(
+    "window",
+    [
+        Window(handle="{konsole}", title="Dofus-Profits : bash — Konsole", process="konsole"),  # another terminal
+        Window(handle="{firefox}", title="Dofus Encyclopédie — Mozilla Firefox", process="firefox"),
+        Window(handle=7, title="Dofus 3", process="notepad"),
+    ],
+)
+def test_where_the_process_is_known_a_dofus_title_is_not_enough(window: Window) -> None:
+    assert not is_game_window(window, TERMINAL)
+
+
 def test_gives_up_when_the_game_never_gets_the_focus() -> None:
     desktop = FakeDesktop(focused=OTHER)
     time = FakeTime()
@@ -188,6 +205,18 @@ def test_session_cleans_up_after_an_abort() -> None:
     assert desktop.clipboard_writes == ["texto do usuário"]
     with pytest.raises(RuntimeError, match="outside"):
         automation.checkpoint()
+
+
+def test_the_backend_is_released_after_every_session() -> None:
+    desktop = FakeDesktop()
+    with automation.session(desktop, _never):
+        assert desktop.closed == 0
+    assert desktop.closed == 1
+
+    unavailable = FakeDesktop(problem_list=["Tesseract OCR não encontrado"])
+    with pytest.raises(AutomationUnavailable), automation.session(unavailable, _never):
+        pass
+    assert unavailable.closed == 1  # also when it could not start
 
 
 def test_unreadable_clipboard_is_not_overwritten() -> None:

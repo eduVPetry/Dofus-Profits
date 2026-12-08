@@ -6,8 +6,12 @@ Rules enforced here, independently of the platform:
   ``AutomationUnavailable`` lists the problems and the caller falls back to
   manual entry.
 * No input is sent until the game window has the focus. Where the focused
-  window can be identified (Windows; X11 or XWayland), the session waits for
-  the user to click the game. Where it cannot, the user must confirm first.
+  window can be identified (Windows; an X11 session; a KDE Wayland session,
+  through KDE's window manager), the session waits for the user to click the
+  game. Where it cannot, the user must confirm first.
+* The game is recognised by its process name where that is known (Windows, KDE
+  Wayland), so another window with "Dofus" in its title (a terminal, a browser
+  tab) is never taken for it; by its title elsewhere.
 * Before **every** mouse or keyboard action, ``checkpoint()`` aborts when:
   the abort key was pressed; the mouse is in the top-left corner of the
   screen; or the game window lost the focus. The abort raises
@@ -31,6 +35,8 @@ FOCUS_WAIT_SECONDS = 30
 UNVERIFIED_START_DELAY_SECONDS = 5
 POLL_SECONDS = 0.05
 GAME_TITLE_MARKER = "dofus"
+# The game's process name, in lower case: Dofus.exe on Windows (without the extension), Dofus.x64 on Linux
+GAME_PROCESSES = frozenset({"dofus", "dofus.x64"})
 
 ABORT_HELP = f"Para interromper: tecla {ABORT_KEY_LABEL}, mouse no canto superior esquerdo da tela"
 
@@ -55,7 +61,7 @@ class AutomationUnavailable(Exception):
 class Window:
     handle: object  # platform window id; 0 when no window of ours is focused
     title: str
-    process: str = ""  # executable name without extension, when known (Windows)
+    process: str = ""  # the process name, when known: Windows (without ".exe") and KDE Wayland
 
 
 class Backend(Protocol):
@@ -79,14 +85,21 @@ class Backend(Protocol):
 
     def write_clipboard(self, text: str) -> None: ...
 
+    def close(self) -> None:
+        """The session is over: release what finding the focus needed (e.g. KDE's focus reports)."""
+        ...
+
 
 def is_game_window(window: Window, terminal: Window) -> bool:
     # The terminal running this program may have "Dofus" in its title (e.g. the Dofus-Profits folder),
-    # so it is excluded by its handle. Dofus 3's title is "Character - Class - version - Release", without
-    # "Dofus" (seen on Windows), so the process name (Dofus.exe) also identifies it.
+    # so it is excluded by its handle. Where the process is known, it alone decides: other windows may
+    # have "Dofus" in their title too (another terminal, a browser tab), and Dofus 3's title on Windows,
+    # "Character - Class - version - Release", has no "Dofus" at all. Without it (X11), the title decides.
     if window.handle == terminal.handle:
         return False
-    return GAME_TITLE_MARKER in window.title.casefold() or window.process.casefold() == GAME_TITLE_MARKER
+    if window.process:
+        return window.process.casefold() in GAME_PROCESSES
+    return GAME_TITLE_MARKER in window.title.casefold()
 
 
 class Session:
@@ -152,6 +165,7 @@ class Session:
         if self._saved_clipboard is not None:
             self._backend.write_clipboard(self._saved_clipboard)
             self._saved_clipboard = None
+        self._backend.close()
 
     def _wait_for_game(self, terminal: Window) -> None:
         self._say(
