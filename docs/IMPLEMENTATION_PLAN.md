@@ -648,6 +648,12 @@ The owner starts the automation and leaves the computer; option 4 stopped at the
 
 **Verification:** 646 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
+### Missing ingredients listed by name alone (owner request, 2026-12-08) — done
+
+An incomplete item listed each ingredient without a price as "preço de X": "faltando: preço de Aveia, preço de Dose de suco saboroso, preço de Menta selvagem". The owner asked for the names alone, in the terminal and in the window: "faltando: Aveia, Dose de suco saboroso, Menta selvagem". "preço de venda" and "receita" are unchanged. One function (`missing_inputs` in `app/render.py`) builds the list for both, and the window's "Faltando" column shows it. A test pins the new list.
+
+**Verification:** 647 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+
 ### The cursor no longer jumps on KDE Wayland (owner report, 2026-12-08) — done
 
 **Seen by the owner:** on Linux the cursor jumped to the middle of the screen when the automation started, and at other times. **Cause:** a virtual mouse cannot tell where the cursor is. Its first move started from X's position, and X knows the cursor only while it is over an XWayland window, so it kept a stale spot (measured: (1233, 512) on a 2560 × 1440 screen, with the cursor over the terminal). Later moves started from the last position the program wrote, also wrong once the user had moved the mouse. Each move went there first, then glided to its target. **The same cache made the mouse-corner stop blind on Wayland:** it read the program's own last position. The owner's corner test passed most likely through KDE's top-left hot corner, which opens the Overview and takes the focus from the game.
@@ -662,7 +668,7 @@ The owner starts the automation and leaves the computer; option 4 stopped at the
 
 **Not handled:** several monitors with different scales (KWin reports one size for the whole desktop). **To check in the game (owner, Fedora/KDE):** no jump at the start or after moving the mouse during a pause; the corner stop with KDE's hot corner turned off.
 
-**Verification:** 660 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+**Verification:** 661 passed, 1 skipped (with main merged in); ruff, mypy (Linux and Windows) and deptry clean.
 
 ### Next
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from rich.console import Console
 
 from app.pricing import Valuation, value_item
-from app.render import format_kamas, format_price, render_item, render_items, render_ranking
+from app.render import format_kamas, format_price, missing_inputs, render_item, render_items, render_ranking
 
 
 def _plain(markup: str) -> str:
@@ -48,8 +48,15 @@ def test_incomplete_item_lists_every_missing_input() -> None:
 
     assert "Preço de Venda: desconhecido" in s
     assert "Custo de Craft: desconhecido" in s
-    assert "Lucro: cálculo incompleto (faltando: preço de venda, preço de Couro)" in s
+    assert "Lucro: cálculo incompleto (faltando: preço de venda, Couro)" in s
     assert "Kamas" not in s  # no number presented as a profit
+
+
+def test_missing_ingredients_are_listed_by_name_alone() -> None:
+    # Owner, 2026-12-08: "faltando: Aveia, Menta selvagem", not "preço de Aveia, preço de Menta selvagem".
+    # The window's "Faltando" column shows the same list.
+    v = value_item({"Aveia": 1, "Menta selvagem": 2, "Ferro": 1}, {"Ferro": 10}.get, sell_price=None)
+    assert missing_inputs(v) == ["preço de venda", "Aveia", "Menta selvagem"]
 
 
 def test_unknown_recipe_is_reported() -> None:
