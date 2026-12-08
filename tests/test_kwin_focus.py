@@ -7,6 +7,7 @@ with KWin's reports, and its fail-safe, are tested here on every platform.
 from __future__ import annotations
 
 import queue
+import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -27,29 +28,44 @@ class FakeBus:
         self.kwin = kwin
         self.name = name
         self.inbox: queue.Queue[tuple[str, str, tuple[object, ...]] | Exception] = queue.Queue()
+        self.sent = 0  # messages put in the inbox
+        self.handed = 0  # messages given to the tracker
+        self.handled = 0  # messages the tracker has finished with
         self.closed = False
 
     def call(
         self, path: str, interface: str, method: str, signature: str = "", body: tuple[object, ...] = ()
     ) -> tuple[object, ...]:
         self.kwin.calls.append((path, interface, method, body))
-        return self.kwin.answer(path, method, body)
+        return self.kwin.answer(path, interface, method, signature, body)
 
     def next_call(self, timeout: float) -> tuple[str, str, tuple[object, ...]] | None:
+        self.handled = self.handed  # the tracker asks again only once it is done with the last one
         try:
             item = self.inbox.get(timeout=timeout)
         except queue.Empty:
             return None
+        self.handed += 1
         if isinstance(item, Exception):
             raise item
         return item
 
+    def deliver(self, item: tuple[str, str, tuple[object, ...]]) -> None:
+        """Send a call to the tracker and wait until it has dealt with it."""
+        self.inbox.put(item)
+        self.sent += 1
+        sent = self.sent
+        _until(lambda: self.handled >= sent)
+
     def close(self) -> None:
         self.closed = True
+        if self.kwin.gone:
+            raise OSError("connection already closed")
 
 
 class FakeKWin:
-    """KWin's scripting over the session bus, as the tracker uses it."""
+    """KWin's scripting over the session bus, as the tracker uses it. The paths, interfaces and
+    signatures are KWin's own (as on the owner's Plasma 6.8.4): a call that differs fails."""
 
     def __init__(self, first: Report | None = GAME_REPORT, load_result: object = 3) -> None:
         self.first = first  # what the script reports when it runs; None: it never reports
@@ -57,25 +73,35 @@ class FakeKWin:
         self.buses: list[FakeBus] = []
         self.calls: list[tuple[str, str, str, tuple[object, ...]]] = []
         self.loaded: dict[str, str] = {}  # plugin -> the script's text
+        self.gone = False  # KWin restarted, or the session bus went away: every call fails
 
     def connect(self) -> FakeBus:
         bus = FakeBus(self, f":1.{100 + len(self.buses)}")
         self.buses.append(bus)
         return bus
 
-    def answer(self, path: str, method: str, body: tuple[object, ...]) -> tuple[object, ...]:
+    def answer(
+        self, path: str, interface: str, method: str, signature: str, body: tuple[object, ...]
+    ) -> tuple[object, ...]:
+        if self.gone:
+            raise OSError("org.freedesktop.DBus.Error.NoReply")
+        if method == "run":
+            expected = (f"/Scripting/Script{self.load_result}", "org.kde.kwin.Script", "", ())
+            assert (path, interface, signature, body) == expected
+            if self.first is not None:
+                self.report(*self.first)
+            return ()
+        assert (path, interface) == ("/Scripting", "org.kde.kwin.Scripting")
         if method == "unloadScript":
-            return (self.loaded.pop(str(body[0]), None) is not None,)
-        if method == "loadScript":
-            if isinstance(self.load_result, Exception):
-                raise self.load_result
-            script, plugin = body
-            self.loaded[str(plugin)] = Path(str(script)).read_text(encoding="utf-8")
-            return (self.load_result,)
-        assert (path, method) == (f"/Scripting/Script{self.load_result}", "run")
-        if self.first is not None:
-            self.report(*self.first)
-        return ()
+            assert signature == "s"
+            (plugin,) = body
+            return (self.loaded.pop(str(plugin), None) is not None,)
+        assert (method, signature) == ("loadScript", "ss")
+        if isinstance(self.load_result, Exception):
+            raise self.load_result
+        script, plugin = body
+        self.loaded[str(plugin)] = Path(str(script)).read_text(encoding="utf-8")
+        return (self.load_result,)
 
     def reports_bus(self) -> FakeBus:
         """The connection the loaded script sends its reports to: the one whose name it was given."""
@@ -84,7 +110,8 @@ class FakeKWin:
         return bus
 
     def report(self, *values: object, interface: str = kwin_focus.INTERFACE, method: str = "focus") -> None:
-        self.reports_bus().inbox.put((interface, method, values))
+        """The script reports a focus change; returns once the tracker has dealt with it."""
+        self.reports_bus().deliver((interface, method, values))
 
 
 @pytest.fixture
@@ -124,11 +151,10 @@ def test_every_focus_change_is_followed(started: tuple[FocusTracker, FakeKWin]) 
     tracker, kwin = started
 
     kwin.report(*TERMINAL_REPORT)
-    _until(lambda: tracker.window().handle == "{konsole-uuid}")
-    assert tracker.window().process == "konsole"
+    assert tracker.window() == Window(handle="{konsole-uuid}", title=TERMINAL_REPORT[2], process="konsole")
 
     kwin.report("", "", "")  # nothing focused
-    _until(lambda: tracker.window() == NO_WINDOW)
+    assert tracker.window() == NO_WINDOW
 
 
 def test_a_lost_connection_means_no_window(started: tuple[FocusTracker, FakeKWin]) -> None:
@@ -139,15 +165,22 @@ def test_a_lost_connection_means_no_window(started: tuple[FocusTracker, FakeKWin
     _until(lambda: tracker.window() == NO_WINDOW)  # an old report is not trusted any more
 
 
-def test_other_calls_are_ignored(started: tuple[FocusTracker, FakeKWin]) -> None:
+@pytest.mark.parametrize(
+    "values, interface, method",
+    [
+        (TERMINAL_REPORT, "org.example.Other", "focus"),  # another interface
+        (TERMINAL_REPORT, kwin_focus.INTERFACE, "other"),  # another method
+        (("{konsole-uuid}", "200"), kwin_focus.INTERFACE, "focus"),  # too few values
+        (("{konsole-uuid}", 200, "Konsole"), kwin_focus.INTERFACE, "focus"),  # not a string
+    ],
+    ids=["interface", "method", "too-few", "not-text"],
+)
+def test_other_calls_are_ignored(
+    started: tuple[FocusTracker, FakeKWin], values: tuple[object, ...], interface: str, method: str
+) -> None:
     tracker, kwin = started
 
-    kwin.report(*TERMINAL_REPORT, interface="org.example.Other")
-    kwin.report(*TERMINAL_REPORT, method="other")
-    kwin.report("{konsole-uuid}", "200")  # too few values
-    kwin.report("{konsole-uuid}", 200, "Konsole")  # not a string
-    kwin.report(*GAME_REPORT)  # processed after the others
-    time.sleep(0.05)
+    kwin.report(*values, interface=interface, method=method)
 
     assert tracker.window().handle == "{game-uuid}"
 
@@ -155,6 +188,8 @@ def test_other_calls_are_ignored(started: tuple[FocusTracker, FakeKWin]) -> None
 def test_stop_unloads_the_script_and_releases_everything(started: tuple[FocusTracker, FakeKWin]) -> None:
     tracker, kwin = started
     (script_path,) = [Path(str(body[0])) for _, _, method, body in kwin.calls if method == "loadScript"]
+    (receiving,) = [thread for thread in threading.enumerate() if thread.name == "kwin-focus"]
+    assert receiving.daemon  # it can never keep the program from exiting
 
     tracker.stop()
     tracker.stop()  # twice is harmless
@@ -162,7 +197,31 @@ def test_stop_unloads_the_script_and_releases_everything(started: tuple[FocusTra
     assert kwin.loaded == {}
     assert all(bus.closed for bus in kwin.buses)
     assert not script_path.parent.exists()
+    assert not receiving.is_alive()
     assert tracker.window() == NO_WINDOW
+
+
+def test_stop_also_works_once_kwin_is_gone(started: tuple[FocusTracker, FakeKWin]) -> None:
+    tracker, kwin = started
+    (script_path,) = [Path(str(body[0])) for _, _, method, body in kwin.calls if method == "loadScript"]
+    kwin.gone = True  # the script went with it: there is nothing left to unload
+
+    tracker.stop()  # no error: the automation is ending anyway
+
+    assert not script_path.parent.exists()
+    assert tracker.window() == NO_WINDOW
+
+
+def test_kwin_may_number_the_script_0(proc: Path) -> None:
+    kwin = FakeKWin(load_result=0)  # KWin answers -1 when it refuses a script; 0 is a loaded one
+
+    tracker = FocusTracker.start(kwin.connect, proc=proc)
+
+    assert tracker is not None
+    try:
+        assert tracker.window().process == "Dofus.x64"
+    finally:
+        tracker.stop()
 
 
 def test_a_script_left_by_an_interrupted_run_is_unloaded_first(proc: Path) -> None:
