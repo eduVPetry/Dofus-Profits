@@ -11,7 +11,7 @@ each saved as soon as it is confirmed, as in the terminal.
 Atualizar preços runs option 1 for the profession and level range shown (Phase 12, owner
 2026-12-08; ``app/window_update.py``), and Reler preços rereads the items or resources selected,
 as options 4 and 5 do (Phase 13 b): the items, then their ingredients, market by market,
-read from the game in a background thread or typed, as the switch Ler preços do jogo says
+read from the game in a background thread or typed, as the switch Ler preços do jogo automaticamente says
 (D-22, shared with the terminal's menu option 7). Prices to type come as one form per list
 (``PriceListDialog``). While it runs, the rest of the window is locked.
 
@@ -58,7 +58,7 @@ from .mailer import wait_for_pending_emails
 from .market_reading import normalize_name
 from .price_book import PriceBook
 from .profession import Profession, Ranking, Row
-from .ranking import SORTS, XP_LEVEL_WINDOW, Sort
+from .ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from .refresh import PriceRequest
 from .render import format_kamas, format_price, missing_inputs
 from .ui import parse_price
@@ -73,6 +73,11 @@ PROFIT_COLOR, LOSS_COLOR, INCOMPLETE_COLOR = "#1a7f37", "#cf222e", "#b35900"
 # Columns of the table
 NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
 NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
+RESOURCE_NAME, RESOURCE_PRICE = range(2)  # the resources tab's columns
+# Owner, 2026-12-08: these sorts are chosen by clicking the column's header, the others in the box.
+# The first click shows the best on top, as before; a second click on the same header turns it around.
+# Item and Preço de venda sort in the window only (COLUMN_ONLY_SORTS); Faltando does not sort.
+SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # column -> the sort's number
 
 Loader = Callable[[str, str], Profession]  # (server, profession) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
@@ -129,7 +134,14 @@ class RankingWindow(QMainWindow):
             self.profession.addItem(profession.capitalize(), profession)
         self.sort = QComboBox()
         for sort in SORTS:
-            self.sort.addItem(tr(sort.label), sort.number)
+            if sort.number not in SORT_COLUMNS.values():
+                self.sort.addItem(tr(sort.label), sort.number)
+        self.sort.setCurrentIndex(-1)  # empty while the table is sorted by a column's header
+        self.sort.setToolTip(self.tr("Outras ordenações; para ordenar por uma coluna, clique no título dela"))
+        self._column = PROFIT  # the header clicked last; the window opens sorted by profit, best on top
+        self._turned = False  # chosen twice (a header or the box): the ranked items worst on top
+        self._last_chosen = -1  # the box's entry chosen last, to know when it is chosen again
+        self._box_labels = [self.sort.itemText(i) for i in range(self.sort.count())]
         self.sort.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.first_level = self._level_box(MIN_LEVEL)
         self.last_level = self._level_box(MAX_LEVEL)
@@ -170,9 +182,9 @@ class RankingWindow(QMainWindow):
         )
         self.stop = QPushButton(self.tr("Parar"))
         self.stop.setEnabled(False)
-        self.reading = QCheckBox(self.tr("Ler preços do jogo"))
+        self.reading = QCheckBox(self.tr("Ler preços do jogo automaticamente"))
         self.reading.setChecked(config.automation)
-        self.reading.setToolTip(self.tr("Desligado, nenhum clique ou tecla é enviado ao jogo: os preços são digitados"))
+        self._explain_reading()
         self.progress = QProgressBar()
         self.progress.setFormat(self.tr("%v de %m"))
         self.progress.hide()
@@ -194,19 +206,24 @@ class RankingWindow(QMainWindow):
             ]
         )
         self.table.setRootIsDecorated(False)
+        self.table.header().setSectionsClickable(True)
+        self.table.header().setSortIndicatorShown(True)
         self.table.setUniformRowHeights(True)
         self.table.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
 
         # Option 3: the resources' buy prices, by name or by price (owner, 2026-12-08: a tab)
-        self.resource_sort = QComboBox()
-        self.resource_sort.addItem(self.tr("Ordem alfabética"), False)
-        self.resource_sort.addItem(self.tr("Preço"), True)
+        # Owner, 2026-12-08: sorted by the headers, as the items: by name from A, or by price from the
+        # cheapest (option 3's two orders); the same header again turns it around
+        self._resource_column = RESOURCE_NAME
+        self._resources_turned = False
         self.resources = QTreeWidget()
         self.resources.setHeaderLabels([self.tr("Recurso"), self.tr("Preço de compra")])
         self.resources.setRootIsDecorated(False)
         self.resources.setUniformRowHeights(True)
         self.resources.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
         header = self.resources.header()
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
         header.setStretchLastSection(False)  # the price next to its name, not at the far edge
 
         top = QHBoxLayout()
@@ -248,8 +265,6 @@ class RankingWindow(QMainWindow):
         items_layout.addWidget(self.table)
 
         resource_filters = QHBoxLayout()
-        resource_filters.addWidget(QLabel(self.tr("Ordenar por")))
-        resource_filters.addWidget(self.resource_sort)
         resource_filters.addWidget(self.resource_search)
         resource_filters.addStretch()
         resource_filters.addWidget(self.reread_resources)
@@ -292,8 +307,10 @@ class RankingWindow(QMainWindow):
         self.every_item.toggled.connect(self.show_ranking)
         self.reread_resources.clicked.connect(self.start_resources_reread)
         self.table.itemDoubleClicked.connect(lambda *_: self.open_price_dialog())
-        self.sort.currentIndexChanged.connect(self.show_ranking)
-        self.resource_sort.currentIndexChanged.connect(self.show_resources)
+        self.sort.currentIndexChanged.connect(self._box_changed)
+        self.sort.activated.connect(self._box_chosen)
+        self.table.header().sectionClicked.connect(self.sort_by_column)
+        self.resources.header().sectionClicked.connect(self.sort_resources_by_column)
         for box in (self.first_level, self.last_level, self.user_level):
             box.valueChanged.connect(self.show_ranking)
         self.update_prices.clicked.connect(self.start_update)
@@ -304,7 +321,6 @@ class RankingWindow(QMainWindow):
             self.server,
             self.profession,
             self.sort,
-            self.resource_sort,
             self.first_level,
             self.last_level,
             self.user_level,
@@ -320,6 +336,7 @@ class RankingWindow(QMainWindow):
         box = QLineEdit()
         box.setPlaceholderText(placeholder)
         box.setClearButtonEnabled(True)
+        box.setFixedWidth(box.fontMetrics().averageCharWidth() * 32)  # the same in both tabs, about 30 letters
         return box
 
     def _level_box(self, value: int) -> QSpinBox:
@@ -330,7 +347,58 @@ class RankingWindow(QMainWindow):
 
     # ---- choices
     def chosen_sort(self) -> Sort:
-        return SORTS[self.sort.currentIndex()]
+        return sort_by_number(SORT_COLUMNS[self._column] if self._by_column() else self.sort.currentData())
+
+    def _by_column(self) -> bool:
+        return self.sort.currentIndex() < 0
+
+    def sort_by_column(self, column: int) -> None:
+        """A header clicked: its sort, best on top; the same header again: the other way round.
+        A column without a sort keeps the order."""
+        if column not in SORT_COLUMNS:
+            self._show_sort_arrow()  # Qt moved the arrow on the click: put it back
+            return
+        by_column = self._by_column()
+        turned = by_column and column == self._column and not self._turned
+        self._column = column
+        self._last_chosen = -1
+        if not by_column:
+            self.sort.setCurrentIndex(-1)  # the box empty again; shows the ranking, best on top
+        self._turned = turned
+        self.show_ranking()
+
+    def _box_changed(self) -> None:
+        """Another sort in the box (or the box emptied by a header): best on top."""
+        self._turned = False
+        self.show_ranking()
+
+    def _box_chosen(self, index: int) -> None:
+        """The user chose an entry of the box; the one already chosen: the other way round, as a
+        header clicked again (owner, 2026-12-08). Qt says so only through ``activated``."""
+        if index == self._last_chosen:
+            self._turned = not self._turned
+            self.show_ranking()
+        self._last_chosen = index
+
+    def turned_around(self) -> bool:
+        """The ranked items worst on top: the header or the box's entry sorted by was chosen again."""
+        return self._turned
+
+    def _show_sort_arrow(self) -> None:
+        """The arrow on the header sorted by, pointing as the numbers go down the ranking; none for
+        the sorts of the box."""
+        header = self.table.header()
+        for i, label in enumerate(self._box_labels):  # a box's sort has no arrow: its text says it
+            turned = i == self.sort.currentIndex() and self._turned
+            self.sort.setItemText(i, label + self.tr(" (invertida)") if turned else label)
+        if not self._by_column():
+            header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+            return
+        # Every sort ranks the best last (ranking.py); the window shows it first unless turned
+        ascending = self.chosen_sort().descending != self.turned_around()
+        header.setSortIndicator(
+            self._column, Qt.SortOrder.AscendingOrder if ascending else Qt.SortOrder.DescendingOrder
+        )
 
     def chosen_levels(self) -> tuple[int, int] | None:
         """The range chosen, or None when it is backwards: the terminal refuses it too (D-23)."""
@@ -364,7 +432,12 @@ class RankingWindow(QMainWindow):
         if self._data is None:
             return
         book = self._data.resources
-        for name in book.listing(by_price=bool(self.resource_sort.currentData())):
+        by_price = self._resource_column == RESOURCE_PRICE
+        self.resources.header().setSortIndicator(  # ascending: from A, or the cheapest first
+            self._resource_column,
+            Qt.SortOrder.DescendingOrder if self._resources_turned else Qt.SortOrder.AscendingOrder,
+        )
+        for name in book.listing(by_price=by_price, reverse=self._resources_turned):
             row = QTreeWidgetItem(self.resources, [name, format_price(book.price(name))])
             row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             row.setSelected(name in kept)  # shown again after prices change: the selection stays
@@ -372,8 +445,19 @@ class RankingWindow(QMainWindow):
             self.resources.resizeColumnToContents(column)
         self._search_resources()
 
+    def sort_resources_by_column(self, column: int) -> None:
+        """A header clicked: its order, from A or the cheapest; the same header again: the other way
+        round (unknown prices stay last)."""
+        self._resources_turned = column == self._resource_column and not self._resources_turned
+        self._resource_column = column
+        self.show_resources()
+
+    def resources_turned_around(self) -> bool:
+        return self._resources_turned
+
     def show_ranking(self) -> None:
         sort = self.chosen_sort()
+        self._show_sort_arrow()
         for widget in (self.levels_label, self.first_level, self.to_label, self.last_level):
             widget.setVisible(not sort.uses_xp)
         for widget in (self.user_level_label, self.user_level):
@@ -407,8 +491,10 @@ class RankingWindow(QMainWindow):
 
     # ---- table
     def _fill(self, ranking: Ranking) -> None:
-        # The terminal puts the best item last, next to the prompt; a window shows it first
-        self._group(self.tr("Classificação"), list(reversed(ranking.ranked)))
+        # The terminal puts the best item last, next to the prompt; a window shows it first, unless
+        # its header was clicked twice
+        ranked = ranking.ranked if self.turned_around() else list(reversed(ranking.ranked))
+        self._group(self.tr("Classificação"), ranked)
         self._group(self.tr("Cálculo incompleto (fora da classificação)"), ranking.incomplete)
         self._group(self.tr("Nível desconhecido (fora da classificação e do filtro de nível)"), ranking.unknown_level)
         self.table.expandAll()
@@ -513,8 +599,18 @@ class RankingWindow(QMainWindow):
             self.show_prices()  # prices were saved: rank again
 
     # ---- reading prices from the game (D-22)
+    def _explain_reading(self) -> None:
+        """The tooltip says what the switch does as it is now (owner, 2026-12-08: one tooltip for the
+        off state only read as if it were off)."""
+        if self.reading.isChecked():
+            tip = self.tr("Ligado: o programa abre o mercado no jogo e lê os preços na tela")
+        else:
+            tip = self.tr("Desligado: nenhum clique ou tecla é enviado ao jogo; você digita os preços")
+        self.reading.setToolTip(tip)
+
     def switch_reading(self, on: bool) -> None:
         """The same setting as the terminal's menu option 7, saved for the next runs (state.yaml)."""
+        self._explain_reading()
         self._config.automation = on
         try:
             save_state(self._config)

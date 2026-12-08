@@ -55,14 +55,15 @@ class PriceBook:
     def names(self) -> list[str]:
         return list(self._entries)
 
-    def listing(self, *, by_price: bool) -> list[str]:
+    def listing(self, *, by_price: bool, reverse: bool = False) -> list[str]:
         """The names in option 3's order: alphabetical, or by price, cheapest first. Unknown prices
-        cannot be ordered by price: they come last (D-7). Ties keep the file order."""
+        cannot be ordered by price: they come last (D-7). Ties keep the file order. ``reverse``
+        (the window's header clicked again): from Z, or the dearest first; unknown prices still last."""
         if not by_price:
-            return sorted(self.names())
+            return sorted(self.names(), reverse=reverse)
         known = [name for name in self.names() if self.price(name) is not None]
         unknown = [name for name in self.names() if self.price(name) is None]
-        return sorted(known, key=lambda name: self.price(name) or 0) + unknown
+        return sorted(known, key=lambda name: self.price(name) or 0, reverse=reverse) + unknown
 
     def price(self, name: str) -> int | None:
         entry = self._entries.get(name)
