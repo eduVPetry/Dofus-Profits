@@ -65,7 +65,7 @@ Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `sc
 |---|---|
 | 1. Atualizar preços e calcular lucros | Escolhe itens (por nome ou intervalo de nível), lê os preços que estão velhos e mostra custo, lucro e ROI |
 | 2. Ver classificação de itens | Lista os itens de uma profissão, ordenados por lucro, nível, ROI, custo, min(venda, custo), custo/XP ou lucro×XP |
-| 3. Ver preços de recursos | Lista os recursos, em ordem alfabética ou por preço |
+| 3. Ver preços de recursos | Lista os recursos, em ordem alfabética (sem diferenciar maiúsculas e acentos) ou por preço |
 | 4. Reler preços de venda de itens | **Correção manual**: relê o preço dos itens indicados, mesmo que sejam recentes |
 | 5. Reler preços de compra de recursos | Relê o preço dos recursos indicados, mesmo que sejam recentes. O nome é ajustado à grafia do catálogo (maiúsculas, acentos); nomes que não estão nele são ignorados com um aviso |
 | 6 | Troca o servidor |
@@ -86,7 +86,7 @@ O servidor e **Recarregar** ficam no alto; embaixo, duas abas.
 
 **Itens** mostra a **classificação da opção 2**: escolha profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Para ordenar por **Item, Nível, Preço de venda, Custo de craft, Lucro ou ROI**, clique no título da coluna: o primeiro clique põe o melhor no topo (de A a Z; o maior nível, preço de venda, lucro e ROI; o menor custo), e outro clique na mesma coluna inverte. As outras ordenações (min(venda, custo), custo/XP, lucro×XP) ficam em **Ordenar por**, que fica vazio enquanto a tabela está ordenada por uma coluna; escolher de novo a mesma ordenação inverte, como clicar de novo na coluna (o campo mostra "(invertida)"). A janela abre ordenada por lucro. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
 
-**Recursos** mostra os preços de compra dos recursos do servidor, como a **opção 3**: clique no título **Recurso** para a ordem alfabética ou em **Preço de compra** para ordenar do mais barato; outro clique na mesma coluna inverte. Os de preço desconhecido ficam sempre no fim.
+**Recursos** mostra os preços de compra dos recursos do servidor, como a **opção 3**: clique no título **Recurso** para a ordem alfabética (sem diferenciar maiúsculas, acentos e pontuação, como a busca; também na coluna Item) ou em **Preço de compra** para ordenar do mais barato; outro clique na mesma coluna inverte. Os de preço desconhecido ficam sempre no fim.
 
 **Digitar preços:** clique duas vezes num item (ou selecione-o e clique em **Editar preços…**) para informar o preço de venda dele e o preço de compra de cada ingrediente. Funciona como no terminal:
 

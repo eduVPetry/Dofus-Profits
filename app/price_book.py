@@ -29,6 +29,7 @@ from typing import Any
 
 from . import clock
 from .io_utils import load_items, load_resources, save_data
+from .names import name_order
 from .pricing import is_fresh, known_price, parse_timestamp
 
 SUSPICIOUS_FIELD = "suspicious_reading"
@@ -56,11 +57,12 @@ class PriceBook:
         return list(self._entries)
 
     def listing(self, *, by_price: bool, reverse: bool = False) -> list[str]:
-        """The names in option 3's order: alphabetical, or by price, cheapest first. Unknown prices
+        """The names in option 3's order: alphabetical (``name_order``: case and accents do not count,
+        owner 2026-12-08), or by price, cheapest first. Unknown prices
         cannot be ordered by price: they come last (D-7). Ties keep the file order. ``reverse``
         (the window's header clicked again): from Z, or the dearest first; unknown prices still last."""
         if not by_price:
-            return sorted(self.names(), reverse=reverse)
+            return sorted(self.names(), key=name_order, reverse=reverse)
         known = [name for name in self.names() if self.price(name) is not None]
         unknown = [name for name in self.names() if self.price(name) is None]
         return sorted(known, key=lambda name: self.price(name) or 0, reverse=reverse) + unknown
