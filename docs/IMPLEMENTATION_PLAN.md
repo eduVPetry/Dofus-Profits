@@ -185,6 +185,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-24 | **The window reads prices from the game too (owner, 2026-12-07):** everything the terminal can read by automation (OCR), the window can, with the same rules (Q-06, Q-08, Q-09, D-5, D-8, D-10, D-11). Off by default in the future, opt-in (D-22) | Phase 12 |
 | D-25 | **An ingredient listed without a quantity counts 0 (owner, 2026-12-07):** if the game's website lists a recipe ingredient with no quantity, it is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item | Kept as it was; pinned by `tests/test_scraping.py` |
 | D-26 | **Every item and ingredient is in the game's catalogue (owner, 2026-12-08):** the catalogue comes from the game's API with the recipes, which is very reliable. So option 1 reading only the names the catalogue lists (a name it lacks is not read, and nothing says so) needs no change, nor option 4 putting such a name in the equipment market | Kept as it was |
+| D-27 | **The terminal interface stays (owner, 2026-12-08):** it is not retired after Phase 13. It has sentimental value for the owner, and some players may still find it useful. The window gets the rest of the menu, and both keep behaving alike (D-23), sharing their steps (`app/updates.py`, `app/refresh.py`). **The release ships the terminal too, and it is translated later like the window (owner, 2026-12-08)** | Phase 13 no longer retires the menu; the flow tests keep driving `main.py`. Translating the terminal: Phase 15; shipping it: Phase 16 |
 
 ### Still open
 
@@ -686,6 +687,18 @@ An incomplete item listed each ingredient without a price as "preço de X": "fal
 
 **Verification:** 662 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
+### `last_scraped` only in `state.yaml` (owner report, 2026-12-08) — done
+
+The tracked `config/config.yaml` still had `last_scraped: '2026-03-29T13:06:46'`, left from before Phase 6 moved the time to `state.yaml`. The program never wrote it there since, and read it only when `state.yaml` had no time: a stale duplicate, misleading in the file that will ship. **Decided with the owner:** the line is removed, and so is reading it (that fallback only moved existing setups over in Phase 6; the owner's has moved). A value an old version left in `config.yaml` is ignored. The owner's setup reads the same time as before (from `state.yaml`); a player without `state.yaml` gets the recipes from the API on the first run, as the March date already made happen.
+
+| Change | Files |
+|---|---|
+| The line removed | `config/config.yaml` |
+| `last_scraped` read from `state.yaml` only | `app/config.py` |
+| Tests: a time left in `config.yaml` is ignored; the unquoted and invalid timestamps now in `state.yaml` | `tests/test_config.py` |
+
+**Verification:** 730 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
+
 ### Lots nobody sells, "Nenhuma oferta" (owner report, 2026-12-08) — done; confirmed in the game
 
 **After a game update**, the item window lists every lot size, and a lot nobody sells has its own row with **"Nenhuma oferta"** where the price and the COMPRAR button were (owner's capture: Madeira carcomida, the lot of 1.000). Before, such a lot had no row.
@@ -749,17 +762,17 @@ Each one ends with a working program.
 | 9 | **Packaging proof:** a minimal PySide6 window that reads a saved image with Tesseract, built with PyInstaller | It runs on a Windows machine **without Python**. Linux is checked separately |
 | 10 | **Separate the logic from the terminal:** the steps of each option move out of `print`/`input`. The menu keeps working | Existing tests pass; the moved logic is tested without faking `input` |
 | 11 | **Ranking window**, and typing prices as in the terminal (D-23) | Same results as option 2 for the same data and filters, every value shown compared; prices typed as in the terminal |
-| 12 | **Price updates in the window, with automation (D-24)** — in progress (below). First: (a) the in-game check of the shared reading routine (pull request #12: one equipment, one resource, one consumable), so a problem there is not first seen in the window (**done**, owner, 2026-12-07); (b) options 1, 4 and 5's steps move out of `main.py` into shared code that the terminal and the window both call, as `refresh_prices` did in Phase 10 (the confirmation with the item count, reusing recent prices, market by market, the offer to type what could not be read, the e-mail after more than 20 readings, items then resources) (**done**, below); (c) the automation setting (D-22), in both (**done in the terminal**, below; the window's switch comes with its update step). (d) Typed prices asked a list at a time, for the window's form (**done**, below). (e) The window's update: option 1 on what the window shows, in a background thread, with a form per list, progress, Parar and the switch (**done, confirmed in the game by the owner**, below). Then the window: OCR in a background thread, progress, stop. While an update runs, prices are not typed elsewhere in the window, or every save goes through one thread (`PriceBook` is not thread-safe) | The flow tests run through the shared code; tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora, with automation on and off |
-| 13 | **The rest of the menu**, then retire the terminal interface. Includes the recipe update from the API at start (REL-01), the spelling of typed names (catalogue), choosing items not yet listed, and the data-file error message with how to restore a backup. **Before the menu goes, the flow tests (`tests/test_flows.py`, which drive `main.py`) move to drive the shared code or the window**, so the behaviour they describe is kept | Every option behaves as in the terminal (D-23); the flow tests pass without the menu; the owner approves removing the menu |
+| 12 | **Price updates in the window, with automation (D-24)** — **done** (below). First: (a) the in-game check of the shared reading routine (pull request #12: one equipment, one resource, one consumable), so a problem there is not first seen in the window (**done**, owner, 2026-12-07); (b) options 1, 4 and 5's steps move out of `main.py` into shared code that the terminal and the window both call, as `refresh_prices` did in Phase 10 (the confirmation with the item count, reusing recent prices, market by market, the offer to type what could not be read, the e-mail after more than 20 readings, items then resources) (**done**, below); (c) the automation setting (D-22), in both (**done in the terminal**, below; the window's switch comes with its update step). (d) Typed prices asked a list at a time, for the window's form (**done**, below). (e) The window's update: option 1 on what the window shows, in a background thread, with a form per list, progress, Parar and the switch (**done, confirmed in the game by the owner**, below). Then the window: OCR in a background thread, progress, stop. While an update runs, prices are not typed elsewhere in the window, or every save goes through one thread (`PriceBook` is not thread-safe) | The flow tests run through the shared code; tests for stop and for prices saved on abort; confirmed in the game on Windows and on Fedora, with automation on and off |
+| 13 | **The rest of the menu, in the window** (the terminal stays, D-27). Includes the resource prices (option 3), rereading chosen items and resources (options 4 and 5), choosing items by name, also items not yet listed, with the recipe typed when one is missing, the spelling of typed names (catalogue), the recipe update from the API at start (REL-01), and the data-file error message with how to restore a backup. The flow tests (`tests/test_flows.py`) keep driving `main.py`; the window's own tests check the same behaviour through the shared code | Every option behaves as in the terminal (D-23); both interfaces pass their tests |
 | 14 | **Items stored by `ankama_id`** instead of by name (BL-05; lifts the deferral recorded in §2 once Phases 9–13 are stable). Needed so a player can change the game language without losing prices and recipes | Existing data is **copied** to the new form only after a backup and the owner's confirmation (R-6); nothing is deleted; old files still load |
-| 15 | **Languages (D-20):** English, French and Spanish, besides Portuguese. Includes the number format, shown and typed (`1.500` today; `1,500` in English, `1 500` in French), and the texts not marked yet (audit below) | Each language listed below works, the game part confirmed in the game |
-| 16 | **First release:** package the real program (Phase 9 packaged only a proof); a per-user folder for data and settings, with existing data **copied** only after a backup and confirmation (R-6); licence notices (Qt's LGPL, Tesseract); D-17 to D-21 answered; manual entry the default (D-22); errors in the window shown to the player, since a packaged window has no console | A player installs it on Windows and on Linux without Python, and their prices survive an update of the program |
+| 15 | **Languages (D-20):** English, French and Spanish, besides Portuguese. Includes the number format, shown and typed (`1.500` today; `1,500` in English, `1 500` in French), the texts not marked yet (audit below), and the terminal's texts (D-27) | Each language listed below works, the game part confirmed in the game |
+| 16 | **First release:** package the real program (Phase 9 packaged only a proof), **the window and the terminal** (D-27); a per-user folder for data and settings, with existing data **copied** only after a backup and confirmation (R-6); licence notices (Qt's LGPL, Tesseract); D-17 to D-21 answered; manual entry the default (D-22); errors in the window shown to the player, since a packaged window has no console | A player installs it on Windows and on Linux without Python, and their prices survive an update of the program |
 
 ### Languages (D-20)
 
 Two separate parts:
 
-- **The interface.** Every text in the window is marked for translation from Phase 11 on (Qt's translation files), so Phase 15 adds translations instead of hunting for strings. The terminal menu is not translated: it is retired in Phase 13.
+- **The interface.** Every text in the window is marked for translation from Phase 11 on (Qt's translation files), so Phase 15 adds translations instead of hunting for strings. The terminal stays and is translated too (D-27): its texts are not marked yet, so Phase 15 marks them as well (with gettext or the same Qt translation files).
 - **The game's language.** Today the program assumes the game is in Portuguese:
   - recipes and names come from the API in Portuguese (`/pt/` in `app/scraping.py`);
   - Tesseract reads item titles with Portuguese data (`TITLE_LANGUAGE` in `app/auto.py`);
@@ -849,7 +862,7 @@ Steps, each its own pull request:
 
 **Verification:** 567 passed, 1 skipped; every test's printed output unchanged (525 tests compared before and after the price book change); `app/ranking.py`, `app/profession.py` and `app/window.py` 100 % covered. The window's tests compare it with option 2 run through the menu, value by value; with every number in the table made wrong on purpose, the 26 comparisons fail (before the audit, every test still passed). They run without a screen (Qt's offscreen mode). The new price-book tests fail on the previous code. Rendered offscreen with sample data and looked at: the terminal's bright green was unreadable on white, so the window has darker colours. **Opened by the owner on a real desktop (2026-12-07): it renders correctly**, with the ranking and the price dialog. Not yet opened on Windows; ruff, mypy (Linux and Windows) and deptry clean.
 
-### Phase 12 — Price updates in the window — **in progress**
+### Phase 12 — Price updates in the window — **done** (steps a to e, confirmed in the game by the owner)
 
 (a) The in-game check of the shared reading routine: **done** (owner, 2026-12-07). The first change below came from the owner's question: on Linux the automation took 5 s to start, where Windows starts as soon as the game is clicked.
 
@@ -950,6 +963,23 @@ So the shared refresh asks typed prices a list at a time: `RefreshIO.ask_prices(
 **Verification:** 726 passed, 1 skipped; `app/window.py` and `app/window_update.py` 100 % covered; the threaded tests passed 5 runs in a row; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen: the window during an update and the form.
 
 **Confirmed in the game by the owner (2026-12-08): "everything is working perfectly".** The checks were, on Windows and on Fedora/KDE: `python window.py`, a small level range: (1) with Ler preços do jogo on: the market dialog, Pronto, then clicking the game starts the reading; the log fills; the window flashes at the end and ranks again; (2) clicking the window during the reading stops it, and the prices read are kept; Parar between markets stops; (3) with the switch off: a form per market, the name copied when a field is clicked; (4) F8 still stops. The automation has only run in the terminal's main thread so far; here it runs in a background thread.
+
+### Phase 13 — The rest of the menu, in the window — **in progress**
+
+**The terminal stays (D-27, owner, 2026-12-08):** Phase 13 no longer retires the menu. Order of the steps: (a) the resource prices (option 3); (b) rereading chosen items and resources (options 4 and 5); (c) choosing items by name, also items not yet listed, with the recipe typed when one is missing and the catalogue's spelling; (d) at start, the recipe update from the API (REL-01) and data-file errors shown in the window with how to restore a backup.
+
+#### (a) The resource prices, in a tab — done (this pull request)
+
+**The owner chose tabs (2026-12-08):** the window has two, **Itens** (the ranking, as before) and **Recursos** (option 3). The server and Recarregar moved above the tabs, since both use them; profession, sort, levels and Editar preços stay in Itens. Recursos lists every resource of the server with its buy price, alphabetically or by price, cheapest first, unknown prices last (D-7), ties in the file's order. The order is one function for both interfaces (`PriceBook.listing`), so the terminal's option 3 prints what it did and the window lists the same. The tab is shown again whenever prices change: Recarregar, the price dialog, the end of an update. Its sort is locked during an update, like the rest (`PriceBook` is not thread-safe).
+
+| Change | Files |
+|---|---|
+| `PriceBook.listing`: option 3's order | `app/price_book.py`, `main.py` |
+| The tabs; Recursos with its sort; the server and Recarregar above the tabs | `app/window.py` |
+| README: the two tabs | `README.md` |
+| Tests: the tab lists what option 3 prints, by name and by price (ties, unknown last); read again with Recarregar; prices typed in the dialog and read by an update show there; locked during an update | `tests/test_window.py`, `tests/test_window_update.py` |
+
+**Verification:** 734 passed, 1 skipped; `app/window.py` and `app/price_book.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean. Looked at offscreen: the prices next to their names.
 
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
