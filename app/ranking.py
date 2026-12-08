@@ -13,6 +13,7 @@ its direction. The terminal menu and the window are both built from ``SORTS``.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -59,7 +60,7 @@ def xp_factor(item_level: int, user_level: int) -> float:
 
 # A sort key: the value to order by, or None when the item lacks what it needs (D-7).
 # The second argument is the user's profession level, used only by the XP sorts.
-SortKey = Callable[[Entry, int], float | int | None]
+SortKey = Callable[[Entry, int], float | int | str | None]
 
 
 @dataclass(frozen=True)
@@ -97,8 +98,22 @@ SORTS: tuple[Sort, ...] = (
 )
 
 
+def _alphabetical(e: Entry, _: int) -> str:
+    """Case and accents do not count: "Água" comes before "Bota"."""
+    return unicodedata.normalize("NFKD", e.name).encode("ascii", "ignore").decode("ascii").casefold()
+
+
+# Owner, 2026-12-08: in the window, the columns Item and Preço de venda sort too. They are not in the
+# terminal's menu; their numbers follow its options so that every sort has one. The best item last as
+# well: the window shows the names from A and the highest sell price on top.
+COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
+    Sort(8, "Item", _alphabetical, descending=True),
+    Sort(9, "Preço de venda", lambda e, _: e.valuation.sell_price, descending=False),
+)
+
+
 def sort_by_number(number: int) -> Sort:
-    for sort in SORTS:
+    for sort in SORTS + COLUMN_ONLY_SORTS:
         if sort.number == number:
             return sort
     raise ValueError(f"unknown sort option: {number}")
@@ -116,7 +131,7 @@ def rank(entries: Sequence[Entry], sort: Sort, user_level: int | None = None) ->
         level = user_level
         entries = [e for e in entries if in_xp_window(e.level, level)]
 
-    rankable: list[tuple[Entry, float]] = []
+    rankable: list[tuple[Entry, float | str]] = []
     unrankable: list[Entry] = []
     for entry in entries:
         value = sort.key(entry, level)
