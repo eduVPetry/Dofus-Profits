@@ -91,14 +91,16 @@ class Backend(Protocol):
 
 
 def is_game_window(window: Window, terminal: Window) -> bool:
-    # The terminal running this program may have "Dofus" in its title (e.g. the Dofus-Profits folder),
-    # so it is excluded by its handle. Where the process is known, it alone decides: other windows may
-    # have "Dofus" in their title too (another terminal, a browser tab), and Dofus 3's title on Windows,
-    # "Character - Class - version - Release", has no "Dofus" at all. Without it (X11), the title decides.
-    if window.handle == terminal.handle:
-        return False
+    # Where the process is known, it alone decides: other windows may have "Dofus" in their title too
+    # (another terminal, a browser tab), and Dofus 3's title on Windows, "Character - Class - version -
+    # Release", has no "Dofus" at all. It decides even for the window that had the focus when the session
+    # began: the user may click the game before the session looks (the game is then recognised at once).
     if window.process:
         return window.process.casefold() in GAME_PROCESSES
+    # Without it (X11), the title decides; the terminal running this program may have "Dofus" in its
+    # title (e.g. the Dofus-Profits folder), so it is excluded by its handle.
+    if window.handle == terminal.handle:
+        return False
     return GAME_TITLE_MARKER in window.title.casefold()
 
 
@@ -124,11 +126,13 @@ class Session:
 
     # ---- lifecycle
     def start(self, confirm_unverifiable: Callable[[], bool]) -> None:
+        # First, while the focus is still where the user just answered a prompt: the checks below can
+        # take seconds (the virtual devices on Wayland), and the user may click the game meanwhile.
+        terminal = self._backend.active_window()
         problems = self._backend.problems()
         if problems:
             raise AutomationUnavailable(problems)
 
-        terminal = self._backend.active_window()  # the user just answered a prompt here
         self.focus_verifiable = terminal is not None
         if terminal is None and not confirm_unverifiable():
             raise AutomationUnavailable(["não é possível verificar a janela em foco e o uso não foi confirmado"])

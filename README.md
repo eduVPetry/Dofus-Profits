@@ -129,7 +129,7 @@ Se um item não tiver receita, as opções 1 e 4 pedem os recursos e as quantida
 
 Antes de enviar qualquer clique ou tecla, o programa:
 1. **Verifica** se mouse, teclado, captura de tela, Tesseract e área de transferência estão disponíveis. Se algo faltar, lista o problema, **não envia nada** e pede os preços à mão.
-2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus"). Onde o sistema informa o processo de cada janela (Windows; KDE em Wayland), o jogo é reconhecido **só pelo processo** (`Dofus.exe`, `Dofus.x64`): outra janela com "Dofus" no título (outro terminal, uma aba do navegador) nunca é tomada pelo jogo.
+2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus"). Onde o sistema informa o processo de cada janela (Windows; KDE em Wayland), o jogo é reconhecido **só pelo processo** (`Dofus.exe`, `Dofus.x64`): outra janela com "Dofus" no título (outro terminal, uma aba do navegador) nunca é tomada pelo jogo. Se você já tiver clicado no jogo quando a automação começar, ela começa na hora.
 
 **Para interromper** a qualquer momento:
 - tecla **F8**;
