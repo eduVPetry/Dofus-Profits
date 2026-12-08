@@ -1020,7 +1020,7 @@ The Itens filters are now two rows (profession, sort, levels; then the search, t
 
 **Verification:** 749 passed, 1 skipped; `app/profession.py`, `app/window.py` and `app/window_update.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean; planted bugs (a duplicate in the listing; a reread without keeping the item listed) are caught. Looked at offscreen. **To confirm in the game:** updating an item not yet listed.
 
-#### Sorting by the column headers, and the reading switch (owner, 2026-12-08) — done (this pull request)
+#### Sorting by the column headers, and the reading switch (owner, 2026-12-08) — done (pull request #35)
 
 **Sorting.** Lucro, Nível, ROI and Custo de craft left the **Ordenar por** box: a click on the column's header sorts by it. The first click shows the best on top, as the window always has (the highest profit, ROI and level; the lowest cost); another click on the same header turns the ranked group around (the incomplete and unknown-level groups keep their order). The box keeps the other three sorts (min(venda, custo), custo/XP, lucro×XP) and **is empty while the table is sorted by a header** (owner): choosing one of the three takes the arrow away, and a header click empties the box again. **Choosing the box's entry again turns the ranking around** (owner), as a header clicked again; the entry then reads "… (invertida)", as the box's sorts have no arrow. Qt reports a choice of the entry already chosen only through `activated`, not `currentIndexChanged`. Another entry, or a header, starts best on top. The window opens sorted by profit, as before, with the box empty. Faltando, the only header without a sort, changes nothing.
 
@@ -1043,6 +1043,18 @@ The Itens filters are now two rows (profession, sort, levels; then the search, t
 | Test: the tooltip follows the switch | `tests/test_window_update.py` |
 
 **Verification:** 765 passed, 1 skipped; `app/ranking.py`, `app/price_book.py` and `app/window.py` 100 % covered; ruff, mypy (Linux and Windows) and deptry clean; planted bugs (a header from the box turned around; the arrow left where Qt moved it; the sell price lowest first; names case-sensitive; the box not emptied by a header; the box's last choice kept across a header; a turned order kept on another entry; unknown resource prices first when turned around; a resource header turned around when the other was clicked) are caught. Looked at offscreen.
+
+#### Names in alphabetical order, case and accents not counting (owner, 2026-12-08) — done (this pull request)
+
+The resources sorted by name with Python's plain order: capitals before small letters, and accented letters after "z" ("Água" after "Zinco"; "Lâmina" before "Lã de Rama", as "â" is a lower code than "ã"). One rule now serves both name orders, `name_order` (`app/names.py`): the search's `normalize_name` (case, accents and punctuation do not count), the name itself breaking ties so the file's order never decides. It is the Item sort's (which already ignored case and accents; it now ignores punctuation too) and option 3's alphabetical order, **in the terminal too**, so the window and the terminal still show the same (D-23; checked with accented and lowercase names).
+
+| Change | Files |
+|---|---|
+| `name_order` | `app/names.py` (new) |
+| The Item sort uses it | `app/ranking.py` |
+| Option 3's alphabetical order (terminal and window) uses it | `app/price_book.py` |
+| README | `README.md` |
+| Tests: the listing (case, accents, punctuation, ties, reversed); the Item sort with punctuation; the window and the terminal's option 3 alike, from A and from Z; the search test's expected order | `tests/test_price_book.py`, `tests/test_ranking.py`, `tests/test_window.py` |
 
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
