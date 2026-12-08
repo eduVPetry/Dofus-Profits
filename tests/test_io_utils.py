@@ -120,6 +120,25 @@ def test_unicode_names_round_trip(tmp_path: Path) -> None:
     assert "Lã de Papatudo" in target.read_text(encoding="utf-8")  # not \u-escaped
 
 
+def test_data_files_stay_readable_and_diffable(tmp_path: Path) -> None:
+    # One key per line, indented by four: the owner reads these files and compares their versions
+    target = tmp_path / "recursos.json"
+
+    io_utils.save_data({"Ferro": {"price": 12}}, target)
+
+    # (read as text: Windows ends the lines with \r\n, as it always has)
+    assert target.read_text(encoding="utf-8") == '{\n    "Ferro": {\n        "price": 12\n    }\n}'
+
+
+@POSIX_ONLY
+def test_a_new_data_file_is_readable_by_others(tmp_path: Path) -> None:
+    target = tmp_path / "data.json"  # the temporary file it comes from is private (0o600)
+
+    io_utils.save_data({"a": 1}, target)
+
+    assert target.stat().st_mode & 0o777 == 0o644
+
+
 def test_save_data_replaces_atomically_from_same_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "data.json"
     target.write_text('{"old": 1}', encoding="utf-8")
@@ -220,6 +239,27 @@ def test_windows_sharing_violation_is_retried(tmp_path: Path, monkeypatch: pytes
     assert io_utils.load_data(target) == {"a": 1}
 
 
+def test_windows_file_locked_through_every_retry_is_an_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "data.json"
+    io_utils.save_data({"a": 1}, target)
+    attempts: list[int] = []
+
+    def locked(src: str, dst: Path) -> None:
+        attempts.append(1)
+        raise PermissionError("file in use")
+
+    monkeypatch.setattr(io_utils, "_IS_WINDOWS", True)
+    monkeypatch.setattr(os, "replace", locked)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+
+    with pytest.raises(DataFileWriteError):  # never reported as saved
+        io_utils.save_data({"a": 2}, target)
+
+    assert len(attempts) == io_utils._REPLACE_RETRIES
+    assert io_utils.load_data(target) == {"a": 1}  # the previous content is intact
+    assert _tmp_files(tmp_path) == []
+
+
 def test_permission_error_is_not_retried_outside_windows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     attempts: list[int] = []
 
@@ -268,6 +308,8 @@ def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
         (io_utils.load_items, {"Espada": {"sell_price": "1.000"}}, "[Espada].sell_price"),
         (io_utils.load_items, {"Espada": {"sell_price": True}}, "[Espada].sell_price"),
         (io_utils.load_items, {"Espada": {"time_updated": "ontem"}}, "[Espada].time_updated"),
+        (io_utils.load_items, {"Espada": {"roi": "alto"}}, "[Espada].roi"),
+        (io_utils.load_resources, {"Ferro": {"time_updated": 1765108800}}, "[Ferro].time_updated"),
         (io_utils.load_items, {"Espada": 5}, "[Espada]: esperado um objeto"),
         (io_utils.load_resources, {"Ferro": {"price": 1.5}}, "[Ferro].price"),
         (io_utils.load_recipes, {"Espada": {"level": 10}}, "campo 'recipe' ausente"),

@@ -109,6 +109,39 @@ def test_build_recipes_skips_items_with_unknown_type() -> None:
     assert all(len(v) == 0 for v in recipes.values())
 
 
+def test_build_recipes_goes_on_after_an_item_it_leaves_out() -> None:
+    hat = {"name": "Chapéu", "level": 5, "type": {"name": "Chapéu"}, "recipe": [{"item_ankama_id": 10, "quantity": 2}]}
+    equipments = {
+        "items": [
+            {"name": "Sem receita", "level": 1, "type": {"name": "Chapéu"}, "recipe": []},
+            {"name": "Coisa Estranha", "level": 1, "type": {"name": "Tipo Que Nao Existe"}, "recipe": hat["recipe"]},
+            {
+                "name": "Ingrediente desconhecido",
+                "level": 1,
+                "type": {"name": "Chapéu"},
+                "recipe": [{"item_ankama_id": 99}],
+            },
+            hat,
+        ]
+    }
+
+    recipes = scraping.build_recipes({10: "Madeira"}, equipments)
+
+    # each of the first three is left out, and the item after them is still read
+    assert recipes["alfaiate"] == {"Chapéu": {"recipe": {"Madeira": 2}, "level": 5}}
+
+
+def test_an_ingredient_listed_without_a_quantity_counts_0() -> None:
+    # D-25 (owner): never seen in the game data; kept as 0, so it adds nothing to the craft cost
+    equipments = {
+        "items": [{"name": "Chapéu", "level": 5, "type": {"name": "Chapéu"}, "recipe": [{"item_ankama_id": 10}]}]
+    }
+
+    recipes = scraping.build_recipes({10: "Madeira"}, equipments)
+
+    assert recipes["alfaiate"]["Chapéu"]["recipe"] == {"Madeira": 0}
+
+
 def test_build_recipes_leaves_out_an_unknown_level() -> None:
     equipments = {
         "items": [

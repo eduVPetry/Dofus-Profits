@@ -263,13 +263,53 @@ def test_events_describe_each_name_in_order(book: PriceBook) -> None:
     assert io.requests == [PriceRequest("Bloqueado", None, after_failed_read=False)]
 
 
-def test_a_failed_reading_asks_with_the_current_price(book: PriceBook) -> None:
+def test_a_failed_reading_asks_with_the_current_price(book: PriceBook, capsys: pytest.CaptureFixture[str]) -> None:
     io = FakeIO({}, answers=[None])
 
     _run(book, io, ["Velho"], OPTION4_POLICY)
 
     assert io.requests == [PriceRequest("Velho", 20, after_failed_read=True)]
     assert io.events[-2:] == [PriceNotFound("Velho", None), StepEnded()]
+    assert (
+        "[1/1] Preço de compra de [Velho]: não encontrado\n"
+        "Não foi possível ler o preço de [Velho]. Informe-o manualmente (vazio mantém o preço atual: 20): "
+    ) in capsys.readouterr().out
+
+
+def test_names_kept_without_a_session_are_counted_too(book: PriceBook) -> None:
+    book.set_price("Novo", 7)  # fresh, as are the others within 10 h
+    io = FakeIO({})
+
+    _run(book, io, ["Velho", "Novo", "Fresco"], option1_policy(10), blacklist=["Velho"])
+
+    label = "Preço de compra"
+    assert io.events == [
+        BlacklistNotice("recursos"),
+        ItemStarted(1, 1, label, "Velho"),
+        PriceKept("Velho", 20),
+        StepEnded(),
+        ItemStarted(1, 2, label, "Fresco"),
+        PriceKept("Fresco", 10),
+        ItemStarted(2, 2, label, "Novo"),
+        PriceKept("Novo", 7),
+        StepEnded(),
+    ]
+    assert io.desktop.sessions == 0  # nothing to read: the game is not touched
+
+
+@pytest.mark.parametrize(
+    "event, line",
+    [
+        (BlacklistNotice("recursos"), "Alguns recursos estão na blacklist e precisam ser atualizados manualmente.\n"),
+        (PriceNotFound("Ferro", None), "não encontrado\n"),
+        (PriceNotFound("Ferro", 'item aberto: "Ferro velho"'), 'não encontrado (item aberto: "Ferro velho")\n'),
+        (PriceKept("Ferro", None), "desconhecido\n"),
+        (PriceRead("Ferro", 1500), "1.500\n"),
+    ],
+)
+def test_terminal_wording_of_each_event(event: Event, line: str, capsys: pytest.CaptureFixture[str]) -> None:
+    refresh_cli.show(event)
+    assert capsys.readouterr().out == line
 
 
 def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: PriceBook) -> None:
