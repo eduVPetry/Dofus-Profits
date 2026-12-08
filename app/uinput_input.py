@@ -59,15 +59,29 @@ def _key_code(key: object) -> int:
 
 
 class Mouse:
-    """The subset of pynput's mouse Controller used by auto.py."""
+    """The subset of pynput's mouse Controller used by auto.py.
 
-    def __init__(self, device: Device, start: Callable[[], tuple[int, int]]) -> None:
+    A device cannot tell where the cursor is. ``where`` asks the compositor (KWin, through
+    ``app/kwin_focus.py``), so a move starts where the cursor really is, even after the user moved it;
+    when it cannot tell (None), the last position written is used, or ``start`` before the first one.
+    """
+
+    def __init__(
+        self,
+        device: Device,
+        start: Callable[[], tuple[int, int]],
+        where: Callable[[], tuple[int, int] | None] = lambda: None,
+    ) -> None:
         self._device = device
         self._start = start  # where the cursor is before the first move
+        self._where = where
         self._position: tuple[int, int] | None = None
 
     @property
     def position(self) -> tuple[int, int]:
+        real = self._where()
+        if real is not None:
+            return real
         if self._position is None:
             self._position = self._start()
         return self._position
@@ -142,7 +156,12 @@ def write_only(uinput: type[Any]) -> type[Any]:
     return WriteOnlyUInput
 
 
-def create(width: int, height: int, start: Callable[[], tuple[int, int]]) -> tuple[Mouse, Keyboard]:  # pragma: no cover
+def create(
+    width: int,
+    height: int,
+    start: Callable[[], tuple[int, int]],
+    where: Callable[[], tuple[int, int] | None],
+) -> tuple[Mouse, Keyboard]:  # pragma: no cover
     """Create the two virtual devices (needs /dev/uinput; exercised in the game, not in tests)."""
     import evdev  # Linux only (installed there with pynput, which needs it too)
 
@@ -163,4 +182,4 @@ def create(width: int, height: int, start: Callable[[], tuple[int, int]]) -> tup
     atexit.register(pointer.close)
     atexit.register(keyboard.close)
     time.sleep(SETTLE_SECONDS)
-    return Mouse(pointer, start), Keyboard(keyboard)
+    return Mouse(pointer, start, where), Keyboard(keyboard)

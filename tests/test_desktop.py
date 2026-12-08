@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from app import desktop, display_server, kwin_focus
+from app import auto, desktop, display_server, kwin_focus
 from app.automation import Window
 
 
@@ -43,6 +43,9 @@ class FakeTracker:
 
     def window(self) -> Window:
         return Window(handle="{game}", title="Dofus", process="Dofus.x64")
+
+    def pointer(self, width: int, height: int) -> tuple[int, int] | None:
+        return (2, 3) if (width, height) == (2560, 1440) else None
 
     def stop(self) -> None:
         self.stopped = True
@@ -87,6 +90,28 @@ def test_under_kde_wayland_kwin_tells_the_focus_until_the_session_ends(
     assert trackers[0].stopped
     wayland.active_window()  # the next session asks KWin again
     assert len(trackers) == 2
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+def test_under_kde_wayland_the_corner_check_reads_kwins_cursor(
+    monkeypatch: pytest.MonkeyPatch, wayland: desktop.DesktopBackend
+) -> None:
+    monkeypatch.setattr(kwin_focus.FocusTracker, "start", lambda connect: FakeTracker())
+    screen = SimpleNamespace(screen_width=2560, screen_height=1440, mouse=None)  # the virtual mouse is not asked
+    monkeypatch.setattr(auto, "_get_gui", lambda: screen)
+
+    assert wayland.pointer() == (2, 3)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+def test_under_wayland_without_kwin_the_cursor_is_unknown(
+    monkeypatch: pytest.MonkeyPatch, wayland: desktop.DesktopBackend
+) -> None:
+    # The virtual mouse only knows where it put the cursor: that is not where the user put it
+    monkeypatch.setattr(kwin_focus.FocusTracker, "start", lambda connect: None)
+    monkeypatch.setattr(auto, "_get_gui", lambda: pytest.fail("the virtual mouse must not be asked"))
+
+    assert wayland.pointer() is None
 
 
 # ---------------------------------------------------------------- the jeepney connection, with real jeepney messages

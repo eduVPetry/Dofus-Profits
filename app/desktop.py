@@ -139,6 +139,14 @@ class DesktopBackend:
 
     # ---- abort signals
     def pointer(self) -> tuple[int, int] | None:
+        if wayland_session():
+            # X's position is stale there, and the virtual mouse only knows where it moved the
+            # cursor: only KWin can tell where the user put it (unknown elsewhere)
+            self._kwin_active_window()  # starts the tracker, once per session
+            if self._kwin is None:
+                return None
+            gui = auto._get_gui()
+            return self._kwin.pointer(gui.screen_width, gui.screen_height)
         try:
             x, y = auto._get_gui().mouse.position
             return int(x), int(y)

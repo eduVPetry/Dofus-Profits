@@ -185,6 +185,78 @@ def test_other_calls_are_ignored(
     assert tracker.window().handle == "{game-uuid}"
 
 
+# ---------------------------------------------------------------- the cursor
+def _cursor(kwin: FakeKWin, x: str, y: str, width: str = "2048", height: str = "1152") -> None:
+    kwin.report(x, y, width, height, method="pointer")
+
+
+def test_the_cursor_comes_from_kwin_in_screen_pixels(started: tuple[FocusTracker, FakeKWin]) -> None:
+    tracker, kwin = started
+    (script,) = kwin.loaded.values()
+    assert "workspace.cursorPosChanged.connect(pointer)" in script
+    assert tracker.pointer(2560, 1440) is None  # nothing reported yet: unknown, not (0, 0)
+
+    # The owner's screen: 2560 × 1440 pixels at 125 %, so KWin counts 2048 × 1152
+    _cursor(kwin, "1024", "576")
+    assert tracker.pointer(2560, 1440) == (1280, 720)
+    _cursor(kwin, "230.4", "0")
+    assert tracker.pointer(2560, 1440) == (288, 0)
+    _cursor(kwin, "2048", "1152")  # the far edge stays on the screen
+    assert tracker.pointer(2560, 1440) == (2559, 1439)
+    _cursor(kwin, "100", "50", "2560", "1440")  # not scaled
+    assert tracker.pointer(2560, 1440) == (100, 50)
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        ("left", "0", "2048", "1152"),
+        ("nan", "0", "2048", "1152"),
+        ("10", "inf", "2048", "1152"),
+        ("10", "20", "0", "1152"),  # no screen
+        ("10", "20", "2048", "-1152"),
+        ("10", "20", "2048"),  # too few values
+        (10, 20, 2048, 1152),  # not text
+    ],
+    ids=["text", "nan", "inf", "zero-size", "negative-size", "too-few", "not-text"],
+)
+def test_odd_cursor_reports_are_ignored(started: tuple[FocusTracker, FakeKWin], values: tuple[object, ...]) -> None:
+    tracker, kwin = started
+    _cursor(kwin, "1024", "576")
+
+    kwin.report(*values, method="pointer")
+
+    assert tracker.pointer(2560, 1440) == (1280, 720)
+    assert tracker.window().handle == "{game-uuid}"  # the focus is untouched
+
+
+def test_the_running_tracker_tells_the_virtual_mouse_where_the_cursor_is(
+    started: tuple[FocusTracker, FakeKWin],
+) -> None:
+    tracker, kwin = started
+    _cursor(kwin, "1024", "576")
+
+    assert kwin_focus.cursor(2560, 1440) == (1280, 720)
+    tracker.stop()
+
+    assert kwin_focus.cursor(2560, 1440) is None  # no automation run: unknown
+    assert tracker.pointer(2560, 1440) is None
+
+
+def test_a_lost_connection_also_forgets_the_cursor(started: tuple[FocusTracker, FakeKWin]) -> None:
+    tracker, kwin = started
+    _cursor(kwin, "1024", "576")
+
+    kwin.reports_bus().inbox.put(OSError("connection closed"))
+
+    _until(lambda: tracker.pointer(2560, 1440) is None)
+
+
+def test_a_tracker_that_could_not_start_is_not_asked_for_the_cursor(proc: Path) -> None:
+    assert FocusTracker.start(_no_bus, proc=proc, wait=0.05) is None
+    assert FocusTracker.running is None
+
+
 def test_stop_unloads_the_script_and_releases_everything(started: tuple[FocusTracker, FakeKWin]) -> None:
     tracker, kwin = started
     (script_path,) = [Path(str(body[0])) for _, _, method, body in kwin.calls if method == "loadScript"]
