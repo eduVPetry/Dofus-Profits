@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import AbstractContextManager
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -62,6 +63,7 @@ class FakeIO:
         self.unavailable: list[AutomationUnavailable] = []
         self.events: list[Event] = []
         self.requests: list[PriceRequest] = []
+        self.lists: list[tuple[str, list[str]]] = []  # each list of prices asked: (label, names)
 
     def read(self, name: str) -> Reading:
         automation.checkpoint()  # like app/auto.py: only possible inside a session
@@ -72,10 +74,14 @@ class FakeIO:
     def session(self) -> AbstractContextManager[Session]:
         return automation.session(self.desktop, lambda: True)
 
-    def ask_price(self, request: PriceRequest) -> int | None:
-        # The answer is taken from the list instead of the keyboard
-        self.requests.append(request)
-        return next(self.answers)
+    def ask_prices(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
+        # Like the terminal: each name copied and asked when its answer is taken; the answers come
+        # from the list instead of the keyboard
+        self.lists.append((label, [request.name for request in requests]))
+        for request in requests:
+            self.copied.append(request.name)
+            self.requests.append(request)
+            yield next(self.answers)
 
     def show(self, event: Event) -> None:
         self.events.append(event)
@@ -84,7 +90,7 @@ class FakeIO:
     def io(self) -> RefreshIO:
         return RefreshIO(
             copy=self.copied.append,
-            ask_price=self.ask_price,
+            ask_prices=self.ask_prices,
             progress=self.show,
             read_price=self.read,
             session=self.session,
@@ -229,12 +235,109 @@ def test_with_reading_off_options_4_and_5_ask_even_recent_prices(book: PriceBook
     assert report.manual == ["Fresco"] and book.price("Fresco") == 11
 
 
-def test_with_reading_off_blacklisted_names_come_first_with_their_own_notice(book: PriceBook) -> None:
-    io = FakeIO({}, answers=[1, 2], automated=False)
-    _run(book, io, ["Velho", "Novo"], OPTION5_POLICY, blacklist=["Velho"])
-    notices = [event for event in io.events if isinstance(event, (BlacklistNotice, TypingNotice))]
-    assert notices == [BlacklistNotice("recursos"), TypingNotice("recursos")]
-    assert [request.name for request in io.requests] == ["Velho", "Novo"]
+def test_with_reading_off_the_whole_market_is_one_list_blacklisted_names_among_the_others(book: PriceBook) -> None:
+    io = FakeIO({}, answers=[1, 2, 3], automated=False)
+
+    report = _run(book, io, ["Velho", "Novo", "Antigo"], OPTION5_POLICY, blacklist=["Velho"])
+
+    assert io.lists == [("Preço de compra", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
+    assert not any(isinstance(event, BlacklistNotice) for event in io.events)  # nothing is read anyway
+    assert report.manual == ["Antigo", "Novo", "Velho"]
+
+
+# ---------------------------------------------------------------- typed prices, a list at a time
+class AllAtOnce:
+    """Answers like the window: the whole list is answered before the service takes the first answer."""
+
+    def __init__(self, answers: dict[str, int | None], during: Callable[[], None] = lambda: None) -> None:
+        self.answers = answers
+        self.during = during  # what happens while the user fills the list
+        self.lists: list[list[PriceRequest]] = []
+
+    def __call__(self, label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        self.lists.append(list(requests))
+        self.during()
+        return [self.answers[request.name] for request in requests]
+
+
+def _all_at_once(io: FakeIO, ask: AllAtOnce) -> RefreshIO:
+    return replace(io.io(), ask_prices=ask)
+
+
+def test_each_typed_step_is_one_list_with_the_current_prices(book: PriceBook) -> None:
+    io = FakeIO({"Novo": 7}, answers=[30, None, 9])
+
+    report = _run(book, io, ["Velho", "Bloqueado", "Novo", "Raro"], OPTION5_POLICY, blacklist=["Bloqueado", "Velho"])
+    enter_manually(book, report.not_found, "Preço de compra", io.io(), report)
+
+    assert io.lists == [
+        ("Preço de compra", ["Bloqueado", "Velho"]),  # before the reading
+        ("Preço de compra", ["Raro"]),  # what could not be read, afterwards
+    ]
+    assert io.requests[:2] == [PriceRequest("Bloqueado", None), PriceRequest("Velho", 20)]
+    assert (book.price("Bloqueado"), book.price("Velho"), book.price("Raro")) == (30, 20, 9)
+
+
+def test_answers_given_all_at_once_are_stored_by_name(book: PriceBook) -> None:
+    ask = AllAtOnce({"Velho": 40, "Novo": None})
+    io = FakeIO({}, automated=False)
+
+    report = refresh_prices(
+        book,
+        ["Fresco", "Velho", "Novo"],
+        (),
+        label="Preço de compra",
+        category="recursos",
+        policy=option1_policy(2),
+        io=_all_at_once(io, ask),
+    )
+
+    assert [[request.name for request in asked] for asked in ask.lists] == [["Novo", "Velho"]]  # Fresco is recent
+    assert (report.cached, report.manual, report.skipped) == (["Fresco"], ["Velho"], ["Novo"])
+    assert (book.price("Velho"), book.price("Novo")) == (40, None)
+
+
+def test_a_price_turning_old_while_the_list_is_filled_does_not_shift_the_answers(
+    book: PriceBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Fresco is 30 min old: still recent when the list is made, 3 h old when the answers are stored
+    ask = AllAtOnce({"Velho": 40}, during=lambda: monkeypatch.setattr(clock, "now", lambda: NOW + timedelta(hours=3)))
+    io = FakeIO({}, automated=False)
+
+    report = refresh_prices(
+        book,
+        ["Fresco", "Velho"],
+        (),
+        label="Preço de compra",
+        category="recursos",
+        policy=option1_policy(2),
+        io=_all_at_once(io, ask),
+    )
+
+    assert (report.cached, report.manual) == (["Fresco"], ["Velho"])
+    assert (book.price("Fresco"), book.price("Velho")) == (10, 40)
+
+
+def test_manual_entry_answered_all_at_once(book: PriceBook) -> None:
+    ask = AllAtOnce({"Velho": None, "Novo": 5})
+    report = enter_manually(book, ["Velho", "Novo"], "Preço de compra", _all_at_once(FakeIO({}), ask))
+    assert (report.manual, report.skipped, book.price("Novo")) == (["Novo"], ["Velho"], 5)
+
+
+def test_the_terminal_copies_each_name_just_before_asking_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    steps: list[str] = []
+
+    def typed(end: str) -> int:
+        steps.append("asked")
+        return 7
+
+    monkeypatch.setattr(refresh_cli, "get_price_input", typed)
+
+    answers = refresh_cli.ask_prices([PriceRequest("A", None), PriceRequest("B", 3)], lambda name: steps.append(name))
+
+    assert steps == []  # nothing is asked until the service takes an answer
+    assert next(answers) == 7 and steps == ["A", "asked"]
+    assert next(answers) == 7 and steps == ["A", "asked", "B", "asked"]
 
 
 def test_the_terminal_says_that_reading_is_off(capsys: pytest.CaptureFixture[str]) -> None:
