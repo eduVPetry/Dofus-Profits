@@ -1,11 +1,13 @@
 """The terminal side of the price refresh (CLI layer): shows its events and asks for prices.
 
 ``app/refresh.py`` reports what happens as events and asks for typed prices with a
-``PriceRequest`` (Phase 10). This module prints them as the terminal always did:
+list of ``PriceRequest`` (Phase 10). This module prints them as the terminal always did:
 one line per name, ``[3/12] Preço de venda de [Espada]: 1.500``.
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable, Iterator, Sequence
 
 from .refresh import (
     BlacklistNotice,
@@ -46,6 +48,10 @@ def show(event: Event) -> None:
             print()
 
 
-def ask_price(request: PriceRequest) -> int | None:
-    # No question to print: the ``ItemStarted`` line just printed ends where the answer goes
-    return get_price_input(end="")
+def ask_prices(requests: Sequence[PriceRequest], copy: Callable[[str], None]) -> Iterator[int | None]:
+    """One price at a time, each when the service takes it: the ``ItemStarted`` line printed just
+    before ends where the answer goes, so there is no question to print. The name goes on the
+    clipboard first, for the user's own market search."""
+    for request in requests:
+        copy(request.name)
+        yield get_price_input(end="")

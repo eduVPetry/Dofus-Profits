@@ -89,7 +89,7 @@ def refresh_io(fetch: FetchPrice, *, automated: bool = True) -> RefreshIO:
     ``automated``: the player's choice to read prices from the game (D-22); False: every price is typed."""
     return RefreshIO(
         copy=copy,
-        ask_price=refresh_cli.ask_price,
+        ask_prices=lambda label, requests: refresh_cli.ask_prices(requests, copy),
         progress=refresh_cli.show,
         read_price=fetch,
         session=automated_reading,
