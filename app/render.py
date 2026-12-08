@@ -27,13 +27,14 @@ def format_price(value: int | None) -> str:
 
 
 def missing_inputs(valuation: Valuation) -> list[str]:
-    """Human-readable list of what is missing for a complete calculation (Q-01)."""
+    """Human-readable list of what is missing for a complete calculation (Q-01). An ingredient whose
+    price is missing is listed by its name alone (owner, 2026-12-08): "faltando: Aveia, Menta selvagem"."""
     missing: list[str] = []
     if valuation.sell_price is None:
         missing.append("preço de venda")
     if valuation.recipe_unknown:
         missing.append("receita")
-    missing.extend(f"preço de {name}" for name in valuation.missing_ingredients)
+    missing.extend(valuation.missing_ingredients)
     return missing
 
 
