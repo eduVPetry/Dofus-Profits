@@ -23,6 +23,7 @@ import os
 import stat
 import tempfile
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
@@ -179,10 +180,19 @@ def _is_timestamp(value: object) -> bool:
     return True
 
 
-def _check_fields(name: str, entry: object, rules: dict[str, tuple[Any, str]], problems: list[str]) -> None:
+# Field -> (the check of its value, what is expected, in the user's words). One rule per field
+# of the record's TypedDict in dofus_types; tests/test_io_utils.py keeps them alike.
+Rules = dict[str, tuple[Callable[[object], bool], str]]
+
+
+def _check_fields(
+    name: str, entry: object, rules: Rules, problems: list[str], *, required: frozenset[str] = frozenset()
+) -> None:
     if not isinstance(entry, dict):
         problems.append(f"[{name}]: esperado um objeto, encontrado {type(entry).__name__}")
         return
+    for key in sorted(required - entry.keys()):
+        problems.append(f"[{name}]: campo '{key}' ausente")
     for key, (predicate, expected) in rules.items():
         if key in entry and not predicate(entry[key]):
             problems.append(f"[{name}].{key}: esperado {expected}, encontrado {entry[key]!r}")
@@ -196,7 +206,7 @@ def _raise_if_problems(path: Path, problems: list[str]) -> None:
         raise InvalidDataError(path, f"conteúdo com estrutura inesperada: {detail}")
 
 
-_ITEM_RULES: dict[str, tuple[Any, str]] = {
+_ITEM_RULES: Rules = {
     "sell_price": (_is_int, "inteiro"),
     "craft_cost": (_is_int, "inteiro"),
     "profit": (_is_int, "inteiro"),
@@ -205,7 +215,7 @@ _ITEM_RULES: dict[str, tuple[Any, str]] = {
     "suspicious_reading": (_is_timestamp, "data ISO 8601"),
 }
 
-_RESOURCE_RULES: dict[str, tuple[Any, str]] = {
+_RESOURCE_RULES: Rules = {
     "price": (_is_int, "inteiro"),
     "time_updated": (_is_timestamp, "data ISO 8601"),
     "suspicious_reading": (_is_timestamp, "data ISO 8601"),
@@ -216,7 +226,7 @@ def _is_recipe(value: object) -> bool:
     return isinstance(value, dict) and all(isinstance(k, str) and _is_int(q) for k, q in value.items())
 
 
-_RECIPE_RULES: dict[str, tuple[Any, str]] = {
+_RECIPE_RULES: Rules = {
     "recipe": (_is_recipe, "objeto {recurso: quantidade inteira}"),
     "level": (lambda v: v is None or _is_int(v), "inteiro ou null"),
 }
@@ -235,9 +245,7 @@ def load_recipes(path: Path) -> dict[str, RecipeEntry]:
     data = load_data(path)
     problems: list[str] = []
     for name, entry in data.items():
-        _check_fields(name, entry, _RECIPE_RULES, problems)
-        if isinstance(entry, dict) and "recipe" not in entry:
-            problems.append(f"[{name}]: campo 'recipe' ausente")
+        _check_fields(name, entry, _RECIPE_RULES, problems, required=RecipeEntry.__required_keys__)
     _raise_if_problems(Path(path), problems)
     return cast(dict[str, RecipeEntry], data)
 
