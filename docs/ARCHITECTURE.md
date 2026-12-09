@@ -55,7 +55,8 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `catalogue.py` | Which market sells each name, from the game's catalogue files |
 | `professions.py` | Which item types each profession crafts |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
-| `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `RecipeEntry`) |
+| `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `RecipeEntry`; by item id, `GameItem` and `IdRecipeEntry`) |
+| `game_items.py` | `GameItems`: the game's catalogue by item id (name, market, level), and the names one market's search cannot tell apart |
 | `io_utils.py` | Reading and writing JSON and CSV safely: atomic writes, and a clear error instead of an empty file when one is damaged |
 | `config.py` | `Config`: the settings from `config/*.yaml` |
 | `path_utils.py` | Where each data file is |
@@ -169,6 +170,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 | `data/servers/<server>/recursos.json` | Resource name → price and when it was read (`ResourceEntry`), for all professions | No |
 | `data/recipes/<profession>.json` | Item name → ingredients and quantities, and level (`RecipeEntry`), from the API or typed | No |
 | `data/game_data/*.csv` | The game's catalogue: every equipment, resource and consumable name, from the API | No |
+| `data/game/items.json`, `data/game/recipes/<profession>.json` | The same catalogue and recipes keyed by the game's item id (`GameItem`, `IdRecipeEntry`), from the API. Written by every download; read from the switch to item ids on (see the plan, Phase 14) | No |
 | `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
 | `config/state.yaml` | When the recipes were last downloaded, and the reading switch | No |

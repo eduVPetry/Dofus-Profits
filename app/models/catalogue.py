@@ -15,9 +15,6 @@ from .path_utils import (
     get_game_data_resources_path,
 )
 
-# The in-game markets, in the order their prices are read
-MARKETS = ("equipamentos", "recursos", "consumíveis")
-
 
 def names_by_market() -> dict[str, set[str]]:
     """Every name of the catalogue, by the market that sells it (a name may be in two)."""

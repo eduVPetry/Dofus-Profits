@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import requests
 
-from app.models.io_utils import load_csv_data, load_data
+from app.models.io_utils import load_csv_data, load_data, load_game_items, load_game_recipes
 from app.models.professions import PROFESSION_TO_ITEM_TYPE
 from app.services import game_api
 
@@ -254,6 +254,86 @@ def test_make_session_sets_headers() -> None:
     assert s.headers["accept"] == "application/json"
 
 
+# ---------------------------------------------------------------- keyed by the game's item id
+def test_build_game_items_keeps_each_item_by_its_id() -> None:
+    data: dict[str, dict[str, Any]] = {
+        "equipments": {
+            "items": [
+                {"ankama_id": 44, "name": "Espada de graveto", "level": 7, "type": {"name": "Espada", "id": 80}},
+                {"ankama_id": 45, "name": "Astuto", "level": 59, "type": {"name": "Varinha"}},
+                {"ankama_id": 46, "name": "Astuto", "level": 100, "type": {"name": "Troféu"}},
+            ]
+        },
+        "resources": {
+            "items": [
+                {"ankama_id": 303, "name": "Ferro"},  # no level nor type: left out, never stored as null
+                {"ankama_id": None, "name": "Sem id"},
+                {"ankama_id": True, "name": "Id que é um booleano"},
+                {"ankama_id": 304, "name": ""},
+                {"ankama_id": 305, "name": "Nível inválido", "level": "1", "type": {"name": ""}},
+            ]
+        },
+        "consumables": {"items": [{"ankama_id": 900, "name": "Pão", "level": 1, "type": {"name": "Pão"}}]},
+    }
+
+    assert game_api.build_game_items(data) == {
+        44: {"name": "Espada de graveto", "market": "equipamentos", "level": 7, "type": "Espada"},
+        # Two items sharing a name are both kept: by name, one would replace the other
+        45: {"name": "Astuto", "market": "equipamentos", "level": 59, "type": "Varinha"},
+        46: {"name": "Astuto", "market": "equipamentos", "level": 100, "type": "Troféu"},
+        303: {"name": "Ferro", "market": "recursos"},
+        305: {"name": "Nível inválido", "market": "recursos"},
+        900: {"name": "Pão", "market": "consumíveis", "level": 1, "type": "Pão"},
+    }
+
+
+def test_build_recipes_by_id_follows_the_rules_of_the_recipes_by_name() -> None:
+    equipments = {
+        "items": [
+            {
+                "ankama_id": 1,
+                "name": "Espada",
+                "type": {"name": "Espada"},
+                "recipe": [
+                    {"item_ankama_id": 303, "quantity": 3},
+                    {"item_ankama_id": 999, "quantity": 1},  # not in the catalogue: left out, as an unnamed one is
+                    {"item_ankama_id": 900},  # no quantity: counts 0
+                ],
+            },
+            # The same name in one profession: both kept, where by name the last replaced the first
+            {
+                "ankama_id": 2,
+                "name": "Espada",
+                "type": {"name": "Espada"},
+                "recipe": [{"item_ankama_id": 303, "quantity": 5}],
+            },
+            {
+                "ankama_id": 3,
+                "name": "Sem profissão",
+                "type": {"name": "Tipo desconhecido"},
+                "recipe": [{"item_ankama_id": 303, "quantity": 1}],
+            },
+            {"ankama_id": 4, "name": "Sem receita", "type": {"name": "Espada"}, "recipe": []},
+            {
+                "ankama_id": 5,
+                "name": "Só desconhecidos",
+                "type": {"name": "Espada"},
+                "recipe": [{"item_ankama_id": 999, "quantity": 1}],
+            },
+            {"name": "Sem id", "type": {"name": "Espada"}, "recipe": [{"item_ankama_id": 303, "quantity": 1}]},
+        ]
+    }
+    resources = {"items": [{"ankama_id": 303, "name": "Ferro"}]}
+    consumables = {"items": [{"ankama_id": 900, "name": "Pão"}]}
+    items = game_api.build_game_items({"equipments": equipments, "resources": resources, "consumables": consumables})
+
+    recipes = game_api.build_recipes_by_id(items, equipments, resources, consumables)
+
+    assert set(recipes) == set(PROFESSION_TO_ITEM_TYPE)
+    assert recipes["ferreiro"] == {1: {"recipe": {303: 3, 900: 0}}, 2: {"recipe": {303: 5}}}
+    assert not any(recipes[p] for p in recipes if p != "ferreiro")
+
+
 # ---------------------------------------------------------------- refresh safety: a failure writes nothing
 GOOD_API: dict[str, Any] = {
     "equipments": {
@@ -297,6 +377,14 @@ def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPat
 
     assert load_data(Path("data/recipes/ferreiro.json")) == {"Espada": {"level": 10, "recipe": {"Ferro": 3}}}
     assert load_csv_data(Path("data/game_data/resources.csv")) == ["Ferro"]
+    # The same, keyed by the game's item id
+    assert load_game_items(Path("data/game/items.json")) == {
+        1: {"name": "Espada", "market": "equipamentos", "level": 10, "type": "Espada"},
+        2: {"name": "Ferro", "market": "recursos"},
+        3: {"name": "Pão", "market": "consumíveis"},
+    }
+    assert load_game_recipes(Path("data/game/recipes/ferreiro.json")) == {1: {"recipe": {2: 3}}}
+    assert load_game_recipes(Path("data/game/recipes/alfaiate.json")) == {}
 
 
 @pytest.mark.parametrize(

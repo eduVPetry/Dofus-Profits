@@ -23,12 +23,12 @@ import os
 import stat
 import tempfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
-from .dofus_types import ItemEntry, RecipeEntry, ResourceEntry
+from .dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemEntry, ItemId, RecipeEntry, ResourceEntry
 
 
 # ------------ Errors ------------
@@ -159,6 +159,11 @@ def save_data(data: dict[str, Any], filename: Path) -> None:
     atomic_write_text(Path(filename), text)
 
 
+def save_by_id(data: Mapping[ItemId, object], filename: Path) -> None:
+    """Atomically save records keyed by item id, in id order; JSON writes the ids as text."""
+    save_data({str(item_id): data[item_id] for item_id in sorted(data)}, filename)
+
+
 # ------------ Validation of the typed stores ------------
 _MAX_REPORTED_PROBLEMS = 10
 
@@ -269,6 +274,54 @@ def load_resources(path: Path) -> dict[str, ResourceEntry]:
         _check_fields(name, entry, _RESOURCE_RULES, problems)
     _raise_if_problems(Path(path), problems)
     return cast(dict[str, ResourceEntry], data)
+
+
+# ------------ Keyed by the game's item id ------------
+def _is_id(value: object) -> bool:
+    """True for an item id as JSON stores it: digits only."""
+    return isinstance(value, str) and value.isascii() and value.isdigit()
+
+
+def _is_id_recipe(value: object) -> bool:
+    """True for a mapping of ingredient ids to whole quantities."""
+    return isinstance(value, dict) and all(_is_id(k) and _is_int(q) for k, q in value.items())
+
+
+_GAME_ITEM_RULES: Rules = {
+    "name": (lambda v: isinstance(v, str) and bool(v), "texto não vazio"),
+    "market": (lambda v: v in MARKETS, " ou ".join(MARKETS)),
+    "level": (_is_int, "inteiro"),
+    "type": (lambda v: isinstance(v, str), "texto"),
+}
+
+_ID_RECIPE_RULES: Rules = {
+    "recipe": (_is_id_recipe, "objeto {id do ingrediente: quantidade inteira}"),
+}
+
+
+def _load_by_id(path: Path, rules: Rules, required: frozenset[str]) -> dict[ItemId, Any]:
+    """A file of records keyed by item id, every key and record checked; a wrong file raises naming it."""
+    data = load_data(path)
+    problems: list[str] = []
+    for key, entry in data.items():
+        if not _is_id(key):
+            problems.append(f"[{key}]: esperado o id numérico de um item")
+        _check_fields(key, entry, rules, problems, required=required)
+    _raise_if_problems(Path(path), problems)
+    return {int(key): entry for key, entry in data.items()}
+
+
+def load_game_items(path: Path) -> dict[ItemId, GameItem]:
+    """The game's catalogue by item id; ``{}`` before the first download."""
+    return _load_by_id(path, _GAME_ITEM_RULES, GameItem.__required_keys__)
+
+
+def load_game_recipes(path: Path) -> dict[ItemId, IdRecipeEntry]:
+    """A profession's recipes by item id, the ingredients' ids as numbers too."""
+    recipes = _load_by_id(path, _ID_RECIPE_RULES, IdRecipeEntry.__required_keys__)
+    for entry in recipes.values():
+        entry["recipe"] = {int(ingredient): quantity for ingredient, quantity in entry["recipe"].items()}
+    return recipes
 
 
 # ------------ CSV ------------
