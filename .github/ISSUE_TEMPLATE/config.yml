@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How the code is organized
+    url: https://github.com/eduVPetry/Dofus-Profits/blob/main/docs/ARCHITECTURE.md
+    about: The packages, how a price update runs, the data and the game's terms.
+  - name: Contributing
+    url: https://github.com/eduVPetry/Dofus-Profits/blob/main/CONTRIBUTING.md
+    about: Setting up, the checks and the rules the code follows.
