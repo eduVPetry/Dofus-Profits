@@ -33,7 +33,10 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "--cov --cov-report=term-missing -q"
+# In parallel, one worker per CPU (pytest-xdist): the suite takes 7 s instead of 23. pytest-cov
+# combines the workers' coverage, so the threshold applies to the whole suite. -n0 runs in one
+# process: quicker for a single file, as starting the workers takes about a second
+addopts = "-n auto --cov --cov-report=term-missing -q"
 testpaths = ["tests"]
 
 [tool.deptry]
@@ -90,10 +93,12 @@ also_copy = [
   ".pre-commit-config.yaml", ".gitattributes", ".gitignore",
 ]
 # The tests that read the code's text are left out: in mutants/ it is mutmut's rewrite, not the code.
-# --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply
+# --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply. -n0: mutmut
+# runs pytest in its own process to see which tests reach each function, so not in workers (addopts
+# asks for them; these arguments come last and win)
 pytest_add_cli_args = [
   "--deselect=tests/test_translations.py::test_the_template_holds_every_text_marked_in_the_code",
   "--deselect=tests/test_translations.py::test_every_text_the_player_reads_is_marked_for_translation",
-  "--no-cov", "--maxfail=1", "--disable-warnings", "-q",
+  "--no-cov", "-n0", "--maxfail=1", "--disable-warnings", "-q",
 ]
 timeout_constant = 20.0  # seconds added to each mutant's time limit (was tests_timeout = 20)
