@@ -3,15 +3,15 @@
 ``PriceDialog`` types one item's sell price and its ingredients' prices, and ``ResourcePriceDialog``
 the buy prices of the resources selected, each saved as soon as it is confirmed. ``PriceListDialog``
 types a list of prices an update asks for, in one form; the update saves the answers. All put the
-name whose turn it is on the clipboard, for the market search. All show each item as the player sees
-it, in brackets as the terminal does: with its level when another item has the same name.
+name whose turn it is on the clipboard, for the market search, and say so. All show each item as
+the player sees it, in brackets as the terminal does: with its level when another item has the same
+name. In all, more prices than fit scroll, and Enter in the last price closes the dialog.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from functools import partial
 
 from pyperclip import PyperclipException
 from PySide6.QtCore import Qt
@@ -40,6 +40,45 @@ from ..services import clipboard
 from .colors import LOSS_COLOR, PROFIT_COLOR
 from .render import bracketed, format_price
 from .ui import price_example
+
+
+def _scrolling(prices: QWidget) -> QScrollArea:
+    """``prices`` in an area that scrolls up and down when they do not fit; Tab and Enter go from
+    price to price, not to the area."""
+    scroll = QScrollArea()
+    scroll.setWidget(prices)
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # as wide as they need
+    return scroll
+
+
+def _fit(scroll: QScrollArea, prices: QWidget) -> None:
+    """Once the prices are in: as wide as they need, so only the height scrolls (Qt shows about
+    24 lines before it does)."""
+    bar = scroll.verticalScrollBar().sizeHint().width()
+    scroll.setMinimumWidth(prices.sizeHint().width() + bar)
+
+
+def _copied_label() -> QLabel:
+    """Where a dialog says which name went to the clipboard; hidden until one does."""
+    label = QLabel()
+    label.setStyleSheet(f"color: {PROFIT_COLOR}")
+    label.hide()
+    return label
+
+
+def _copy(name: str, said: QLabel) -> PyperclipException | None:
+    """Put ``name`` on the clipboard and say so in ``said``; the error when it cannot be done."""
+    try:
+        clipboard.copy(name)
+    except PyperclipException as error:
+        said.hide()
+        return error
+    said.setText(_("{0} copiado para a área de transferência").format(bracketed(name)))
+    said.show()
+    return None
 
 
 class _PriceEdit(QLineEdit):
@@ -74,11 +113,12 @@ class _PriceForm(QDialog):
 
     Each price is saved as soon as it is confirmed, with Enter or by leaving its field, so nothing
     is lost if the window closes; Enter then goes to the next price, as the terminal asks for the
-    next one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
+    next one, and closes the dialog after the last one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
     field keeps the focus; the other prices are not affected. Closing saves what was typed and not
     yet confirmed: nothing typed is thrown away. If that refuses a price, the dialog stays open
     once so the message is seen. As in the terminal's manual entry, the name of the price whose
-    turn it is goes to the clipboard, for the market search. More prices than fit scroll."""
+    turn it is goes to the clipboard, for the market search, and the dialog says so. More prices
+    than fit scroll."""
 
     def __init__(self, data: Profession, game_language: str, parent: QWidget | None) -> None:
         super().__init__(parent)
@@ -91,12 +131,8 @@ class _PriceForm(QDialog):
         self._form = QFormLayout()
         self._prices = QWidget()
         self._prices.setLayout(self._form)
-        self._scroll = QScrollArea()
-        self._scroll.setWidget(self._prices)
-        self._scroll.setWidgetResizable(True)
-        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self._scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # Tab and Enter go from price to price
-        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # as wide as they need
+        self._scroll = _scrolling(self._prices)
+        self.copied = _copied_label()
         self.error = QLabel()
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
         self.error.setWordWrap(True)
@@ -110,14 +146,13 @@ class _PriceForm(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(_("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
         layout.addWidget(self._scroll)
+        layout.addWidget(self.copied)
         layout.addWidget(self.error)
         layout.addLayout(buttons)
 
     def _fit(self) -> None:
-        """Once the prices are in: as wide as they need, so only the height scrolls (Qt shows about
-        24 lines before it does)."""
-        bar = self._scroll.verticalScrollBar().sizeHint().width()
-        self._scroll.setMinimumWidth(self._prices.sizeHint().width() + bar)
+        """Once the prices are in: only the height scrolls."""
+        _fit(self._scroll, self._prices)
 
     def _section(self, title: str) -> None:
         """A title over the prices that follow."""
@@ -148,14 +183,17 @@ class _PriceForm(QDialog):
         if field is self._copied:
             return
         self._copied = field
-        try:
-            clipboard.copy(field.name)
-        except PyperclipException as error:
+        error = _copy(field.name, self.copied)
+        if error is not None:
             self._show_error(field, _("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
 
     def _enter(self, field: PriceField) -> None:
-        """Enter in a field: confirm it, then go to the next field."""
-        if self.confirm(field):
+        """Enter in a field: confirm it, then go to the next field, or close after the last one."""
+        if not self.confirm(field):
+            return
+        if field is self.fields[-1]:
+            self.accept()
+        else:
             self.focusNextChild()
 
     def confirm(self, field: PriceField) -> bool:
@@ -274,8 +312,9 @@ class PriceListDialog(QDialog):
     blacklisted names, the names that could not be read, or a whole market with reading off.
 
     A field per name, its current price shown; clicking a field (or reaching it with Enter or Tab)
-    puts its name on the clipboard for the market search. Empty keeps the price. Salvar,
-    Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
+    puts its name on the clipboard for the market search, and the dialog says so. Empty keeps the
+    price. More prices than fit scroll. Enter goes to the next price; in the last one it saves, as
+    Salvar does. Salvar, Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
     price is refused with a message and the dialog stays open. The update saves the answers."""
 
     def __init__(
@@ -295,15 +334,21 @@ class PriceListDialog(QDialog):
         self.edits: list[QLineEdit] = []
         self._copied: str | None = None
         form = QFormLayout()
-        form.addRow(
-            QLabel(_("Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."))
-        )
+        prices = QWidget()
+        prices.setLayout(form)
+        self._scroll = _scrolling(prices)
         for request in self.requests:
-            edit = _PriceEdit(partial(self._turn_of, request.name))
+            edit = self._field(request.name)
             edit.setPlaceholderText(_("atual: {0}").format(format_price(request.current)))
-            edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price, then Salvar
+            edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price
             form.addRow(bracketed(request.shown), edit)
             self.edits.append(edit)
+        if self.edits:
+            last = self.edits[-1]
+            last.returnPressed.disconnect()
+            last.returnPressed.connect(self.accept)  # Enter in the last price: as Salvar
+        _fit(self._scroll, prices)
+        self.copied = _copied_label()
         self.error = QLabel()
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
         self.error.setWordWrap(True)
@@ -315,18 +360,28 @@ class PriceListDialog(QDialog):
         buttons.addStretch()
         buttons.addWidget(self.save)
         layout = QVBoxLayout(self)
-        layout.addLayout(form)
+        layout.addWidget(
+            QLabel(_("Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."))
+        )
+        layout.addWidget(self._scroll)
+        layout.addWidget(self.copied)
         layout.addWidget(self.error)
         layout.addLayout(buttons)
 
-    def _turn_of(self, name: str) -> None:
-        """A field's turn has come: put its name on the clipboard for the market search, once."""
+    def _field(self, name: str) -> QLineEdit:
+        """The field for the price of ``name``, which says when its turn comes."""
+        edit = _PriceEdit(lambda: self._turn_of(edit, name))
+        return edit
+
+    def _turn_of(self, edit: QLineEdit, name: str) -> None:
+        """A field's turn has come: scrolled into view, and its name put on the clipboard for the
+        market search, once."""
+        self._scroll.ensureWidgetVisible(edit)
         if name == self._copied:
             return  # not again when the player comes back from the game to the same field
         self._copied = name
-        try:
-            clipboard.copy(name)
-        except PyperclipException as error:
+        error = _copy(name, self.copied)
+        if error is not None:
             self._show_error(_("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
 
     def done(self, result: int) -> None:

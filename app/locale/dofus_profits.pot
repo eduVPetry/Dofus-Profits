@@ -1623,6 +1623,11 @@ msgstr ""
 msgid "um número inteiro entre {low} e {high}"
 msgstr ""
 
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "{0} copiado para a área de transferência"
+msgstr ""
+
 #: app/controllers/servers.py
 #, python-brace-format
 msgid "{0} já está na lista de servidores."

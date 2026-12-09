@@ -19,6 +19,7 @@ from flow_harness import App, pseudo_language, ts, untranslated
 from pyperclip import PyperclipException
 from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -811,16 +812,13 @@ def test_every_item_lists_the_recipes_without_a_price_too(app: App, qt: QApplica
     app.write_recipes("ferreiro", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})  # no level
     app.write_items("ferreiro", {"Machado": {"sell_price": 900, "time_updated": ts(1)}})
     window = _window(app, FakePrompts(), levels=(1, 30))
-    assert window.table.shown() == {INCOMPLETE: ["Machado"]}  # no ingredient prices: incomplete
-
-    window.every_item.setChecked(True)
-
+    assert window.every_item.isChecked()  # by default
     assert window.table.shown() == {INCOMPLETE: ["Espada", "Machado"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
     window.last_level.setValue(200)
     assert window.table.shown()[INCOMPLETE] == ["Arco", "Espada", "Machado"]  # each listed once, from A
 
     window.every_item.setChecked(False)
-    assert window.table.shown() == {INCOMPLETE: ["Machado"]}
+    assert window.table.shown() == {INCOMPLETE: ["Machado"]}  # no ingredient prices: incomplete
 
 
 def test_updating_selected_items_reads_them_and_their_ingredients(app: App, qt: QApplication) -> None:
@@ -1032,6 +1030,43 @@ def test_a_field_copies_its_name_once_per_turn(qt: QApplication, copied: list[st
         QApplication.sendEvent(edit, focus_in)
 
     assert copied == ["Ferro", "Madeira"]  # the name the market's search knows
+    assert dialog.copied.text() == "[Madeira] copiado para a área de transferência"
+
+
+def test_enter_goes_to_the_next_price_and_in_the_last_one_saves(qt: QApplication, copied: list[str]) -> None:
+    dialog = _list(qt)
+    dialog.show()
+    dialog.edits[0].setFocus()
+    qt.processEvents()
+
+    QTest.keyClicks(dialog.edits[0], "1600")
+    QTest.keyClick(dialog.edits[0], Qt.Key.Key_Return)
+    qt.processEvents()
+    assert dialog.isVisible() and dialog.edits[1].hasFocus()
+    QTest.keyClicks(dialog.edits[1], "70")
+    QTest.keyClick(dialog.edits[1], Qt.Key.Key_Return)
+    qt.processEvents()
+
+    assert not dialog.isVisible() and dialog.result() == QDialog.DialogCode.Accepted
+    assert dialog.answers == [1600, 70]
+
+
+def test_a_long_list_scrolls(qt: QApplication, copied: list[str]) -> None:
+    requests = [PriceRequest(f"Recurso {i:02}", f"Recurso {i:02}", None) for i in range(60)]
+    dialog = PriceListDialog("Preço de compra", "recursos", requests, game_language="pt")
+    dialog.show()
+    qt.processEvents()
+    scroll = dialog._scroll
+    prices = scroll.widget()
+    assert prices is not None
+    assert dialog.height() < prices.sizeHint().height()  # not as tall as every price: they scroll
+    assert scroll.minimumWidth() >= prices.sizeHint().width()  # only the height scrolls
+
+    dialog.edits[-1].setFocus()
+    qt.processEvents()
+
+    assert scroll.verticalScrollBar().value() > 0  # scrolled down to it
+    dialog.close()
 
 
 def test_a_name_that_cannot_be_copied_is_said(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:

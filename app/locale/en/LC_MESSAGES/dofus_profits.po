@@ -1679,6 +1679,11 @@ msgstr "a whole number from {low} up"
 msgid "um número inteiro entre {low} e {high}"
 msgstr "a whole number between {low} and {high}"
 
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "{0} copiado para a área de transferência"
+msgstr "{0} copied to the clipboard"
+
 #: app/controllers/servers.py
 #, python-brace-format
 msgid "{0} já está na lista de servidores."
