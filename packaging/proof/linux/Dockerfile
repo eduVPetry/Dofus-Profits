@@ -1,4 +1,4 @@
-# Linux build of the packaging proof on an older system (Phase 9).
+# Linux build of the packaging proof on an older system.
 #
 # A PyInstaller build runs only where glibc is at least as new as on the build system. Built on
 # Fedora 45 it needs 2.44; built here, Debian 12's 2.36. Qt sets the floor anyway: PySide6 6.12's

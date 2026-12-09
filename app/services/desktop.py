@@ -1,7 +1,7 @@
 """Platform adapter for app/services/automation.py: which window has the focus, on each system.
 
 Each capability is detected at run time; nothing here claims to work where it
-was not verified. Status (see docs/IMPLEMENTATION_PLAN.md §1):
+was not verified. Status:
 
 * Windows: focused window and its process via pygetwindow and the Win32 API.
   Tested with the game (Windows 11).

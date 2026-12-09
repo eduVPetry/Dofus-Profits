@@ -134,7 +134,7 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
-# The player's data: prices, recipes and the game's catalogue (D-32)
+# The player's data: prices, recipes and the game's catalogue
 data/
 
 # Per-user settings: the ntfy topic (see config/local.example.yaml)
@@ -145,8 +145,8 @@ config/state.yaml
 # Debug screenshots
 debug_images/
 
-# Game screenshots for OCR work (Phase 7). May show character names and chat: never committed
+# Game screenshots for OCR work. May show character names and chat: never committed
 screenshots/
 
-# Packaging proof build output (Phase 9)
+# Packaging proof build output
 packaging/proof/out/
