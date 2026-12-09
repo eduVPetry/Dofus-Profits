@@ -57,7 +57,7 @@ def test_a_download_records_its_time_in_the_state_file(app: App) -> None:
     assert load_config().last_api_update == app.clock.current
 
 
-@pytest.mark.parametrize("language", ["pt", "en", "fr", "es"])
+@pytest.mark.parametrize("language", ["pt", "en", "fr", "es", "de"])
 def test_recipes_are_outdated_while_a_language_was_never_downloaded(app: App, language: str) -> None:
     # Older versions downloaded Portuguese only: every language comes with the next download
     get_game_items_path(language).unlink()

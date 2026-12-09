@@ -41,14 +41,14 @@ def test_the_template_holds_every_text_marked_in_the_code() -> None:
     assert translations.TEMPLATE.read_bytes() == translations.po_bytes(translations.extract()), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es"])
+@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
 def test_each_language_has_a_file_with_every_text(language: str) -> None:
     template = translations.read_catalog(translations.TEMPLATE)
     path = translations.po_path(language)
     assert path.read_bytes() == translations.po_bytes(translations.updated(language, template)), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es"])
+@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
 def test_each_compiled_file_is_its_po_compiled(language: str) -> None:
     catalog = translations.read_catalog(translations.po_path(language), language)
     assert translations.mo_path(language).read_bytes() == translations.mo_bytes(catalog), RUN_IT
@@ -64,7 +64,7 @@ def _placeholders(text: str) -> set[str]:
     return set(re.findall(r"\{\w*(?:[:!][^{}]*)?\}|%[sd]", text))
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es"])
+@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
 def test_a_translation_keeps_the_texts_placeholders(language: str) -> None:
     for message in translations.read_catalog(translations.po_path(language), language):
         if not message.id:
@@ -77,14 +77,14 @@ def test_a_translation_keeps_the_texts_placeholders(language: str) -> None:
             assert not string or _placeholders(string) <= wanted, (language, message.id, string)
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es"])
+@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
 def test_every_text_is_translated(language: str) -> None:
     catalog = translations.read_catalog(translations.po_path(language), language)
 
     assert translations.translated(catalog) == len(catalog), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es"])
+@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
 def test_a_yes_or_no_question_shows_the_letters_its_language_takes(language: str) -> None:
     i18n.set_language(language)
     yes, no = i18n.pgettext("yes", "s").upper(), i18n.pgettext("no", "n").upper()
@@ -123,9 +123,11 @@ NOT_TRANSLATED = {
     ("app/models/i18n.py", "Português"),  # each language named in itself
     ("app/models/i18n.py", "Français"),
     ("app/models/i18n.py", "Español"),
+    ("app/models/i18n.py", "Deutsch"),
     ("app/models/languages.py", "Português"),
     ("app/models/languages.py", "Français"),
     ("app/models/languages.py", "Español"),
+    ("app/models/languages.py", "Deutsch"),
     ("app/models/config.py", None),  # the comment on top of state.yaml, a file, not the interface
     ("app/models/professions.py", None),  # the game's item types, kept only to be read in the code
     ("app/services/auto.py", "título"),  # the labels of the debug captures, for developers
@@ -234,7 +236,7 @@ def test_the_programs_own_files_are_read(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_a_language_the_program_does_not_know_is_refused() -> None:
     with pytest.raises(ValueError):
-        i18n.set_language("de")
+        i18n.set_language("it")
     assert i18n.language() == "pt"
 
 

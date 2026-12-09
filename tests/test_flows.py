@@ -1195,10 +1195,10 @@ def test_choosing_the_same_game_language_or_back_changes_nothing(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     app.run(main.choose_game_language, ["1"])  # Portuguese, the current one
-    app.run(main.choose_game_language, ["5"])  # Voltar
+    app.run(main.choose_game_language, ["6"])  # Voltar
 
     out = capsys.readouterr().out
-    assert "1. Português (atual)\n2. English\n3. Français\n4. Español\n5. Voltar\n" in out
+    assert "1. Português (atual)\n2. English\n3. Français\n4. Español\n5. Deutsch\n6. Voltar\n" in out
     assert app.config.game_language == "pt" and not get_state_path().exists()
 
 
@@ -1253,7 +1253,7 @@ def test_choosing_the_same_interface_language_or_back_changes_nothing(
     app: App, capsys: pytest.CaptureFixture[str]
 ) -> None:
     app.run(main.choose_interface_language, ["1"])  # Portuguese, the current one
-    app.run(main.choose_interface_language, ["5"])  # Voltar
+    app.run(main.choose_interface_language, ["6"])  # Voltar
 
     out = capsys.readouterr().out
     assert "========== Idioma do programa ==========\n1. Português (atual)\n2. English\n" in out
@@ -1270,8 +1270,8 @@ def test_every_text_of_the_terminal_is_translated(
     app.input.push(["10"])
     main.menu(app.config)
     app.run(main.choose_server, ["1"])
-    app.run(main.choose_game_language, ["5"])
-    app.run(main.choose_interface_language, ["5"])
+    app.run(main.choose_game_language, ["6"])
+    app.run(main.choose_interface_language, ["6"])
     app.run(terminal_options.option3, ["2"])
     app.run(terminal_options.option2, ["1", "1", "1-200"])  # incomplete items too
     app.run(terminal_options.option2, ["1", "7", "200"])  # the XP sort asks for the level
@@ -1282,7 +1282,7 @@ def test_every_text_of_the_terminal_is_translated(
     shown = "\n".join([capsys.readouterr().out, *app.displayed, *app.input.prompts])  # the questions too
 
     # The names allowed: the server's, the languages' (each in itself) and an ingredient's that is missing
-    assert untranslated(shown, "Draco", "Português", "English", "Français", "Español", "Couro") == []
+    assert untranslated(shown, "Draco", "Português", "English", "Français", "Español", "Deutsch", "Couro") == []
 
 
 def test_the_main_menu_offers_options_1_to_10(app: App, capsys: pytest.CaptureFixture[str]) -> None:

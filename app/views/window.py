@@ -113,7 +113,7 @@ NOTIFY_EXIT_TIMEOUT_SECONDS = 15
 
 
 # Qt's own texts (the Yes and No of its message boxes), in each interface language: Qt's file names
-QT_LOCALES = {"pt": "pt_BR", "en": "en", "fr": "fr", "es": "es"}
+QT_LOCALES = {"pt": "pt_BR", "en": "en", "fr": "fr", "es": "es", "de": "de"}
 _qt_translator: QTranslator | None = None
 
 

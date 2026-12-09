@@ -71,7 +71,7 @@ def test_every_helper_is_absolute_under_the_data_root(
     assert result == tmp_path / expected
 
 
-@pytest.mark.parametrize("language", ["de", "PT", "", "../en"])
+@pytest.mark.parametrize("language", ["it", "PT", "", "../en"])
 def test_a_catalogue_in_an_unknown_language_has_no_path(language: str) -> None:
     with pytest.raises(ValueError, match="unknown game language"):
         path_utils.get_game_items_path(language)
