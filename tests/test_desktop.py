@@ -148,12 +148,7 @@ def jeepney_bus(monkeypatch: pytest.MonkeyPatch) -> tuple[Any, FakeConnection, A
     jeepney = pytest.importorskip("jeepney")
     connection = FakeConnection(jeepney)
 
-    def load(name: str) -> Any:
-        if name == "jeepney.io.blocking":
-            return SimpleNamespace(open_dbus_connection=lambda bus: connection)
-        return import_module(name)
-
-    monkeypatch.setattr(desktop, "import_module", load)
+    monkeypatch.setattr("jeepney.io.blocking.open_dbus_connection", lambda bus: connection)
     return desktop._JeepneyBus(), connection, jeepney
 
 
