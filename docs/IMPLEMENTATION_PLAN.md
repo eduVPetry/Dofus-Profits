@@ -866,6 +866,24 @@ An audit of CI's packages against the pins (`constraints.txt`) and the local env
 
 Checked before the change, in a fresh environment per job: each job's command passes with its own set and none has `python3-xlib`; the reduced deptry still reports a planted undeclared import and a planted unused requirement.
 
+#### The window and the terminal menu split into modules (owner, 2026-12-08) — done (this pull request)
+
+`app/views/window.py` (1,174 lines) held the window, its two price dialogs and the drawing of both tables, and its constructor built, placed and connected every widget in 235 lines. `main.py` (507 lines) held the start-up, the menu, the five options and the terminal's side of the update steps. Each now holds one of those, under the layer rule (D-29). No behaviour changes.
+
+| Change | Files |
+|---|---|
+| The price dialogs (`PriceDialog`, `PriceListDialog`), moved unchanged | `app/views/price_dialogs.py` |
+| `RankingTable`, a `QTreeWidget`: the groups, the rows and their colours, the search, the selection kept while it is filled again | `app/views/ranking_table.py` |
+| `ResourceTable`, a `QTreeWidget`: the order chosen by the headers, the search, the selection | `app/views/resource_table.py` |
+| The window's colours, shared by the table and the dialogs | `app/views/colors.py` |
+| `RankingWindow` keeps the choices at the top, the price updates and their questions; its constructor is four steps (widgets, layout, signals, then loading). 744 lines | `app/views/window.py` |
+| The five menu options, with `prompt_recipe` and `catalogue_spelling`, moved unchanged | `app/views/terminal_options.py` |
+| The terminal's side of the update steps (`update_io`, the readers, the desktop, e-mail), the counterpart of `controllers/window_update.py`, moved unchanged | `app/views/terminal_update.py` |
+| `main.py` keeps the start-up and the menu loop. 168 lines | `main.py` |
+| The tests use the tables' own methods (`window.table.shown()`, `window.resources.selected()`…) and replace the terminal's seams in their new modules | `tests/` |
+
+Checked: every line of the old `main.py` is in one of its three modules. The tables' methods keep the window's statements; what they read from the window before (the search text, whether the order is turned around, the resources' price book) is now passed to them, and the window still enables its buttons after a search. The same 17 lines are left uncovered as before (99.47 %); 825 tests pass (the six more are the layer test's checks of the new modules).
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |

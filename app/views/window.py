@@ -23,18 +23,13 @@ from __future__ import annotations
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from functools import partial
 
-from pyperclip import PyperclipException
-from PySide6.QtCore import QCoreApplication, QItemSelectionModel, Qt
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QFocusEvent
+from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
-    QDialog,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -45,8 +40,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QTabWidget,
-    QTreeWidget,
-    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -56,30 +49,18 @@ from ..controllers.updates import UpdateIO, blacklists, update_items, update_pro
 from ..controllers.window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
 from ..models.config import Config, load_config, save_state
 from ..models.io_utils import DataFileError
-from ..models.names import normalize_name
 from ..models.path_utils import DataNotMovedError, check_data_moved
-from ..models.price_book import AnyPriceBook
-from ..models.profession import Profession, Ranking, Row
+from ..models.profession import Profession
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
-from ..services import automation, clipboard
+from ..services import automation
 from ..services.mailer import wait_for_pending_emails
-from .render import format_kamas, format_price, missing_inputs
-from .ui import parse_price
+from .colors import LOSS_COLOR
+from .price_dialogs import PriceDialog, PriceListDialog
+from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
+from .resource_table import ResourceTable
 from .update_log import UpdateLog
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
-
-# Darker than the terminal's (app/views/render.py), which are made for a dark background
-PROFIT_COLOR, LOSS_COLOR, INCOMPLETE_COLOR = "#1a7f37", "#cf222e", "#b35900"
-
-# Columns of the table
-NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
-NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
-RESOURCE_NAME, RESOURCE_PRICE = range(2)  # the resources tab's columns
-# These sorts are chosen by clicking the column's header, the others in the box.
-# The first click shows the best on top; a second click on the same header turns it around.
-# Item and Preço de venda sort in the window only (COLUMN_ONLY_SORTS); Faltando does not sort.
-SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # column -> the sort's number
 
 Loader = Callable[[str, str], Profession]  # (server, profession) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
@@ -131,10 +112,18 @@ class RankingWindow(QMainWindow):
         self._readers = readers
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
-        self._kept: tuple[set[str], str | None] = (set(), None)  # the selection, while the table is refilled
         self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
+        self._make_widgets()
+        self._lay_out()
+        self._connect()
+        self.load_data()
+        self._enable_for_selection()
+
+    def _make_widgets(self) -> None:
+        """Create the window's widgets: the choices at the top, the buttons, the tables and the log."""
+        config = self._config
         self.server = QComboBox()
         for server in config.servers:
             self.server.addItem(server.capitalize(), server)
@@ -201,40 +190,12 @@ class RankingWindow(QMainWindow):
         self.log.setReadOnly(True)
         self.log.setMaximumHeight(140)
         self.log.setPlaceholderText(self.tr("O andamento das atualizações de preços aparece aqui."))
+        self.table = RankingTable()
+        self.resources = ResourceTable()
 
-        self.table = QTreeWidget()
-        self.table.setHeaderLabels(
-            [
-                self.tr("Item"),
-                self.tr("Nível"),
-                self.tr("Preço de venda"),
-                self.tr("Custo de craft"),
-                self.tr("Lucro"),
-                self.tr("ROI"),
-                self.tr("Faltando"),
-            ]
-        )
-        self.table.setRootIsDecorated(False)
-        self.table.header().setSectionsClickable(True)
-        self.table.header().setSortIndicatorShown(True)
-        self.table.setUniformRowHeights(True)
-        self.table.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
-
-        # The resources' buy prices, in their own tab, as the terminal's "Ver preços de recursos".
-        # Sorted by the headers, as the items: by name from A, or by price from the cheapest
-        # (the terminal's two orders); the same header again turns it around
-        self._resource_column = RESOURCE_NAME
-        self._resources_turned = False
-        self.resources = QTreeWidget()
-        self.resources.setHeaderLabels([self.tr("Recurso"), self.tr("Preço de compra")])
-        self.resources.setRootIsDecorated(False)
-        self.resources.setUniformRowHeights(True)
-        self.resources.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
-        header = self.resources.header()
-        header.setSectionsClickable(True)
-        header.setSortIndicatorShown(True)
-        header.setStretchLastSection(False)  # the price next to its name, not at the far edge
-
+    def _lay_out(self) -> None:
+        """Place the widgets: the server on top, a tab for the items and one for the resources, then
+        the update buttons and the log."""
         top = QHBoxLayout()
         top.addWidget(QLabel(self.tr("Servidor")))
         top.addWidget(self.server)
@@ -303,6 +264,8 @@ class RankingWindow(QMainWindow):
         self.setCentralWidget(central)
         self.resize(1200, 700)
 
+    def _connect(self) -> None:
+        """Connect each widget to what it does, and list the widgets locked while an update runs."""
         self.server.currentIndexChanged.connect(self.load_data)
         self.profession.currentIndexChanged.connect(self.load_data)
         self.reload.clicked.connect(self.load_data)
@@ -338,8 +301,6 @@ class RankingWindow(QMainWindow):
             self.reading,
             self.every_item,
         )
-        self.load_data()
-        self._enable_for_selection()
 
     def _search_box(self, placeholder: str) -> QLineEdit:
         """A search field of the same width in both tabs."""
@@ -440,34 +401,15 @@ class RankingWindow(QMainWindow):
 
     def show_resources(self) -> None:
         """Every resource of the server with its buy price, in the order chosen."""
-        kept = set(self.selected_resources())
-        self.resources.clear()
-        if self._data is None:
-            return
-        book = self._data.resources
-        by_price = self._resource_column == RESOURCE_PRICE
-        self.resources.header().setSortIndicator(  # ascending: from A, or the cheapest first
-            self._resource_column,
-            Qt.SortOrder.DescendingOrder if self._resources_turned else Qt.SortOrder.AscendingOrder,
-        )
-        for name in book.listing(by_price=by_price, reverse=self._resources_turned):
-            row = QTreeWidgetItem(self.resources, [name, format_price(book.price(name))])
-            row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            row.setSelected(name in kept)  # shown again after prices change: the selection stays
-        for column in range(self.resources.columnCount()):
-            self.resources.resizeColumnToContents(column)
-        self._search_resources()
+        self.resources.fill(None if self._data is None else self._data.resources)
+        if self._data is not None:
+            self._search_resources()
 
     def sort_resources_by_column(self, column: int) -> None:
         """A header clicked: its order, from A or the cheapest; the same header again: the other way
         round (unknown prices stay last)."""
-        self._resources_turned = column == self._resource_column and not self._resources_turned
-        self._resource_column = column
+        self.resources.choose_column(column)
         self.show_resources()
-
-    def resources_turned_around(self) -> bool:
-        """True when the resources are listed the other way round (a header clicked again)."""
-        return self._resources_turned
 
     def show_ranking(self) -> None:
         """Rank the profession's items with the choices made at the top, and show them."""
@@ -478,8 +420,7 @@ class RankingWindow(QMainWindow):
         for widget in (self.user_level_label, self.user_level):
             widget.setVisible(sort.uses_xp)
 
-        self._kept = set(self.selected_items()), self.selected_item()  # selected again in _row
-        self.table.clear()
+        self.table.clear_keeping_selection()
         levels = self.chosen_levels()
         backwards = levels is None and not sort.uses_xp
         for box in (self.first_level, self.last_level):
@@ -496,7 +437,7 @@ class RankingWindow(QMainWindow):
             ranking = self._data.ranking(sort, user_level=self.user_level.value(), every_recipe=every)
         else:
             ranking = self._data.ranking(sort, levels=levels, every_recipe=every)
-        self._fill(ranking)
+        self.table.fill(ranking, turned=self.turned_around())
         self._search_items()
         self.statusBar().showMessage(
             self.tr("Classificados: {0} · Cálculo incompleto: {1} · Nível desconhecido: {2}").format(
@@ -504,115 +445,28 @@ class RankingWindow(QMainWindow):
             )
         )
 
-    # ---- table
-    def _fill(self, ranking: Ranking) -> None:
-        """Show the ranked items, then the incomplete ones, then those of unknown level, each in its group."""
-        # The terminal puts the best item last, next to the prompt; a window shows it first, unless
-        # its header was clicked twice
-        ranked = ranking.ranked if self.turned_around() else list(reversed(ranking.ranked))
-        self._group(self.tr("Classificação"), ranked)
-        self._group(self.tr("Cálculo incompleto (fora da classificação)"), ranking.incomplete)
-        self._group(self.tr("Nível desconhecido (fora da classificação e do filtro de nível)"), ranking.unknown_level)
-        self.table.expandAll()
-        for column in range(self.table.columnCount()):
-            self.table.resizeColumnToContents(column)
-
-    def _group(self, title: str, rows: Sequence[Row]) -> None:
-        """A group of rows under a title with its count; nothing when the group is empty."""
-        if not rows:
-            return
-        header = QTreeWidgetItem(self.table, [f"{title} ({len(rows)})"])
-        header.setData(NAME, Qt.ItemDataRole.UserRole + 1, title)  # the count changes with the search
-        header.setFirstColumnSpanned(True)
-        font = header.font(NAME)
-        font.setBold(True)
-        header.setFont(NAME, font)
-        for row in rows:
-            self._row(header, row)
-
-    def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
-        """One item's row: level, prices, profit, ROI and what is missing."""
-        name, level, valuation = row
-        profit, roi = valuation.profit, valuation.roi
-        cells = [""] * self.table.columnCount()
-        cells[NAME] = name
-        cells[LEVEL] = self.tr("desconhecido") if level is None else str(level)
-        cells[SELL] = format_price(valuation.sell_price)
-        cells[COST] = format_price(valuation.craft_cost)
-        cells[PROFIT] = self.tr("incompleto") if profit is None else format_kamas(profit)
-        cells[ROI] = "" if roi is None else f"{roi:.2f}%"
-        cells[MISSING] = ", ".join(missing_inputs(valuation))
-        item = QTreeWidgetItem(parent, cells)
-        item.setData(NAME, Qt.ItemDataRole.UserRole, name)  # group headers have none
-        selected, current = self._kept
-        if name == current:  # the item Editar preços acts on, without changing the selection
-            self.table.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
-        item.setSelected(name in selected)  # ranked again after prices change: the selection stays
-        for column in NUMBER_COLUMNS:
-            item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        if profit is None:
-            color = INCOMPLETE_COLOR
-        else:
-            color = PROFIT_COLOR if profit > 0 else LOSS_COLOR
-        item.setForeground(PROFIT, QBrush(QColor(color)))
-
-    # ---- typing prices
-    # ---- searching
+    # ---- searching and selecting
     def _search_items(self) -> None:
-        """Hide the items whose name does not have the text searched; a group without one is hidden,
-        and its count says how many are shown. Only what is shown changes, never what is updated."""
-        wanted = normalize_name(self.item_search.text())
-        for i in range(self.table.topLevelItemCount()):
-            header = self.table.topLevelItem(i)
-            assert header is not None
-            rows = [header.child(j) for j in range(header.childCount())]
-            shown = 0
-            for row in rows:
-                assert row is not None
-                row.setHidden(wanted not in normalize_name(row.text(NAME)))
-                shown += not row.isHidden()
-            header.setHidden(shown == 0)
-            title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
-            header.setText(NAME, f"{title} ({total})" if shown == total else f"{title} ({shown} de {total})")
-        self._enable_for_selection()  # a selected row may have been hidden
+        """Hide the items the search leaves out; a selected row may have been hidden."""
+        self.table.search(self.item_search.text())
+        self._enable_for_selection()
 
     def _search_resources(self) -> None:
         """Show only the resources whose name contains the search."""
-        wanted = normalize_name(self.resource_search.text())
-        for i in range(self.resources.topLevelItemCount()):
-            row = self.resources.topLevelItem(i)
-            assert row is not None
-            row.setHidden(wanted not in normalize_name(row.text(0)))
+        self.resources.search(self.resource_search.text())
         self._enable_for_selection()
-
-    def selected_item(self) -> str | None:
-        """The item of the selected row, or None (nothing selected, or a group header)."""
-        row = self.table.currentItem()
-        chosen = row is not None and row.isSelected() and not row.isHidden()
-        name = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and chosen else None
-        return name if isinstance(name, str) else None
-
-    def selected_items(self) -> list[str]:
-        """The items of the selected rows that are shown (group headers are not items). A row the search
-        hides is left out: nothing hidden is updated."""
-        names = [row.data(NAME, Qt.ItemDataRole.UserRole) for row in self.table.selectedItems() if not row.isHidden()]
-        return [name for name in names if isinstance(name, str)]
-
-    def selected_resources(self) -> list[str]:
-        """The names of the resources selected and shown."""
-        return [row.text(0) for row in self.resources.selectedItems() if not row.isHidden()]
 
     def _enable_for_selection(self) -> None:
         """Enable the buttons that act on a selection, only when there is one and no update runs."""
         idle = self.running is None
-        self.edit_prices.setEnabled(idle and self.selected_item() is not None)
-        self.reread_items.setEnabled(idle and bool(self.selected_items()))
-        self.update_selected.setEnabled(idle and bool(self.selected_items()))
-        self.reread_resources.setEnabled(idle and bool(self.selected_resources()))
+        self.edit_prices.setEnabled(idle and self.table.selected_item() is not None)
+        self.reread_items.setEnabled(idle and bool(self.table.selected_items()))
+        self.update_selected.setEnabled(idle and bool(self.table.selected_items()))
+        self.reread_resources.setEnabled(idle and bool(self.resources.selected()))
 
     def open_price_dialog(self) -> None:
         """Type the selected item's prices; the ranking is shown again when any was saved."""
-        name = self.selected_item()
+        name = self.table.selected_item()
         if self._data is None or name is None or self.running is not None:
             return
         dialog = PriceDialog(self._data, name, self)
@@ -688,7 +542,7 @@ class RankingWindow(QMainWindow):
     def start_selected_update(self) -> None:
         """The price update on the items selected (as the terminal's choice by name): their sell prices, then
         their ingredients' buy prices; recent prices are kept."""
-        names = self.selected_items()
+        names = self.table.selected_items()
         if self._data is None or not names or self.running is not None:
             return
         question = self.tr("Atualizar os preços de {0} item(ns) selecionado(s) e dos seus ingredientes?").format(
@@ -704,7 +558,7 @@ class RankingWindow(QMainWindow):
 
     def start_items_reread(self) -> None:
         """Reread the items selected: their sell prices, read again even when recent."""
-        names = self.selected_items()
+        names = self.table.selected_items()
         if self._data is None or not names or self.running is not None:
             return
         question = self.tr("Reler o preço de venda de {0} item(ns) selecionado(s), mesmo os recentes?").format(
@@ -719,7 +573,7 @@ class RankingWindow(QMainWindow):
 
     def start_resources_reread(self) -> None:
         """Reread the resources selected: their buy prices, read again even when recent."""
-        names = self.selected_resources()
+        names = self.resources.selected()
         if self._data is None or not names or self.running is not None:
             return
         question = self.tr("Reler o preço de compra de {0} recurso(s) selecionado(s), mesmo os recentes?").format(
@@ -868,290 +722,6 @@ class RankingWindow(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         return answer == QMessageBox.StandardButton.Yes
-
-    # ---- what the tables show, for tests
-    def shown_resources(self) -> list[tuple[str, str]]:
-        """The resources tab, top to bottom: (name, price as shown)."""
-        rows = []
-        for i in range(self.resources.topLevelItemCount()):
-            row = self.resources.topLevelItem(i)
-            assert row is not None
-            rows.append((row.text(0), row.text(1)))
-        return rows
-
-    def shown(self) -> dict[str, list[str]]:
-        """Each group's title (without its count) -> the item names in it, top to bottom."""
-        groups: dict[str, list[str]] = {}
-        for i in range(self.table.topLevelItemCount()):
-            header = self.table.topLevelItem(i)
-            assert header is not None
-            names: list[str] = []
-            for j in range(header.childCount()):
-                child = header.child(j)
-                assert child is not None
-                names.append(child.text(NAME))
-            groups[header.text(NAME).rsplit(" (", 1)[0]] = names
-        return groups
-
-
-class _PriceEdit(QLineEdit):
-    """A price field that says when it gets the focus."""
-
-    def __init__(self, on_focus: Callable[[], None]) -> None:
-        super().__init__()
-        self._on_focus = on_focus
-
-    def focusInEvent(self, event: QFocusEvent) -> None:
-        """Tell the dialog this field now has the focus."""
-        super().focusInEvent(event)
-        self._on_focus()
-
-
-@dataclass
-class PriceField:
-    """One price in the dialog: where it is saved, its name, its field and what became of it."""
-
-    book: AnyPriceBook
-    name: str
-    edit: QLineEdit
-    status: QLabel
-    handled: str = ""  # the text last saved, refused or left empty: confirming it again does nothing
-    ok: bool = True  # False: that text was refused or could not be saved
-
-
-class PriceDialog(QDialog):
-    """Type an item's sell price and its ingredients' prices, as in the terminal.
-
-    Each price is saved as soon as it is confirmed, with Enter or by leaving its field, so nothing
-    is lost if the window closes; Enter then goes to the next price, as the terminal asks for the
-    next one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
-    field keeps the focus; the other prices are not affected. Closing saves what was typed and not
-    yet confirmed: nothing typed is thrown away. If that refuses a price, the dialog stays open
-    once so the message is seen. As in the terminal's manual entry, the name of the price whose
-    turn it is goes to the clipboard, for the market search."""
-
-    def __init__(self, data: Profession, item: str, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(self.tr("Preços de {0}").format(item))
-        self.fields: list[PriceField] = []
-        self.saved: list[str] = []  # names whose price was saved, in order
-        self._copied: PriceField | None = None
-        self._error_of: PriceField | None = None
-        form = QFormLayout()
-        form.addRow(QLabel(self.tr("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
-        self._add(form, data.items, item, self.tr("Preço de venda de {0}").format(item))
-        recipe = data.recipe(item)
-        if recipe:
-            form.addRow(QLabel(self.tr("Ingredientes (preço de compra por unidade)")))
-        for resource, quantity in recipe.items():
-            self._add(form, data.resources, resource, f"{resource} ×{quantity}")
-        self.error = QLabel()
-        self.error.setStyleSheet(f"color: {LOSS_COLOR}")
-        self.error.setWordWrap(True)
-        self.error.hide()
-        close = QPushButton(self.tr("Fechar"))
-        close.setAutoDefault(False)  # Enter confirms a price; it does not close the dialog
-        close.clicked.connect(self.reject)
-        buttons = QHBoxLayout()
-        buttons.addStretch()
-        buttons.addWidget(close)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(self.error)
-        layout.addLayout(buttons)
-
-    def _add(self, form: QFormLayout, book: AnyPriceBook, name: str, label: str) -> None:
-        """Add a price field for ``name`` to the form, with its current price and status."""
-        status = QLabel()
-        status.setMinimumWidth(status.fontMetrics().horizontalAdvance(self.tr("inválido, não salvo")))
-        field = PriceField(book, name, _PriceEdit(lambda: self._turn_of(field)), status)
-        self._show_current(field)
-        field.edit.textEdited.connect(lambda _: self._say(field, "", None))
-        field.edit.returnPressed.connect(lambda: self._enter(field))
-        field.edit.editingFinished.connect(lambda: self.confirm(field))
-        row = QHBoxLayout()
-        row.addWidget(field.edit)
-        row.addWidget(status)
-        form.addRow(label, row)
-        self.fields.append(field)
-
-    # ---- one price at a time, as in the terminal
-    def _turn_of(self, field: PriceField) -> None:
-        """A field got the focus: copy its name, once per turn (not again when the player comes
-        back from the game to the same field)."""
-        if field is self._copied:
-            return
-        self._copied = field
-        try:
-            clipboard.copy(field.name)
-        except PyperclipException as error:
-            self._show_error(
-                field, self.tr("Não foi possível copiar o nome para a área de transferência: {0}").format(error)
-            )
-
-    def _enter(self, field: PriceField) -> None:
-        """Enter in a field: confirm it, then go to the next field."""
-        if self.confirm(field):
-            self.focusNextChild()
-
-    def confirm(self, field: PriceField) -> bool:
-        """Handle the text typed in ``field``, as when Enter is pressed in the terminal: save it,
-        keep the price if it is empty, or refuse it. False when it was refused or not saved."""
-        text = field.edit.text()
-        if text != field.handled:
-            field.handled = text
-            field.ok = self._store(field, text)
-        return field.ok
-
-    def _store(self, field: PriceField, text: str) -> bool:
-        """Save the typed price, keep the stored one for an empty field, or refuse an invalid one.
-        True unless refused.
-        """
-        if not text.strip():
-            self._say(field, "", None)  # the stored price is kept
-            self._clear_error(field)
-            return True
-        try:
-            price = parse_price(text)
-        except ValueError:
-            self._say(field, self.tr("inválido, não salvo"), LOSS_COLOR)
-            self._show_error(
-                field,
-                self.tr(
-                    "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
-                    "ou deixe vazio para manter o preço atual."
-                ).format(field.name),
-            )
-            return False
-        try:
-            field.book.set_price(field.name, price)
-        except DataFileError as error:
-            self._say(field, self.tr("não salvo"), LOSS_COLOR)
-            self._show_error(
-                field,
-                self.tr(
-                    "Não foi possível salvar o preço de {0}. O arquivo abaixo não foi alterado.\n"
-                    "Arquivo: {1}\nProblema: {2}\n"
-                    "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
-                ).format(field.name, error.path, error.detail),
-            )
-            return False
-        self.saved.append(field.name)
-        self._say(field, self.tr("salvo"), PROFIT_COLOR)
-        self._show_current(field)
-        self._clear_error(field)
-        return True
-
-    def done(self, result: int) -> None:
-        """Closing (Fechar, Esc or the window's button) confirms what was not confirmed yet."""
-        pending = [field for field in self.fields if field.edit.text() != field.handled]
-        if all([self.confirm(field) for field in pending]):  # a list: every field is confirmed
-            super().done(result)
-
-    # ---- what the dialog says
-    def _show_current(self, field: PriceField) -> None:
-        """Show the stored price as the empty field's placeholder."""
-        field.edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(field.book.price(field.name))))
-
-    def _say(self, field: PriceField, text: str, color: str | None) -> None:
-        """Set the status next to a field (saved, refused…)."""
-        field.status.setText(text)
-        field.status.setStyleSheet(f"color: {color}" if color else "")
-
-    def _show_error(self, field: PriceField, text: str) -> None:
-        """Show an error under the form, belonging to ``field``."""
-        self._error_of = field
-        self.error.setText(text)
-        self.error.show()
-
-    def _clear_error(self, field: PriceField) -> None:
-        """Hide the error, if it belongs to ``field``."""
-        if self._error_of is field:
-            self._error_of = None
-            self.error.hide()
-
-
-class PriceListDialog(QDialog):
-    """The prices of one list in an update, typed together in one form: a market's
-    blacklisted names, the names that could not be read, or a whole market with reading off.
-
-    A field per name, its current price shown; clicking a field (or reaching it with Enter or Tab)
-    puts its name on the clipboard for the market search. Empty keeps the price. Salvar,
-    Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
-    price is refused with a message and the dialog stays open. The update saves the answers."""
-
-    def __init__(self, label: str, category: str, requests: Sequence[PriceRequest], parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setWindowTitle(self.tr("{0} — {1}").format(label, category))
-        self.requests = list(requests)
-        self.answers: list[int | None] = [None] * len(self.requests)
-        self.edits: list[QLineEdit] = []
-        self._copied: str | None = None
-        form = QFormLayout()
-        form.addRow(
-            QLabel(
-                self.tr(
-                    "Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."
-                )
-            )
-        )
-        for request in self.requests:
-            edit = _PriceEdit(partial(self._turn_of, request.name))
-            edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(request.current)))
-            edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price, then Salvar
-            form.addRow(request.name, edit)
-            self.edits.append(edit)
-        self.error = QLabel()
-        self.error.setStyleSheet(f"color: {LOSS_COLOR}")
-        self.error.setWordWrap(True)
-        self.error.hide()
-        self.save = QPushButton(self.tr("Salvar"))
-        self.save.setAutoDefault(False)  # Enter goes to the next price; it does not close the dialog
-        self.save.clicked.connect(self.accept)
-        buttons = QHBoxLayout()
-        buttons.addStretch()
-        buttons.addWidget(self.save)
-        layout = QVBoxLayout(self)
-        layout.addLayout(form)
-        layout.addWidget(self.error)
-        layout.addLayout(buttons)
-
-    def _turn_of(self, name: str) -> None:
-        """A field's turn has come: put its name on the clipboard for the market search, once."""
-        if name == self._copied:
-            return  # not again when the player comes back from the game to the same field
-        self._copied = name
-        try:
-            clipboard.copy(name)
-        except PyperclipException as error:
-            self._show_error(self.tr("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
-
-    def done(self, result: int) -> None:
-        """Salvar, Esc or closing: keep the answers if every price is valid; otherwise stay open."""
-        answers: list[int | None] = []
-        for request, edit in zip(self.requests, self.edits, strict=True):
-            text = edit.text()
-            if not text.strip():
-                answers.append(None)
-                continue
-            try:
-                answers.append(parse_price(text))
-            except ValueError:
-                edit.setFocus()
-                self._show_error(
-                    self.tr(
-                        "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
-                        "ou deixe vazio para manter o preço atual."
-                    ).format(request.name)
-                )
-                return
-        self.answers = answers
-        super().done(result)
-
-    def _show_error(self, text: str) -> None:
-        """Show an error under the form."""
-        self.error.setText(text)
-        self.error.show()
 
 
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
