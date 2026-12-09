@@ -261,3 +261,4 @@ The decisions that shape the code:
 | D-41 | English, French and Spanish texts drafted in the project, reviewed by the owner |
 | D-42 | The interface's language and the game's language are two settings |
 | D-43 | The game's language is done before the interface's |
+| D-44 | A blacklist per game language, editable by the player |
