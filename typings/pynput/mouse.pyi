@@ -1,12 +1,8 @@
-from typing import Protocol
+# Only what the application calls (app/services/auto.py). Checked against the library: scripts/check_stubs.py
+from enum import Enum
 
-class _Position(Protocol):
-    x: int
-    y: int
-
-class Button:
-    left: "Button"
-    right: "Button"
+class Button(Enum):
+    left = ...
 
 class Controller:
     def __init__(self) -> None: ...
@@ -15,5 +11,3 @@ class Controller:
     def position(self) -> tuple[int, int]: ...
     @position.setter
     def position(self, value: tuple[int, int]) -> None: ...
-    def press(self, button: Button) -> None: ...
-    def release(self, button: Button) -> None: ...
