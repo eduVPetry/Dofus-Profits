@@ -1,3 +1,9 @@
+"""Dofus Profits in the terminal: the menu and its options.
+
+The window (``window.py``) offers the same features; both share the update steps
+(``app/controllers/``) and must always give the same results.
+"""
+
 from __future__ import annotations
 
 import logging
@@ -61,6 +67,7 @@ def automation_backend() -> automation.Backend:
 
 
 def confirm_unverifiable_focus() -> bool:
+    """Warn that the focused window cannot be checked here, and ask whether to go on."""
     print(
         "Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
         "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou "
@@ -70,11 +77,12 @@ def confirm_unverifiable_focus() -> bool:
 
 
 def automated_reading() -> AbstractContextManager[automation.Session]:
-    """A checked automation session (Q-09). Raises AutomationUnavailable before any input if it cannot run."""
+    """A checked automation session, so no input reaches another window. Raises AutomationUnavailable before any input if it cannot run."""
     return automation.session(automation_backend(), confirm_unverifiable_focus)
 
 
 def report_unavailable(error: AutomationUnavailable) -> None:
+    """Say why reading from the game is not possible; the prices can still be typed."""
     print("A leitura automática de preços não está disponível:")
     for problem in error.problems:
         print(f"  - {problem}")
@@ -82,7 +90,7 @@ def report_unavailable(error: AutomationUnavailable) -> None:
 
 
 def prompt_recipe(item_name: str) -> RecipeEntry:
-    """Ask the user for a recipe. The level is not asked: it stays unknown (owner decision D-9)."""
+    """Ask the user for a recipe. The level is not asked: it stays unknown, and only the level filters and sorts leave the item out."""
     recipe_resources: list[str] = get_names_input(f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{item_name}]: ')
 
     quantities = get_quantities_input(
@@ -96,7 +104,7 @@ def prompt_recipe(item_name: str) -> RecipeEntry:
 
 def refresh_io(fetch: FetchPrice, *, automated: bool = True) -> RefreshIO:
     """The CLI's side effects for the refresh service, looked up at call time (tests replace them here).
-    ``automated``: the player's choice to read prices from the game (D-22); False: every price is typed."""
+    ``automated``: the player's choice to read prices from the game; False: every price is typed."""
     return RefreshIO(
         copy=copy,
         ask_prices=lambda label, requests: refresh_cli.ask_prices(requests, copy),
@@ -162,11 +170,13 @@ STAGE_TEXT = {
 
 
 def go_to_market(category: str) -> None:
+    """Tell the user which market to open, and wait until they say it is ready."""
     print(f"Vá para o mercado de {category}.")
     get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
 
 
 def offer_manual_entry(category: str) -> bool:
+    """Ask whether to type the prices that could not be read."""
     return get_bool_input(
         f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
     )
@@ -230,7 +240,7 @@ def option1(config: Config) -> None:
             data.add_recipe(item_name, prompt_recipe(item_name))
             print()
 
-    # Keep every selected item listed, even while its price is unknown (Q-01)
+    # Keep every selected item listed, even while its price is unknown: it shows what is missing
     for item_name in item_names:
         data.items.ensure_record(item_name)
 
@@ -244,7 +254,7 @@ def option1(config: Config) -> None:
         levels=levels,
     )
 
-    # Display results: derived values are always computed from current prices (BL-02)
+    # Display results: derived values are always computed from current prices, never stored
     display_items(render_items(data.rows(item_names)))
 
 
@@ -276,7 +286,7 @@ def option2(config: Config) -> None:
     else:
         ranking = data.ranking(sort, levels=get_level_interval_input())
 
-    # Items with an unknown level are listed in their own block (owner decision D-9)
+    # Items with an unknown level are listed in their own block: no level sort can place them
     display_items(render_ranking(ranking.ranked, ranking.incomplete, ranking.unknown_level))
 
 
@@ -293,17 +303,17 @@ def option3(config: Config) -> None:
         return  # User chose to go back to main menu
 
     resources = PriceBook.resources(get_resources_path(config.current_server))
-    for name in resources.listing(by_price=sort_option == 2):  # the window lists them alike (D-23)
+    for name in resources.listing(by_price=sort_option == 2):  # the window lists them alike
         print(f"[{name}]: {format_price(resources.price(name))}")
 
 
 def option4(config: Config) -> None:
     """
-    (4) Reler preços de venda de itens — manual correction workflow (Q-05).
+    (4) Reler preços de venda de itens: reread prices the player believes are wrong.
 
-    Unlike option 1 it does not reuse fresh prices and sends no notification.
+    Unlike the price update (1) it does not reuse fresh prices and sends no notification.
     When OCR fails, the stored price is kept; the prices that could not be read
-    are offered for typing once the market is read (D-8, as amended).
+    are offered for typing once the market is read.
     """
     profession = get_profession_input(config.professions)
     if profession is None:
@@ -316,7 +326,7 @@ def option4(config: Config) -> None:
     if not item_names:
         return
 
-    # Ensure that the item recipe exists; a typed recipe is saved (BL-04). A later API refresh may replace it (D-9).
+    # Ensure that the item recipe exists; a typed recipe is saved at once. A later API refresh may replace it.
     for item_name in item_names:
         if not data.has_recipe(item_name):
             print(f"A receita de {item_name} está faltando. É necessário adicionar sua receita.\n")
@@ -343,8 +353,8 @@ def option5(config: Config) -> None:
     if not resources_to_update:
         return
 
-    # The terminal's option 5 names no market (the user is already at the resources) and words its question
-    # in the singular, as it always did
+    # Rereading resources names no market, since the player is already at the resources market,
+    # and its question is about resources, not items
     io = replace(
         update_io(config),
         go_to_market=lambda category: None,
@@ -353,15 +363,16 @@ def option5(config: Config) -> None:
         ),
     )
     update_resources(resources, resources_to_update, blacklist=config.resources_blacklist, io=io)
-    # Items that use these resources are revalued whenever they are displayed (BL-02).
+    # Items that use these resources are revalued whenever they are displayed: nothing derived is stored.
 
 
 def automation_label(config: Config) -> str:
+    """How the menu shows the automatic-reading switch: on or off."""
     return "ligada" if config.automation else "desligada"
 
 
 def toggle_automation(config: Config) -> None:
-    """Switch reading prices from the game on or off (D-22). Saved for the next runs (state.yaml)."""
+    """Switch reading prices from the game on or off (the player's choice). Saved for the next runs (state.yaml)."""
     config.automation = not config.automation
     save_state(config)
     if config.automation:
@@ -371,11 +382,13 @@ def toggle_automation(config: Config) -> None:
 
 
 def quit(config: Config) -> None:
+    """Leave the program (the menu's Encerrar)."""
     print("Encerrando...")
     exit(0)
 
 
 def choose_server(config: Config) -> None:
+    """Ask which server's prices to use; the last entry leaves the program."""
     print("========== Servidor ==========")
     for i, server in enumerate(config.servers, start=1):
         print(f"{i}. {server.capitalize()}")
@@ -387,6 +400,7 @@ def choose_server(config: Config) -> None:
 
 
 def menu(config: Config) -> int:
+    """Show the menu and return the option chosen."""
     print(f"\n<Servidor: {config.current_server.capitalize()}>")
     print(
         "========== Menu ==========\n"
@@ -425,6 +439,7 @@ EMAIL_EXIT_TIMEOUT_SECONDS = 15
 
 
 def main() -> None:
+    """Run the terminal program; a damaged data file, data left in app/ or Ctrl+C ends it with a message."""
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
     try:
         run()
@@ -443,8 +458,9 @@ def main() -> None:
 
 
 def run() -> None:
+    """Check the data, refresh the recipes when old, choose a server, then run the menu until Encerrar."""
     print("======================== Dofus Profits ========================\n")
-    check_data_moved()  # before anything is read or downloaded (D-32)
+    check_data_moved()  # before anything is read or downloaded: data left in app/ would not be seen
     config: Config = load_config()
 
     # Update the recipes from the API when they are older than the threshold
@@ -453,7 +469,7 @@ def run() -> None:
         try:
             download_from_api()
         except ApiError as error:
-            # REL-01: work offline with the local data; last_api_update is unchanged, so the next start retries
+            # Work offline with the local data; last_api_update is unchanged, so the next start retries
             print(
                 f"\nAviso: não foi possível atualizar as receitas pela API: {error}.\n"
                 "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução.\n"
@@ -481,7 +497,7 @@ def run() -> None:
         try:
             handler(config)
         except KeyboardInterrupt:
-            # Ctrl+C during an operation returns to the menu; every price already obtained is saved (REL-02).
+            # Ctrl+C during an operation returns to the menu; every price already obtained was saved as it came.
             print(INTERRUPTED_MESSAGE)
         except AutomationAborted as abort:
             print(f"\nAutomação interrompida: {abort.reason}. {PRICES_SAVED}")

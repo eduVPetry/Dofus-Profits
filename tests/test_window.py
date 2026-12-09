@@ -1,5 +1,5 @@
-"""The ranking window (Phase 11): the same results as option 2, best item first, and prices
-typed as in the terminal (D-23)."""
+"""The window: the same results as the terminal's ranking, best item first, and prices typed
+as in the terminal. Both interfaces must always agree, so many tests compare them directly."""
 
 from __future__ import annotations
 
@@ -56,16 +56,18 @@ ITEMS = {"A": (10, 1000, 400), "B": (20, 500, 450), "C": (30, 300, 600), "D": (2
 
 @pytest.fixture(scope="module")
 def qt() -> Iterator[QApplication]:
+    """The Qt application, made once for the module."""
     existing = QApplication.instance()
     yield existing if isinstance(existing, QApplication) else QApplication([])
 
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    """The test server with ferreiro's items: complete, incomplete and of unknown level."""
     app = App(monkeypatch)
     recipes = {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()}
-    recipes["E"] = {"level": 15, "recipe": {"Ferro": 100}}  # no sell price: incomplete (D-7)
-    recipes["F"] = {"recipe": {"Ferro": 100}}  # typed by the user, no level (D-9)
+    recipes["E"] = {"level": 15, "recipe": {"Ferro": 100}}  # no sell price: incomplete
+    recipes["F"] = {"recipe": {"Ferro": 100}}  # typed by the user, no level
     app.write_recipes("ferreiro", recipes)
     app.write_resources({"Ferro": {"price": 1, "time_updated": ts(1)}})
     items = {n: {"sell_price": sell, "time_updated": ts(1)} for n, (_, sell, _) in ITEMS.items()}
@@ -86,6 +88,7 @@ def copied(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def _window(app: App) -> RankingWindow:
+    """The window on the test server."""
     return RankingWindow(app.config)
 
 
@@ -101,7 +104,7 @@ def _choose_sort(window: RankingWindow, number: int) -> None:
     assert window.chosen_sort().number == number
 
 
-# ---------------------------------------------------------------- the same results as option 2
+# ---------------------------------------------------------------- the same results as the terminal's ranking
 # A row as both show it: (name, level, sell price, craft cost, profit, ROI, what is missing)
 Shown = tuple[str, int | None, int | None, int | None, int | None, str | None, list[str]]
 
@@ -111,7 +114,7 @@ _TERMINAL_ROI = re.compile(
 
 
 def _every_kind_of_row(app: App) -> None:
-    """Besides the fixture's items: a missing ingredient price, a suspicious reading (D-11) and a
+    """Besides the fixture's items: a missing ingredient price, a suspicious reading and a
     price without a recipe."""
     recipes = {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()}
     recipes |= {
@@ -133,10 +136,12 @@ def _every_kind_of_row(app: App) -> None:
 
 
 def _number(text: str) -> int | None:
+    """A number as the window shows it, back to an int; None when unknown or incomplete."""
     return None if text in ("desconhecido", "incompleto") else int(text.replace(".", ""))
 
 
 def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
+    """The window's rows, by group title."""
     groups: dict[str, list[Shown]] = {}
     for i in range(window.table.topLevelItemCount()):
         header = window.table.topLevelItem(i)
@@ -162,7 +167,7 @@ def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
 
 
 def _terminal_rows(rendered: str) -> dict[str, list[Shown]]:
-    """Option 2's output as the window shows it: the ranking turned around, best first."""
+    """The terminal ranking's output as the window shows it: turned around, best first."""
     items = parse_items(rendered)
     roi = {m["name"]: m["roi"] for m in _TERMINAL_ROI.finditer(rendered)}
 
@@ -204,7 +209,7 @@ def test_every_sort_and_filter_shows_what_option_2_shows_best_first(
     assert _window_rows(window) == _terminal_rows(app.displayed[-1])
 
 
-# ---------------------------------------------------------------- sorting by the column headers (owner, 2026-12-08)
+# ---------------------------------------------------------------- sorting by the column headers
 def _click_header(window: RankingWindow, column: int) -> None:
     """A real click on the header, so Qt's own handling of the sort arrow takes part."""
     header = window.table.header()
@@ -213,6 +218,7 @@ def _click_header(window: RankingWindow, column: int) -> None:
 
 
 def _arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder] | None:
+    """The column and direction of the ranking header's sort arrow, or None when it shows none."""
     header = window.table.header()
     section = header.sortIndicatorSection()
     return None if section < 0 or section >= header.count() else (section, header.sortIndicatorOrder())
@@ -220,6 +226,7 @@ def _arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder] | None:
 
 @pytest.fixture
 def shown_window(qt: QApplication, app: App) -> Iterator[RankingWindow]:
+    """A window on screen, with every kind of row: its headers can be clicked."""
     _every_kind_of_row(app)
     window = _window(app)
     window.resize(1100, 500)
@@ -464,7 +471,7 @@ def test_without_professions_the_window_says_so(qt: QApplication, app: App) -> N
     assert "Nenhum servidor ou profissão" in window.statusBar().currentMessage()
 
 
-# ---------------------------------------------------------------- the resources tab (option 3)
+# ---------------------------------------------------------------- the resources tab (the terminal's Ver preços de recursos)
 RESOURCES = {
     "Madeira": {"price": 50, "time_updated": ts(1)},
     "Couro": {},  # never priced
@@ -474,6 +481,7 @@ RESOURCES = {
 
 
 def _terminal_order(app: App, capsys: pytest.CaptureFixture[str], choice: str) -> list[tuple[str, str]]:
+    """The resources as the terminal lists them in the order chosen (``choice``)."""
     capsys.readouterr()
     app.run(main.option3, [choice])
     lines = capsys.readouterr().out.splitlines()
@@ -491,8 +499,8 @@ def test_the_resources_tab_lists_them_as_option_3_does(
 
     shown = window.shown_resources()
 
-    assert shown == _terminal_order(app, capsys, "2" if by_price else "1")  # D-23
-    if by_price:  # cheapest first, ties in the file's order, unknown last (D-7)
+    assert shown == _terminal_order(app, capsys, "2" if by_price else "1")  # the terminal lists them alike
+    if by_price:  # cheapest first, ties in the file's order, unknown last
         assert shown == [("Madeira", "50"), ("Lã", "50"), ("Ferro", "100"), ("Couro", "desconhecido")]
     else:
         assert [name for name, _ in shown] == ["Couro", "Ferro", "Lã", "Madeira"]
@@ -507,18 +515,20 @@ def test_names_are_sorted_as_option_3_ignoring_case_and_accents(
 
     shown = window.shown_resources()
 
-    assert shown == _terminal_order(app, capsys, "1")  # the terminal's option 3 the same (D-23)
+    assert shown == _terminal_order(app, capsys, "1")  # the terminal lists them the same
     assert [name for name, _ in shown] == ["Água", "asa", "Couro", "Ébano", "ferro", "Zinco"]
     window.sort_resources_by_column(RESOURCE_NAME)
     assert [name for name, _ in window.shown_resources()] == ["Zinco", "ferro", "Ébano", "Couro", "asa", "Água"]
 
 
 def _resource_arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder]:
+    """The column and direction of the resources header's sort arrow."""
     header = window.resources.header()
     return header.sortIndicatorSection(), header.sortIndicatorOrder()
 
 
 def _click_resource_header(window: RankingWindow, column: int) -> None:
+    """Click a resources column's header, as the player would."""
     header = window.resources.header()
     x = header.sectionViewportPosition(column) + header.sectionSize(column) // 2
     QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, header.height() // 2))
@@ -577,7 +587,7 @@ def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
     assert window.shown_resources() == [("Ferro", "7")]
 
 
-# ---------------------------------------------------------------- searching (owner, 2026-12-08)
+# ---------------------------------------------------------------- searching
 def _shown_rows(window: RankingWindow) -> dict[str, list[str]]:
     """Each group's title with its count, as shown -> the item names shown in it."""
     groups: dict[str, list[str]] = {}
@@ -619,6 +629,7 @@ def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: 
 
 
 def _visible_resources(window: RankingWindow) -> list[tuple[str, str]]:
+    """The resources shown, with their prices."""
     rows = [window.resources.topLevelItem(i) for i in range(window.resources.topLevelItemCount())]
     return [(r.text(0), r.text(1)) for r in rows if r is not None and not r.isHidden()]
 
@@ -648,6 +659,7 @@ def test_hidden_rows_are_not_acted_on(qt: QApplication, app: App) -> None:
 
 # ---------------------------------------------------------------- typing prices, as in the terminal
 def _select(window: RankingWindow, name: str) -> None:
+    """Select the ranking's row of ``name``."""
     for i in range(window.table.topLevelItemCount()):
         header = window.table.topLevelItem(i)
         assert header is not None
@@ -660,19 +672,23 @@ def _select(window: RankingWindow, name: str) -> None:
 
 
 def _saved(path: Path) -> dict[str, Any]:
+    """A JSON file's content."""
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
 
 
 def _items() -> dict[str, Any]:
+    """ferreiro's item prices as saved."""
     return _saved(get_profession_path(SERVER, "ferreiro"))
 
 
 def _resources() -> dict[str, Any]:
+    """The resource prices as saved."""
     return _saved(get_resources_path(SERVER))
 
 
 def _files() -> tuple[bytes, bytes]:
+    """Both price files' bytes, to check that nothing was written."""
     return get_profession_path(SERVER, "ferreiro").read_bytes(), get_resources_path(SERVER).read_bytes()
 
 

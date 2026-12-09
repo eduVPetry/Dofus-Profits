@@ -33,7 +33,7 @@ DATA_PATHS: tuple[str, ...] = (
     "data/servers",
     "data/recipes",
     "data/game_data",
-    # Where the data folders were before D-32: backed up too while they exist, so a backup
+    # Where the data folders were before they moved to data/: backed up too while they exist, so a backup
     # made before moving them (or on a machine not yet moved) has everything
     "app/servers",
     "app/recipes",
@@ -47,10 +47,13 @@ DEFAULT_BACKUP_ROOT = Path.home() / "DofusProfits-backups"
 
 
 class BackupError(Exception):
+    """The backup could not be made or did not match the originals."""
+
     pass
 
 
 def _sha256(path: Path) -> str:
+    """The file's SHA-256, read in chunks."""
     digest = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 16), b""):
@@ -59,6 +62,7 @@ def _sha256(path: Path) -> str:
 
 
 def _iter_files(path: Path) -> list[Path]:
+    """Every file under ``path`` (or ``path`` itself), sorted; nothing when it does not exist."""
     if path.is_file():
         return [path]
     if path.is_dir():
@@ -101,6 +105,7 @@ def backup(repo_root: Path, dest: Path, data_paths: tuple[str, ...] = DATA_PATHS
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Copy the data and config files to a new folder and check every copy. Returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dest", type=Path, default=None, help="diretório de destino (não pode existir)")
     args = parser.parse_args(argv)

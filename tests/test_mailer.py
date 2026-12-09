@@ -1,4 +1,4 @@
-"""INT-03: notification failures are logged, never raised; no recipient means no send."""
+"""E-mail notifications: failures are logged, never raised; no recipient means no send."""
 
 from __future__ import annotations
 
@@ -21,11 +21,13 @@ MESSAGE: dict[str, Any] = {"config": CONFIG, "to": ["dono@example.com"], "subjec
 
 @pytest.fixture
 def password(mocker: MockerFixture) -> Any:
+    """The keyring holding the account's password."""
     return mocker.patch("app.services.mailer.keyring.get_password", return_value="segredo")
 
 
 @pytest.fixture
 def smtp(mocker: MockerFixture) -> Any:
+    """A fake mail server that accepts everything."""
     server = MagicMock()
     server.has_extn.return_value = True
     factory = mocker.patch("app.services.mailer.smtplib.SMTP")
@@ -98,7 +100,7 @@ def test_background_sends_are_awaited_at_exit(mocker: MockerFixture) -> None:
 
 
 def test_sender_and_keyring_entry_are_fixed() -> None:
-    # D-12: changing any of these would break the password already stored on each machine
+    # Changing any of these would break the password already stored on each machine
     assert (SENDER, mailer.KEYRING_SERVICE, mailer.KEYRING_USERNAME) == (
         "dofusprofits@gmail.com",
         "dofusprofits.smtp",

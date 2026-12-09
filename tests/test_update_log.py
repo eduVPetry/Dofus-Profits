@@ -17,6 +17,7 @@ from app.views.update_log import UpdateLog
 
 
 def _shown(events: list[Event]) -> tuple[list[str], list[tuple[int, int, str]]]:
+    """The log lines and progress steps the window shows for ``events``."""
     lines: list[str] = []
     progress: list[tuple[int, int, str]] = []
     log = UpdateLog(lines.append, lambda *step: progress.append(step))

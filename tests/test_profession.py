@@ -1,3 +1,5 @@
+"""One profession's prices and recipes, loaded together and valued at current prices."""
+
 from __future__ import annotations
 
 import json
@@ -12,6 +14,7 @@ SERVER = "dakal"
 
 
 def _write(path: Path, data: dict[str, Any]) -> None:
+    """Write a JSON data file, creating its folder."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data), encoding="utf-8")
 
@@ -19,6 +22,7 @@ def _write(path: Path, data: dict[str, Any]) -> None:
 def _setup(
     recipes: dict[str, Any], items: dict[str, Any] | None = None, resources: dict[str, Any] | None = None
 ) -> Profession:
+    """Write ferreiro's three files on the test server, and load them."""
     _write(get_recipes_path("ferreiro"), recipes)
     _write(get_profession_path(SERVER, "ferreiro"), items or {})
     _write(get_resources_path(SERVER), resources or {})
@@ -41,7 +45,7 @@ def test_load_reads_the_three_files_of_the_profession_and_server() -> None:
 
 def test_valuation_uses_current_prices() -> None:
     data = _setup({"Espada": {"recipe": {"Ferro": 2}, "level": 10}}, {"Espada": {"sell_price": 1000}})
-    assert data.valuation("Espada").craft_cost is None  # Ferro has no price yet (Q-01)
+    assert data.valuation("Espada").craft_cost is None  # Ferro has no price yet
 
     data.resources.set_price("Ferro", 100)
 
@@ -63,7 +67,7 @@ def test_recipes_in_levels_keeps_recipe_order_and_counts_unknown_levels() -> Non
         {
             "Machado": {"recipe": {"Ferro": 1}, "level": 20},
             "Espada": {"recipe": {"Ferro": 1}, "level": 10},
-            "Faca": {"recipe": {"Ferro": 1}},  # typed by the user: no level (D-9)
+            "Faca": {"recipe": {"Ferro": 1}},  # typed by the user: no level
             "Arco": {"recipe": {"Ferro": 1}, "level": None},  # older files store null
             "Martelo": {"recipe": {"Ferro": 1}, "level": 50},
         }

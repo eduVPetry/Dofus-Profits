@@ -1,3 +1,5 @@
+"""The price store: each price saved at once, invalid prices never stored, other programs' changes kept."""
+
 from __future__ import annotations
 
 import json
@@ -16,10 +18,12 @@ NOW = datetime(2026, 12, 7, 12, 0, 0)
 
 @pytest.fixture(autouse=True)
 def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test runs at the same instant, so ages are exact."""
     monkeypatch.setattr(clock, "now", lambda: NOW)
 
 
 def _write(path: Path, data: dict[str, object]) -> None:
+    """Write a price file as another program would."""
     path.write_text(json.dumps(data), encoding="utf-8")
 
 

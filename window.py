@@ -1,6 +1,6 @@
-"""Dofus Profits in a window (Phase 11): the ranking of option 2.
+"""Start Dofus Profits in a window (``app/views/window.py``).
 
-The terminal menu is still ``main.py``; prices are updated there for now.
+The terminal menu is ``main.py``.
 """
 
 import sys

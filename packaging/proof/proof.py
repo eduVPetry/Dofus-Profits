@@ -1,4 +1,4 @@
-"""Packaging proof (Phase 9): a Qt window that reads an image with the Tesseract bundled next to it.
+"""Packaging proof: a Qt window that reads an image with the Tesseract bundled next to it.
 
 Not part of the application. It answers one question: can a player run a PySide6 window that
 uses Tesseract, from a PyInstaller build, on a machine without Python or Tesseract installed?
@@ -34,6 +34,8 @@ IMAGE_FOLDER = "Dofus Profits ação"  # an accented path, as on some Windows us
 
 @dataclass(frozen=True)
 class Check:
+    """One check's name, whether it passed, and what was found."""
+
     name: str
     ok: bool
     detail: str
@@ -48,6 +50,7 @@ def bundled_tesseract() -> Path | None:
 
 
 def configure_tesseract() -> str:
+    """Use the Tesseract bundled next to the program when there is one; returns which is used."""
     path = bundled_tesseract()
     if path is None:
         return "Tesseract do sistema (execução a partir do código)"
@@ -77,11 +80,13 @@ def render(text: str, path: Path) -> None:
 
 
 def read(path: Path, *, lang: str, config: str) -> str:
+    """The text Tesseract reads in the image at ``path``."""
     with Image.open(path) as image:  # Pillow opens accented paths on every system
         return str(pytesseract.image_to_string(image, lang=lang, config=config)).strip()
 
 
 def run_checks(work_dir: Path) -> list[Check]:
+    """Run every check in ``work_dir``: Python, Qt, Tesseract, and reading an accented path."""
     import PySide6
 
     how = "empacotado" if getattr(sys, "frozen", False) else "código"
@@ -119,12 +124,14 @@ def run_checks(work_dir: Path) -> list[Check]:
 
 
 def report(checks: list[Check]) -> str:
+    """The checks as lines of text, with the verdict."""
     lines = [f"[{'OK' if c.ok else 'FALHOU'}] {c.name}: {c.detail}" for c in checks]
     verdict = "TUDO CERTO" if all(c.ok for c in checks) else "HÁ FALHAS"
     return "\n".join([*lines, "", verdict])
 
 
 def self_test() -> int:
+    """Run the checks without a window and print them; 0 when all pass."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 
@@ -136,6 +143,7 @@ def self_test() -> int:
 
 
 def show_window() -> int:
+    """Show the checks in a window."""
     from PySide6.QtGui import QFont
     from PySide6.QtWidgets import QApplication, QMainWindow, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 

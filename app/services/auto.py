@@ -2,8 +2,9 @@
 
 What to click and where the prices are is found on a screenshot
 (``app/services/market_screen.py``); what the text means is decided by pure rules
-(``app/services/market_reading.py``). Every input goes through an automation checkpoint
-(Q-09): F8, the mouse in the top-left corner or the game losing the focus stops it.
+(``app/services/market_reading.py``). Every input goes through an automation checkpoint,
+so the player can always take back control: F8, the mouse in the top-left corner or the
+game losing the focus stops it.
 
 Setting ``DOFUS_PROFITS_OCR_DEBUG`` to a directory saves, for every item read,
 the screenshot and the text OCR found, to diagnose a bad reading.
@@ -78,23 +79,36 @@ class Mouse(Protocol):
     """The mouse calls this module makes. pynput's controller and app/services/uinput_input.py's (Wayland) both have them."""
 
     @property
-    def position(self) -> tuple[int, int]: ...
+    def position(self) -> tuple[int, int]:
+        """Where the cursor is, in screen pixels; setting it moves the cursor."""
+        ...
+
     @position.setter
     def position(self, value: tuple[int, int]) -> None: ...
-    def click(self, button: Button) -> None: ...
+    def click(self, button: Button) -> None:
+        """Press and release ``button``."""
+        ...
 
 
 class Keyboard(Protocol):
     """The keyboard calls this module makes, met by pynput's controller and app/services/uinput_input.py's."""
 
-    def press(self, key: Key | str) -> None: ...
-    def release(self, key: Key | str) -> None: ...
-    def pressed(self, *keys: Key | str) -> AbstractContextManager[None]: ...
+    def press(self, key: Key | str) -> None:
+        """Press ``key``."""
+        ...
+
+    def release(self, key: Key | str) -> None:
+        """Release ``key``."""
+        ...
+
+    def pressed(self, *keys: Key | str) -> AbstractContextManager[None]:
+        """Hold ``keys`` down while the block runs."""
+        ...
 
 
 @dataclass(frozen=True)
 class _Gui:
-    """GUI handles, created on first use (ARC-04).
+    """GUI handles, created on first use.
 
     pyautogui and pynput connect to the display server when they are imported,
     so they must not be imported at module load: that made ``import main``
@@ -114,6 +128,7 @@ _gui: _Gui | None = None
 
 
 def _get_gui() -> _Gui:
+    """The mouse, keyboard and screen capture, imported on first use (they need a desktop)."""
     global _gui
     if _gui is None:  # pragma: no cover - needs a desktop session; tests set _gui to fakes (tests/test_auto.py)
         # Importing pyautogui makes the process DPI-aware on Windows, so mouse
@@ -265,7 +280,7 @@ def _open_item() -> tuple[Img, str | None]:
     click_mouse()
     pause(uniform(0.5, 0.75))
     # The box keeps the previous search: without selecting it first, the paste was appended
-    # to it ("MangualMartelo Martel" in the owner's Fedora run) and the search found nothing.
+    # to it (seen on Fedora: "MangualMartelo Martel") and the search found nothing.
     press_ctrl_a()
     pause(uniform(0.15, 0.3))
     press_ctrl_v()
@@ -298,7 +313,7 @@ def _open_item() -> tuple[Img, str | None]:
             if _not_for_sale(shot[:, : _left_of_market(result_list)]):
                 return shot, NOT_FOR_SALE
             # The list may still have shown the previous search's results when it was checked:
-            # if it is empty now, the search found nothing (seen in the owner's Fedora run).
+            # if it is empty now, the search found nothing (seen on Fedora).
             return shot, NO_SEARCH_RESULT if first_result(shot, result_list) is None else NO_PRICE_PANEL
         # An item nobody sells never shows price rows: look for its notice instead of waiting it out
         notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list)) else 0
@@ -309,6 +324,7 @@ def _open_item() -> tuple[Img, str | None]:
 
 
 def _ocr_page(img: Img) -> str:
+    """The text of an area read as a page, in the title's language."""
     return str(image_to_string(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), lang=_language(), config=PAGE_CONFIG))
 
 
@@ -325,10 +341,12 @@ def _notice_area(shot: Img, result_list: Box) -> Img:
 
 
 def _not_for_sale(area: Img) -> bool:
+    """True when a lot's row says nobody sells it."""
     return says_not_for_sale(_ocr_page(area))
 
 
 def _ocr(cell: Img) -> str:
+    """The digits of a price or lot cell."""
     return str(image_to_string(prepare_for_ocr(cell), config=OCR_CONFIG)).strip()
 
 
@@ -336,6 +354,7 @@ _title_language: str | None = None
 
 
 def _language() -> str:
+    """Tesseract's language for titles: Portuguese when installed, else English."""
     global _title_language
     if _title_language is None:
         _title_language = TITLE_LANGUAGE if TITLE_LANGUAGE in get_languages(config="") else "eng"
@@ -343,6 +362,7 @@ def _language() -> str:
 
 
 def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0]) -> str:
+    """The item window's title, read at ``scale``."""
     return str(image_to_string(prepare_for_ocr(cell, scale), lang=_language(), config=TITLE_CONFIG)).strip()
 
 
@@ -363,15 +383,18 @@ def _read_title(name: str, shot: Img, first_row: Box) -> tuple[str, bool]:
 
 
 def _not_found(reason: str) -> Reading:
+    """A reading that found no usable price, with why."""
     return Reading(Outcome.NOT_FOUND, note=reason)
 
 
 def safe_filename(name: str) -> str:
+    """``name`` with accents and anything else unsafe in a file name replaced."""
     name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^A-Za-z0-9_.-]", "_", name)
 
 
 def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Reading) -> None:
+    """Save the screenshot and the texts read for ``name`` when ``DOFUS_PROFITS_OCR_DEBUG`` is set."""
     directory = os.environ.get(DEBUG_DIR_ENV)
     if not directory:
         return
@@ -408,14 +431,14 @@ def _read_item(name: str, read_prices: PriceRule) -> Reading:
     _debug_save(name, shot, texts, reading)
     if problem is None or problem == NOT_FOR_SALE:
         # Close the item window. Only when one opened: with none open, Esc closes the market
-        # (seen in the owner's first Fedora run). Before, the first result was always clicked,
-        # so a window always opened; now nothing is clicked when the search finds nothing (D-10).
+        # itself, and the next search would type into nothing. Nothing is clicked when the search
+        # finds nothing, so no window opens then.
         press_esc()
     return reading
 
 
 def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Equipment: the first row's price; a single-digit price is an OCR failure (D-11 c)."""
+    """Equipment: the first row's price; a single-digit price is treated as an OCR failure."""
     text = _ocr(price_cell(rows[0]).crop(shot))
     reading = equipment_reading(text)
     if reading.outcome is Outcome.NOT_FOUND:
@@ -424,7 +447,7 @@ def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]]
 
 
 def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Resources and consumables: every lot on offer is read and cross-checked (Q-02, D-5).
+    """Resources and consumables: every lot on offer is read and cross-checked, since OCR can drop digits.
     A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
@@ -438,12 +461,15 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
 
 
 def fetch_equipment_price(equipment_name: str) -> Reading:
+    """Search the equipment market for ``equipment_name`` and read its price."""
     return _read_item(equipment_name, _equipment_prices)
 
 
 def fetch_resource_price(resource_name: str) -> Reading:
+    """Search the resources market for ``resource_name`` and read its cheapest unit price."""
     return _read_item(resource_name, _lot_prices)
 
 
 def fetch_consumable_price(consumable_name: str) -> Reading:
+    """Search the consumables market for ``consumable_name`` and read its cheapest unit price."""
     return _read_item(consumable_name, _lot_prices)

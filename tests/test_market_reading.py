@@ -1,4 +1,4 @@
-"""OCR text -> price (TST-05, BL-06): parsing, the cheapest-unit rule (Q-02) and the D-5 / D-11 lot cross-check."""
+"""OCR text -> price: parsing, the cheapest-unit rule and the cross-check of single-digit prices between lots."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from app.services.market_reading import (
         ("17. 500", 17500),  # a space inside
         ("", None),
         ("   ", None),
-        ("0", None),  # never a price (Q-01)
+        ("0", None),  # never a price: 0 meant a failed reading in older versions
         ("17.50", None),  # malformed group: not guessed
         ("1.7500", None),
         (".500", None),
@@ -67,10 +67,11 @@ def test_parse_lot(size: str, total: str, expected: Lot | None) -> None:
 
 
 def _lots(*pairs: tuple[int, int]) -> list[Lot]:
+    """Lots from ``(size, total)`` pairs."""
     return [Lot(size, total) for size, total in pairs]
 
 
-# The rows below come from the owner's screenshots (screenshots/LEIAME.txt), then edge cases.
+# The rows below come from real screenshots of the market (screenshots/LEIAME.txt), then edge cases.
 @pytest.mark.parametrize(
     ("lots", "expected"),
     [
@@ -86,13 +87,13 @@ def _lots(*pairs: tuple[int, int]) -> list[Lot]:
         (_lots((1, 663), (10, 6500), (100, 53899)), price(539)),
         # Poção de Cura Superior
         (_lots((1, 247), (10, 3000), (100, 40000), (1000, 299998)), price(247)),
-        # D-5: a resource that really costs 5, with x10 = 50 (also single-digit per unit)
+        # A resource that really costs 5, with x10 = 50 (also single-digit per unit): accepted
         (_lots((1, 5), (10, 50)), price(5)),
-        # D-11: single-digit with no other single-digit lot -> suspicious ("7.000" read as "7")
+        # Single-digit with no other single-digit lot -> suspicious ("7.000" read as "7")
         (_lots((1, 7), (10, 70000)), SUSPICIOUS),
         (_lots((1, 7)), SUSPICIOUS),  # nothing to back it up
         (_lots((1, 300), (1000, 9000)), SUSPICIOUS),  # 9 per unit in the big lot, alone
-        # 10 per unit is not single-digit: no other lot needed (D-11 is about prices under 10)
+        # 10 per unit is not single-digit: no other lot needed (the cross-check is for prices under 10)
         (_lots((1, 10)), price(10)),
         (_lots((10, 100), (100, 1500)), price(10)),
         # Under 1 kama per unit, backed up: at least 1
@@ -111,7 +112,7 @@ def test_lots_reading(lots: list[Lot], expected: Reading) -> None:
     [
         ("11.250", price(11250)),  # A Garra
         ("10", price(10)),
-        ("9", NOT_FOUND),  # D-11 c: single digit is an OCR failure for equipment
+        ("9", NOT_FOUND),  # single digit is treated as an OCR failure for equipment
         ("", NOT_FOUND),
         ("11.25", NOT_FOUND),
         (None, NOT_FOUND),  # no price panel

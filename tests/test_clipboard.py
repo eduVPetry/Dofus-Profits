@@ -14,6 +14,7 @@ LINUX_ONLY = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Li
 
 
 def _session(monkeypatch: pytest.MonkeyPatch, *, wayland: bool, display: bool) -> None:
+    """Pretend to run under Wayland or X, or neither."""
     for name, value in (("WAYLAND_DISPLAY", "wayland-1" if wayland else None), ("DISPLAY", ":0" if display else None)):
         if value is None:
             monkeypatch.delenv(name, raising=False)

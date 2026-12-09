@@ -1,22 +1,22 @@
-"""What a market price panel says, from the text read in its rows (TST-05, BL-06).
+"""What a market price panel says, from the text read in its rows.
 
 Pure functions: the screen and OCR side lives in ``app/services/market_screen.py`` and
-``app/services/auto.py``. A reading ends in one of three explicit outcomes, so a failure
-is never confused with a price (Q-01):
+``app/services/auto.py``, so these rules can be tested on recorded text. A reading ends in
+one of three explicit outcomes, so a failure is never confused with a price:
 
 * ``PRICE``: a price to store;
 * ``NOT_FOUND``: nothing usable was read (an OCR failure: never stored);
-* ``SUSPICIOUS``: something was read, but it cannot be trusted (D-5, D-11): not
-  stored, not offered for manual entry, and the item becomes incomplete.
+* ``SUSPICIOUS``: something was read, but it cannot be trusted: not stored, not
+  offered for manual entry, and the item becomes incomplete.
 
 Resources and consumables are sold in lots of 1, 10, 100 and 1000. The price is
-the cheapest unit price across the lots (Q-02). A unit price below 10 is accepted
-only when another lot's unit price is also below 10 (D-11 a): OCR sometimes
-loses digits, and one reading alone cannot tell a real 7 from a misread 7.000.
-Equipment is sold one at a time; a single-digit price is an OCR failure (D-11 c).
+the cheapest unit price across the lots. A unit price below 10 is accepted only
+when another lot's unit price is also below 10: OCR sometimes loses digits, and one
+reading alone cannot tell a real 7 from a misread 7.000. Equipment is sold one at a
+time, with no other lot to check against; a single-digit price is treated as an OCR failure.
 
 Before any price is used, the item window's title must be the name that was
-searched for (owner decision): the market's first result can be another item
+searched for: the market's first result can be another item
 ("Astuto" also finds "Astuto maior"). A title that differs or cannot be read
 makes the reading ``NOT_FOUND``: nothing is stored and the old price stays.
 """
@@ -54,11 +54,14 @@ def parse_amount(text: str) -> int | None:
 
 @dataclass(frozen=True)
 class Lot:
+    """One lot on offer: its size and the price of the whole lot."""
+
     size: int  # 1, 10, 100 or 1000
     total: int  # price of the whole lot
 
     @property
     def unit_price(self) -> float:
+        """The price of one unit in this lot."""
         return self.total / self.size
 
 
@@ -72,6 +75,8 @@ def parse_lot(size_text: str, price_text: str) -> Lot | None:
 
 
 class Outcome(Enum):
+    """How a reading ended: a price, nothing usable, or a price that cannot be trusted."""
+
     PRICE = "price"
     NOT_FOUND = "not_found"
     SUSPICIOUS = "suspicious"
@@ -79,6 +84,8 @@ class Outcome(Enum):
 
 @dataclass(frozen=True)
 class Reading:
+    """The result of reading one item in the market."""
+
     outcome: Outcome
     price: int | None = None  # set only for Outcome.PRICE
     note: str | None = None  # why nothing was read, for the user (e.g. which item opened)
@@ -93,13 +100,14 @@ SUSPICIOUS = Reading(Outcome.SUSPICIOUS)
 
 
 def price(value: int) -> Reading:
+    """A reading that found ``value``."""
     return Reading(Outcome.PRICE, value)
 
 
 def lots_reading(lots: Sequence[Lot]) -> Reading:
-    """Resources and consumables: cheapest unit price, with the D-5 cross-check.
+    """Resources and consumables: cheapest unit price, with the lots cross-checked.
 
-    Rows that could not be read are left out by the caller (as before), so the
+    Rows that could not be read are left out by the caller, so the
     price comes from the lots that were read.
     """
     if not lots:
@@ -125,6 +133,7 @@ def says_not_for_sale(screen_text: str) -> bool:
 
 
 def wrong_item(title: str) -> Reading:
+    """A reading refused because the item window opened is not the one searched for."""
     shown = " ".join(title.split())
     return Reading(Outcome.NOT_FOUND, note=f'item aberto: "{shown}"' if shown else "título do item ilegível")
 

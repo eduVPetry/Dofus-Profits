@@ -1,20 +1,21 @@
-"""Price updates of options 1, 4 and 5, shared by the terminal and the window (Phase 12 b).
+"""The three price updates, shared by the terminal and the window.
 
-Each option reads its prices market by market. For one market (``update_market``):
+Each update reads its prices market by market. For one market (``update_market``):
 
 1. the user is told which market to open, and says when it is ready;
-2. the prices are read (``app/controllers/refresh.py``, with the option's policy);
-3. option 1 e-mails the user after more than ``NOTIFY_AFTER_READS`` readings, so a long run
-   left alone can be checked from elsewhere (only when the prices were really read);
-4. the prices that could not be read are offered for typing, once the whole market is read
-   (D-8, as amended by the owner on 2026-12-08).
+2. the prices are read (``app/controllers/refresh.py``, with the update's policy);
+3. the price update e-mails the user after more than ``NOTIFY_AFTER_READS`` readings, so a
+   long run left alone can be checked from elsewhere (only when the prices were really read);
+4. the prices that could not be read are offered for typing once the whole market is read,
+   so the player can leave the reading running and type them on coming back.
 
-What differs between the options:
+What differs between the updates:
 
-* option 1 (``update_profits``): the items, then their ingredients; recent prices are kept
-  (thresholds in ``config.yaml``); every market that sells one of the names;
-* option 4 (``update_items``): the items only, read again even when recent; each name in one market;
-* option 5 (``update_resources``): the resources named, read again even when recent.
+* the price update (``update_profits``): the items, then their ingredients; recent prices are
+  kept (thresholds in ``config.yaml``); every market that sells one of the names;
+* rereading item prices (``update_items``): the items only, read again even when recent; each
+  name in one market;
+* rereading resource prices (``update_resources``): the resources named, read again even when recent.
 
 The steps print nothing and ask nothing themselves: the questions and messages go through
 ``UpdateIO``, which the terminal (``main.py``) and the window supply. How to choose the items,
@@ -44,14 +45,14 @@ from .refresh import (
     refresh_prices,
 )
 
-NOTIFY_AFTER_READS = 20  # e-mail after more than this many prices read in one market (option 1)
+NOTIFY_AFTER_READS = 20  # e-mail after more than this many prices read in one market (price update only)
 
 SELL_PRICE = "Preço de venda"
 BUY_PRICE = "Preço de compra"
 
 
 class Stage(Enum):
-    """Option 1's two stages, announced as each begins."""
+    """The price update's two stages, announced as each begins."""
 
     ITEMS = "items"
     INGREDIENTS = "ingredients"
@@ -59,6 +60,8 @@ class Stage(Enum):
 
 @dataclass(frozen=True)
 class Notification:
+    """An e-mail telling the user that a long price update finished."""
+
     subject: str
     text: str
 
@@ -71,11 +74,11 @@ class UpdateIO:
     go_to_market: Callable[[str], None]  # the user opens this market; returns once it is ready
     offer_manual_entry: Callable[[str], bool]  # type the prices of this market that could not be read?
     notify: Callable[[Notification], None]  # e-mail the user (nothing is sent when none is configured)
-    stage: Callable[[Stage], None]  # option 1: the items or the ingredients begin
+    stage: Callable[[Stage], None]  # the price update: the items or the ingredients begin
 
 
 def blacklists(config: Config) -> dict[str, set[str]]:
-    """The names typed by hand in each market (Q-06)."""
+    """The names typed by hand in each market, because searching for them is unreliable."""
     return {
         "equipamentos": set(config.equipment_blacklist),
         "recursos": set(config.resources_blacklist),
@@ -108,6 +111,7 @@ def update_market(
 
 
 def _notification(what: str, profession: str, levels: tuple[int, int] | None) -> Notification:
+    """The e-mail for the prices of ``what`` (items or ingredients) of a profession."""
     scope = f" dos níveis {levels[0]}-{levels[1]}" if levels is not None else ""
     return Notification(
         subject=f"[Dofus Profits] Preços de {what} de {profession} extraídos com sucesso",
@@ -124,7 +128,7 @@ def update_profits(
     io: UpdateIO,
     levels: tuple[int, int] | None = None,
 ) -> None:
-    """Option 1: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
+    """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
     ``levels`` is the range the items were chosen by, for the e-mail (None: chosen by name)."""
     items = list(item_names)
     steps = (
@@ -151,7 +155,7 @@ def update_profits(
 def update_items(
     data: Profession, item_names: list[str], *, blacklists: Mapping[str, Iterable[str]], io: UpdateIO
 ) -> None:
-    """Option 4: the items' sell prices, read again even when recent; each name in one market."""
+    """Rereading item prices: the items' sell prices, read again even when recent; each name in one market."""
     for category, names in one_market_per_name(item_names).items():
         update_market(
             data.items,
@@ -167,5 +171,5 @@ def update_items(
 def update_resources(
     book: PriceBook[ResourceEntry], names: Iterable[str], *, blacklist: Iterable[str], io: UpdateIO
 ) -> None:
-    """Option 5: the resources' buy prices, read again even when recent."""
+    """Rereading resource prices: the resources' buy prices, read again even when recent."""
     update_market(book, "recursos", names, label=BUY_PRICE, policy=OPTION5_POLICY, blacklist=blacklist, io=io)

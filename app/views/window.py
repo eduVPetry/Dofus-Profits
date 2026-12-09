@@ -1,21 +1,21 @@
-"""The ranking window (Phase 11): option 2 as a desktop window.
+"""The desktop window: the item ranking, the resource prices and the price updates.
 
 Server, profession, sort and level range are chosen at the top; the table updates as soon as
-one changes, best item first. Items the chosen sort cannot rank (D-7) and items of unknown
-level (D-9) are listed in their own groups, as in the terminal. The results come from
-``Profession.ranking``, the same function option 2 uses.
+one changes, best item first. Items the chosen sort cannot rank (they lack a value it needs)
+and items of unknown level are listed in their own groups, as in the terminal. The results come
+from ``Profession.ranking``, the same function the terminal's ranking uses, so both always agree.
 
 Prices can be typed here (``PriceDialog``): an item's sell price and its ingredients' prices,
 each saved as soon as it is confirmed, as in the terminal.
 
-Atualizar preços runs option 1 for the profession and level range shown (Phase 12, owner
-2026-12-08; ``app/controllers/window_update.py``), and Reler preços rereads the items or resources selected,
-as options 4 and 5 do (Phase 13 b): the items, then their ingredients, market by market,
-read from the game in a background thread or typed, as the switch Ler preços do jogo automaticamente says
-(D-22, shared with the terminal's menu option 7). Prices to type come as one form per list
-(``PriceListDialog``). While it runs, the rest of the window is locked.
+Atualizar preços runs the terminal's price update for the profession and level range shown
+(``app/controllers/window_update.py``), and Reler preços rereads the prices of the items or
+resources selected: the items, then their ingredients, market by market, read from the game in
+a background thread or typed, as the switch Ler preços do jogo automaticamente says (the same
+setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
+While an update runs, the rest of the window is locked, so only the update writes the price files.
 
-Texts go through Qt's ``tr`` so they can be translated later (D-20).
+Texts go through Qt's ``tr`` so they can be translated later.
 """
 
 from __future__ import annotations
@@ -76,8 +76,8 @@ PROFIT_COLOR, LOSS_COLOR, INCOMPLETE_COLOR = "#1a7f37", "#cf222e", "#b35900"
 NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
 NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
 RESOURCE_NAME, RESOURCE_PRICE = range(2)  # the resources tab's columns
-# Owner, 2026-12-08: these sorts are chosen by clicking the column's header, the others in the box.
-# The first click shows the best on top, as before; a second click on the same header turns it around.
+# These sorts are chosen by clicking the column's header, the others in the box.
+# The first click shows the best on top; a second click on the same header turns it around.
 # Item and Preço de venda sort in the window only (COLUMN_ONLY_SORTS); Faltando does not sort.
 SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # column -> the sort's number
 
@@ -89,15 +89,22 @@ EMAIL_EXIT_TIMEOUT_SECONDS = 15
 
 
 def in_background(work: Callable[[], None]) -> None:
+    """Run a price update in a background thread, so the window keeps answering."""
     threading.Thread(target=work, name="price-update", daemon=True).start()
 
 
 def tr(text: str) -> str:
-    """Translate a text outside a widget (D-20)."""
+    """Translate a text outside a widget."""
     return QCoreApplication.translate("RankingWindow", text)
 
 
 class RankingWindow(QMainWindow):
+    """The main window: the ranking tab, the resources tab, and the price updates.
+
+    ``load``, ``prompts``, ``start``, ``backend`` and ``readers`` default to the real files, dialogs,
+    thread, desktop and game; tests pass fakes.
+    """
+
     def __init__(
         self,
         config: Config,
@@ -158,12 +165,12 @@ class RankingWindow(QMainWindow):
             self.tr("Preço de venda do item e preços dos ingredientes (ou clique duas vezes no item)")
         )
         self.edit_prices.setEnabled(False)
-        # Owner, 2026-12-08: a search in each tab; case, accents and punctuation do not count
+        # A search in each tab; case, accents and punctuation do not count
         self.item_search = self._search_box(self.tr("Buscar item"))
         self.resource_search = self._search_box(self.tr("Buscar recurso"))
-        # Options 4 and 5 on what is selected: read again even when recent
-        # Owner, 2026-12-08: items are chosen by name by listing every item of the profession, then
-        # searching and selecting them; a recipe is never typed in the window
+        # Reread the prices of what is selected, even when recent.
+        # Items are chosen by name by listing every item of the profession, then searching and
+        # selecting them; a recipe is never typed in the window
         self.every_item = QCheckBox(self.tr("Todos os itens da profissão"))
         self.every_item.setToolTip(self.tr("Lista também os itens com receita que ainda não têm preço"))
         self.update_selected = QPushButton(self.tr("Atualizar selecionados"))
@@ -213,9 +220,9 @@ class RankingWindow(QMainWindow):
         self.table.setUniformRowHeights(True)
         self.table.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
 
-        # Option 3: the resources' buy prices, by name or by price (owner, 2026-12-08: a tab)
-        # Owner, 2026-12-08: sorted by the headers, as the items: by name from A, or by price from the
-        # cheapest (option 3's two orders); the same header again turns it around
+        # The resources' buy prices, in their own tab, as the terminal's "Ver preços de recursos".
+        # Sorted by the headers, as the items: by name from A, or by price from the cheapest
+        # (the terminal's two orders); the same header again turns it around
         self._resource_column = RESOURCE_NAME
         self._resources_turned = False
         self.resources = QTreeWidget()
@@ -335,6 +342,7 @@ class RankingWindow(QMainWindow):
         self._enable_for_selection()
 
     def _search_box(self, placeholder: str) -> QLineEdit:
+        """A search field of the same width in both tabs."""
         box = QLineEdit()
         box.setPlaceholderText(placeholder)
         box.setClearButtonEnabled(True)
@@ -342,6 +350,7 @@ class RankingWindow(QMainWindow):
         return box
 
     def _level_box(self, value: int) -> QSpinBox:
+        """A level field limited to the game's levels."""
         box = QSpinBox()
         box.setRange(MIN_LEVEL, MAX_LEVEL)
         box.setValue(value)
@@ -349,9 +358,11 @@ class RankingWindow(QMainWindow):
 
     # ---- choices
     def chosen_sort(self) -> Sort:
+        """The sort in use: the header clicked, or the box's entry."""
         return sort_by_number(SORT_COLUMNS[self._column] if self._by_column() else self.sort.currentData())
 
     def _by_column(self) -> bool:
+        """True when a column's header chose the sort (the box then shows nothing)."""
         return self.sort.currentIndex() < 0
 
     def sort_by_column(self, column: int) -> None:
@@ -376,7 +387,7 @@ class RankingWindow(QMainWindow):
 
     def _box_chosen(self, index: int) -> None:
         """The user chose an entry of the box; the one already chosen: the other way round, as a
-        header clicked again (owner, 2026-12-08). Qt says so only through ``activated``."""
+        header clicked again. Qt says so only through ``activated``."""
         if index == self._last_chosen:
             self._turned = not self._turned
             self.show_ranking()
@@ -403,7 +414,7 @@ class RankingWindow(QMainWindow):
         )
 
     def chosen_levels(self) -> tuple[int, int] | None:
-        """The range chosen, or None when it is backwards: the terminal refuses it too (D-23)."""
+        """The range chosen, or None when it is backwards: the terminal refuses it too, and both must agree."""
         first, last = self.first_level.value(), self.last_level.value()
         return (first, last) if first <= last else None
 
@@ -428,7 +439,7 @@ class RankingWindow(QMainWindow):
         self.show_resources()
 
     def show_resources(self) -> None:
-        """Option 3: every resource of the server with its buy price, in the order chosen."""
+        """Every resource of the server with its buy price, in the order chosen."""
         kept = set(self.selected_resources())
         self.resources.clear()
         if self._data is None:
@@ -455,9 +466,11 @@ class RankingWindow(QMainWindow):
         self.show_resources()
 
     def resources_turned_around(self) -> bool:
+        """True when the resources are listed the other way round (a header clicked again)."""
         return self._resources_turned
 
     def show_ranking(self) -> None:
+        """Rank the profession's items with the choices made at the top, and show them."""
         sort = self.chosen_sort()
         self._show_sort_arrow()
         for widget in (self.levels_label, self.first_level, self.to_label, self.last_level):
@@ -493,6 +506,7 @@ class RankingWindow(QMainWindow):
 
     # ---- table
     def _fill(self, ranking: Ranking) -> None:
+        """Show the ranked items, then the incomplete ones, then those of unknown level, each in its group."""
         # The terminal puts the best item last, next to the prompt; a window shows it first, unless
         # its header was clicked twice
         ranked = ranking.ranked if self.turned_around() else list(reversed(ranking.ranked))
@@ -504,6 +518,7 @@ class RankingWindow(QMainWindow):
             self.table.resizeColumnToContents(column)
 
     def _group(self, title: str, rows: Sequence[Row]) -> None:
+        """A group of rows under a title with its count; nothing when the group is empty."""
         if not rows:
             return
         header = QTreeWidgetItem(self.table, [f"{title} ({len(rows)})"])
@@ -516,6 +531,7 @@ class RankingWindow(QMainWindow):
             self._row(header, row)
 
     def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
+        """One item's row: level, prices, profit, ROI and what is missing."""
         name, level, valuation = row
         profit, roi = valuation.profit, valuation.roi
         cells = [""] * self.table.columnCount()
@@ -561,6 +577,7 @@ class RankingWindow(QMainWindow):
         self._enable_for_selection()  # a selected row may have been hidden
 
     def _search_resources(self) -> None:
+        """Show only the resources whose name contains the search."""
         wanted = normalize_name(self.resource_search.text())
         for i in range(self.resources.topLevelItemCount()):
             row = self.resources.topLevelItem(i)
@@ -582,9 +599,11 @@ class RankingWindow(QMainWindow):
         return [name for name in names if isinstance(name, str)]
 
     def selected_resources(self) -> list[str]:
+        """The names of the resources selected and shown."""
         return [row.text(0) for row in self.resources.selectedItems() if not row.isHidden()]
 
     def _enable_for_selection(self) -> None:
+        """Enable the buttons that act on a selection, only when there is one and no update runs."""
         idle = self.running is None
         self.edit_prices.setEnabled(idle and self.selected_item() is not None)
         self.reread_items.setEnabled(idle and bool(self.selected_items()))
@@ -592,6 +611,7 @@ class RankingWindow(QMainWindow):
         self.reread_resources.setEnabled(idle and bool(self.selected_resources()))
 
     def open_price_dialog(self) -> None:
+        """Type the selected item's prices; the ranking is shown again when any was saved."""
         name = self.selected_item()
         if self._data is None or name is None or self.running is not None:
             return
@@ -600,10 +620,10 @@ class RankingWindow(QMainWindow):
         if dialog.saved:
             self.show_prices()  # prices were saved: rank again
 
-    # ---- reading prices from the game (D-22)
+    # ---- reading prices from the game (the player's choice)
     def _explain_reading(self) -> None:
-        """The tooltip says what the switch does as it is now (owner, 2026-12-08: one tooltip for the
-        off state only read as if it were off)."""
+        """The tooltip says what the switch does as it is now: a single tooltip read as if the
+        switch were off even when it was on."""
         if self.reading.isChecked():
             tip = self.tr("Ligado: o programa abre o mercado no jogo e lê os preços na tela")
         else:
@@ -611,7 +631,7 @@ class RankingWindow(QMainWindow):
         self.reading.setToolTip(tip)
 
     def switch_reading(self, on: bool) -> None:
-        """The same setting as the terminal's menu option 7, saved for the next runs (state.yaml)."""
+        """The same setting as the terminal's "Leitura automática de preços", saved for the next runs (state.yaml)."""
         self._explain_reading()
         self._config.automation = on
         try:
@@ -628,7 +648,7 @@ class RankingWindow(QMainWindow):
                 )
             )
 
-    # ---- updating prices (option 1 on what is shown)
+    # ---- updating prices (the terminal's price update, on what is shown)
     def update_levels(self) -> tuple[int, int] | None:
         """The levels an update covers: the range chosen, or with an XP sort the items within reach
         of the player's level. None when the range is backwards."""
@@ -638,7 +658,7 @@ class RankingWindow(QMainWindow):
         return self.chosen_levels()
 
     def start_update(self) -> None:
-        """Confirm with the item count, as option 1 does by level range, then update in the background."""
+        """Confirm with the item count, as the terminal does for a level range, then update in the background."""
         levels = self.update_levels()
         if self._data is None or levels is None or self.running is not None:
             return
@@ -666,7 +686,7 @@ class RankingWindow(QMainWindow):
         )
 
     def start_selected_update(self) -> None:
-        """Option 1 on the items selected (as the terminal's choice by name): their sell prices, then
+        """The price update on the items selected (as the terminal's choice by name): their sell prices, then
         their ingredients' buy prices; recent prices are kept."""
         names = self.selected_items()
         if self._data is None or not names or self.running is not None:
@@ -683,7 +703,7 @@ class RankingWindow(QMainWindow):
         )
 
     def start_items_reread(self) -> None:
-        """Option 4 on the items selected: their sell prices, read again even when recent."""
+        """Reread the items selected: their sell prices, read again even when recent."""
         names = self.selected_items()
         if self._data is None or not names or self.running is not None:
             return
@@ -698,7 +718,7 @@ class RankingWindow(QMainWindow):
         self._run(lambda io: update_items(data, names, blacklists=blacklists(config), io=io))
 
     def start_resources_reread(self) -> None:
-        """Option 5 on the resources selected: their buy prices, read again even when recent."""
+        """Reread the resources selected: their buy prices, read again even when recent."""
         names = self.selected_resources()
         if self._data is None or not names or self.running is not None:
             return
@@ -711,7 +731,7 @@ class RankingWindow(QMainWindow):
         self._run(lambda io: update_resources(book, names, blacklist=blacklist, io=io))
 
     def _keep_listed(self, names: list[str]) -> bool:
-        """Every item updated stays listed, even while its price is unknown (Q-01), as in the terminal.
+        """Every item updated stays listed, even while its price is unknown, as in the terminal.
         False when a file could not be written: the update does not start."""
         assert self._data is not None
         try:
@@ -723,6 +743,7 @@ class RankingWindow(QMainWindow):
         return True
 
     def _how_prices_come(self) -> str:
+        """What the update confirmation says about how the prices are obtained (read or typed)."""
         text = self.tr("O programa diz qual mercado abrir no jogo.")
         if self._config.automation:
             return (
@@ -755,12 +776,14 @@ class RankingWindow(QMainWindow):
         self._start(self.running.run)
 
     def stop_update(self) -> None:
+        """Ask the running update to stop at its next step (Parar)."""
         if self.running is not None:
             self.running.stop()
             self.stop.setEnabled(False)
             self.statusBar().showMessage(self.tr("Parando a atualização…"))
 
     def _lock(self, locked: bool) -> None:
+        """Lock the window while an update runs, or unlock it; only Parar works meanwhile."""
         for widget in self._locked:
             widget.setEnabled(not locked)
         self._enable_for_selection()  # what needs a selection, only when idle
@@ -769,11 +792,13 @@ class RankingWindow(QMainWindow):
         self.progress.reset()
 
     def _show_progress(self, count: int, total: int, text: str) -> None:
+        """Show how far the update is, and its current step."""
         self.progress.setRange(0, total)
         self.progress.setValue(count)
         self.statusBar().showMessage(text)
 
     def _update_finished(self, message: str) -> None:
+        """Unlock the window, log the result and rank again with the new prices."""
         self.running = None
         self._lock(False)
         self.log.appendPlainText(message)
@@ -795,10 +820,12 @@ class RankingWindow(QMainWindow):
 
     # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
     def confirm_update(self, text: str) -> bool:
+        """Ask the user to confirm an update before it starts."""
         answer = QMessageBox.question(self, self.tr("Atualizar preços"), text)
         return answer == QMessageBox.StandardButton.Yes
 
     def ask_market_open(self, category: str) -> bool:
+        """Ask the user to open a market in the game; False when they stop instead."""
         QApplication.alert(self)
         box = QMessageBox(self)
         box.setWindowTitle(self.tr("Atualizar preços"))
@@ -812,6 +839,7 @@ class RankingWindow(QMainWindow):
         return box.clickedButton() is ready
 
     def offer_typing(self, category: str) -> bool:
+        """Ask whether to type the prices that could not be read."""
         QApplication.alert(self)
         answer = QMessageBox.question(
             self,
@@ -821,12 +849,14 @@ class RankingWindow(QMainWindow):
         return answer == QMessageBox.StandardButton.Yes
 
     def ask_price_list(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        """Ask for a list of prices in one form; None for each one left empty."""
         QApplication.alert(self)
         dialog = PriceListDialog(label, category, requests, self)
         dialog.exec()
         return dialog.answers
 
     def confirm_unverifiable_focus(self) -> bool:
+        """Warn that the focused window cannot be checked here, and ask whether to go on."""
         answer = QMessageBox.warning(
             self,
             self.tr("Atualizar preços"),
@@ -872,6 +902,7 @@ class _PriceEdit(QLineEdit):
         self._on_focus = on_focus
 
     def focusInEvent(self, event: QFocusEvent) -> None:
+        """Tell the dialog this field now has the focus."""
         super().focusInEvent(event)
         self._on_focus()
 
@@ -889,11 +920,11 @@ class PriceField:
 
 
 class PriceDialog(QDialog):
-    """Type an item's sell price and its ingredients' prices, as in the terminal (owner, 2026-12-07).
+    """Type an item's sell price and its ingredients' prices, as in the terminal.
 
-    Each price is saved as soon as it is confirmed, with Enter or by leaving its field (REL-02);
-    Enter then goes to the next price, as the terminal asks for the next one. An empty field keeps
-    the price (a price is never erased, Q-01). An invalid price is refused with a message and the
+    Each price is saved as soon as it is confirmed, with Enter or by leaving its field, so nothing
+    is lost if the window closes; Enter then goes to the next price, as the terminal asks for the
+    next one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
     field keeps the focus; the other prices are not affected. Closing saves what was typed and not
     yet confirmed: nothing typed is thrown away. If that refuses a price, the dialog stays open
     once so the message is seen. As in the terminal's manual entry, the name of the price whose
@@ -930,6 +961,7 @@ class PriceDialog(QDialog):
         layout.addLayout(buttons)
 
     def _add(self, form: QFormLayout, book: AnyPriceBook, name: str, label: str) -> None:
+        """Add a price field for ``name`` to the form, with its current price and status."""
         status = QLabel()
         status.setMinimumWidth(status.fontMetrics().horizontalAdvance(self.tr("inválido, não salvo")))
         field = PriceField(book, name, _PriceEdit(lambda: self._turn_of(field)), status)
@@ -958,6 +990,7 @@ class PriceDialog(QDialog):
             )
 
     def _enter(self, field: PriceField) -> None:
+        """Enter in a field: confirm it, then go to the next field."""
         if self.confirm(field):
             self.focusNextChild()
 
@@ -971,6 +1004,9 @@ class PriceDialog(QDialog):
         return field.ok
 
     def _store(self, field: PriceField, text: str) -> bool:
+        """Save the typed price, keep the stored one for an empty field, or refuse an invalid one.
+        True unless refused.
+        """
         if not text.strip():
             self._say(field, "", None)  # the stored price is kept
             self._clear_error(field)
@@ -1014,29 +1050,33 @@ class PriceDialog(QDialog):
 
     # ---- what the dialog says
     def _show_current(self, field: PriceField) -> None:
+        """Show the stored price as the empty field's placeholder."""
         field.edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(field.book.price(field.name))))
 
     def _say(self, field: PriceField, text: str, color: str | None) -> None:
+        """Set the status next to a field (saved, refused…)."""
         field.status.setText(text)
         field.status.setStyleSheet(f"color: {color}" if color else "")
 
     def _show_error(self, field: PriceField, text: str) -> None:
+        """Show an error under the form, belonging to ``field``."""
         self._error_of = field
         self.error.setText(text)
         self.error.show()
 
     def _clear_error(self, field: PriceField) -> None:
+        """Hide the error, if it belongs to ``field``."""
         if self._error_of is field:
             self._error_of = None
             self.error.hide()
 
 
 class PriceListDialog(QDialog):
-    """The prices of one list in an update, typed together (owner, 2026-12-08): a market's
+    """The prices of one list in an update, typed together in one form: a market's
     blacklisted names, the names that could not be read, or a whole market with reading off.
 
     A field per name, its current price shown; clicking a field (or reaching it with Enter or Tab)
-    puts its name on the clipboard for the market search. Empty keeps the price (Q-01). Salvar,
+    puts its name on the clipboard for the market search. Empty keeps the price. Salvar,
     Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
     price is refused with a message and the dialog stays open. The update saves the answers."""
 
@@ -1077,6 +1117,7 @@ class PriceListDialog(QDialog):
         layout.addLayout(buttons)
 
     def _turn_of(self, name: str) -> None:
+        """A field's turn has come: put its name on the clipboard for the market search, once."""
         if name == self._copied:
             return  # not again when the player comes back from the game to the same field
         self._copied = name
@@ -1108,14 +1149,16 @@ class PriceListDialog(QDialog):
         super().done(result)
 
     def _show_error(self, text: str) -> None:
+        """Show an error under the form."""
         self.error.setText(text)
         self.error.show()
 
 
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
+    """Open the window. Returns the exit code; data left in app/ or a bad config file stops it with a message."""
     app = QApplication(sys.argv)
     try:
-        check_data_moved()  # before anything is read (D-32)
+        check_data_moved()  # before anything is read: data left in app/ would not be seen
         config = load_config()
     except DataNotMovedError as error:
         QMessageBox.critical(None, "Dofus Profits", str(error))

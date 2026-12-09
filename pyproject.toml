@@ -3,14 +3,19 @@ line-length = 120
 target-version = "py315"
 
 [tool.ruff.lint]
-# E, F = basic Flake8, B = bugbear, I = import sorting
-select = ["E", "F", "B", "I"]
+# E, F = basic Flake8, B = bugbear, I = import sorting,
+# D1 = a docstring on every public module, package, class, method and function
+select = ["E", "F", "B", "I", "D100", "D101", "D102", "D103", "D104", "D106"]
 # Black-compatible ignores
 ignore = ["E203", "E501"]
 
+[tool.ruff.lint.per-file-ignores]
+# A test's name says what it checks; test modules still say what they cover
+"tests/*" = ["D101", "D102", "D103"]
+
 [tool.mypy]
 python_version = "3.15"
-strict = true  # Phase 8: all strict checks, for the application and the tests
+strict = true  # all strict checks, for the application and the tests
 warn_unreachable = true
 show_error_codes = true
 pretty = true
@@ -42,11 +47,11 @@ extend_exclude = ["packaging"]
 
 
 [tool.coverage.report]
-# Phase 8: the suite fails if coverage drops below this (currently about 97 %)
+# The suite fails if coverage drops below this, so new code cannot go untested unnoticed
 fail_under = 95
 
 [tool.coverage.run]
-# main.py holds the menu flows; it must be measured too (TST-02)
+# main.py holds the menu flows; it must be measured too
 source = ["app", "main"]
 omit = [
   # Needs a desktop session; its safety logic is in app/services/automation.py (tested). app/services/auto.py is

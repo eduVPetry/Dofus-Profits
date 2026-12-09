@@ -1,9 +1,9 @@
-"""Characterization tests for the menu flows in ``main.py`` (options 1, 4 and 5).
+"""Tests of the terminal menu's flows in ``main.py``, driven by typed answers.
 
-Tests without a marker pin down current behaviour that agrees with the owner's
-business rules. Tests marked ``xfail(strict=True)`` express the *intended*
-behaviour where the current code contradicts those rules. Each names its audit
-finding and must become a plain test when that finding is fixed.
+Each menu entry is a function: ``option1`` (Atualizar preços e calcular lucros), ``option2``
+(Ver classificação de itens), ``option3`` (Ver preços de recursos), ``option4`` (Reler preços
+de venda de itens) and ``option5`` (Reler preços de compra de recursos). The tests pin down
+the business rules as the player sees them: what is asked, what is read, what is saved.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ ALFAIATE_RECIPES = {"Chapéu": {"level": 15, "recipe": {"Madeira": 5}}}
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    """The test server with ferreiro's recipes and the catalogue, and no prices yet."""
     app = App(monkeypatch)
     app.write_catalogue(
         equipment=["Espada", "Machado", "Lança", "Chapéu"],
@@ -43,11 +44,11 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     return app
 
 
-# Option 1 answers: profession ferreiro, manual entry, item, equipment market ready, resource market ready
+# option1's answers: profession ferreiro, manual entry, item, equipment market ready, resource market ready
 OPTION1_ESPADA = ["1", "1", "[Espada]", "s", "s"]
 
 
-# ============================================================================= option 1
+# ============================================================================= option1: Atualizar preços e calcular lucros
 def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
     app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
 
@@ -68,7 +69,7 @@ def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
 def test_option1_with_reading_off_asks_every_price_and_touches_no_game(
     app: App, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # D-22: the player turned automatic reading off; each market is still named, for the user's own search
+    # The player turned automatic reading off; each market is still named, for the user's own search
     app.config.automation = False
     app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}  # would be read if it were on
 
@@ -148,7 +149,7 @@ def test_option1_blacklisted_names_are_priced_manually(app: App) -> None:
         ],
     )
 
-    assert app.market.names() == {"Madeira"}  # blacklisted names never go through OCR (Q-06)
+    assert app.market.names() == {"Madeira"}  # blacklisted names never go through OCR: searching for them is unreliable
     shown = parse_items(app.displayed[-1])["Espada"]
     assert (shown.sell_price, shown.craft_cost) == (1000, 400)
     assert app.resources()["Ferro"]["price"] == 100
@@ -175,7 +176,7 @@ def test_option1_level_range_selects_items_from_recipes(app: App) -> None:
 def test_option1_prompts_for_and_saves_a_missing_recipe(app: App) -> None:
     app.market.prices = {"Lança": 900, "Ferro": 100, "Couro": 30}
 
-    # D-9: the recipe is asked for and saved; the level is not asked
+    # The recipe is asked for and saved; the level is not asked: it stays unknown rather than guessed
     app.run(main.option1, ["1", "1", "[Lança]", "[Ferro] [Couro]", "2 1", "s", "s"])
 
     shown = parse_items(app.displayed[-1])["Lança"]
@@ -189,7 +190,7 @@ def test_option1_prompts_for_and_saves_a_missing_recipe(app: App) -> None:
 def test_option1_recipe_entry_survives_bad_quantities(app: App) -> None:
     app.market.prices = {"Lança": 900, "Ferro": 100, "Couro": 30}
 
-    # "2 x" used to crash the whole flow (UI-01); now it is explained and asked again
+    # "2 x" must not crash the whole flow: it is explained and asked again
     app.run(main.option1, ["1", "1", "[Lança]", "[Ferro] [Couro]", "2 x", "2", "2  1", "s", "s"])
 
     assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
@@ -255,7 +256,7 @@ def test_option1_notification_says_what_was_read(app: App, entry: list[str], tex
 
 
 def test_option1_without_recipient_sends_no_notification(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.config.notifications = None  # no config/local.yaml (CFG-03: no default recipient)
+    app.config.notifications = None  # no config/local.yaml: there is no default recipient
     names = [f"Recurso {i:02}" for i in range(21)]
     app.write_catalogue(["Espada"], names)
     app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": dict.fromkeys(names, 1)}})
@@ -386,11 +387,11 @@ def test_option1_skipped_blacklisted_price_stays_unknown(app: App) -> None:
 
     app.run(main.option1, ["1", "1", "[Espada]", "s", "", "s"])  # empty answer = skip
 
-    assert app.items("ferreiro")["Espada"] == {}  # still listed (Q-01), no price stored
+    assert app.items("ferreiro")["Espada"] == {}  # still listed, no price stored: an unknown price is never written
     assert parse_items(app.displayed[-1])["Espada"].missing == ["preço de venda"]
 
 
-# ============================================================================= option 2 (D-7)
+# ============================================================================= option2: Ver classificação de itens
 @pytest.fixture
 def mixed(app: App) -> App:
     """Espada complete; Machado has a sell price but its ingredient Couro is unknown."""
@@ -439,7 +440,7 @@ def test_option3_lists_unknown_prices_last(app: App, capsys: pytest.CaptureFixtu
 
 @pytest.mark.parametrize("sort_option, extra", [("1", "1-200"), ("2", "1-200"), ("7", "25")])
 def test_option2_items_with_unknown_level_get_their_own_block(mixed: App, sort_option: str, extra: str) -> None:
-    # D-9: no level prompt; the calculation is not blocked, only level placement is
+    # No level prompt; the calculation is not blocked, only level placement is
     mixed.write_recipes("ferreiro", {**FERREIRO_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
     mixed.write_items("ferreiro", {**mixed.items("ferreiro"), "Lança": {"sell_price": 300, "time_updated": ts(1)}})
 
@@ -458,7 +459,7 @@ def test_option2_does_not_ask_for_missing_levels(mixed: App) -> None:
     assert unknown_level_names(mixed.displayed[-1]) == ["Machado", "Espada"]
 
 
-# ============================================================================= option 3
+# ============================================================================= option3: Ver preços de recursos
 @pytest.mark.parametrize(
     "sort_option, expected",
     [("1", ["Couro", "Ferro", "Madeira"]), ("2", ["Madeira", "Couro", "Ferro"])],
@@ -482,12 +483,13 @@ def test_option3_lists_resources(
     assert "[Ferro]: 1.500" in lines
 
 
-# ============================================================================= option 4
+# ============================================================================= option4: Reler preços de venda de itens
 OPTION4_ESPADA = ["1", "[Espada]", "s"]
 
 
 @pytest.fixture
 def priced(app: App) -> App:
+    """``app`` with recent resource prices."""
     app.write_resources(
         {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
     )
@@ -496,7 +498,7 @@ def priced(app: App) -> App:
 
 
 def test_option4_reads_price_even_when_fresh(priced: App) -> None:
-    # Q-05: option 4 is a correction workflow, it does not apply option 1's freshness rules
+    # Rereading is for prices the player believes are wrong: a recent price is read again too
     priced.market.prices = {"Espada": 1000}
 
     priced.run(main.option4, OPTION4_ESPADA)
@@ -531,7 +533,7 @@ def test_option4_prices_an_item_without_a_record(app: App) -> None:
 def test_option4_saves_a_recipe_entered_by_the_user(priced: App) -> None:
     priced.write_items("ferreiro", {"Lança": {"sell_price": 800, "time_updated": ts(1)}})
     priced.market.prices = {"Lança": 900}
-    priced.run(main.option4, ["1", "[Lança]", "[Ferro] [Madeira]", "2 1", "s"])  # BL-04; no level prompt (D-9)
+    priced.run(main.option4, ["1", "[Lança]", "[Ferro] [Madeira]", "2 1", "s"])  # recipe saved; no level prompt
 
     assert priced.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Madeira": 1}}
     shown = parse_items(priced.displayed[-1])["Lança"]
@@ -542,7 +544,7 @@ def test_option4_saves_a_recipe_entered_by_the_user(priced: App) -> None:
 
 
 def test_option4_ocr_failure_keeps_existing_price_when_skipped(priced: App) -> None:
-    # D-8: report the failure, offer manual entry at the end; an empty answer keeps the previous valid price
+    # Report the failure, offer manual entry at the end; an empty answer keeps the previous valid price
     priced.run(main.option4, [*OPTION4_ESPADA, "s", ""])  # Espada cannot be read
 
     assert priced.items("ferreiro")["Espada"]["sell_price"] == 900
@@ -564,7 +566,7 @@ def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> No
     # zero and a decimal are rejected (not stored); then the user skips
     app.run(main.option4, [*OPTION4_ESPADA, "s", "0", "1.5", ""])
 
-    assert app.items("ferreiro")["Espada"] == {}  # listed, price unknown (Q-01)
+    assert app.items("ferreiro")["Espada"] == {}  # listed, price unknown
     shown = parse_items(app.displayed[-1])["Espada"]
     assert (shown.sell_price, shown.craft_cost, shown.profit) == (None, 400, None)
     assert shown.missing == ["preço de venda"]
@@ -583,7 +585,7 @@ def test_option4_manual_entry_may_be_declined(priced: App) -> None:
 
 
 def test_option4_asks_for_unread_prices_after_each_market_as_option1(app: App) -> None:
-    # Owner, 2026-12-08: option 4 works like options 1 and 5
+    # Rereading items asks for the unread prices the same way as the other updates
     app.write_catalogue(equipment=["Espada"], resources=["Tábua"])
     app.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 1}}, "Tábua": {"recipe": {"Ferro": 1}}})
     # neither price can be read: each market is confirmed ("s"), read, then its question answered
@@ -603,7 +605,7 @@ def test_option4_asks_for_unread_prices_after_each_market_as_option1(app: App) -
 
 
 def test_option4_does_not_notify(priced: App) -> None:
-    # Q-05: option 1's notifications are not part of the correction workflow
+    # Rereading is a correction, not a long run left alone: it sends no e-mail
     priced.market.prices = {"Espada": 1000}
     priced.run(main.option4, OPTION4_ESPADA)
     assert priced.notifications == []
@@ -626,7 +628,7 @@ def test_option4_reads_each_item_in_its_own_market(app: App) -> None:
     assert list(parse_items(app.displayed[-1])) == names
 
 
-# ============================================================================= option 5
+# ============================================================================= option5: Reler preços de compra de recursos
 def test_option5_updates_resources_and_dependent_items_in_all_professions(app: App) -> None:
     app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
     app.write_items("alfaiate", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
@@ -714,7 +716,7 @@ def test_option5_interrupt_keeps_prices_already_read(app: App) -> None:
     }
 
 
-# ============================================================================= automation safety (Phase 4)
+# ============================================================================= automation safety
 def test_unavailable_automation_falls_back_to_manual_entry(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     app.desktop.problem_list = ["Tesseract OCR não encontrado"]
     app.market.prices = {"Ferro": 120, "Madeira": 60}
@@ -851,7 +853,7 @@ def test_the_main_menu_offers_options_1_to_8(app: App, capsys: pytest.CaptureFix
     assert main.menu(app.config) == 8
     out = capsys.readouterr().out
     assert out.count("entre 1 e 8") == 2
-    # Owner, 2026-12-08: names that tell options 1 and 4 apart, and the automation switch (D-22)
+    # Names that tell the price update and rereading apart, and the automation switch
     assert (
         "1. Atualizar preços e calcular lucros\n"
         "2. Ver classificação de itens\n"

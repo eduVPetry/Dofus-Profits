@@ -1,4 +1,4 @@
-"""Where the application keeps its data (PER-05, D-4, D-32).
+"""Where the application keeps its data.
 
 Everything lives under one *data root* with the repository layout:
 
@@ -13,8 +13,8 @@ from. Setting the environment variable ``DOFUS_PROFITS_DATA`` to a directory
 with the same layout uses that directory instead. Nothing is moved or copied
 automatically.
 
-The data folders were inside the source package (``app/``) until D-32. Data still there
-would not be seen, and the program would carry on as if it had none, so both interfaces
+The data folders used to be inside the source package (``app/``), mixed with the code.
+Data still there would not be seen, and the program would carry on as if it had none, so both interfaces
 refuse to start until it is moved (``check_data_moved``).
 """
 
@@ -26,17 +26,18 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.p
 
 
 def data_root() -> Path:
+    """The folder holding data/ and config/: ``DOFUS_PROFITS_DATA`` when set, else the repository."""
     override = os.environ.get(DATA_ROOT_ENV)
     return Path(override).expanduser().resolve() if override else REPOSITORY_ROOT
 
 
 DATA_DIR = Path("data")
-OLD_DATA_DIR = Path("app")  # where the data folders were before D-32
+OLD_DATA_DIR = Path("app")  # where the data folders were before they moved to data/
 DATA_FOLDERS = ("servers", "recipes", "game_data")
 
 
 class DataNotMovedError(Exception):
-    """Data is still where it was before D-32 (``app/``), where the program no longer looks."""
+    """Data is still in its old place (``app/``), where the program no longer looks."""
 
     def __init__(self, folders: list[Path]) -> None:
         self.folders = folders
@@ -69,34 +70,42 @@ def get_absolute_path(relative: Path) -> Path:
 
 
 def get_profession_path(server: str, profession: str) -> Path:
+    """A profession's item prices on a server."""
     return get_absolute_path(DATA_DIR / "servers" / server / f"{profession}.json")
 
 
 def get_recipes_path(profession: str) -> Path:
+    """A profession's recipes (shared by every server)."""
     return get_absolute_path(DATA_DIR / "recipes" / f"{profession}.json")
 
 
 def get_resources_path(server: str) -> Path:
+    """A server's resource prices."""
     return get_absolute_path(DATA_DIR / "servers" / server / "recursos.json")
 
 
 def get_recipes_dir() -> Path:
+    """The folder holding every profession's recipes."""
     return get_absolute_path(DATA_DIR / "recipes")
 
 
 def get_game_data_dir() -> Path:
+    """The folder holding the game's catalogue."""
     return get_absolute_path(DATA_DIR / "game_data")
 
 
 def get_game_data_equipment_path() -> Path:
+    """The catalogue's equipment names."""
     return get_game_data_dir() / "equipments.csv"
 
 
 def get_game_data_resources_path() -> Path:
+    """The catalogue's resource names."""
     return get_game_data_dir() / "resources.csv"
 
 
 def get_game_data_consumables_path() -> Path:
+    """The catalogue's consumable names."""
     return get_game_data_dir() / "consumables.csv"
 
 

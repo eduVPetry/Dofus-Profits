@@ -58,8 +58,9 @@ def enum_differences(modules: list[str]) -> list[str]:
 
 
 def main() -> int:
+    """Run stubtest on the hand-written stubs and compare their enums; 0 when they match the libraries."""
     # Not the project's mypy settings: under them stubtest passed stubs it should have refused
-    # (checked 2026-12-08 with planted errors). Only typings/ is put on the path.
+    # (checked with deliberately wrong stubs). Only typings/ is put on the path.
     with tempfile.TemporaryDirectory() as folder:
         config = Path(folder, "mypy.ini")
         config.write_text("[mypy]\n", encoding="utf-8")
