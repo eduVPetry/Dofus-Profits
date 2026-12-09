@@ -1,0 +1,88 @@
+# Contributing to Dofus Profits
+
+Thank you for helping. This guide covers setting up, the checks a change must pass, and the rules the code follows. For how the code fits together, read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) first: it describes the packages, how a price update runs, where the data lives, and the game's terms.
+
+The program is for Portuguese-speaking *Dofus* players, so its interface and the [README](README.md) are in Portuguese. The code, comments, commit messages and the documents for contributors are in English.
+
+## Setting up
+
+You need Python 3.15. On Linux, `evdev` is compiled when it is installed, so you also need the Python headers and a C compiler. On Fedora, that is `sudo dnf install python3-devel gcc`. The README's *Requisitos* section lists Tesseract and `xclip`. You only need them to read prices from the game; the tests run without them.
+
+```bash
+git clone https://github.com/eduVPetry/Dofus-Profits.git
+cd Dofus-Profits
+uv venv --python 3.15 .venv
+uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
+pre-commit install --hook-type pre-commit --hook-type pre-push   # ruff and mypy before each commit, pytest before each push
+```
+
+Use [uv](https://docs.astral.sh/uv/), as CI does. `constraints.txt` pins every version CI tests. `overrides.txt` keeps out `python3-xlib`, an old fork that pyautogui still requires on Linux and that breaks `python-xlib`. pip cannot skip it; the README explains how to repair a pip install.
+
+## Running it without game data
+
+A fresh checkout has the shared settings (`config/config.yaml`) but no prices, recipes or catalogue.
+
+- **The window** (`python window.py`) opens with empty tables.
+- **The terminal** (`python main.py`) downloads the recipes and the catalogue from the API when it starts. Without a network connection it says so and carries on with what is on disk.
+- **Prices** come from the game, or are typed. With *Leitura automática de preços* off (menu option 7, or the switch in the window), every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
+
+The data goes to `data/` in the repository, which git ignores. To keep a separate set, set `DOFUS_PROFITS_DATA` to another folder, with a copy of `config/config.yaml` in its `config/` subfolder:
+
+```bash
+mkdir -p ~/dofus-profits-sandbox/config
+cp config/config.yaml ~/dofus-profits-sandbox/config/
+DOFUS_PROFITS_DATA=~/dofus-profits-sandbox python main.py
+```
+
+## Checks
+
+CI runs all of them: the tests and the stub check on Linux and on Windows, the rest on Linux. A pull request is merged only when they all pass.
+
+```bash
+pytest                          # the tests, with coverage (the run fails below 95 %)
+ruff check .                    # lint, including a docstring on every public name
+ruff format .                   # formatting
+mypy --platform linux .         # strict types, as on Linux
+mypy --platform win32 .         # and as on Windows: each system's code is only checked this way
+deptry .                        # the dependencies declared match the imports
+python scripts/check_stubs.py   # the hand-written types in typings/ match the libraries
+```
+
+`mutmut run` (mutation testing) is not part of CI. It is worth running on a change to pricing, ranking or market reading: it checks that the tests would notice a broken rule.
+
+## Rules the code follows
+
+- **Four layers, one direction.** `app/models` imports no other package of the app; `app/services` imports only models; `app/controllers` imports models and services; `app/views` may import any of them. `tests/test_layers.py` fails on an import that goes the other way. See [Layers](docs/ARCHITECTURE.md#layers).
+- **The window and the terminal behave alike.** They give the same results from the same files, through shared code (`app/controllers/`). A change to what one does belongs in both, with tests. Any deliberate difference is agreed with the maintainer first.
+- **Comments say why, in plain words.** Write the reason itself, not a code from the plan (`D-8`), a phase, a menu number, who decided or when. `tests/test_tooling.py` fails on those. The history lives in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md). See [Comments and codes](docs/ARCHITECTURE.md#comments-and-codes).
+- **Docstrings** on every public module, class, method and function; ruff checks them. Test functions need none: their names say what they check.
+- **Interface texts in Portuguese**, through Qt's `tr()` in the window, so they can be translated later.
+- **LF line endings** in every file. `.gitattributes` handles it, and a test checks it.
+- **The price rules** are in `app/models/pricing.py`. An unknown price is `None`, never 0, and a calculation that lacks a price is incomplete rather than partly computed. See [Pricing rules](docs/ARCHITECTURE.md#pricing-rules).
+- **Automated input stays inside an automation session.** Every click and key goes through a checkpoint, so F8, the mouse in the top-left corner, or the game losing the focus stops it. See [Automation safety](docs/ARCHITECTURE.md#automation-safety). Reading from the game is the player's choice, since automating the game client may break the game's terms of service.
+
+## Tests
+
+- **Tests never touch real data.** Each test runs in its own temporary folder (`tests/conftest.py`), and the run fails if anything under the real `data/` or `config/` changed. Keep it that way: never point a test at the repository's own folders.
+- **The game is faked.** `tests/flow_harness.py` drives the real terminal menu with typed answers, a fake market, a fake desktop and a fake clock. The window's tests drive the real Qt widgets off-screen.
+- **Real captures**, when you have them, can be replayed through the whole reading path; see the README's development section. They show the player's chat and character, so `screenshots/` is git-ignored. Never commit them.
+- A bug fix comes with a test that fails without it.
+
+## Sending a change
+
+1. For anything beyond a small fix, open an issue first to agree on what to do. This matters most for a new behaviour or a difference between the window and the terminal.
+2. Work on a branch, one change per pull request.
+3. Keep unrelated formatting and renames out of it, so the diff shows only the change.
+4. Run the checks above.
+5. Fill in the pull request template: what changed, why, and how you checked it.
+
+**Never commit** prices, recipes, game captures, `config/local.yaml`, `config/state.yaml`, e-mail addresses, passwords or other credentials. `.gitignore` covers the usual places; look at `git status` before each commit.
+
+## Reporting a bug
+
+Use the bug report template. Say which interface (terminal or window), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automação](README.md#-automação)) shows what the program saw. Crop out the chat and your character's name before attaching it.
+
+## Licence
+
+Dofus Profits is distributed under the [GNU GPL v3](LICENSE). By contributing, you agree that your contribution is distributed under the same licence.
