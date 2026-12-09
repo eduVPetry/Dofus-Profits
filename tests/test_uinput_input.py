@@ -115,7 +115,7 @@ def test_unknown_key_is_refused() -> None:
 
 def test_problem_without_access(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os, "access", lambda path, mode: False)
-    assert ui.problem() == ui.UINPUT_MISSING
+    assert ui.problem() == ui.uinput_missing()
     monkeypatch.setattr(os, "access", lambda path, mode: True)
     assert ui.problem() is None
 

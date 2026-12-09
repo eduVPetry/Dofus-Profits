@@ -28,6 +28,7 @@ import cv2
 import numpy as np
 from pytesseract import get_languages, image_to_string
 
+from ..models.i18n import N_, _
 from ..models.languages import GAME_LANGUAGE_DEFAULT
 from . import automation, kwin_focus, uinput_input
 from .automation import pause
@@ -256,12 +257,14 @@ def move_mouse_with_randomness(target: Target, duration: float) -> None:
 
 
 # ---------------------------------------------------------------- one item
-MARKET_NOT_FOUND = "mercado não encontrado na tela"
-NO_SEARCH_RESULT = "a busca não encontrou nenhum item"
-NO_PRICE_PANEL = "a janela de preços do item não abriu"
-NOT_FOR_SALE = "o item não está à venda no momento"
-UNREADABLE_PRICES = "preços ilegíveis"
-NO_OFFERS = "nenhuma oferta em nenhum lote"
+# Why no price was read, in Portuguese; told to the player in the interface's language (``_not_found``)
+MARKET_NOT_FOUND = N_("mercado não encontrado na tela")
+NO_SEARCH_RESULT = N_("a busca não encontrou nenhum item")
+NO_PRICE_PANEL = N_("a janela de preços do item não abriu")
+NOT_FOR_SALE = N_("o item não está à venda no momento")
+UNREADABLE_PRICES = N_("preços ilegíveis")
+NO_OFFERS = N_("nenhuma oferta em nenhum lote")
+ONE_DIGIT_PRICE = N_("preço ilegível ou de um dígito")
 
 
 def _open_item(language: str) -> tuple[Img, str | None]:
@@ -391,8 +394,8 @@ def _read_title(name: str, language: str, shot: Img, first_row: Box) -> tuple[st
 
 
 def _not_found(reason: str) -> Reading:
-    """A reading that found no usable price, with why."""
-    return Reading(Outcome.NOT_FOUND, note=reason)
+    """A reading that found no usable price, with why (one of the reasons above, told in the interface's language)."""
+    return Reading(Outcome.NOT_FOUND, note=_(reason))
 
 
 def safe_filename(name: str) -> str:
@@ -451,7 +454,7 @@ def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]]
     text = _ocr(price_cell(rows[0]).crop(shot))
     reading = equipment_reading(text)
     if reading.outcome is Outcome.NOT_FOUND:
-        reading = _not_found("preço ilegível ou de um dígito")
+        reading = _not_found(ONE_DIGIT_PRICE)
     return [("1", text)], reading
 
 

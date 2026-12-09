@@ -40,6 +40,11 @@ testpaths = ["tests"]
 # packaging/ has its own requirements file and environment
 extend_exclude = ["packaging"]
 
+[tool.deptry.per_rule_ignores]
+# Babel extracts and compiles the translations (scripts/translations.py), a developer's tool: the
+# program reads the compiled files with Python's own gettext
+DEP004 = ["babel"]
+
 [tool.deptry.package_module_name_map]
 "opencv-python" = ["cv2"]
 "ruamel.yaml" = ["ruamel", "ruamel.yaml"]

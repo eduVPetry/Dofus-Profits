@@ -21,6 +21,8 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any, Protocol
 
+from ..models.i18n import _
+
 DEVICE_NAME = "Dofus Profits"
 SETTLE_SECONDS = 2.0  # time for the compositor to pick up new devices (1 s lost the first click once)
 UINPUT_PATH = "/dev/uinput"
@@ -32,10 +34,13 @@ ABS_X, ABS_Y = 0x00, 0x01
 BTN_LEFT, BTN_RIGHT, BTN_MIDDLE = 0x110, 0x111, 0x112
 KEY_ESC, KEY_LEFTCTRL, KEY_A, KEY_V = 1, 29, 30, 47
 
-UINPUT_MISSING = (
-    f"sem acesso a {UINPUT_PATH}: em Wayland o mouse e o teclado são simulados por um dispositivo virtual "
-    "do kernel (no Fedora o usuário na frente do computador já tem acesso)"
-)
+
+def uinput_missing() -> str:
+    """Why the virtual mouse and keyboard cannot be made: no access to the kernel's device."""
+    return _(
+        "sem acesso a {path}: em Wayland o mouse e o teclado são simulados por um dispositivo virtual "
+        "do kernel (no Fedora o usuário na frente do computador já tem acesso)"
+    ).format(path=UINPUT_PATH)
 
 
 class Device(Protocol):
@@ -53,7 +58,7 @@ class Device(Protocol):
 def problem() -> str | None:
     """Why the virtual devices cannot be created here, or None when they can."""
     if not os.access(UINPUT_PATH, os.W_OK):
-        return UINPUT_MISSING
+        return uinput_missing()
     return None
 
 

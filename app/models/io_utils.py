@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from .dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemEntry, ItemId, ResourceEntry
+from .i18n import N_, _
 
 
 # ------------ Errors ------------
@@ -107,7 +108,7 @@ def atomic_write_text(path: Path, text: str) -> None:
         _replace(tmp_name, path)
         tmp_name = None
     except OSError as exc:
-        raise DataFileWriteError(path, f"não foi possível gravar o arquivo ({exc})") from exc
+        raise DataFileWriteError(path, _("não foi possível gravar o arquivo ({error})").format(error=exc)) from exc
     finally:
         if tmp_name is not None:
             with contextlib.suppress(OSError):
@@ -123,9 +124,9 @@ def _read_text(path: Path) -> str | None:
     except FileNotFoundError:
         return None
     except UnicodeDecodeError as exc:
-        raise CorruptDataFileError(path, f"o arquivo não está em UTF-8 ({exc.reason})") from exc
+        raise CorruptDataFileError(path, _("o arquivo não está em UTF-8 ({reason})").format(reason=exc.reason)) from exc
     except OSError as exc:
-        raise DataFileReadError(path, f"não foi possível ler o arquivo ({exc})") from exc
+        raise DataFileReadError(path, _("não foi possível ler o arquivo ({error})").format(error=exc)) from exc
 
 
 # ------------ JSON ------------
@@ -140,13 +141,20 @@ def load_data(filename: Path) -> dict[str, Any]:
     if text is None:
         return {}
     if not text.strip():
-        raise CorruptDataFileError(path, "o arquivo está vazio (provavelmente uma gravação interrompida)")
+        raise CorruptDataFileError(path, _("o arquivo está vazio (provavelmente uma gravação interrompida)"))
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise CorruptDataFileError(path, f"JSON inválido na linha {exc.lineno}, coluna {exc.colno}: {exc.msg}") from exc
+        raise CorruptDataFileError(
+            path,
+            _("JSON inválido na linha {line}, coluna {column}: {problem}").format(
+                line=exc.lineno, column=exc.colno, problem=exc.msg
+            ),
+        ) from exc
     if not isinstance(data, dict):
-        raise CorruptDataFileError(path, f"esperado um objeto JSON, encontrado {type(data).__name__}")
+        raise CorruptDataFileError(
+            path, _("esperado um objeto JSON, encontrado {kind}").format(kind=type(data).__name__)
+        )
     return data
 
 
@@ -198,13 +206,19 @@ def _check_fields(
     each problem is added to ``problems`` with the record's name.
     """
     if not isinstance(entry, dict):
-        problems.append(f"[{name}]: esperado um objeto, encontrado {type(entry).__name__}")
+        problems.append(
+            _("[{name}]: esperado um objeto, encontrado {kind}").format(name=name, kind=type(entry).__name__)
+        )
         return
     for key in sorted(required - entry.keys()):
-        problems.append(f"[{name}]: campo '{key}' ausente")
+        problems.append(_("[{name}]: campo '{key}' ausente").format(name=name, key=key))
     for key, (predicate, expected) in rules.items():
         if key in entry and not predicate(entry[key]):
-            problems.append(f"[{name}].{key}: esperado {expected}, encontrado {entry[key]!r}")
+            problems.append(
+                _("[{name}].{key}: esperado {expected}, encontrado {value}").format(
+                    name=name, key=key, expected=_(expected), value=repr(entry[key])
+                )
+            )
 
 
 def _raise_if_problems(path: Path, problems: list[str]) -> None:
@@ -212,23 +226,23 @@ def _raise_if_problems(path: Path, problems: list[str]) -> None:
     if problems:
         shown = problems[:_MAX_REPORTED_PROBLEMS]
         more = len(problems) - len(shown)
-        detail = "; ".join(shown) + (f"; e mais {more} problema(s)" if more else "")
-        raise InvalidDataError(path, f"conteúdo com estrutura inesperada: {detail}")
+        detail = "; ".join(shown) + (_("; e mais {count} problema(s)").format(count=more) if more else "")
+        raise InvalidDataError(path, _("conteúdo com estrutura inesperada: {detail}").format(detail=detail))
 
 
 _ITEM_RULES: Rules = {
-    "sell_price": (_is_int, "inteiro"),
-    "craft_cost": (_is_int, "inteiro"),
-    "profit": (_is_int, "inteiro"),
-    "roi": (_is_number, "número"),
-    "time_updated": (_is_timestamp, "data ISO 8601"),
-    "suspicious_reading": (_is_timestamp, "data ISO 8601"),
+    "sell_price": (_is_int, N_("inteiro")),
+    "craft_cost": (_is_int, N_("inteiro")),
+    "profit": (_is_int, N_("inteiro")),
+    "roi": (_is_number, N_("número")),
+    "time_updated": (_is_timestamp, N_("data ISO 8601")),
+    "suspicious_reading": (_is_timestamp, N_("data ISO 8601")),
 }
 
 _RESOURCE_RULES: Rules = {
-    "price": (_is_int, "inteiro"),
-    "time_updated": (_is_timestamp, "data ISO 8601"),
-    "suspicious_reading": (_is_timestamp, "data ISO 8601"),
+    "price": (_is_int, N_("inteiro")),
+    "time_updated": (_is_timestamp, N_("data ISO 8601")),
+    "suspicious_reading": (_is_timestamp, N_("data ISO 8601")),
 }
 
 
@@ -264,14 +278,15 @@ def _is_id_recipe(value: object) -> bool:
 
 
 _GAME_ITEM_RULES: Rules = {
-    "name": (lambda v: isinstance(v, str) and bool(v), "texto não vazio"),
-    "market": (lambda v: v in MARKETS, " ou ".join(MARKETS)),
-    "level": (_is_int, "inteiro"),
-    "type": (lambda v: isinstance(v, str), "texto"),
+    "name": (lambda v: isinstance(v, str) and bool(v), N_("texto não vazio")),
+    # TRANSLATORS: the three markets as the files write them: not translated
+    "market": (lambda v: v in MARKETS, N_("equipamentos ou recursos ou consumíveis")),
+    "level": (_is_int, N_("inteiro")),
+    "type": (lambda v: isinstance(v, str), N_("texto")),
 }
 
 _ID_RECIPE_RULES: Rules = {
-    "recipe": (_is_id_recipe, "objeto {id do ingrediente: quantidade inteira}"),
+    "recipe": (_is_id_recipe, N_("objeto {id do ingrediente: quantidade inteira}")),
 }
 
 
@@ -281,7 +296,7 @@ def _load_by_id(path: Path, rules: Rules, required: frozenset[str]) -> dict[Item
     problems: list[str] = []
     for key, entry in data.items():
         if not _is_id(key):
-            problems.append(f"[{key}]: esperado o id numérico de um item")
+            problems.append(_("[{key}]: esperado o id numérico de um item").format(key=key))
         _check_fields(key, entry, rules, problems, required=required)
     _raise_if_problems(Path(path), problems)
     return {int(key): entry for key, entry in data.items()}

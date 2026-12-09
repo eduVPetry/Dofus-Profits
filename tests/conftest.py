@@ -10,7 +10,7 @@ import pytest
 project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
 
-from app.models import backup  # noqa: E402 (needs the project root on the path)
+from app.models import backup, i18n  # noqa: E402 (needs the project root on the path)
 
 # Real runtime data locations. Tests must never touch them: they hold the player's own prices.
 # The data folders, by item id and by name, and where they were before they moved to data/ (a copy may
@@ -50,6 +50,15 @@ def _isolated_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setenv("DOFUS_PROFITS_DATA", str(tmp_path))
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def _portuguese_interface() -> Iterator[None]:
+    """Every test starts with the interface in Portuguese, the language the texts are written in,
+    and leaves it so: a test that switches language does not change the next one's texts."""
+    i18n.set_language(i18n.INTERFACE_LANGUAGE_DEFAULT)
+    yield
+    i18n.set_language(i18n.INTERFACE_LANGUAGE_DEFAULT)
 
 
 @pytest.fixture(autouse=True)

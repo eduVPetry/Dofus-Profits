@@ -14,6 +14,7 @@ from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
 from ..models.dofus_types import ItemId
+from ..models.i18n import _
 from ..models.names import normalize_name
 from ..models.pricing import format_kamas
 from ..models.profession import Ranking, Row
@@ -35,22 +36,26 @@ class RankingTable(QTreeWidget):
     def __init__(self) -> None:
         super().__init__()
         self._kept: tuple[set[ItemId], ItemId | None] = (set(), None)  # the selection, while the table is refilled
-        self.setHeaderLabels(
-            [
-                self.tr("Item"),
-                self.tr("Nível"),
-                self.tr("Preço de venda"),
-                self.tr("Custo de craft"),
-                self.tr("Lucro"),
-                self.tr("ROI"),
-                self.tr("Faltando"),
-            ]
-        )
+        self.retranslate()
         self.setRootIsDecorated(False)
         self.header().setSectionsClickable(True)
         self.header().setSortIndicatorShown(True)
         self.setUniformRowHeights(True)
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
+
+    def retranslate(self) -> None:
+        """The headers in the interface's language; the rows are, once the table is filled again."""
+        self.setHeaderLabels(
+            [
+                _("Item"),
+                _("Nível"),
+                _("Preço de venda"),
+                _("Custo de craft"),
+                _("Lucro"),
+                _("ROI"),
+                _("Faltando"),
+            ]
+        )
 
     def clear_keeping_selection(self) -> None:
         """Empty the table; the items selected now are selected again when it is filled."""
@@ -62,9 +67,9 @@ class RankingTable(QTreeWidget):
         # The terminal puts the best item last, next to the prompt; a window shows it first, unless
         # its header was clicked twice (``turned``)
         ranked = ranking.ranked if turned else list(reversed(ranking.ranked))
-        self._group(self.tr("Classificação"), ranked)
-        self._group(self.tr("Cálculo incompleto (fora da classificação)"), ranking.incomplete)
-        self._group(self.tr("Nível desconhecido (fora da classificação e do filtro de nível)"), ranking.unknown_level)
+        self._group(_("Classificação"), ranked)
+        self._group(_("Cálculo incompleto (fora da classificação)"), ranking.incomplete)
+        self._group(_("Nível desconhecido (fora da classificação e do filtro de nível)"), ranking.unknown_level)
         self.expandAll()
         for column in range(self.columnCount()):
             self.resizeColumnToContents(column)
@@ -88,10 +93,10 @@ class RankingTable(QTreeWidget):
         profit, roi = valuation.profit, valuation.roi
         cells = [""] * self.columnCount()
         cells[NAME] = bracketed(row.name)  # as the terminal shows it
-        cells[LEVEL] = self.tr("desconhecido") if level is None else str(level)
+        cells[LEVEL] = _("desconhecido") if level is None else str(level)
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)
-        cells[PROFIT] = self.tr("incompleto") if profit is None else format_kamas(profit)
+        cells[PROFIT] = _("incompleto") if profit is None else format_kamas(profit)
         cells[ROI] = "" if roi is None else f"{roi:.2f}%"
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
@@ -124,7 +129,8 @@ class RankingTable(QTreeWidget):
                 shown += not row.isHidden()
             header.setHidden(shown == 0)
             title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
-            header.setText(NAME, f"{title} ({total})" if shown == total else f"{title} ({shown} de {total})")
+            count = str(total) if shown == total else _("{shown} de {total}").format(shown=shown, total=total)
+            header.setText(NAME, f"{title} ({count})")
 
     def selected_item(self) -> ItemId | None:
         """The item of the selected row, or None (nothing selected, or a group header)."""

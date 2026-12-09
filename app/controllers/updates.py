@@ -44,6 +44,7 @@ from functools import partial
 from ..models.config import Config, Thresholds
 from ..models.dofus_types import ItemId, ResourceEntry
 from ..models.game_items import GameItems
+from ..models.i18n import N_, _, ngettext
 from ..models.price_book import AnyPriceBook, PriceBook
 from ..models.pricing import format_kamas
 from ..models.profession import Profession
@@ -67,8 +68,9 @@ log = logging.getLogger(__name__)
 NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one market (price update only)
 NOTIFY_BEST_ITEMS = 3  # how many of the most profitable items a finished update's notification names
 
-SELL_PRICE = "Preço de venda"
-BUY_PRICE = "Preço de compra"
+# What a price is, told before each name: in Portuguese here, in the interface's language when shown
+SELL_PRICE = N_("Preço de venda")
+BUY_PRICE = N_("Preço de compra")
 
 
 class Stage(Enum):
@@ -135,8 +137,10 @@ def update_market(
     io: UpdateIO,
     notification: NotificationFor | None = None,
 ) -> RefreshReport:
-    """Read the prices of ``items`` in one market, then offer to type the ones that could not be read."""
+    """Read the prices of ``items`` in one market, then offer to type the ones that could not be read.
+    ``label`` says what the prices are (``SELL_PRICE`` or ``BUY_PRICE``)."""
     items = list(items)
+    label = _(label)
     io.go_to_market(category)
     refresh_io = io.refresh(category)
     saved = 0  # prices read and saved so far: a notification of a stop says how many are kept
@@ -162,13 +166,12 @@ def update_market(
         raise
     except AutomationAborted as stop:
         if stop.cause is StopCause.FOCUS_LOST:
-            _notify_stop(
-                io, _stopped(category, f"{stop.reason}. Outra janela pode ter ficado na frente do jogo", saved)
-            )
+            reason = _("{reason}. Outra janela pode ter ficado na frente do jogo").format(reason=stop.reason)
+            _notify_stop(io, _stopped(category, reason, saved))
         raise
     except Exception:
         # Only the computer shows the error: its text may hold paths, which must not leave it
-        _notify_stop(io, _stopped(category, "um erro inesperado (veja a mensagem no computador)", saved))
+        _notify_stop(io, _stopped(category, _("um erro inesperado (veja a mensagem no computador)"), saved))
         raise
     # Only prices really read count: none are when the automation could not start
     if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
@@ -182,10 +185,12 @@ def update_market(
 def _stopped(category: str, reason: str, saved: int) -> Notification:
     """The notification of a reading that stopped while the player may be away."""
     return Notification(
-        subject="Leitura de preços interrompida",
-        text=f"A leitura do mercado de {category} parou: {reason}.\n"
-        f"Preços lidos e salvos antes da parada: {saved}.\n"
-        "Volte ao computador para continuar.",
+        subject=_("Leitura de preços interrompida"),
+        text=_(
+            "A leitura do mercado de {market} parou: {reason}.\n"
+            "Preços lidos e salvos antes da parada: {saved}.\n"
+            "Volte ao computador para continuar."
+        ).format(market=_(category), reason=reason, saved=saved),
         waiting=True,
     )
 
@@ -198,11 +203,6 @@ def _notify_stop(io: UpdateIO, notification: Notification) -> None:
         log.exception("the notification of a stopped reading failed")
 
 
-def _count(n: int, one: str, many: str) -> str:
-    """``n`` with the noun in the singular or the plural: "1 preço suspeito", "3 preços suspeitos"."""
-    return f"{n} {one if n == 1 else many}"
-
-
 def _best_items(data: Profession, items: Iterable[ItemId]) -> list[str]:
     """The lines naming the most profitable of ``items``, and how many could not be valued."""
     valued = [(data.label(item), data.valuation(item)) for item in items]
@@ -210,15 +210,24 @@ def _best_items(data: Profession, items: Iterable[ItemId]) -> list[str]:
     best = sorted(((item, p, r) for item, p, r in profits if p > 0), key=lambda e: (-e[1], e[0]))[:NOTIFY_BEST_ITEMS]
     lines = []
     if best:
-        lines.append("Mais lucrativos:")
+        lines.append(_("Mais lucrativos:"))
         for item, profit, roi in best:
-            roi_text = f" (ROI {roi:.0f} %)" if roi is not None else ""
-            lines.append(f"• {item}: {format_kamas(profit)} de lucro{roi_text}")
+            if roi is None:
+                line = _("• {item}: {profit} de lucro").format(item=item, profit=format_kamas(profit))
+            else:
+                line = _("• {item}: {profit} de lucro (ROI {roi} %)").format(
+                    item=item, profit=format_kamas(profit), roi=f"{roi:.0f}"
+                )
+            lines.append(line)
     elif profits:
-        lines.append("Nenhum item dá lucro com os preços atuais.")
+        lines.append(_("Nenhum item dá lucro com os preços atuais."))
     incomplete = len(valued) - len(profits)
     if incomplete:
-        lines.append(f"{_count(incomplete, 'item', 'itens')} com cálculo incompleto.")
+        lines.append(
+            ngettext("{n} item com cálculo incompleto.", "{n} itens com cálculo incompleto.", incomplete).format(
+                n=incomplete
+            )
+        )
     return lines
 
 
@@ -233,26 +242,45 @@ def _notification(
 ) -> Notification:
     """What the player needs to know, away from the computer, once a market of the price update is read:
     what was read, whether the program now waits for them and for what, and, at the end, the best items."""
-    profession = data.name.capitalize()
-    scope = f" dos níveis {levels[0]}-{levels[1]}" if levels is not None else ""
-    counts = [_count(len(report.read), "preço lido", "preços lidos")]
-    if report.cached:
-        counts.append(_count(len(report.cached), "recente mantido", "recentes mantidos"))
-    if report.not_found:
-        counts.append(_count(len(report.not_found), "não lido", "não lidos"))
-    if report.suspicious:
-        counts.append(_count(len(report.suspicious), "suspeito", "suspeitos"))
-    lines = [f"{what.capitalize()} de {data.name}{scope}: {', '.join(counts)}."]
-    if report.not_found:
-        lines.append(f"Aguardando você para digitar {_count(len(report.not_found), 'preço', 'preços')}.")
+    name = _(data.name)
+    profession = name.capitalize()
+    scope = _(" dos níveis {first}-{last}").format(first=levels[0], last=levels[1]) if levels is not None else ""
+    read, cached, not_found, suspicious = (
+        len(report.read),
+        len(report.cached),
+        len(report.not_found),
+        len(report.suspicious),
+    )
+    counts = [ngettext("{n} preço lido", "{n} preços lidos", read).format(n=read)]
+    if cached:
+        counts.append(ngettext("{n} recente mantido", "{n} recentes mantidos", cached).format(n=cached))
+    if not_found:
+        counts.append(ngettext("{n} não lido", "{n} não lidos", not_found).format(n=not_found))
+    if suspicious:
+        counts.append(ngettext("{n} suspeito", "{n} suspeitos", suspicious).format(n=suspicious))
+    lines = [
+        _("{what} de {profession}{scope}: {counts}.").format(
+            what=what.capitalize(), profession=name, scope=scope, counts=", ".join(counts)
+        )
+    ]
+    if not_found:
+        lines.append(
+            ngettext(
+                "Aguardando você para digitar {n} preço.", "Aguardando você para digitar {n} preços.", not_found
+            ).format(n=not_found)
+        )
     elif next_market is not None:
-        lines.append(f"Aguardando você para abrir o mercado de {next_market} no jogo.")
+        lines.append(_("Aguardando você para abrir o mercado de {market} no jogo.").format(market=_(next_market)))
     else:
         return Notification(
-            subject=f"{profession}: atualização concluída",
+            subject=_("{profession}: atualização concluída").format(profession=profession),
             text="\n".join([*lines, *_best_items(data, items)]),
         )
-    return Notification(subject=f"{profession}: {what} lidos, aguardando você", text="\n".join(lines), waiting=True)
+    return Notification(
+        subject=_("{profession}: {what} lidos, aguardando você").format(profession=profession, what=what),
+        text="\n".join(lines),
+        waiting=True,
+    )
 
 
 def update_profits(
@@ -268,15 +296,22 @@ def update_profits(
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name)."""
     items = list(item_ids)
     steps = (
-        (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, "{} craftáveis"),
-        (Stage.INGREDIENTS, data.resources, data.ingredients(items), BUY_PRICE, thresholds.resource_update_hours, "{}"),
+        (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, N_("{market} craftáveis")),
+        (
+            Stage.INGREDIENTS,
+            data.resources,
+            data.ingredients(items),
+            BUY_PRICE,
+            thresholds.resource_update_hours,
+            "{market}",
+        ),
     )
-    by_market = {stage: data.catalogue.by_market(ids) for stage, _, ids, *_ in steps}
+    by_market = {stage: data.catalogue.by_market(ids) for stage, _book, ids, *_rest in steps}
     # The markets in the order they are read, each with the one after it: the notification says
     # whether the program will wait for the player to open another
     order = [(stage, category) for stage, markets in by_market.items() for category in markets]
-    next_market = dict(zip(order, [category for _, category in order[1:]] + [None], strict=True))
-    for stage, book, _, label, max_age_hours, what in steps:
+    next_market = dict(zip(order, [category for _stage, category in order[1:]] + [None], strict=True))
+    for stage, book, _ids, label, max_age_hours, what in steps:
         io.stage(stage)
         for category, to_read in by_market[stage].items():
             update_market(
@@ -292,7 +327,7 @@ def update_profits(
                     _notification,
                     data=data,
                     items=items,
-                    what=what.format(category),
+                    what=_(what).format(market=_(category)),
                     levels=levels,
                     next_market=next_market[stage, category],
                 ),

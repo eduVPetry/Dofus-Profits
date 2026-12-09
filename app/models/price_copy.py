@@ -25,6 +25,7 @@ from typing import NamedTuple, cast
 from .dofus_types import IdRecipeEntry, ItemEntry, ItemId, ResourceEntry
 from .game_items import GameItems
 from .game_recipes import every_ingredient, read_recipes_by_id
+from .i18n import _
 from .io_utils import load_items, load_resources, save_by_id
 from .path_utils import get_prices_dir, get_servers_dir
 
@@ -121,10 +122,10 @@ def copy_server(server: str, catalogue: GameItems) -> list[LeftOut]:
     already copied, and ``DataFileError`` when an old file cannot be read: nothing is written then.
     """
     if not len(catalogue):
-        raise CopyError("o catálogo por id ainda não foi baixado")
+        raise CopyError(_("o catálogo por id ainda não foi baixado"))
     final = get_prices_dir() / server
     if final.exists():
-        raise CopyError(f"os preços de {server} já foram copiados: {final}")
+        raise CopyError(_("os preços de {server} já foram copiados: {path}").format(server=server, path=final))
     old_items, old_resources = read_old_prices(server)
     copy = match_prices(old_items, old_resources, catalogue, read_recipes_by_id())
 

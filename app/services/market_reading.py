@@ -28,6 +28,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
+from ..models.i18n import _
 from ..models.languages import GAME_LANGUAGE_DEFAULT
 from ..models.names import normalize_name
 
@@ -150,7 +151,10 @@ def says_not_for_sale(screen_text: str, language: str = GAME_LANGUAGE_DEFAULT) -
 def wrong_item(title: str) -> Reading:
     """A reading refused because the item window opened is not the one searched for."""
     shown = " ".join(title.split())
-    return Reading(Outcome.NOT_FOUND, note=f'item aberto: "{shown}"' if shown else "título do item ilegível")
+    return Reading(
+        Outcome.NOT_FOUND,
+        note=_('item aberto: "{title}"').format(title=shown) if shown else _("título do item ilegível"),
+    )
 
 
 def equipment_reading(price_text: str | None) -> Reading:

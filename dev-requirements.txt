@@ -1,3 +1,4 @@
+babel  # scripts/translations.py: extracts and compiles the interface's texts
 deptry
 mutmut
 mypy

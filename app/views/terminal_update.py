@@ -14,6 +14,7 @@ from contextlib import AbstractContextManager
 from ..controllers.refresh import RefreshIO
 from ..controllers.updates import Notification, Stage, UpdateIO
 from ..models.config import Config
+from ..models.i18n import N_, _
 from ..services import automation
 from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from ..services.automation import AutomationUnavailable
@@ -37,11 +38,13 @@ def automation_backend() -> automation.Backend:
 def confirm_unverifiable_focus() -> bool:
     """Warn that the focused window cannot be checked here, and ask whether to go on."""
     print(
-        "Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
-        "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou "
-        "mouse no canto superior esquerdo da tela."
+        _(
+            "Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
+            "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou "
+            "mouse no canto superior esquerdo da tela."
+        )
     )
-    return get_bool_input("Deseja continuar mesmo assim? [S/N] ")
+    return get_bool_input(_("Deseja continuar mesmo assim? [S/N] "))
 
 
 def automated_reading() -> AbstractContextManager[automation.Session]:
@@ -51,10 +54,10 @@ def automated_reading() -> AbstractContextManager[automation.Session]:
 
 def report_unavailable(error: AutomationUnavailable) -> None:
     """Say why reading from the game is not possible; the prices can still be typed."""
-    print("A leitura automática de preços não está disponível:")
+    print(_("A leitura automática de preços não está disponível:"))
     for problem in error.problems:
         print(f"  - {problem}")
-    print("Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente.\n")
+    print(_("Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente.") + "\n")
 
 
 def refresh_io(fetch: FetchPrice, *, automated: bool = True) -> RefreshIO:
@@ -86,7 +89,7 @@ def notify(config: Config, notification: Notification) -> None:
     """Notify the player's ntfy topic. Without config/local.yaml there is no topic and nothing is sent."""
     settings = config.notifications
     if settings is None:
-        print("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)")
+        print(_("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
         return
     send_notification_in_background(
         settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
@@ -94,21 +97,25 @@ def notify(config: Config, notification: Notification) -> None:
 
 
 STAGE_TEXT = {
-    Stage.ITEMS: "Iniciando a extração de preços de itens craftáveis.",
-    Stage.INGREDIENTS: "Iniciando a extração de preços de recursos para o craft.",
+    Stage.ITEMS: N_("Iniciando a extração de preços de itens craftáveis."),
+    Stage.INGREDIENTS: N_("Iniciando a extração de preços de recursos para o craft."),
 }
 
 
 def go_to_market(category: str) -> None:
     """Tell the user which market to open, and wait until they say it is ready."""
-    print(f"Vá para o mercado de {category}.")
-    get_ready_input(f"Pronto para iniciar a extração de preços dos {category}? [Entre com s/S] ")
+    print(_("Vá para o mercado de {market}.").format(market=_(category)))
+    get_ready_input(
+        _("Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] ").format(market=_(category))
+    )
 
 
 def offer_manual_entry(category: str) -> bool:
     """Ask whether to type the prices that could not be read."""
     return get_bool_input(
-        f"Os preços de alguns {category} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
+        _("Os preços de alguns {market} não foram encontrados. Deseja atualizá-los manualmente? [S/N] ").format(
+            market=_(category)
+        )
     )
 
 
@@ -119,5 +126,5 @@ def update_io(config: Config) -> UpdateIO:
         go_to_market=go_to_market,
         offer_manual_entry=offer_manual_entry,
         notify=lambda notification: notify(config, notification),
-        stage=lambda stage: print(STAGE_TEXT[stage], end="\n\n"),
+        stage=lambda stage: print(_(STAGE_TEXT[stage]), end="\n\n"),
     )
