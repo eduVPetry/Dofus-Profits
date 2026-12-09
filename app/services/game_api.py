@@ -125,7 +125,8 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
 def build_recipes_by_id(
     items: dict[ItemId, GameItem], *collections: dict[str, Any]
 ) -> dict[str, dict[ItemId, IdRecipeEntry]]:
-    """The recipes per profession by item id; every profession is a key. An item without a recipe,
+    """The recipes per profession by item id; every profession is a key. An item's profession comes
+    from its type's id, so a download in any language sorts alike. An item without a recipe,
     of no known profession, or missing from the catalogue is left out, and so is an ingredient the
     catalogue does not have (an item left with none is left out too). An ingredient listed without a
     quantity counts 0."""
@@ -133,7 +134,9 @@ def build_recipes_by_id(
     for coll in collections:
         for item in coll.get("items", []):
             item_id = _item_id(item.get("ankama_id"))
-            profession = ITEM_TYPE_TO_PROFESSION.get((item.get("type") or {}).get("name", ""))
+            # By the type's id, the same in every language (a type's name is in the game's)
+            kind: dict[str, Any] = item.get("type") or {}
+            profession = ITEM_TYPE_TO_PROFESSION.get(kind.get("id", -1))  # -1: no type has it
             if not item.get("recipe") or item_id not in items or not profession:
                 continue
             ingredients: dict[ItemId, int] = {}
