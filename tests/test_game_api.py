@@ -62,8 +62,6 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
     recipes = tmp_path / "data" / "game" / "recipes"
     assert sorted(path.stem for path in recipes.glob("*.json")) == sorted(PROFESSION_TO_ITEM_TYPE)
     assert load_game_recipes(recipes / "tailor.json") == {1: {"recipe": {10: 3}}}
-    # The old form by name is no longer written
-    assert not (tmp_path / "data" / "recipes").exists() and not (tmp_path / "data" / "game_data").exists()
 
 
 def test_make_session_sets_headers() -> None:
@@ -243,7 +241,6 @@ def test_one_download_brings_every_language(monkeypatch: pytest.MonkeyPatch) -> 
         catalogue = load_game_items(get_game_items_path(language))
         assert catalogue[629] == {"name": HAT[language], "market": "equipment", "type": f"type-{language}"}
         assert catalogue[10]["name"] == WOOL[language]
-    assert get_game_items_path("pt").name == "items.json"  # Portuguese keeps the name it always had
     # The recipes are the same in every language: written once
     assert load_game_recipes(Path("data/game/recipes/tailor.json")) == {629: {"recipe": {10: 2}}}
 
@@ -277,18 +274,9 @@ def _snapshot() -> dict[str, bytes]:
 def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_api(monkeypatch, GOOD_API)
 
-    old = {
-        Path("data/recipes/ferreiro.json"): b'{"Espada": {}}',
-        Path("data/game_data/resources.csv"): b"name\nFerro\n",
-    }
-    for path, content in old.items():  # the old form, from a version that still wrote it
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
-
     game_api.download_from_api()
 
-    assert {path: path.read_bytes() for path in old} == old  # left as they are
-    assert load_game_items(Path("data/game/items.json")) == {
+    assert load_game_items(Path("data/game/items.pt.json")) == {
         1: {"name": "Espada", "market": "equipment", "level": 10, "type": "Espada"},
         2: {"name": "Ferro", "market": "resources"},
         3: {"name": "Pão", "market": "consumables"},

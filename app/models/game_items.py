@@ -1,4 +1,4 @@
-"""The game's catalogue by item id (``data/game/items.json``): each item's name, market, level and type.
+"""The game's catalogue by item id (``data/game/items.<language>.json``): each item's name, market, level and type.
 
 An item is known by its id; its name is only what the player sees, types and searches in the
 game's market. Names are not unique: two items of one market may share a name, and the market's
@@ -16,7 +16,6 @@ from pathlib import Path
 from .dofus_types import MARKETS, GameItem, ItemId
 from .i18n import _
 from .io_utils import load_game_items
-from .languages import ORIGINAL_GAME_LANGUAGE
 from .names import name_order, normalize_name
 from .path_utils import get_game_items_path
 
@@ -45,7 +44,7 @@ class GameItems:
         self._items = dict(items)
 
     @classmethod
-    def load(cls, language: str = ORIGINAL_GAME_LANGUAGE) -> GameItems:
+    def load(cls, language: str) -> GameItems:
         """The downloaded catalogue in the game's ``language``; empty before the first download. The
         file is read every time, but checked again only when it changed (``_loaded``)."""
         path = get_game_items_path(language)

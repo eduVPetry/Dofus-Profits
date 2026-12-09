@@ -1,8 +1,7 @@
 """Backups of the player's data: every data and configuration file copied to a new folder outside
 the program's, each copy checked against the original.
 
-Run by ``scripts/backup_data.py``, and by the program itself before it copies the prices to a new
-form. A backup never writes over an existing folder, and a backup folder inside the data root is
+Run by ``scripts/backup_data.py``. A backup never writes over an existing folder, and a backup folder inside the data root is
 refused (the program could back up into its own data).
 """
 
@@ -19,16 +18,8 @@ from .path_utils import data_root
 
 # Paths relative to the data root that hold the player's data
 DATA_PATHS: tuple[str, ...] = (
-    "data/servers",
     "data/prices",
-    "data/recipes",
-    "data/game_data",
     "data/game",
-    # Where the data folders were before they moved to data/: backed up too while they exist, so a backup
-    # made before moving them (or on a machine not yet moved) has everything
-    "app/servers",
-    "app/recipes",
-    "app/game_data",
     "config/config.yaml",
     "config/local.yaml",
     "config/state.yaml",
@@ -95,9 +86,8 @@ def backup(repo_root: Path, dest: Path, data_paths: tuple[str, ...] = DATA_PATHS
     return manifest
 
 
-def backup_now(backup_root: Path | None = None) -> tuple[Path, dict[str, str]]:
-    """Back up the data root into a new folder named after the current time, under ``backup_root``
-    (``DEFAULT_BACKUP_ROOT`` when not given, read at each call). Returns the folder and the manifest."""
-    root = DEFAULT_BACKUP_ROOT if backup_root is None else backup_root
-    dest = root / clock.now().strftime("%Y%m%d-%H%M%S")
+def backup_now(backup_root: Path) -> tuple[Path, dict[str, str]]:
+    """Back up the data root into a new folder named after the current time, under ``backup_root``.
+    Returns the folder and the manifest."""
+    dest = backup_root / clock.now().strftime("%Y%m%d-%H%M%S")
     return dest, backup(data_root(), dest)

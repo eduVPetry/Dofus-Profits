@@ -14,9 +14,8 @@ both as they were. Two writes in the same instant can still lose one of them.
 
 Records are keyed by the item's id (written as text, in id order), with ``sell_price``
 (items) or ``price`` (resources) and ``time_updated``. An id, unlike a name, is never
-shared by two items and stays the same in every language of the game. Fields that older
-versions stored (``craft_cost``, ``profit``, ``roi``) are ignored: those values are always
-computed from current prices, so they can never be stale.
+shared by two items and stays the same in every language of the game. Craft cost, profit
+and ROI are never stored: they are always computed from current prices, so they can never be stale.
 
 A suspicious market reading (a single-digit price no other lot backs up) is recorded as ``suspicious_reading`` (its
 time). While it is there the stored price is kept in the file but not used: the

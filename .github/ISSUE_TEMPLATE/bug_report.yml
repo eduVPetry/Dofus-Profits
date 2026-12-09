@@ -14,7 +14,7 @@ body:
       label: What happened
       description: What you did, step by step, and what the program did.
       placeholder: |
-        1. In the terminal, option 1, profession ferreiro, levels 1–50
+        1. In the terminal, option 1, profession smith, levels 1–50
         2. ...
     validations:
       required: true

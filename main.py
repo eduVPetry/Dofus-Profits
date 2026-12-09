@@ -14,16 +14,13 @@ from sys import exit
 from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from app.controllers.servers import add_server, remove_server, server_prices_dir
 from app.models.config import Config, load_config, save_state, saved_interface_language
-from app.models.english_names import rename_to_english
 from app.models.i18n import INTERFACE_LANGUAGES, N_, _, set_language
 from app.models.io_utils import DataFileError
 from app.models.languages import GAME_LANGUAGES
-from app.models.path_utils import DataLayoutError, check_data_moved
 from app.models.servers import ServerRefused, server_label
 from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
 from app.services.notifier import wait_for_pending_notifications
-from app.views.terminal_conversion import convert_prices
 from app.views.terminal_options import option1, option2, option3, option4, option5
 from app.views.ui import get_bool_input, get_integer_input, show_error
 
@@ -228,15 +225,12 @@ NOTIFY_EXIT_TIMEOUT_SECONDS = 15
 
 
 def main() -> None:
-    """Run the terminal program; a damaged data file, data left in app/ or Ctrl+C ends it with a message."""
+    """Run the terminal program; a damaged data file or Ctrl+C ends it with a message."""
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s: %(message)s")
     try:
         run()
     except DataFileError as error:
         report_data_file_error(error)
-        exit(1)
-    except DataLayoutError as error:
-        print(f"\n{error}", file=sys.stderr)
         exit(1)
     except KeyboardInterrupt, EOFError:
         # Ctrl+C outside an operation, or input closed (Ctrl+D / Ctrl+Z): leave cleanly.
@@ -247,16 +241,10 @@ def main() -> None:
 
 
 def run() -> None:
-    """Check the data, convert the prices still saved by name, refresh the recipes when old, choose
-    a server, then run the menu until Quit."""
+    """Load the configuration, refresh the recipes when old, choose a server, then run the menu until Quit."""
     set_language(saved_interface_language())  # first, so that even a problem with the files is told in it
     print("======================== Dofus Profits ========================\n")
-    check_data_moved()  # before anything is read or downloaded: data left in app/ would not be seen
-    rename_to_english()  # files older versions named in Portuguese, before anything reads them
     config: Config = load_config()
-
-    # Prices saved by item name are copied to the files by item id, after a backup and the player's yes
-    convert_prices(config, download_from_api)
 
     # Update the recipes from the API when they are older than the threshold
     if recipes_outdated(config):

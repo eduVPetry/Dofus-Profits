@@ -48,11 +48,6 @@ msgstr "'blacklists' muss eine Zuordnung nach Spielsprache sein ({languages})"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists' replaces {keys}: keep only 'blacklists'"
-msgstr "'blacklists' ersetzt {keys}: behalten Sie nur 'blacklists'"
-
-#: app/models/config.py
-#, python-brace-format
 msgid "'blacklists.{language}' has unknown keys: {keys}"
 msgstr "'blacklists.{language}' enthält unbekannte Schlüssel: {keys}"
 
@@ -201,17 +196,6 @@ msgstr "Listet auch die Gegenstände mit Rezept auf, die noch keinen Preis haben
 msgid "Also lists the recipes' ingredients that have no price yet"
 msgstr "Listet auch die Zutaten der Rezepte auf, die noch keinen Preis haben"
 
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid ""
-"An internet connection is needed once to convert the prices: the game's item catalogue could not be downloaded ({0})."
-"\n"
-"No price was converted. Try again with internet access."
-msgstr ""
-"Für die Umrechnung der Preise ist einmal eine Internetverbindung nötig: Der Katalog der Gegenstände des Spiels konnte"
-" nicht heruntergeladen werden ({0}).\n"
-"Kein Preis wurde umgerechnet. Versuchen Sie es erneut mit Internetzugang."
-
 #: app/views/ui.py
 msgid "Answer Y (yes) or N (no)."
 msgstr "Antworten Sie J (ja) oder N (nein)."
@@ -264,11 +248,6 @@ msgid ""
 msgstr ""
 "Sichert die Daten von Dofus Profits (Preise, Rezepte, Katalog und Einstellungen) in einen neuen Ordner, standardmäßig"
 " in {folder}. Jede Kopie wird geprüft; eine vorhandene Sicherung wird nie überschrieben."
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "Backup made in {0}."
-msgstr "Sicherung erstellt in {0}."
 
 #: scripts/backup_data.py
 #, python-brace-format
@@ -335,18 +314,6 @@ msgstr "Wird beendet ..."
 #: app/views/terminal_update.py
 msgid "Continue anyway? [Y/N] "
 msgstr "Trotzdem fortfahren? [J/N] "
-
-#: app/views/window.py
-msgid "Convert the prices now?"
-msgstr "Die Preise jetzt umrechnen?"
-
-#: app/views/terminal_conversion.py
-msgid "Convert the prices now? [Y/N] "
-msgstr "Die Preise jetzt umrechnen? [J/N] "
-
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "Converting the prices…"
-msgstr "Preise werden umgerechnet …"
 
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Craft cost"
@@ -585,12 +552,6 @@ msgstr "Kein Server oder Beruf in config/config.yaml."
 msgid "None (skip [{name}])"
 msgstr "Keiner ([{name}] überspringen)"
 
-#: app/views/terminal_conversion.py
-msgid "Nothing was changed. The program needs the prices converted to go on, and will ask again next time."
-msgstr ""
-"Es wurde nichts geändert. Das Programm braucht die umgerechneten Preise, um fortzufahren, und fragt beim nächsten Mal"
-" erneut."
-
 #: app/services/notifier.py
 #, python-format
 msgid "Notification not sent: %s: %s"
@@ -649,39 +610,10 @@ msgstr "Preis (leer zum Überspringen): "
 msgid "Price reading stopped"
 msgstr "Lesen der Preise angehalten"
 
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid ""
-"Prices are now kept by each item's id in the game, no longer by name: two items may have the same name, and names "
-"change with the game's language.\n"
-"The prices of these servers are still kept by name: {0}.\n"
-"To go on, the program will:\n"
-"{1}\n"
-"A price whose name is not in the game's catalogue, or is the name of more than one item, is not copied: the program "
-"says which, so you can read or type them again."
-msgstr ""
-"Preise werden jetzt nach der ID jedes Gegenstands im Spiel gespeichert, nicht mehr nach Namen: Zwei Gegenstände "
-"können denselben Namen haben, und die Namen ändern sich mit der Sprache des Spiels.\n"
-"Die Preise dieser Server sind noch nach Namen gespeichert: {0}.\n"
-"Um fortzufahren, wird das Programm:\n"
-"{1}\n"
-"Ein Preis, dessen Name nicht im Katalog des Spiels steht oder der Name mehrerer Gegenstände ist, wird nicht kopiert: "
-"Das Programm sagt, welche, damit Sie sie erneut lesen oder eingeben."
-
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "Prices of {0}"
 msgstr "Preise von {0}"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "Prices of {0} converted, except {1} that could not be copied:"
-msgstr "Preise von {0} umgerechnet, außer {1}, die nicht kopiert werden konnten:"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "Prices of {0} converted."
-msgstr "Preise von {0} umgerechnet."
 
 #: app/views/window.py
 msgid "Profession"
@@ -745,10 +677,6 @@ msgstr "In der Rangliste: {0} · Unvollständige Berechnung: {1} · Unbekannte S
 #: app/views/ranking_table.py
 msgid "Ranking"
 msgstr "Rangliste"
-
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "Read or type these prices again. They are still in the old files, in data/servers/."
-msgstr "Lesen oder geben Sie diese Preise erneut ein. Sie stehen noch in den alten Dateien, in data/servers/."
 
 #: app/views/window.py
 msgid "Read prices from the game automatically"
@@ -919,19 +847,6 @@ msgstr "Server {0} hinzugefügt."
 msgid "Server {0} removed from the list."
 msgstr "Server {0} aus der Liste entfernt."
 
-#: app/models/english_names.py
-#, python-brace-format
-msgid ""
-"Some data files exist under both their old name and their new one:\n"
-"{files}\n"
-"An older version of the program was opened after this one. Keep one file of each pair (the most recent) and delete "
-"the other, then open the program again. No file was changed."
-msgstr ""
-"Einige Datendateien gibt es unter dem alten und unter dem neuen Namen:\n"
-"{files}\n"
-"Eine frühere Version des Programms wurde nach dieser geöffnet. Behalten Sie von jedem Paar eine Datei (die neueste) "
-"und löschen Sie die andere; öffnen Sie dann das Programm erneut. Es wurde keine Datei geändert."
-
 #: app/views/window.py
 msgid "Sort by"
 msgstr "Sortieren nach"
@@ -955,15 +870,6 @@ msgstr "Aktualisierung wird angehalten …"
 #: app/services/desktop.py
 msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
 msgstr "Tesseract OCR nicht gefunden (installieren Sie es und prüfen Sie, ob es im PATH ist)"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid ""
-"The backup could not be made: {0}\n"
-"No price was converted. Nothing was changed."
-msgstr ""
-"Die Sicherung konnte nicht erstellt werden: {0}\n"
-"Kein Preis wurde umgerechnet. Es wurde nichts geändert."
 
 #: app/models/backup.py
 #, python-brace-format
@@ -1062,10 +968,6 @@ msgstr ""
 msgid "The only server on the list cannot be removed."
 msgstr "Der einzige Server der Liste kann nicht entfernt werden."
 
-#: app/views/window.py
-msgid "The price conversion was interrupted"
-msgstr "Die Umrechnung der Preise wurde unterbrochen"
-
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid ""
@@ -1086,17 +988,6 @@ msgid ""
 msgstr ""
 "Die Preise werden aus dem Spiel gelesen, wenn Sie auf das Dofus-Fenster klicken. Zum Anhalten: die Taste F8, die Maus"
 " in die obere linke Ecke des Bildschirms, ein Klick auf ein anderes Fenster oder die Schaltfläche Anhalten."
-
-#: app/views/window.py
-msgid "The prices could not be converted: an unexpected error. The conversion will be tried again next time."
-msgstr ""
-"Die Preise konnten nicht umgerechnet werden: ein unerwarteter Fehler. Die Umrechnung wird beim nächsten Mal erneut "
-"versucht."
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "The prices could not be converted: {0}. The conversion will be tried again next time."
-msgstr "Die Preise konnten nicht umgerechnet werden: {0}. Die Umrechnung wird beim nächsten Mal erneut versucht."
 
 #: app/controllers/window_update.py main.py
 msgid "The prices obtained so far were saved."
@@ -1119,20 +1010,6 @@ msgstr "Die Preise einiger Einträge aus {market} wurden nicht gefunden. Von Han
 #: app/views/window.py
 msgid "The program says which market to open in the game."
 msgstr "Das Programm sagt, welchen Verkaufsstand Sie im Spiel öffnen sollen."
-
-#: app/models/path_utils.py
-#, python-brace-format
-msgid ""
-"The program's data now lives in the data/ folder (it was in app/ before), but there is still data in the old place:\n"
-"{folders}\n"
-"Move each of these folders to data/ (for example, app/servers to data/servers) and open the program again. No file "
-"was changed. If you like, make a backup first: python scripts/backup_data.py"
-msgstr ""
-"Die Daten des Programms liegen jetzt im Ordner data/ (vorher in app/), aber am alten Ort gibt es noch Daten:\n"
-"{folders}\n"
-"Verschieben Sie jeden dieser Ordner nach data/ (zum Beispiel app/servers nach data/servers) und öffnen Sie das "
-"Programm erneut. Keine Datei wurde geändert. Wenn Sie möchten, erstellen Sie vorher eine Sicherung: python "
-"scripts/backup_data.py"
 
 #: app/views/window.py
 msgid "The progress of price updates shows here."
@@ -1174,10 +1051,6 @@ msgstr "Die Aktualisierung hat nicht begonnen"
 #: app/controllers/window_update.py
 msgid "The update was interrupted"
 msgstr "Die Aktualisierung wurde unterbrochen"
-
-#: app/views/window.py
-msgid "The window closes when the price conversion ends."
-msgstr "Das Fenster schließt sich, wenn die Umrechnung der Preise fertig ist."
 
 #: app/views/window.py
 msgid "The window closes when the recipe update ends."
@@ -1436,10 +1309,6 @@ msgstr "Konsumgüter"
 msgid "content with an unexpected structure: {detail}"
 msgstr "Inhalt mit unerwarteter Struktur: {detail}"
 
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "copy the prices to data/prices/. The old files, in data/servers/, are neither changed nor deleted."
-msgstr "die Preise nach data/prices/ kopieren. Die alten Dateien in data/servers/ werden weder geändert noch gelöscht."
-
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "craftable {market}"
@@ -1453,10 +1322,6 @@ msgstr "aktuell: {0}"
 #: scripts/backup_data.py
 msgid "destination folder (must not exist yet)"
 msgstr "Zielordner (darf noch nicht existieren)"
-
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "download the game's item catalogue from the API (an internet connection is needed);"
-msgstr "den Katalog der Gegenstände des Spiels über die API herunterladen (eine Internetverbindung ist nötig);"
 
 #: app/models/dofus_types.py
 msgid "equipment"
@@ -1537,11 +1402,6 @@ msgstr "Stufe {level}"
 msgid "lumberjack"
 msgstr "Holzfäller"
 
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "make a backup of your data in {0};"
-msgstr "eine Sicherung Ihrer Daten in {0} erstellen;"
-
 #: app/services/auto.py
 msgid "market not found on screen"
 msgstr "Verkaufsstand nicht auf dem Bildschirm gefunden"
@@ -1602,18 +1462,6 @@ msgstr "nicht gefunden ({reason})"
 #: app/views/price_dialogs.py
 msgid "not saved"
 msgstr "nicht gespeichert"
-
-#: app/models/config.py
-msgid ""
-"notifications now go to the phone through ntfy, not by e-mail: replace 'recipients' (and 'sender') with 'topic' (see "
-"config/local.example.yaml)"
-msgstr ""
-"Benachrichtigungen gehen jetzt über ntfy an das Handy, nicht per E-Mail: Ersetzen Sie 'recipients' (und 'sender') "
-"durch 'topic' (siehe config/local.example.yaml)"
-
-#: app/models/io_utils.py
-msgid "number"
-msgstr "Zahl"
 
 #: app/models/io_utils.py
 #, python-brace-format
@@ -1695,10 +1543,6 @@ msgstr "das Dofus-Fenster hat den Fokus nicht innerhalb von {seconds} s erhalten
 msgid "the Dofus window lost the focus"
 msgstr "das Dofus-Fenster hat den Fokus verloren"
 
-#: app/models/price_copy.py
-msgid "the catalogue by id has not been downloaded yet"
-msgstr "der Katalog nach ID wurde noch nicht heruntergeladen"
-
 #: app/models/config.py app/models/io_utils.py
 #, python-brace-format
 msgid "the file could not be read ({error})"
@@ -1729,11 +1573,6 @@ msgstr "das Preisfenster des Gegenstands hat sich nicht geöffnet"
 #: app/services/automation.py
 msgid "the mouse in the top left corner of the screen"
 msgstr "die Maus in die obere linke Ecke des Bildschirms"
-
-#: app/models/price_copy.py
-#, python-brace-format
-msgid "the prices of {server} were already copied: {path}"
-msgstr "die Preise von {server} wurden bereits kopiert: {path}"
 
 #: app/services/auto.py
 msgid "the search found no item"
@@ -1813,16 +1652,6 @@ msgstr "{0} Rezept(e) für {1} ohne bekannte Stufe sind nicht im Bereich enthalt
 #, python-brace-format
 msgid "{0} — {1}"
 msgstr "{0} — {1}"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "{0}: [{1}] is not in the game's catalogue"
-msgstr "{0}: [{1}] steht nicht im Katalog des Spiels"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "{0}: [{1}] is the name of {2} items"
-msgstr "{0}: [{1}] ist der Name von {2} Gegenständen"
 
 #: app/controllers/window_update.py
 #, python-brace-format

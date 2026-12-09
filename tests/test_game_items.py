@@ -104,19 +104,19 @@ def test_items_are_grouped_by_market_in_the_order_the_markets_are_read() -> None
 
 
 def test_the_catalogue_is_loaded_from_the_downloaded_file() -> None:
-    assert len(GameItems.load()) == 0  # before the first download
+    assert len(GameItems.load("pt")) == 0  # before the first download
 
-    save_by_id(CATALOGUE, get_game_items_path())
+    save_by_id(CATALOGUE, get_game_items_path("pt"))
 
-    assert GameItems.load().ids_named("Astuto") == [45, 46]
+    assert GameItems.load("pt").ids_named("Astuto") == [45, 46]
 
 
 def test_the_catalogue_is_checked_again_only_when_its_file_changed() -> None:
-    path = get_game_items_path()
+    path = get_game_items_path("pt")
     save_by_id(CATALOGUE, path)
-    first = GameItems.load()
+    first = GameItems.load("pt")
 
-    assert GameItems.load() is first
+    assert GameItems.load("pt") is first
 
     # The same size and the same time: only the bytes tell that it changed
     before = path.stat()
@@ -124,28 +124,28 @@ def test_the_catalogue_is_checked_again_only_when_its_file_changed() -> None:
     os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
     assert path.stat().st_size == before.st_size
 
-    assert GameItems.load().name(44) == "Escudo"
+    assert GameItems.load("pt").name(44) == "Escudo"
 
 
 def test_a_catalogue_damaged_after_it_was_read_is_refused() -> None:
-    path = get_game_items_path()
+    path = get_game_items_path("pt")
     save_by_id(CATALOGUE, path)
-    GameItems.load()
+    GameItems.load("pt")
 
     path.write_text("{", encoding="utf-8")
 
     with pytest.raises(DataFileError):
-        GameItems.load()
+        GameItems.load("pt")
 
 
 def test_a_catalogue_removed_after_it_was_read_is_empty() -> None:
-    path = get_game_items_path()
+    path = get_game_items_path("pt")
     save_by_id(CATALOGUE, path)
-    GameItems.load()
+    GameItems.load("pt")
 
     path.unlink()
 
-    assert len(GameItems.load()) == 0
+    assert len(GameItems.load("pt")) == 0
 
 
 def test_each_game_language_has_its_own_catalogue() -> None:

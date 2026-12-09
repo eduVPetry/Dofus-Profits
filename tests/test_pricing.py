@@ -59,10 +59,10 @@ def test_positive_integers_are_prices(value: int) -> None:
 @pytest.mark.parametrize(
     "value",
     [None, 0, -1, True, False, 1.5, "100", {}],
-    ids=["absent", "legacy-zero", "ocr-sentinel", "true", "false", "float", "str", "dict"],
+    ids=["absent", "zero", "ocr-sentinel", "true", "false", "float", "str", "dict"],
 )
 def test_everything_else_is_unknown(value: object) -> None:
-    # A stored 0 is how older versions recorded a failed reading, not a price; the market does not accept a 0-kama listing
+    # The market does not accept a 0-kama listing
     assert known_price(value) is None
 
 

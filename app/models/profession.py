@@ -53,16 +53,16 @@ class Profession:
     recipes_path: Path
 
     @classmethod
-    def load(cls, server: str, name: str, catalogue: GameItems | None = None) -> Profession:
-        """Load the files of ``name`` on ``server``, and the catalogue unless it is given; a damaged
-        file raises naming it."""
+    def load(cls, server: str, name: str, catalogue: GameItems) -> Profession:
+        """Load the files of ``name`` on ``server``, with the game's ``catalogue``; a damaged file
+        raises naming it."""
         recipes_path = get_game_recipes_path(name)
         return cls(
             name=name,
             items=PriceBook.items(get_item_prices_path(server, name)),
             recipes=load_game_recipes(recipes_path),
             resources=PriceBook.resources(get_resource_prices_path(server)),
-            catalogue=GameItems.load() if catalogue is None else catalogue,
+            catalogue=catalogue,
             recipes_path=recipes_path,
         )
 
