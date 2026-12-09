@@ -1,16 +1,16 @@
-# Teste de empacotamento (Fase 9)
+# Packaging proof (Phase 9)
 
-Um programa mínimo, separado do Dofus Profits, para responder a uma pergunta antes da janela para jogadores (`docs/IMPLEMENTATION_PLAN.md`, §7): **uma janela PySide6 que usa o Tesseract, empacotada com o PyInstaller, roda num computador sem Python e sem Tesseract instalados?**
+A minimal program, separate from Dofus Profits, that answers one question before the window is offered to players (`docs/IMPLEMENTATION_PLAN.md`, §7): **does a PySide6 window that uses Tesseract, packaged with PyInstaller, run on a computer with neither Python nor Tesseract installed?**
 
-Ao abrir, o programa desenha um título de item (`Machado Vôr'Om`) e um preço (`1.500`), salva as imagens numa pasta com acento, lê de volta e passa pelo Tesseract com as mesmas configurações do programa. Cada verificação aparece como **OK** ou **FALHOU**, e a última linha diz **TUDO CERTO** ou **HÁ FALHAS**.
+When it opens, the program draws an item title (`Machado Vôr'Om`) and a price (`1.500`), saves the images in a folder whose name has an accent, reads them back and runs them through Tesseract with the same settings as the application. Each check is shown as **OK** or **FALHOU** (failed), and the last line says **TUDO CERTO** (all good) or **HÁ FALHAS** (there are failures).
 
-O Tesseract e os modelos de inglês e português vão **dentro** da pasta gerada.
+Tesseract and its English and Portuguese models go **inside** the folder that is built.
 
 ## Windows
 
-### 1. Gerar (no computador com Python)
+### 1. Build it (on the computer with Python)
 
-Precisa do Python 3.15 e do Tesseract com o modelo de português, como no README principal. Na pasta do projeto, no PowerShell:
+You need Python 3.15 and Tesseract with the Portuguese model, as in the main README. In the project's folder, in PowerShell:
 
 ```powershell
 py -3.15 -m venv packaging\proof\.venv
@@ -18,57 +18,57 @@ packaging\proof\.venv\Scripts\python -m pip install -r packaging\proof\requireme
 packaging\proof\.venv\Scripts\python packaging\proof\build.py
 ```
 
-Esse ambiente é só do teste, separado do `.venv` do programa. O Tesseract é procurado no `PATH`; se não estiver, use `--tesseract "C:\caminho\do\Tesseract-OCR"`.
+This environment is the proof's own, separate from the application's `.venv`. Tesseract is looked for on the `PATH`; if it is not there, pass `--tesseract "C:\path\to\Tesseract-OCR"`.
 
-O resultado é a pasta `packaging\proof\out\dist\DofusProfitsProof`. Ela não é versionada.
+The result is the folder `packaging\proof\out\dist\DofusProfitsProof`. It is not tracked in Git.
 
-### 2. Testar (num Windows sem Python e sem Tesseract)
+### 2. Test it (on a Windows without Python or Tesseract)
 
-O teste só vale num Windows **sem** Python e **sem** Tesseract instalados; no computador onde foi gerado, ele passaria de qualquer jeito. Opções:
-- outro computador;
-- a **Área Restrita do Windows** (Windows Sandbox), um Windows limpo que é descartado ao fechar. Existe nas edições Pro, Enterprise e Education e precisa ser ativada em *Recursos do Windows*.
+The test only counts on a Windows with **neither** Python **nor** Tesseract installed; on the computer that built it, it would pass anyway. Either:
+- another computer;
+- **Windows Sandbox**, a clean Windows that is thrown away when closed. It comes with the Pro, Enterprise and Education editions, and must be turned on in *Windows Features*.
 
-Passos:
-1. Compacte a pasta `DofusProfitsProof` inteira num `.zip` e copie para o outro Windows.
-2. Extraia e abra `DofusProfitsProof.exe`.
-3. Se aparecer "O Windows protegeu o computador", clique em **Mais informações** → **Executar assim mesmo**. Anote se apareceu: é um dos riscos do plano (programa sem assinatura).
+Steps:
+1. Compress the whole `DofusProfitsProof` folder into a `.zip` and copy it to the other Windows.
+2. Extract it and open `DofusProfitsProof.exe`.
+3. If "Windows protected your PC" appears, click **More info** → **Run anyway**. Note whether it appeared: it is one of the plan's risks (an unsigned program).
 
-### 3. O que relatar
+### 3. What to report
 
-- O texto da janela (pode copiar com Ctrl+A, Ctrl+C).
-- Se o aviso do Windows apareceu.
-- O tamanho da pasta e do `.zip`.
+- The window's text (Ctrl+A, Ctrl+C copies it).
+- Whether the Windows warning appeared.
+- The size of the folder and of the `.zip`.
 
 ## Linux
 
-### Para distribuir: dentro de um contêiner Debian 12
+### To distribute: inside a Debian 12 container
 
-O programa gerado só roda em sistemas com uma `glibc` igual ou mais nova que a do sistema onde foi gerado: gerado no Fedora 45, exige a 2.44. Por isso a versão para distribuir é gerada num contêiner **Debian 12** (glibc 2.36, Tesseract 5.3), com o Podman ou o Docker:
+The program built only runs on systems whose `glibc` is the same as, or newer than, the one it was built on: built on Fedora 45, it needs 2.44. So the version to distribute is built in a **Debian 12** container (glibc 2.36, Tesseract 5.3), with Podman or Docker:
 
 ```bash
 packaging/proof/linux/build.sh
 packaging/proof/out/dist-linux/DofusProfitsProof/DofusProfitsProof --self-test
 ```
 
-O script usa o Podman se estiver instalado, senão o Docker (`CONTAINER_ENGINE=docker` força o Docker). A imagem só é criada se as verificações passarem dentro do contêiner. O Python 3.15 é instalado pelo `uv` dentro dele: o Debian 12 não o tem.
+The script uses Podman if it is installed, else Docker (`CONTAINER_ENGINE=docker` forces Docker). The image is only created if the checks pass inside the container. Python 3.15 is installed by `uv` inside it, since Debian 12 does not have it.
 
-**Roda em:** sistemas com glibc 2.36 ou mais nova (Debian 12, Ubuntu 23.04, Fedora 37, ou mais novos). **Não roda** no Ubuntu 22.04 (glibc 2.35). O próprio Qt não desce disso: o PySide6 6.12 exige a glibc 2.34.
+**Runs on:** systems with glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37, or newer). **Does not run** on Ubuntu 22.04 (glibc 2.35). Qt itself goes no lower: PySide6 6.12 needs glibc 2.34.
 
-**Precisa do sistema** só o que todo desktop tem: as bibliotecas gráficas (`libGL`, `libEGL`, que dependem do driver de vídeo e por isso não vão junto) e fontes. O Tesseract e o Python vão dentro.
+**Needs from the system** only what every desktop has: the graphics libraries (`libGL` and `libEGL`, which depend on the video driver and so are not bundled) and fonts. Tesseract and Python go inside.
 
-### Para testar só nesta máquina
+### To test on this machine only
 
 ```bash
 uv venv --python 3.15 packaging/proof/.venv
 uv pip install --python packaging/proof/.venv -r packaging/proof/requirements.txt
 packaging/proof/.venv/bin/python packaging/proof/build.py
-packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof              # janela
-packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof --self-test  # só o texto, sem janela
+packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof              # the window
+packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof --self-test  # the text only, no window
 ```
 
-## Verificação do código
+## Checking the code
 
-O `mypy` e o `deptry` do projeto ignoram `packaging/`: o PySide6 e o PyInstaller não são dependências do programa. Para conferir os tipos com o ambiente do teste:
+The project's `mypy` and `deptry` leave out `packaging/`: PySide6 and PyInstaller are not dependencies of the application. To check the types with the proof's environment:
 
 ```bash
 MYPYPATH=typings .venv/bin/mypy --strict --python-version 3.15 --config-file /dev/null \
