@@ -11,7 +11,7 @@ confirmed, as in the terminal. Each tab can also list what has no price yet: eve
 recipe, or every ingredient of every profession's recipes.
 
 Atualizar preços runs the terminal's price update for the profession and level range shown
-(``app/controllers/window_update.py``), and Reler preços rereads the prices of the items or
+(``app/controllers/window_update.py``), or in the Recursos tab for every resource listed, and Reler preços rereads the prices of the items or
 resources selected: the items, then their ingredients, market by market, read from the game in
 a background thread or typed, as the switch Ler preços do jogo automaticamente says (the same
 setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
@@ -387,9 +387,7 @@ class RankingWindow(QMainWindow):
         self.reread_resources.setText(_("Reler preços selecionados"))
         self.reread_resources.setToolTip(_("Lê de novo o preço de compra dos recursos selecionados, mesmo os recentes"))
         self.update_prices.setText(_("Atualizar preços…"))
-        self.update_prices.setToolTip(
-            _("Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes")
-        )
+        self._explain_update()
         self.stop.setText(_("Parar"))
         self.reading.setText(_("Ler preços do jogo automaticamente"))
         self._explain_reading()
@@ -502,7 +500,8 @@ class RankingWindow(QMainWindow):
         self.resources.header().sectionClicked.connect(self.sort_resources_by_column)
         for box in (self.first_level, self.last_level, self.user_level):
             box.valueChanged.connect(self.show_ranking)
-        self.update_prices.clicked.connect(self.start_update)
+        self.update_prices.clicked.connect(self.start_tab_update)
+        self.tabs.currentChanged.connect(self._explain_update)
         self.stop.clicked.connect(self.stop_update)
         self.reading.toggled.connect(self.switch_reading)
         self.game_language.activated.connect(self.choose_game_language)  # chosen by the player only
@@ -979,6 +978,47 @@ class RankingWindow(QMainWindow):
             user = self.user_level.value()
             return max(MIN_LEVEL, user - XP_LEVEL_WINDOW), user
         return self.chosen_levels()
+
+    def _on_resources_tab(self) -> bool:
+        """True when the Recursos tab is the one shown."""
+        return self.tabs.currentIndex() == 1
+
+    def _explain_update(self) -> None:
+        """The tooltip of Atualizar preços says what it updates in the tab shown."""
+        if self._on_resources_tab():
+            tip = _("Atualiza os preços de compra dos recursos listados; os recentes são mantidos")
+        else:
+            tip = _("Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes")
+        self.update_prices.setToolTip(tip)
+
+    def start_tab_update(self) -> None:
+        """Atualizar preços: the items of the levels shown in the Itens tab, the resources listed in
+        the Recursos tab."""
+        if self._on_resources_tab():
+            self.start_resources_update()
+        else:
+            self.start_update()
+
+    def start_resources_update(self) -> None:
+        """The price update on every resource listed (the search does not count): their buy prices,
+        recent ones kept."""
+        items = self.resources.listed()
+        if self._data is None or self.running is not None:
+            return
+        if not items:
+            self.statusBar().showMessage(_("Não há recursos listados."))
+            return
+        question = _("Atualizar os preços de compra de {0} recurso(s) listado(s)?").format(len(items))
+        question += "\n\n" + _("Os preços recentes são mantidos.") + " " + self._how_prices_come()
+        if not self._prompts.confirm_update(question):
+            return
+        book, catalogue = self._data.resources, self._data.catalogue
+        blacklist, hours = self._config.blacklist.resources, self._config.thresholds.resource_update_hours
+        self._run(
+            lambda io: update_resources(
+                book, items, catalogue=catalogue, blacklist=blacklist, io=io, max_age_hours=hours
+            )
+        )
 
     def start_update(self) -> None:
         """Confirm with the item count, as the terminal does for a level range, then update in the background."""
