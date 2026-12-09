@@ -1,4 +1,4 @@
-"""The focused window on KDE Wayland, from KDE's window manager (Q-09): faked KWin and D-Bus.
+"""The focused window on KDE Wayland, from KDE's window manager: faked KWin and D-Bus.
 
 The real connection (jeepney, ``app/services/desktop.py``) needs a desktop session; what the tracker does
 with KWin's reports, and its fail-safe, are tested here on every platform.
@@ -24,6 +24,8 @@ Report = tuple[str, str, str]
 
 
 class FakeBus:
+    """One connection to the fake KWin: calls are checked, reports wait in an inbox."""
+
     def __init__(self, kwin: FakeKWin, name: str) -> None:
         self.kwin = kwin
         self.name = name
@@ -36,10 +38,12 @@ class FakeBus:
     def call(
         self, path: str, interface: str, method: str, signature: str = "", body: tuple[object, ...] = ()
     ) -> tuple[object, ...]:
+        """Record a call to KWin and return its answer."""
         self.kwin.calls.append((path, interface, method, body))
         return self.kwin.answer(path, interface, method, signature, body)
 
     def next_call(self, timeout: float) -> tuple[str, str, tuple[object, ...]] | None:
+        """The next report in the inbox, or None after ``timeout``."""
         self.handled = self.handed  # the tracker asks again only once it is done with the last one
         try:
             item = self.inbox.get(timeout=timeout)
@@ -58,6 +62,7 @@ class FakeBus:
         _until(lambda: self.handled >= sent)
 
     def close(self) -> None:
+        """Close the connection; it fails when KWin has gone away."""
         self.closed = True
         if self.kwin.gone:
             raise OSError("connection already closed")
@@ -65,7 +70,7 @@ class FakeBus:
 
 class FakeKWin:
     """KWin's scripting over the session bus, as the tracker uses it. The paths, interfaces and
-    signatures are KWin's own (as on the owner's Plasma 6.8.4): a call that differs fails."""
+    signatures are KWin's own (as on Plasma 6.8.4): a call that differs fails."""
 
     def __init__(self, first: Report | None = GAME_REPORT, load_result: object = 3) -> None:
         self.first = first  # what the script reports when it runs; None: it never reports
@@ -76,6 +81,7 @@ class FakeKWin:
         self.gone = False  # KWin restarted, or the session bus went away: every call fails
 
     def connect(self) -> FakeBus:
+        """Open a new connection to the fake KWin."""
         bus = FakeBus(self, f":1.{100 + len(self.buses)}")
         self.buses.append(bus)
         return bus
@@ -83,6 +89,7 @@ class FakeKWin:
     def answer(
         self, path: str, interface: str, method: str, signature: str, body: tuple[object, ...]
     ) -> tuple[object, ...]:
+        """Answer a call as KWin's scripting does, checking its path, interface and signature."""
         if self.gone:
             raise OSError("org.freedesktop.DBus.Error.NoReply")
         if method == "run":
@@ -125,6 +132,7 @@ def proc(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def started(proc: Path) -> Iterator[tuple[FocusTracker, FakeKWin]]:
+    """A tracker started on the fake KWin, stopped after the test."""
     kwin = FakeKWin()
     tracker = FocusTracker.start(kwin.connect, proc=proc)
     assert tracker is not None
@@ -133,6 +141,7 @@ def started(proc: Path) -> Iterator[tuple[FocusTracker, FakeKWin]]:
 
 
 def _until(condition: Callable[[], bool]) -> None:
+    """Wait until ``condition`` holds (at most 2 s)."""
     deadline = time.monotonic() + 2
     while not condition():
         assert time.monotonic() < deadline, "timed out"
@@ -187,6 +196,7 @@ def test_other_calls_are_ignored(
 
 # ---------------------------------------------------------------- the cursor
 def _cursor(kwin: FakeKWin, x: str, y: str, width: str = "2048", height: str = "1152") -> None:
+    """Have the script report the cursor, in KWin's logical units."""
     kwin.report(x, y, width, height, method="pointer")
 
 
@@ -196,7 +206,7 @@ def test_the_cursor_comes_from_kwin_in_screen_pixels(started: tuple[FocusTracker
     assert "workspace.cursorPosChanged.connect(pointer)" in script
     assert tracker.pointer(2560, 1440) is None  # nothing reported yet: unknown, not (0, 0)
 
-    # The owner's screen: 2560 × 1440 pixels at 125 %, so KWin counts 2048 × 1152
+    # A 2560 × 1440 screen at 125 %, so KWin counts 2048 × 1152
     _cursor(kwin, "1024", "576")
     assert tracker.pointer(2560, 1440) == (1280, 720)
     _cursor(kwin, "230.4", "0")
@@ -310,6 +320,7 @@ def test_a_script_left_by_an_interrupted_run_is_unloaded_first(proc: Path) -> No
 
 
 def _no_bus() -> FakeBus:
+    """No session bus can be reached."""
     raise OSError("no session bus")
 
 

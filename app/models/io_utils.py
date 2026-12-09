@@ -64,6 +64,7 @@ _REPLACE_RETRY_DELAY_S = 0.1
 
 
 def _replace(src: str, dst: Path) -> None:
+    """``os.replace``, retried a few times when Windows reports the destination busy."""
     # On Windows, os.replace fails with PermissionError while another process
     # (antivirus, indexer, editor) briefly holds the destination open.
     for attempt in range(_REPLACE_RETRIES):
@@ -163,14 +164,17 @@ _MAX_REPORTED_PROBLEMS = 10
 
 
 def _is_int(value: object) -> bool:
+    """True for an int that is not a bool (JSON's true would otherwise pass)."""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _is_number(value: object) -> bool:
+    """True for an int or a float that is not a bool."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _is_timestamp(value: object) -> bool:
+    """True for an ISO date-time string."""
     if not isinstance(value, str):
         return False
     try:
@@ -188,6 +192,9 @@ Rules = dict[str, tuple[Callable[[object], bool], str]]
 def _check_fields(
     name: str, entry: object, rules: Rules, problems: list[str], *, required: frozenset[str] = frozenset()
 ) -> None:
+    """Check one record against ``rules`` (field -> test) and its ``required`` fields;
+    each problem is added to ``problems`` with the record's name.
+    """
     if not isinstance(entry, dict):
         problems.append(f"[{name}]: esperado um objeto, encontrado {type(entry).__name__}")
         return
@@ -199,6 +206,7 @@ def _check_fields(
 
 
 def _raise_if_problems(path: Path, problems: list[str]) -> None:
+    """Raise one error listing the first problems found in ``path``, if there is any."""
     if problems:
         shown = problems[:_MAX_REPORTED_PROBLEMS]
         more = len(problems) - len(shown)
@@ -223,6 +231,7 @@ _RESOURCE_RULES: Rules = {
 
 
 def _is_recipe(value: object) -> bool:
+    """True for a mapping of ingredient names to whole quantities."""
     return isinstance(value, dict) and all(isinstance(k, str) and _is_int(q) for k, q in value.items())
 
 
@@ -233,6 +242,7 @@ _RECIPE_RULES: Rules = {
 
 
 def load_items(path: Path) -> dict[str, ItemEntry]:
+    """A profession's item prices, every record checked; a wrong file raises naming it."""
     data = load_data(path)
     problems: list[str] = []
     for name, entry in data.items():
@@ -242,6 +252,7 @@ def load_items(path: Path) -> dict[str, ItemEntry]:
 
 
 def load_recipes(path: Path) -> dict[str, RecipeEntry]:
+    """A profession's recipes, every record checked; a wrong file raises naming it."""
     data = load_data(path)
     problems: list[str] = []
     for name, entry in data.items():
@@ -251,6 +262,7 @@ def load_recipes(path: Path) -> dict[str, RecipeEntry]:
 
 
 def load_resources(path: Path) -> dict[str, ResourceEntry]:
+    """A server's resource prices, every record checked; a wrong file raises naming it."""
     data = load_data(path)
     problems: list[str] = []
     for name, entry in data.items():
@@ -283,6 +295,7 @@ def load_csv_data(filename: Path) -> list[str]:
 
 
 def save_csv_data(items: list[dict[str, Any]], filename: Path, *, fields: list[str] | None = None) -> None:
+    """Write ``items`` as CSV atomically, with ``fields`` as the columns (default: the first row's keys)."""
     if not items:
         print(f"No data to write for {filename}")
         return

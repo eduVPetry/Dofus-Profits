@@ -1,4 +1,4 @@
-"""PER-05 / D-4: one data root, independent of the working directory."""
+"""One data root, independent of the working directory, so the program finds its data wherever it is started."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def test_relative_override_is_resolved_once(monkeypatch: pytest.MonkeyPatch, tmp
     assert path_utils.data_root() == tmp_path / "dados"
 
 
-# Every helper, as the original per-function tests did (they asserted the old CWD rule, replaced in Phase 6).
+# Every helper resolves under the data root, not the working directory.
 @pytest.mark.parametrize(
     "helper, expected",
     [
@@ -71,7 +71,7 @@ def test_every_helper_is_absolute_under_the_data_root(
 
 
 def test_data_left_in_the_old_folders_is_refused(tmp_path: Path) -> None:
-    # D-32: the data moved from app/ to data/; a copy left behind would not be seen
+    # The data moved from app/ to data/; a copy left behind would not be seen
     (tmp_path / "app" / "servers" / "draco").mkdir(parents=True)
     (tmp_path / "app" / "servers" / "draco" / "recursos.json").write_text("{}", encoding="utf-8")
     (tmp_path / "app" / "recipes").mkdir(parents=True)  # empty: nothing left there

@@ -1,7 +1,7 @@
-"""Where the prices are on a screenshot of the market (INT-02, D-6).
+"""Where the prices are on a screenshot of the market.
 
 The game draws its interface at a size that does not follow the screen size: on
-the owner's screenshots (2560x1440, 125 % system scaling) it is 1.25 times larger
+screenshots of a 2560x1440 screen at 125 % system scaling it is 1.25 times larger
 on Windows than on Fedora. Fixed screen fractions therefore cannot work.
 Instead, the price rows of the item panel are found by their colour, and the
 lot and price cells are cut at fixed fractions of each row, which do scale with
@@ -39,18 +39,18 @@ TITLE_SPAN_X = (0.18, 1.04)
 TITLE_SPAN_Y = (-4.6, -3.6)
 # Items of a set have one more line under the title ("Conjunto do Boon"), which pushes
 # the rows down: their title is this many row heights higher still (reads from -0.45
-# to -0.7 on the owner's Fedora capture of Boonihime).
+# to -0.7 on a Fedora capture of Boonihime).
 SET_LINE_SHIFT = -0.56
 # "Preço médio" has a chart button, taller than the text, except for an item never sold
 # ("Preço médio: 0"): without it the lines are shorter, so the rows come up and the title is
-# this many row heights lower from them. Measured on the owner's Fedora captures (2026-12-08):
+# this many row heights lower from them. Measured on Fedora captures:
 # Gorro do Gluende, a set item, read from -5.05 to -4.70 without the button, against -5.30 to
 # -4.90 for set items with it; its title was read as "Gorro do Eluende" and the item refused.
 NO_CHART_SHIFT = 0.23
-# Since a game update (owner, 2026-12-08), a lot nobody sells has its own row, with "Nenhuma
+# A lot nobody sells has its own row (since a game update in December 2026), with "Nenhuma
 # oferta" where the price and the COMPRAR button would be. The text starts at 0.65 of the row,
 # inside the price cell, so a digit could be misread there. Such a row has no button: where the
-# button sits, it shows the plain row background. On the owner's capture (Madeira carcomida,
+# button sits, it shows the plain row background. On a capture of Madeira carcomida (a
 # lot of 1.000) that was 0.69 of the button's place, against 0.00 for the rows with offers.
 BUY_BUTTON = (0.77, 0.95)  # horizontal span of the COMPRAR button within the row
 NO_OFFER_MIN_PLAIN = 0.4  # share of plain row background there above which the row has no offer
@@ -58,20 +58,25 @@ NO_OFFER_MIN_PLAIN = 0.4  # share of plain row background there above which the 
 
 @dataclass(frozen=True)
 class Box:
+    """A rectangle on the screenshot, in pixels."""
+
     x: int
     y: int
     w: int
     h: int
 
     def crop(self, img: Img) -> Img:
+        """The part of ``img`` inside the box."""
         return img[self.y : self.y + self.h, self.x : self.x + self.w]
 
     def part(self, span: tuple[float, float]) -> Box:
+        """The horizontal slice of the box between two fractions of its width."""
         left, right = span
         return Box(self.x + round(left * self.w), self.y, round((right - left) * self.w), self.h)
 
 
 def _row_candidates(img: Img) -> list[Box]:
+    """Every band of the price rows' colour on the screenshot, unfiltered."""
     distance = np.abs(img.astype(np.int16) - np.array(ROW_BGR, dtype=np.int16)).max(axis=2)
     mask = (distance <= COLOR_TOLERANCE).astype(np.uint8)
     closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))  # joins gaps in the band
@@ -105,10 +110,12 @@ def find_price_rows(img: Img) -> list[Box]:
 
 
 def lot_cell(row: Box) -> Box:
+    """Where a row shows its lot size (1, 10, 100 or 1.000)."""
     return row.part(LOT_CELL)
 
 
 def price_cell(row: Box) -> Box:
+    """Where a row shows its price."""
     return row.part(PRICE_CELL)
 
 
@@ -121,6 +128,9 @@ def has_offer(img: Img, row: Box) -> bool:
 
 
 def title_cell(first_row: Box, set_item: bool = False, chart_button: bool = True) -> Box:
+    """Where the item window's title is, from its first price row. Set items have one more line
+    under the title, and an item never sold has no chart button: both move the rows.
+    """
     left, right = TITLE_SPAN_X
     top, bottom = TITLE_SPAN_Y
     shift = (SET_LINE_SHIFT if set_item else 0.0) + (0.0 if chart_button else NO_CHART_SHIFT)
@@ -190,6 +200,7 @@ def find_result_list(img: Img) -> Box | None:
 
 
 def search_box(result_list: Box) -> Target:
+    """Where to click to type in the market's search box, from the result list's outline."""
     cx, cy, jx, jy = SEARCH_BOX
     return Target(
         result_list.x + round(cx * result_list.w),

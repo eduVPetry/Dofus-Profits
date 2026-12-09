@@ -1,9 +1,9 @@
-"""The clipboard, shared by the CLI and the automation (Q-08).
+"""The clipboard, shared by the terminal and the automation.
 
 The market search is filled by pasting the item name into the game. Under a
 Wayland session the game runs on XWayland and pastes from the X clipboard, but
 pyperclip picks the Wayland clipboard (wl-copy), which X does not see: measured on
-KDE (owner's Fedora), the X clipboard had no owner after a copy, and the game
+Fedora with KDE, no program held the X clipboard after a copy, and the game
 pasted nothing. So under Wayland the X clipboard is used, through xclip.
 """
 
@@ -37,6 +37,7 @@ def problem() -> str | None:
 
 
 def _configure() -> None:
+    """Choose the clipboard once: X's through xclip under Wayland, else pyperclip's default."""
     global _configured
     if not _configured:
         if x_clipboard_needed() and shutil.which("xclip") is not None:
@@ -45,10 +46,12 @@ def _configure() -> None:
 
 
 def copy(text: str) -> None:
+    """Put ``text`` on the clipboard the game pastes from."""
     _configure()
     pyperclip.copy(text)  # looked up at call time: set_clipboard replaces it
 
 
 def paste() -> str:
+    """The clipboard's text."""
     _configure()
     return str(pyperclip.paste())

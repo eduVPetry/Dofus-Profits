@@ -1,13 +1,13 @@
-"""Option 2 sort orders (domain). Semantics moved unchanged from ``main.option2`` (Q-04).
+"""The ranking's sort orders: pure functions over the items' valuations.
 
-Convention kept from the original: every order puts the *best* item last, so
-it ends up next to the prompt at the bottom of the terminal.
+Every order puts the *best* item last, so in the terminal it ends up next to the prompt
+at the bottom of the screen; the window reverses the list to show the best item on top.
 
-D-7: an item whose valuation lacks a value that the chosen sort needs is not
-ranked; it is returned separately so the caller can still show it. Sort 2
-(level) needs no price, so it ranks every item.
+An item whose valuation lacks a value that the chosen sort needs is not ranked: it is
+returned separately so the caller can still show it, rather than placed as if the value
+were zero. The level sort needs no price, so it ranks every item.
 
-Each sort is a ``Sort`` record (Phase 11): its menu number, its label, its key and
+Each sort is a ``Sort`` record: its number in the terminal's menu, its label, its key and
 its direction. The terminal menu and the window are both built from ``SORTS``.
 """
 
@@ -42,12 +42,15 @@ XP_TABLE_LEVELS = (50, 100, 150)
 
 @dataclass(frozen=True)
 class Entry:
+    """One item to rank: its name, its level and its valuation at current prices."""
+
     name: str
     level: int
     valuation: Valuation
 
 
 def in_xp_window(level: int, user_level: int) -> bool:
+    """True when an item of ``level`` still gives XP worth ranking to a crafter of ``user_level``."""
     return max(0, user_level - XP_LEVEL_WINDOW) <= level <= user_level
 
 
@@ -58,13 +61,15 @@ def xp_factor(item_level: int, user_level: int) -> float:
     return table[user_level - item_level] * (user_level * 20)
 
 
-# A sort key: the value to order by, or None when the item lacks what it needs (D-7).
+# A sort key: the value to order by, or None when the item lacks what it needs (then not ranked).
 # The second argument is the user's profession level, used only by the XP sorts.
 SortKey = Callable[[Entry, int], float | int | tuple[str, str] | None]
 
 
 @dataclass(frozen=True)
 class Sort:
+    """One sort order of the ranking, as the terminal menu and the window offer it."""
+
     number: int  # the option in the terminal menu
     label: str  # shown in the menu and the window
     key: SortKey
@@ -73,16 +78,19 @@ class Sort:
 
 
 def _min_sell_or_cost(e: Entry, _: int) -> int | None:
+    """The lower of the sell price and the craft cost: what the item is worth at least."""
     v = e.valuation
     return None if v.sell_price is None or v.craft_cost is None else min(v.sell_price, v.craft_cost)
 
 
 def _cost_per_xp(e: Entry, user_level: int) -> float | None:
+    """Craft cost divided by the XP the craft gives at ``user_level``: the cheapest XP first."""
     cost = e.valuation.craft_cost
     return None if cost is None else cost / xp_factor(e.level, user_level)
 
 
 def _profit_times_xp(e: Entry, user_level: int) -> float | None:
+    """Profit weighted by the XP the craft gives at ``user_level``."""
     profit = e.valuation.profit
     return None if profit is None else profit * xp_factor(e.level, user_level)
 
@@ -99,11 +107,12 @@ SORTS: tuple[Sort, ...] = (
 
 
 def _alphabetical(e: Entry, _: int) -> tuple[str, str]:
+    """The name as compared alphabetically (case and accents do not count)."""
     return name_order(e.name)
 
 
-# Owner, 2026-12-08: in the window, the columns Item and Preço de venda sort too. They are not in the
-# terminal's menu; their numbers follow its options so that every sort has one. The best item last as
+# In the window, the columns Item and Preço de venda sort too. They are not in the terminal's
+# menu; their numbers follow its options so that every sort has one. The best item last as
 # well: the window shows the names from A and the highest sell price on top.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
     Sort(8, "Item", _alphabetical, descending=True),
@@ -112,6 +121,7 @@ COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
 
 
 def sort_by_number(number: int) -> Sort:
+    """The sort with this number (the menu's, or a column's); an unknown number raises ValueError."""
     for sort in SORTS + COLUMN_ONLY_SORTS:
         if sort.number == number:
             return sort

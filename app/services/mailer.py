@@ -1,4 +1,4 @@
-"""E-mail notifications (INT-03). Failures are logged and never interrupt the application."""
+"""E-mail notifications. Failures are logged and never interrupt the application."""
 
 from __future__ import annotations
 
@@ -19,13 +19,15 @@ from ..models.config import SENDER
 log = logging.getLogger(__name__)
 
 # Where its SMTP password is kept: the OS keyring, never a file. These names must stay
-# stable (D-12): changing them would make every machine store the password again.
+# stable: changing them would make every machine store the password again.
 KEYRING_SERVICE = "dofusprofits.smtp"
 KEYRING_USERNAME = "password"
 
 
 @dataclass(frozen=True)
 class SMTPConfig:
+    """How to reach the notification account's mail server."""
+
     username: str = SENDER
     host: str = "smtp.gmail.com"
     port: int = 587
@@ -74,6 +76,7 @@ _pending: list[threading.Thread] = []
 
 
 def send_email_in_background(*, config: SMTPConfig, to: Sequence[str], subject: str, text: str) -> threading.Thread:
+    """Send the e-mail in a background thread, so the update goes on meanwhile; failures are logged."""
     t = threading.Thread(
         target=send_email,
         kwargs={"config": config, "to": list(to), "subject": subject, "text": text},

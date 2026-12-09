@@ -1,3 +1,5 @@
+"""The API download: recipes sorted by profession, and nothing written when it fails."""
+
 from __future__ import annotations
 
 import json
@@ -133,7 +135,7 @@ def test_build_recipes_goes_on_after_an_item_it_leaves_out() -> None:
 
 
 def test_an_ingredient_listed_without_a_quantity_counts_0() -> None:
-    # D-25 (owner): never seen in the game data; kept as 0, so it adds nothing to the craft cost
+    # Never seen in the game data; kept as 0, so it adds nothing to the craft cost
     equipments = {
         "items": [{"name": "Chapéu", "level": 5, "type": {"name": "Chapéu"}, "recipe": [{"item_ankama_id": 10}]}]
     }
@@ -193,7 +195,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
 
 def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # The autouse `_isolated_cwd` fixture makes tmp_path the CWD, so both
-    # data/recipes and data/game_data are written inside it (TST-01).
+    # data/recipes and data/game_data are written inside it, never in the real data.
 
     # 1) fake fetch data: we return minimal payloads
     def fake_fetch_json(
@@ -252,7 +254,7 @@ def test_make_session_sets_headers() -> None:
     assert s.headers["accept"] == "application/json"
 
 
-# ---------------------------------------------------------------- refresh safety (REL-01, INT-01)
+# ---------------------------------------------------------------- refresh safety: a failure writes nothing
 GOOD_API: dict[str, Any] = {
     "equipments": {
         "items": [
@@ -271,6 +273,8 @@ GOOD_API: dict[str, Any] = {
 
 
 def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
+    """Answer each category's download from ``api``; a value that is an exception is raised."""
+
     def fetch(session: object, url: str, params: object) -> Any:
         payload = next(v for k, v in api.items() if f"/{k[:-1]}" in url)
         if isinstance(payload, BaseException):
@@ -282,6 +286,7 @@ def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
 
 
 def _snapshot() -> dict[str, bytes]:
+    """Every file under data/, with its bytes."""
     return {str(p): p.read_bytes() for p in sorted(Path("data").rglob("*")) if p.is_file()}
 
 

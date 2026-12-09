@@ -12,13 +12,17 @@ from app.services.uinput_input import ABS_X, ABS_Y, BTN_LEFT, EV_ABS, EV_KEY, KE
 
 
 class FakeDevice:
+    """Records every event written to the virtual device."""
+
     def __init__(self) -> None:
         self.events: list[tuple[int, int, int] | str] = []
 
     def write(self, etype: int, code: int, value: int) -> None:
+        """Record an event."""
         self.events.append((etype, code, value))
 
     def syn(self) -> None:
+        """Record the end of a report."""
         self.events.append("syn")
 
 
@@ -41,7 +45,7 @@ def test_moving_writes_an_absolute_position_and_remembers_it() -> None:
 
 
 def test_a_move_starts_where_the_compositor_says_the_cursor_is() -> None:
-    # Owner, 2026-12-08: the cursor jumped to the middle of the screen when a move started from
+    # Seen on KDE: the cursor jumped to the middle of the screen when a move started from
     # X's stale position, or from the last position written after the user had moved the mouse
     device = FakeDevice()
     real: list[tuple[int, int] | None] = [(300, 40)]

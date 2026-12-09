@@ -1,4 +1,4 @@
-"""INT-02 / Q-09: no input to unrelated windows, and a reliable abort."""
+"""Market automation safety: no input to unrelated windows, and a reliable abort."""
 
 from __future__ import annotations
 
@@ -14,23 +14,29 @@ OTHER = Window(handle=3, title="Firefox")
 
 
 class FakeTime:
+    """A clock that moves only when slept on, so the waits take no real time."""
+
     def __init__(self) -> None:
         self.now = 0.0
 
     def sleep(self, seconds: float) -> None:
+        """Move the clock forward."""
         self.now += seconds
 
     def monotonic(self) -> float:
+        """The current fake time."""
         return self.now
 
 
 def _session(desktop: FakeDesktop, time: FakeTime | None = None) -> tuple[Session, list[str]]:
+    """A session on the fake desktop and clock, and the list of what it said."""
     said: list[str] = []
     time = time or FakeTime()
     return Session(desktop, say=said.append, sleep=time.sleep, monotonic=time.monotonic), said
 
 
 def _never() -> bool:
+    """A confirmation that fails the test if asked."""
     raise AssertionError("confirmation must not be asked when the focus can be verified")
 
 
@@ -72,7 +78,7 @@ def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
 
 
 def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
-    # Measured on KDE Wayland (owner's Fedora, 2026-12-07): process and title of the game
+    # Measured on Fedora with KDE under Wayland: process and title of the game
     assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), TERMINAL)
 
 
@@ -89,7 +95,7 @@ def test_where_the_process_is_known_a_dofus_title_is_not_enough(window: Window) 
 
 
 def test_a_game_clicked_before_the_session_looked_starts_it_at_once() -> None:
-    # Seen on KDE (owner, 2026-12-08): the game was clicked during the startup checks, so it had the
+    # Seen on KDE: the game was clicked during the startup checks, so it had the
     # focus when the session looked for the terminal; the session then waited 30 s for it in vain
     game = Window(handle="{game}", title="Dofus", process="Dofus.x64")
     desktop = FakeDesktop(focus_script=[game], focused=game)
@@ -156,6 +162,7 @@ def test_unverifiable_focus_confirmed_gives_time_to_switch_windows() -> None:
 # ---------------------------------------------------------------- abort signals
 @pytest.fixture
 def running() -> tuple[Session, FakeDesktop]:
+    """A session already started, with the game focused."""
     desktop = FakeDesktop()
     session, _ = _session(desktop)
     session.start(_never)

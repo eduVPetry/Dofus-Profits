@@ -1,3 +1,5 @@
+"""How the terminal shows an item: prices, profit, and what is missing."""
+
 from __future__ import annotations
 
 from rich.console import Console
@@ -7,6 +9,7 @@ from app.views.render import format_kamas, format_price, missing_inputs, render_
 
 
 def _plain(markup: str) -> str:
+    """The text Rich prints for ``markup``, without colours."""
     console = Console(width=200, color_system=None, highlight=False)
     with console.capture() as capture:
         console.print(markup)
@@ -53,7 +56,7 @@ def test_incomplete_item_lists_every_missing_input() -> None:
 
 
 def test_missing_ingredients_are_listed_by_name_alone() -> None:
-    # Owner, 2026-12-08: "faltando: Aveia, Menta selvagem", not "preço de Aveia, preço de Menta selvagem".
+    # "faltando: Aveia, Menta selvagem", not "preço de Aveia, preço de Menta selvagem".
     # The window's "Faltando" column shows the same list.
     v = value_item({"Aveia": 1, "Menta selvagem": 2, "Ferro": 1}, {"Ferro": 10}.get, sell_price=None)
     assert missing_inputs(v) == ["preço de venda", "Aveia", "Menta selvagem"]
@@ -66,7 +69,7 @@ def test_unknown_recipe_is_reported() -> None:
 
 
 def test_names_that_look_like_markup_stay_visible() -> None:
-    # UI-02: "bold" used to be swallowed as a Rich style tag
+    # "bold" must not be swallowed as a Rich style tag
     assert _plain(render_item("bold", 1, Valuation(sell_price=10, craft_cost=1))).startswith("[bold] (Nível 1)")
 
 

@@ -1,5 +1,5 @@
 """Names compared as the user means them: case, accents and punctuation do not count. The
-window's search, the alphabetical order (owner, 2026-12-08) and the market title check use it."""
+window's search, the alphabetical order and the market title check use it."""
 
 from __future__ import annotations
 

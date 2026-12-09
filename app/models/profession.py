@@ -1,9 +1,8 @@
 """One profession on one server: its item prices, its recipes and the server's resource prices.
 
-Options 1, 2 and 4 each loaded these three files and passed them around in loose
-variables (Phase 10). They are loaded once here, and the questions every option
-asks of them (an item's level, its valuation, the items in a level range) are
-answered in one place. Derived values are always computed from current prices (BL-02).
+The three files are loaded once here, and the questions both interfaces ask of them
+(an item's level, its valuation, the items in a level range) are answered in one place.
+Derived values (craft cost, profit, ROI) are always computed from current prices, never stored.
 """
 
 from __future__ import annotations
@@ -25,15 +24,17 @@ Row = tuple[str, int | None, Valuation]
 
 @dataclass(frozen=True)
 class Ranking:
-    """Option 2's result, for the terminal and the window alike."""
+    """A ranking's result, for the terminal and the window alike."""
 
     ranked: list[Row]  # best item last (app/models/ranking.py)
-    incomplete: list[Row]  # lack a value the sort needs: not ranked (D-7)
-    unknown_level: list[Row]  # no level filter or level-based sort can place them (D-9)
+    incomplete: list[Row]  # lack a value the sort needs: listed apart, not ranked
+    unknown_level: list[Row]  # no level filter or level-based sort can place them: listed apart
 
 
 @dataclass
 class Profession:
+    """A profession's item prices, its recipes and the server's resource prices, loaded together."""
+
     name: str
     items: PriceBook[ItemEntry]  # sell prices of this profession's items on the server
     recipes: dict[str, RecipeEntry]
@@ -42,6 +43,7 @@ class Profession:
 
     @classmethod
     def load(cls, server: str, name: str) -> Profession:
+        """Load the three files of ``name`` on ``server``; a damaged file raises naming it."""
         recipes_path = get_recipes_path(name)
         return cls(
             name=name,
@@ -53,6 +55,7 @@ class Profession:
 
     # ---- recipes
     def has_recipe(self, item: str) -> bool:
+        """True when the profession has a recipe for ``item``."""
         return item in self.recipes
 
     def recipe(self, item: str) -> Recipe:
@@ -61,7 +64,8 @@ class Profession:
         return dict(entry["recipe"]) if isinstance(entry, dict) else {}
 
     def add_recipe(self, item: str, entry: RecipeEntry) -> None:
-        """Store a recipe typed by the user, saved at once (BL-04). An API refresh may replace it (D-9)."""
+        """Store a recipe typed by the user, saved at once so it is never lost. A later download from
+        the API may replace it."""
         self.recipes[item] = entry
         save_data(self.recipes, self.recipes_path)
 
@@ -71,12 +75,13 @@ class Profession:
 
     # ---- levels
     def level(self, item: str) -> int | None:
+        """The recipe's level, or None when unknown (no recipe, or a recipe typed by the user)."""
         entry = self.recipes.get(item)
         return entry.get("level") if isinstance(entry, dict) else None
 
     def recipes_in_levels(self, start: int, end: int) -> tuple[list[str], int]:
         """Items with a recipe of level ``start``..``end``, in recipe order, and how many recipes
-        have no known level (they cannot be placed in any range, D-9)."""
+        have no known level (they cannot be placed in any range)."""
         names: list[str] = []
         unknown = 0
         for item in self.recipes:
@@ -89,16 +94,18 @@ class Profession:
 
     # ---- values
     def valuation(self, item: str) -> Valuation:
+        """The item's craft cost, profit and ROI at current prices, or what is missing for them."""
         entry = self.recipes.get(item)
         recipe = entry.get("recipe") if isinstance(entry, dict) else None
         return value_item(recipe, self.resources.price, self.items.price(item))
 
     def rows(self, items: Iterable[str]) -> list[Row]:
+        """``(name, level, valuation)`` for each item, in the order given."""
         return [(item, self.level(item), self.valuation(item)) for item in items]
 
     def ranking_entries(self, *, every_recipe: bool = False) -> tuple[list[Entry], list[Row]]:
         """Every item with a stored price record, split into rankable entries and those of unknown level.
-        An unknown level cannot be placed by a level filter, the level sort or the XP sorts (D-9).
+        An unknown level cannot be placed by a level filter, the level sort or the XP sorts.
         ``every_recipe`` adds the items with a recipe and no record yet (the window's "every item"):
         without a sell price they are incomplete."""
         names = self.items.names()
@@ -136,4 +143,5 @@ class Profession:
 
 
 def _rows(entries: Iterable[Entry]) -> list[Row]:
+    """``(name, level, valuation)`` for each ranked entry."""
     return [(e.name, e.level, e.valuation) for e in entries]

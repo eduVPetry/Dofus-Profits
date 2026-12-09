@@ -1,15 +1,13 @@
-"""Pricing rules (domain). Pure functions: no file I/O, no terminal formatting.
+"""The money rules. Pure functions: no file I/O, no terminal formatting.
 
-Business rules implemented here:
-
-* Q-01 — an unknown price is ``None``, never 0. A valuation that lacks any
-  input is *incomplete*: it lists what is missing and has no craft cost,
-  profit or ROI that could be mistaken for a real result.
-* D-2 / D-8 — only a positive integer is a price. A stored 0 (legacy OCR
-  failure), a negative OCR sentinel or a wrong type are all "unknown".
-* Q-03 / D-1 — profit is computed on net revenue: the sale price minus a
-  2 % sale tax, rounded *up* to a whole kama. The tax does not apply to the
-  ingredients' purchase cost.
+* An unknown price is ``None``, never 0. A valuation that lacks any input is
+  *incomplete*: it lists what is missing and has no craft cost, profit or ROI that
+  could be mistaken for a real result.
+* Only a positive integer is a price. A stored 0 (how older versions recorded a failed
+  reading), a negative OCR sentinel or a wrong type are all "unknown".
+* Profit is computed on net revenue: the sale price minus the market's 2 % sale tax,
+  rounded *up* to a whole kama, so profit is never overstated. The tax does not apply
+  to the ingredients' purchase cost.
 """
 
 from __future__ import annotations
@@ -22,13 +20,14 @@ SALE_TAX_PERCENT = 2
 
 
 def sale_tax(sell_price: int) -> int:
-    """2 % of ``sell_price``, rounded up to a whole kama (D-1)."""
+    """2 % of ``sell_price``, rounded up to a whole kama, so profit is never overstated."""
     if sell_price < 0:
         raise ValueError(f"sale price cannot be negative: {sell_price}")
     return -(-sell_price * SALE_TAX_PERCENT // 100)
 
 
 def net_revenue(sell_price: int) -> int:
+    """What the seller receives: the sell price minus the sale tax."""
     return sell_price - sale_tax(sell_price)
 
 
@@ -40,6 +39,7 @@ def known_price(value: object) -> int | None:
 
 
 def parse_timestamp(value: object) -> datetime | None:
+    """The time stored in a record, or None when it is absent or not an ISO date-time."""
     if not isinstance(value, str) or not value:
         return None
     try:
@@ -66,14 +66,17 @@ class Valuation:
 
     @property
     def complete(self) -> bool:
+        """True when both the sell price and the craft cost are known."""
         return self.sell_price is not None and self.craft_cost is not None
 
     @property
     def sale_tax(self) -> int | None:
+        """The market's tax on the sell price, or None while the price is unknown."""
         return None if self.sell_price is None else sale_tax(self.sell_price)
 
     @property
     def profit(self) -> int | None:
+        """Net revenue minus craft cost, or None while either is unknown."""
         if self.sell_price is None or self.craft_cost is None:
             return None
         return net_revenue(self.sell_price) - self.craft_cost

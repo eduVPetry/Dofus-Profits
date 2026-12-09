@@ -1,6 +1,6 @@
-"""The price updates run from the window, with the terminal's steps (``app/controllers/updates.py``): option 1
-on the profession and level range the window shows (Phase 12, owner 2026-12-08), and rereading
-the items or resources selected (options 4 and 5, Phase 13 b).
+"""The price updates run from the window, with the terminal's steps (``app/controllers/updates.py``):
+the price update on the profession and level range the window shows, and rereading the prices of
+the items or resources selected.
 
 The update runs in a background thread, so the window keeps answering while prices are read.
 Each question (open a market, type a list of prices, type the ones that could not be read) is
@@ -9,9 +9,9 @@ the rest of the window is locked: only the update writes the price files (``Pric
 thread-safe).
 
 Stopping: the window's Parar stops the update at its next step (before the next reading, market
-or question; prices already typed in a form are saved first). During the automatic reading, clicking the window already takes the focus from the
-game, which stops the reading at once, as F8 and the screen corner do. Every price obtained
-until then is kept (REL-02).
+or question; prices already typed in a form are saved first). During the automatic reading,
+clicking the window already takes the focus from the game, which stops the reading at once, as
+F8 and the screen corner do. Every price obtained until then is kept.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ Reader = Callable[[str], Reading]  # reads one name's price in the open market (
 
 
 def tr(text: str) -> str:
-    """Translate a text (D-20)."""
+    """Translate a text: the interface is to be offered in other languages too."""
     return QCoreApplication.translate("PriceUpdate", text)
 
 
@@ -53,12 +53,15 @@ class UpdateStopped(Exception):
 # ---------------------------------------------------------------- calls between threads
 @dataclass
 class _Call:
+    """A function to run in the window's thread, with its result or what it raised."""
+
     function: Callable[..., Any]
     args: tuple[Any, ...]
     result: Any = None
     error: BaseException | None = None
 
     def run(self) -> None:
+        """Run the function, keeping its result or its exception for the waiting thread."""
         try:
             self.result = self.function(*self.args)
         except BaseException as error:  # handed to the waiting thread, which raises it
@@ -99,10 +102,12 @@ class Bridge(QObject):
 
     @Slot(object)
     def _run(self, call: _Call) -> None:
+        """Run a call the update thread is waiting for."""
         call.run()
 
     @Slot(object)
     def _show(self, call: _Call) -> None:
+        """Run a call nobody waits for; a failure is logged, not raised, so the update goes on."""
         call.run()
         if call.error is not None:  # showing failed: the update goes on
             logger.error("could not show the update's progress", exc_info=call.error)
@@ -149,6 +154,7 @@ def game_readers() -> dict[str, Reader]:
 
 
 def desktop_backend() -> Backend:  # pragma: no cover - needs a graphical session; tests pass a fake
+    """The real desktop, imported only when an update needs it."""
     from ..services.desktop import DesktopBackend
 
     return DesktopBackend()
@@ -188,7 +194,7 @@ class PriceUpdate:
         except AutomationAborted as abort:
             message = tr("Automação interrompida: {0}. {1}").format(abort.reason, tr(PRICES_SAVED))
         except DataFileError as error:
-            # The file is never written over (R-6)
+            # The damaged file is never written over: it may still be recovered
             message = tr(
                 "Erro em um arquivo de dados. A atualização foi interrompida e o arquivo abaixo não foi alterado.\n"
                 "Arquivo: {0}\nProblema: {1}\n"
@@ -201,6 +207,7 @@ class PriceUpdate:
 
     # ---- the steps' side effects
     def _io(self) -> UpdateIO:
+        """The update steps' side of the window: every question and message goes through the bridge."""
         return UpdateIO(
             refresh=self._refresh,
             go_to_market=self._go_to_market,
@@ -210,6 +217,7 @@ class PriceUpdate:
         )
 
     def _refresh(self, category: str) -> RefreshIO:
+        """The reading loop's side of the window for one market; each reading first checks for Parar."""
         read = self.readers[category]
 
         def read_price(name: str) -> Reading:
@@ -227,23 +235,28 @@ class PriceUpdate:
         )
 
     def _check(self) -> None:
+        """Stop here when Parar was clicked."""
         if self._stop.is_set():
             raise UpdateStopped
 
     def _say(self, text: str) -> None:
+        """Add a line to the update's log, without waiting."""
         self.bridge.post(self.view.say, text)
 
     def _go_to_market(self, category: str) -> None:
+        """Ask the user to open the market; declining stops the update."""
         self._check()
         self._say(tr("Mercado de {0}.").format(category))
         if not self.bridge.call(self.prompts.go_to_market, category):
             raise UpdateStopped
 
     def _offer_manual_entry(self, category: str) -> bool:
+        """Ask whether to type the prices that could not be read."""
         self._check()
         return self.bridge.call(self.prompts.offer_manual_entry, category)
 
     def _ask_prices(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        """Ask for a list of prices in one form and log how many were typed."""
         self._check()
         if not requests:
             return []
@@ -253,6 +266,7 @@ class PriceUpdate:
         return answers
 
     def _notify(self, notification: Notification) -> None:
+        """Send the e-mail in the background, or log why none is sent."""
         settings = self.config.notifications
         if settings is None:
             self._say(tr("(Notificação por e-mail não enviada: nenhum destinatário configurado em config/local.yaml.)"))
@@ -262,16 +276,20 @@ class PriceUpdate:
         )
 
     def _stage(self, stage: Stage) -> None:
+        """Log the stage that begins (the items, or their ingredients)."""
         self._check()
         self._say(tr(STAGE_TEXT[stage]))
 
     def _session(self) -> AbstractContextManager[Session]:
+        """A checked automation session on the real desktop (or the test's fake)."""
         return automation.session(self.backend(), self._confirm_unverifiable, say=self._say)
 
     def _confirm_unverifiable(self) -> bool:
+        """Ask the user to confirm the game has the focus, when it cannot be checked."""
         return self.bridge.call(self.prompts.confirm_unverifiable)
 
     def _report_unavailable(self, error: AutomationUnavailable) -> None:
+        """Log why reading from the game is not possible; the prices can still be typed."""
         self._say(tr("A leitura automática de preços não está disponível:"))
         for problem in error.problems:
             self._say(f"  - {problem}")
