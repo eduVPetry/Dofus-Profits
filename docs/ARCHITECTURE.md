@@ -134,7 +134,7 @@ Options 1, 4 and 5 share one path, whichever interface starts them:
    - **Every other name** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`. Each price is saved the moment it is known.
    - **With reading off**, no session is opened and the whole market is typed.
 4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The terminal prints the events (`views/refresh_cli.py`), and the window writes them to its log (`views/update_log.py`) and progress bar.
-5. Names that could not be read are offered for typing at the end, once the whole market is done, so the player can leave the program reading and come back to it. A price update (option 1) also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items.
+5. Names that could not be read are offered for typing at the end, once the whole market is done, so the player can leave the program reading and come back to it. A price update (option 1) also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
 
 In the window, the update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Parar** stops the update at the next step.
 

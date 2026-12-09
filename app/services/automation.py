@@ -27,6 +27,7 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from enum import Enum
 from typing import Protocol
 
 ABORT_KEY_LABEL = "F8"
@@ -41,12 +42,22 @@ GAME_PROCESSES = frozenset({"dofus", "dofus.x64"})
 ABORT_HELP = f"Para interromper: tecla {ABORT_KEY_LABEL}, mouse no canto superior esquerdo da tela"
 
 
+class StopCause(Enum):
+    """Why the automation stopped: the player's own action, or something that happened to the game."""
+
+    ABORT_KEY = "abort key"  # the player pressed the abort key
+    CORNER = "corner"  # the player moved the mouse to the top-left corner
+    FOCUS_NOT_GIVEN = "focus not given"  # the game was not clicked in time, as the reading was starting
+    FOCUS_LOST = "focus lost"  # the game lost the focus during the reading: another window took it, or the player
+
+
 class AutomationAborted(Exception):
     """The user (or a safety check) stopped the automation. No further input is sent."""
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, cause: StopCause) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.cause = cause
 
 
 class AutomationUnavailable(Exception):
@@ -196,7 +207,9 @@ class Session:
                 self._game = window
                 return
             if self._monotonic() >= deadline:
-                raise AutomationAborted(f"a janela do Dofus não recebeu o foco em {FOCUS_WAIT_SECONDS} s")
+                raise AutomationAborted(
+                    f"a janela do Dofus não recebeu o foco em {FOCUS_WAIT_SECONDS} s", StopCause.FOCUS_NOT_GIVEN
+                )
             self._sleep(POLL_SECONDS)
 
     # ---- checks
@@ -208,10 +221,10 @@ class Session:
     def _check_abort_signals(self) -> None:
         """Raise AutomationAborted if the abort key was pressed or the mouse is in the top-left corner."""
         if self._abort_reason is not None:
-            raise AutomationAborted(self._abort_reason)
+            raise AutomationAborted(self._abort_reason, StopCause.ABORT_KEY)
         position = self._backend.pointer()
         if position is not None and position[0] <= CORNER_MARGIN_PX and position[1] <= CORNER_MARGIN_PX:
-            raise AutomationAborted("mouse no canto superior esquerdo da tela")
+            raise AutomationAborted("mouse no canto superior esquerdo da tela", StopCause.CORNER)
 
     def checkpoint(self) -> None:
         """Call before every mouse or keyboard action."""
@@ -219,7 +232,7 @@ class Session:
         if self._game is not None:
             active = self._backend.active_window()
             if active is None or active.handle != self._game.handle:
-                raise AutomationAborted("a janela do Dofus perdeu o foco")
+                raise AutomationAborted("a janela do Dofus perdeu o foco", StopCause.FOCUS_LOST)
 
     def pause(self, seconds: float) -> None:
         """Sleep while still honouring the abort signals."""
