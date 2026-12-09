@@ -1,7 +1,7 @@
 """The game's catalogue of names (``game_data/*.csv``): which market sells each name.
 
 Shared by the terminal and the window (Phase 12 b). The catalogue comes from the game's
-website with the recipes (``app/game_api.py``); before the first download it is empty.
+website with the recipes (``app/services/game_api.py``); before the first download it is empty.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""The price updates run from the window, with the terminal's steps (``app/updates.py``): option 1
+"""The price updates run from the window, with the terminal's steps (``app/controllers/updates.py``): option 1
 on the profession and level range the window shows (Phase 12, owner 2026-12-08), and rereading
 the items or resources selected (options 4 and 5, Phase 13 b).
 
@@ -25,12 +25,14 @@ from typing import Any, TypeVar, cast
 
 from PySide6.QtCore import QCoreApplication, QObject, Qt, Signal, Slot
 
-from . import automation, clipboard
-from .automation import AutomationAborted, AutomationUnavailable, Backend, Session
-from .config import Config
-from .io_utils import DataFileError
-from .mailer import SMTPConfig, send_email_in_background
-from .market_reading import Reading
+from ..models.config import Config
+from ..models.io_utils import DataFileError
+from ..services import automation, clipboard
+from ..services.automation import AutomationAborted, AutomationUnavailable, Backend, Session
+from ..services.mailer import SMTPConfig, send_email_in_background
+from ..services.market_reading import Reading
+from ..views.refresh_cli import SUSPICIOUS_TEXT
+from ..views.render import format_kamas, format_price
 from .refresh import (
     BlacklistNotice,
     Event,
@@ -44,15 +46,13 @@ from .refresh import (
     StepEnded,
     TypingNotice,
 )
-from .refresh_cli import SUSPICIOUS_TEXT
-from .render import format_kamas, format_price
 from .updates import Notification, Stage, UpdateIO
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
-Reader = Callable[[str], Reading]  # reads one name's price in the open market (app/auto.py)
+Reader = Callable[[str], Reading]  # reads one name's price in the open market (app/services/auto.py)
 
 
 def tr(text: str) -> str:
@@ -153,7 +153,7 @@ STAGE_TEXT = {
 
 def game_readers() -> dict[str, Reader]:
     """Reading prices from the game, by market. Imported when an update starts: it needs OpenCV."""
-    from .auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
+    from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 
     return {
         "equipamentos": fetch_equipment_price,
@@ -163,7 +163,7 @@ def game_readers() -> dict[str, Reader]:
 
 
 def desktop_backend() -> Backend:  # pragma: no cover - needs a graphical session; tests pass a fake
-    from .desktop import DesktopBackend
+    from ..services.desktop import DesktopBackend
 
     return DesktopBackend()
 

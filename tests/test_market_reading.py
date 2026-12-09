@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.market_reading import (
+from app.services.market_reading import (
     NOT_FOUND,
     SUSPICIOUS,
     Lot,

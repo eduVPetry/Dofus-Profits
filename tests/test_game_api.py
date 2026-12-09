@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 import requests
 
-from app import game_api
-from app.io_utils import load_csv_data, load_data
+from app.models.io_utils import load_csv_data, load_data
+from app.services import game_api
 
 
 def test_build_id_name_map_merges_and_skips_missing() -> None:

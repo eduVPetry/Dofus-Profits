@@ -1,7 +1,7 @@
 """What a market price panel says, from the text read in its rows (TST-05, BL-06).
 
-Pure functions: the screen and OCR side lives in ``app/market_screen.py`` and
-``app/auto.py``. A reading ends in one of three explicit outcomes, so a failure
+Pure functions: the screen and OCR side lives in ``app/services/market_screen.py`` and
+``app/services/auto.py``. A reading ends in one of three explicit outcomes, so a failure
 is never confused with a price (Q-01):
 
 * ``PRICE``: a price to store;

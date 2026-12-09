@@ -11,8 +11,8 @@ import pytest
 from keyring.errors import KeyringError
 from pytest_mock import MockerFixture
 
-from app import mailer
-from app.mailer import SMTPConfig, send_email, send_email_in_background, wait_for_pending_emails
+from app.services import mailer
+from app.services.mailer import SMTPConfig, send_email, send_email_in_background, wait_for_pending_emails
 
 CONFIG = SMTPConfig()
 MESSAGE: dict[str, Any] = {"config": CONFIG, "to": ["dono@example.com"], "subject": "Assunto", "text": "Texto"}
@@ -20,14 +20,14 @@ MESSAGE: dict[str, Any] = {"config": CONFIG, "to": ["dono@example.com"], "subjec
 
 @pytest.fixture
 def password(mocker: MockerFixture) -> Any:
-    return mocker.patch("app.mailer.keyring.get_password", return_value="segredo")
+    return mocker.patch("app.services.mailer.keyring.get_password", return_value="segredo")
 
 
 @pytest.fixture
 def smtp(mocker: MockerFixture) -> Any:
     server = MagicMock()
     server.has_extn.return_value = True
-    factory = mocker.patch("app.mailer.smtplib.SMTP")
+    factory = mocker.patch("app.services.mailer.smtplib.SMTP")
     factory.return_value.__enter__.return_value = server
     return server
 
@@ -48,13 +48,13 @@ def test_no_recipient_sends_nothing(password: Any, smtp: Any, caplog: pytest.Log
 
 
 def test_missing_password_does_not_connect(mocker: MockerFixture, smtp: Any) -> None:
-    mocker.patch("app.mailer.keyring.get_password", return_value=None)
+    mocker.patch("app.services.mailer.keyring.get_password", return_value=None)
     assert send_email(**MESSAGE) is False
     smtp.ehlo.assert_not_called()
 
 
 def test_keyring_failure_is_logged(mocker: MockerFixture, caplog: pytest.LogCaptureFixture) -> None:
-    mocker.patch("app.mailer.keyring.get_password", side_effect=KeyringError("sem backend"))
+    mocker.patch("app.services.mailer.keyring.get_password", side_effect=KeyringError("sem backend"))
     assert send_email(**MESSAGE) is False
     assert "keyring" in caplog.text
 
@@ -87,7 +87,7 @@ def test_background_sends_are_awaited_at_exit(mocker: MockerFixture) -> None:
         sent.append(kwargs["subject"])
         return True
 
-    mocker.patch("app.mailer.send_email", slow_send)
+    mocker.patch("app.services.mailer.send_email", slow_send)
     send_email_in_background(**MESSAGE)
 
     assert wait_for_pending_emails(0.05) == 1  # still running after the timeout: reported, not blocking

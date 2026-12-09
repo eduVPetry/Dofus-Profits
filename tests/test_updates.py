@@ -1,4 +1,4 @@
-"""The update steps of options 1, 4 and 5 (app/updates.py), driven without the terminal: what the window
+"""The update steps of options 1, 4 and 5 (app/controllers/updates.py), driven without the terminal: what the window
 will call. The terminal's wording of the same steps is tested through main.py in test_flows.py."""
 
 from __future__ import annotations
@@ -10,14 +10,24 @@ from pathlib import Path
 import pytest
 from flow_harness import FakeDesktop
 
-from app import automation, catalogue, clock, updates
-from app.config import Thresholds
-from app.io_utils import save_data
-from app.market_reading import NOT_FOUND, Reading, price
-from app.price_book import PriceBook
-from app.profession import Profession
-from app.refresh import OPTION5_POLICY, Event, PriceRequest, RefreshIO, StepEnded
-from app.updates import Notification, Stage, UpdateIO, update_items, update_market, update_profits, update_resources
+from app.controllers import updates
+from app.controllers.refresh import OPTION5_POLICY, Event, PriceRequest, RefreshIO, StepEnded
+from app.controllers.updates import (
+    Notification,
+    Stage,
+    UpdateIO,
+    update_items,
+    update_market,
+    update_profits,
+    update_resources,
+)
+from app.models import catalogue, clock
+from app.models.config import Thresholds
+from app.models.io_utils import save_data
+from app.models.price_book import PriceBook
+from app.models.profession import Profession
+from app.services import automation
+from app.services.market_reading import NOT_FOUND, Reading, price
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
@@ -64,7 +74,7 @@ class FakeUpdateIO:
 
     def _reader(self, category: str) -> object:
         def read(name: str) -> Reading:
-            automation.checkpoint()  # like app/auto.py: only inside a checked session
+            automation.checkpoint()  # like app/services/auto.py: only inside a checked session
             self.steps.append(("read", category, name))
             value = self.market.get(name, NOT_FOUND)
             return value if isinstance(value, Reading) else price(value)

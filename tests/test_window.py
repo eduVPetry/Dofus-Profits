@@ -22,12 +22,13 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 
 import main
-from app import clipboard, price_book
-from app.io_utils import DataFileWriteError, save_data
-from app.path_utils import get_profession_path, get_resources_path
-from app.price_book import PriceBook
-from app.ranking import SORTS
-from app.window import (
+from app.models import price_book
+from app.models.io_utils import DataFileWriteError, save_data
+from app.models.path_utils import get_profession_path, get_resources_path
+from app.models.price_book import PriceBook
+from app.models.ranking import SORTS
+from app.services import clipboard
+from app.views.window import (
     COST,
     LEVEL,
     MISSING,

@@ -12,9 +12,9 @@ import requests
 from flow_harness import NOW, App
 
 import main
-from app import game_api
-from app.automation import AutomationAborted
-from app.config import load_config
+from app.models.config import load_config
+from app.services import game_api
+from app.services.automation import AutomationAborted
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,7 +23,7 @@ def test_main_imports_without_a_graphical_session() -> None:
     # ARC-04: importing must not touch the display server (CI has none).
     env = {k: v for k, v in os.environ.items() if k not in {"DISPLAY", "WAYLAND_DISPLAY"}}
     code = (
-        "import sys; import main, app.auto; "
+        "import sys; import main, app.services.auto; "
         "assert 'pyautogui' not in sys.modules and 'pynput' not in sys.modules, sorted(sys.modules)"
     )
     result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True)

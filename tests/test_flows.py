@@ -15,12 +15,12 @@ import pytest
 from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
 
 import main
-from app import catalogue
-from app.automation import AutomationAborted
-from app.config import Config
-from app.io_utils import load_data
-from app.market_reading import Reading
-from app.path_utils import get_resources_path, get_state_path
+from app.models import catalogue
+from app.models.config import Config
+from app.models.io_utils import load_data
+from app.models.path_utils import get_resources_path, get_state_path
+from app.services.automation import AutomationAborted
+from app.services.market_reading import Reading
 
 # ----------------------------------------------------------------------------- fixtures
 

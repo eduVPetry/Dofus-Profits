@@ -27,7 +27,7 @@ Row = tuple[str, int | None, Valuation]
 class Ranking:
     """Option 2's result, for the terminal and the window alike."""
 
-    ranked: list[Row]  # best item last (app/ranking.py)
+    ranked: list[Row]  # best item last (app/models/ranking.py)
     incomplete: list[Row]  # lack a value the sort needs: not ranked (D-7)
     unknown_level: list[Row]  # no level filter or level-based sort can place them (D-9)
 

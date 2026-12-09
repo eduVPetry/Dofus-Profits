@@ -1,4 +1,4 @@
-"""Platform adapter for app/automation.py (Q-08).
+"""Platform adapter for app/services/automation.py (Q-08).
 
 Each capability is detected at run time; nothing here claims to work where it
 was not verified. Status (see docs/IMPLEMENTATION_PLAN.md §1):
@@ -11,12 +11,12 @@ was not verified. Status (see docs/IMPLEMENTATION_PLAN.md §1):
   (owner's Fedora): while a native Wayland window such as the terminal has the
   focus, X kept reporting the last X window (the game) as active, input-focused
   and ``_NET_WM_STATE_FOCUSED``. On KDE the focused window and its process are
-  asked of KDE's window manager instead (``app/kwin_focus.py``, over D-Bus with
+  asked of KDE's window manager instead (``app/services/kwin_focus.py``, over D-Bus with
   jeepney). On other Wayland desktops, and on macOS, the focused window is
   reported as unknown, so the session asks the user to confirm before any input.
 
 This module needs a desktop session, so it is excluded from coverage; the
-safety logic itself is in app/automation.py and is fully tested.
+safety logic itself is in app/services/automation.py and is fully tested.
 """
 
 from __future__ import annotations
@@ -182,7 +182,7 @@ class DesktopBackend:
 
 
 class _JeepneyBus:
-    """A D-Bus session connection for app/kwin_focus.py, with jeepney (Linux only, loaded at run time)."""
+    """A D-Bus session connection for app/services/kwin_focus.py, with jeepney (Linux only, loaded at run time)."""
 
     def __init__(self) -> None:
         self._jeepney: Any = import_module("jeepney")

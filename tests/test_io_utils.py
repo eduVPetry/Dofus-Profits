@@ -9,9 +9,9 @@ from typing import Any
 
 import pytest
 
-from app import io_utils
-from app.dofus_types import ItemEntry, RecipeEntry, ResourceEntry
-from app.io_utils import (
+from app.models import io_utils
+from app.models.dofus_types import ItemEntry, RecipeEntry, ResourceEntry
+from app.models.io_utils import (
     CorruptDataFileError,
     DataFileReadError,
     DataFileWriteError,

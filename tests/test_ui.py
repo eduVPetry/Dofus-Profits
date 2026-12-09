@@ -3,7 +3,7 @@ from typing import Any, Callable, Sequence
 import pytest
 from pytest_mock import MockerFixture
 
-from app.ui import (
+from app.views.ui import (
     display_items,
     get_bool_input,
     get_integer_input,
@@ -73,7 +73,7 @@ def test_level_range_reaches_levels_1_and_200(mocker: MockerFixture, answer: str
 @pytest.mark.parametrize("outside", ["0-10", "10-201"])
 def test_level_range_outside_1_to_200_is_refused(mocker: MockerFixture, outside: str) -> None:
     mocker.patch("builtins.input", side_effect=[outside, "10-20"])
-    shown = mocker.patch("app.ui.rprint")
+    shown = mocker.patch("app.views.ui.rprint")
 
     assert get_level_interval_input() == (10, 20)
     assert "entre 1-200" in shown.call_args.args[0]
@@ -81,7 +81,7 @@ def test_level_range_outside_1_to_200_is_refused(mocker: MockerFixture, outside:
 
 def test_get_level_interval_input_invalid_then_valid(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["30-10", "5-15"])
-    mock_rprint = mocker.patch("app.ui.rprint")
+    mock_rprint = mocker.patch("app.views.ui.rprint")
     result = get_level_interval_input("Interval: ", 1, 50)
     assert result == (5, 15)
     assert mock_rprint.called
@@ -90,7 +90,7 @@ def test_get_level_interval_input_invalid_then_valid(mocker: MockerFixture) -> N
 def test_get_level_interval_input_non_numeric_then_valid(mocker: MockerFixture) -> None:
     # Simulate invalid then valid input
     mocker.patch("builtins.input", side_effect=["a-b", "5-10"])
-    mock_rprint = mocker.patch("app.ui.rprint")
+    mock_rprint = mocker.patch("app.views.ui.rprint")
 
     result = get_level_interval_input("Interval: ", 1, 50)
 
@@ -102,7 +102,7 @@ def test_get_level_interval_input_missing_dash(mocker: MockerFixture) -> None:
     # First input: missing dash → should call rprint and retry
     # Second input: valid input → should return tuple
     mocker.patch("builtins.input", side_effect=["100", "10-20"])
-    mock_rprint = mocker.patch("app.ui.rprint")
+    mock_rprint = mocker.patch("app.views.ui.rprint")
 
     result = get_level_interval_input("Interval: ", 1, 200)
 
@@ -115,20 +115,20 @@ def test_get_level_interval_input_missing_dash(mocker: MockerFixture) -> None:
 # -------------------------
 def test_get_profession_input_choice(mocker: MockerFixture) -> None:
     professions = ["warrior", "mage"]
-    mocker.patch("app.ui.get_integer_input", return_value=1)
+    mocker.patch("app.views.ui.get_integer_input", return_value=1)
     assert get_profession_input(professions) == "warrior"
 
 
 def test_get_profession_input_back(mocker: MockerFixture) -> None:
     professions = ["warrior", "mage"]
-    mocker.patch("app.ui.get_integer_input", return_value=3)
+    mocker.patch("app.views.ui.get_integer_input", return_value=3)
     assert get_profession_input(professions) is None
 
 
 def test_get_profession_input_prints_menu(mocker: MockerFixture) -> None:
     professions = ["warrior", "mage"]
     mock_print = mocker.patch("builtins.print")
-    mocker.patch("app.ui.get_integer_input", return_value=1)
+    mocker.patch("app.views.ui.get_integer_input", return_value=1)
 
     get_profession_input(professions)
 
@@ -143,7 +143,7 @@ def test_get_profession_input_prints_menu(mocker: MockerFixture) -> None:
 # display_items
 # -------------------------
 def test_display_items(mocker: MockerFixture) -> None:
-    mock_print = mocker.patch("app.ui.console.print")
+    mock_print = mocker.patch("app.views.ui.console.print")
     display_items("Sword")
     mock_print.assert_called_with("Sword")
 
@@ -152,7 +152,7 @@ def test_display_items(mocker: MockerFixture) -> None:
 # rprint
 # -------------------------
 def test_rprint_calls_console_print(mocker: MockerFixture) -> None:
-    mock_print = mocker.patch("app.ui.console.print")
+    mock_print = mocker.patch("app.views.ui.console.print")
     rprint("Hello World")
     mock_print.assert_called_with("Hello World")
 
@@ -175,7 +175,7 @@ def test_rprint_calls_console_print(mocker: MockerFixture) -> None:
 )
 def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: int | None) -> None:
     mocker.patch("builtins.input", side_effect=answers)
-    mock_rprint = mocker.patch("app.ui.rprint")
+    mock_rprint = mocker.patch("app.views.ui.rprint")
 
     assert get_price_input("Preço: ") == expected
     assert mock_rprint.call_count == len(answers) - 1  # one message per rejected answer
@@ -208,7 +208,7 @@ def test_integer_input_explains_and_never_strips_dots(
     mocker: MockerFixture, answers: list[str], expected: int, message: str
 ) -> None:
     mocker.patch("builtins.input", side_effect=answers)
-    shown = mocker.patch("app.ui.rprint")
+    shown = mocker.patch("app.views.ui.rprint")
 
     assert get_integer_input("", 1, 8) == expected
     assert shown.call_count == len(answers) - 1
@@ -217,21 +217,21 @@ def test_integer_input_explains_and_never_strips_dots(
 
 def test_integer_input_without_upper_bound(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["-1", "3"])
-    shown = mocker.patch("app.ui.rprint")
+    shown = mocker.patch("app.views.ui.rprint")
     assert get_integer_input("", 1) == 3
     assert "a partir de 1" in shown.call_args.args[0]
 
 
 def test_bool_input_explains(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["talvez", "N"])
-    shown = mocker.patch("app.ui.rprint")
+    shown = mocker.patch("app.views.ui.rprint")
     assert get_bool_input() is False
     assert "S (sim) ou N (não)" in shown.call_args.args[0]
 
 
 def test_names_input_explains_the_brackets(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["Espada", "[Espada] [Machado]"])
-    shown = mocker.patch("app.ui.rprint")
+    shown = mocker.patch("app.views.ui.rprint")
     assert get_names_input() == ["Espada", "Machado"]
     assert "colchetes" in shown.call_args.args[0]
 
@@ -249,7 +249,7 @@ def test_names_input_explains_the_brackets(mocker: MockerFixture) -> None:
 )
 def test_quantities_input(mocker: MockerFixture, answers: list[str], expected: list[int] | None, errors: int) -> None:
     mocker.patch("builtins.input", side_effect=[*answers, "3 4"])
-    shown = mocker.patch("app.ui.rprint")
+    shown = mocker.patch("app.views.ui.rprint")
 
     assert get_quantities_input("", 2) == (expected or [3, 4])
     assert shown.call_count == errors

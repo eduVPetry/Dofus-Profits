@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .market_reading import normalize_name
+from ..services.market_reading import normalize_name
 
 
 def name_order(name: str) -> tuple[str, str]:
