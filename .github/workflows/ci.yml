@@ -5,9 +5,11 @@ on:
     branches: [ main, master ]
   pull_request:
 
-# Every job installs the same pinned versions as local development (constraints.txt).
+# Installed as in local development (README): uv, the pinned versions (constraints.txt) and the
+# overrides (overrides.txt: pip cannot apply them, and installed python3-xlib over python-xlib).
+# Each job installs only what it runs (mutmut and pre-commit are local tools: none).
 env:
-  INSTALL: pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt
+  PINS: -c constraints.txt --override overrides.txt
 
 jobs:
   ruff:
@@ -17,11 +19,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-          cache: "pip"
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
+        with:
+          version: "0.13.10"  # the uv of local development
+          enable-cache: true
+          cache-dependency-glob: constraints.txt
+          cache-suffix: ${{ github.job }}
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          ${{ env.INSTALL }}
+        run: uv pip install --system ruff ${{ env.PINS }}
       - name: Ruff lint
         run: ruff check .
       - name: Ruff format
@@ -39,11 +44,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-          cache: "pip"
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
+        with:
+          version: "0.13.10"  # the uv of local development
+          enable-cache: true
+          cache-dependency-glob: constraints.txt
+          cache-suffix: ${{ github.job }}
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          ${{ env.INSTALL }}
+        # The application's packages and the tests' (both are type-checked), with the type packages
+        run: uv pip install --system -r requirements.txt mypy pytest pytest-mock types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
       - name: Run Mypy
         run: mypy --platform ${{ matrix.platform }} .
 
@@ -54,11 +63,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.15"
-          cache: "pip"
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
+        with:
+          version: "0.13.10"  # the uv of local development
+          enable-cache: true
+          cache-dependency-glob: constraints.txt
+          cache-suffix: ${{ github.job }}
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          ${{ env.INSTALL }}
+        # The application's packages: deptry reads the installed ones to map imports to packages
+        run: uv pip install --system -r requirements.txt deptry ${{ env.PINS }}
       - name: Run Deptry
         run: deptry .
 
@@ -75,17 +88,21 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-          cache: "pip"
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: constraints.txt
+          cache-suffix: ${{ github.job }}
       - name: Install Qt's system libraries (Linux)
         # The window's tests (tests/test_window.py) load QtGui, which needs the graphics and font
         # libraries every desktop has; the runner image lacks libEGL
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libfontconfig1 libxkbcommon0
       - name: Install dependencies
+        # mypy runs the stub check (scripts/check_stubs.py)
         shell: bash
-        run: |
-          python -m pip install --upgrade pip
-          ${{ env.INSTALL }}
+        run: uv pip install --system -r requirements.txt pytest pytest-cov pytest-mock mypy ${{ env.PINS }}
       - name: Run Pytest
         run: pytest
       - name: Check typings/ against the libraries

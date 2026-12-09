@@ -851,6 +851,17 @@ Planted mistakes (a renamed parameter, a wrong default, a misspelt function, an 
 
 Nine planted mistakes in `desktop.py` (four on Xlib calls, one on pygetwindow, four on jeepney: among them an atom's name given for its number, a timeout given as text, a misspelt header field, a name that may be None) are each refused by mypy on both systems; before, all passed. Writing the jeepney stub showed why enums are declared in full: with one member, mypy took the check for D-Bus signals as unreachable. **Not caught, by the library's design:** a misspelt method of Xlib's `Display`, which takes any name (Xlib adds methods at run time), and an attribute a stub invents on an object (stubtest cannot see attributes set in `__init__`).
 
+#### CI installs as local development does (owner, 2026-12-08) — done (this pull request)
+
+An audit of CI's packages against the pins (`constraints.txt`) and the local environment found one difference. CI installed with pip, which has no `--override`, and pip skips the `python3-xlib` pin, whose marker is never true. So every Linux job got `python3-Xlib 0.15`, the old fork `overrides.txt` keeps out because it overwrites part of `python-xlib`'s `Xlib` package (line 562 above), at a version nothing pinned. Nothing failed, since no test imports the real Xlib, but Linux CI was not the environment the program is developed and shipped with. Windows CI and the local environment matched the pins exactly.
+
+| Change | Files |
+|---|---|
+| CI installs with uv (`astral-sh/setup-uv`, pinned to a release and to the local uv version), with the pins and `--override overrides.txt`, as the README's command; uv's cache is keyed on `constraints.txt` | `.github/workflows/ci.yml` |
+| Each job installs only what it runs: ruff only ruff (1 package, was 78); mypy the application's and the tests' packages with the type packages (55); deptry the application's (42); the tests theirs and mypy for the stub check (51). mutmut and pre-commit are local tools, in no job | `.github/workflows/ci.yml` |
+
+Checked before the change, in a fresh environment per job: each job's command passes with its own set and none has `python3-xlib`; the reduced deptry still reports a planted undeclared import and a planted unused requirement.
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |
