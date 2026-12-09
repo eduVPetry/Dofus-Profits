@@ -316,7 +316,7 @@ To understand how the code is organized (layers, how a price update runs, the da
 ```bash
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 
-pytest                 # tests + coverage (at least 95 %)
+pytest                 # tests in parallel + coverage (at least 95 %)
 ruff check .           # lint
 ruff format .          # formatting
 mypy --platform linux . # types (strict mode), as on Linux
