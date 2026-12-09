@@ -10,6 +10,8 @@ with Tesseract: each must give the reading recorded next to it.
 from __future__ import annotations
 
 import shutil
+import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -142,6 +144,8 @@ class Rig:
             lambda cell, scale=3, language="pt": self.titles.pop(0) if len(self.titles) > 1 else self.titles[0],
         )
         monkeypatch.setattr(auto, "_ocr", lambda cell: self.cells.pop(0))
+        # One after another, so the cells are given out in the order scripted (test_ocr_cells_* checks the parallel reading)
+        monkeypatch.setattr(auto, "_ocr_cells", lambda cells: [auto._ocr(cell) for cell in cells])
         self.page = ""  # text OCR finds left of the market
         monkeypatch.setattr(auto, "_ocr_page", lambda img, language="pt": self.page)
         session = Session(self.desktop, say=lambda text: None, sleep=self.time.sleep, monotonic=self.time.monotonic)
@@ -597,6 +601,25 @@ def test_price_ocr_reads_digits_only(monkeypatch: pytest.MonkeyPatch) -> None:
     assert configs == [auto.OCR_CONFIG]
 
 
+def test_ocr_cells_reads_in_parallel_and_keeps_the_order(monkeypatch: pytest.MonkeyPatch) -> None:
+    cells = [np.full((4, 4, 3), value, np.uint8) for value in range(6)]
+    started = threading.Barrier(len(cells), timeout=5)  # breaks unless every cell is being read at once
+
+    def ocr(cell: ms.Img) -> str:
+        value = int(cell[0, 0, 0])
+        started.wait()
+        time.sleep(0.01 * (len(cells) - value))  # the first cells end last
+        return str(value)
+
+    monkeypatch.setattr(auto, "_ocr", ocr)
+
+    assert auto._ocr_cells(cells) == ["0", "1", "2", "3", "4", "5"]
+
+
+def test_ocr_cells_of_no_cell_reads_nothing() -> None:
+    assert auto._ocr_cells([]) == []
+
+
 def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) -> None:
     rig = Rig(monkeypatch)
     rig.show(PANEL)
@@ -618,9 +641,10 @@ CAPTURES = sorted(REPLAY.glob("*/*.png")) if REPLAY.is_dir() else []
 @pytest.mark.parametrize("path", CAPTURES, ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_replay_owner_capture(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
     """The whole flow on a capture the game really showed: the same reading as in the run."""
-    ocr, ocr_title, ocr_page = auto._ocr, auto._ocr_title, auto._ocr_page
+    ocr, ocr_cells, ocr_title, ocr_page = auto._ocr, auto._ocr_cells, auto._ocr_title, auto._ocr_page
     rig = Rig(monkeypatch)
     monkeypatch.setattr(auto, "_ocr", ocr)
+    monkeypatch.setattr(auto, "_ocr_cells", ocr_cells)
     monkeypatch.setattr(auto, "_ocr_title", ocr_title)
     monkeypatch.setattr(auto, "_ocr_page", ocr_page)
     image = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)  # imread fails on accented paths
