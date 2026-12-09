@@ -83,9 +83,18 @@ def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
 
 @pytest.mark.parametrize("interface, game, refused, typed", TYPED_PRICES)
 def test_prices_are_typed_and_shown_as_each_language_writes_them(
-    app: App, capsys: pytest.CaptureFixture[str], interface: str, game: str, refused: str, typed: str
+    app: App,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    interface: str,
+    game: str,
+    refused: str,
+    typed: str,
 ) -> None:
-    # The window types the same texts alike (tests/test_window.py)
+    # The window types the same texts alike (tests/test_window.py). The texts stay as written: only
+    # the numbers are this test's
+    translate_to(monkeypatch, tmp_path / "locale", interface, {})
     app.config.automation = False
     app.config.game_language = game
     app.name_in(game, {"Espada": "Espada", "Ferro": "Ferro", "Madeira": "Madeira"})
