@@ -1213,7 +1213,7 @@ The window calls it once it is shown (`update_recipes_if_old`), in a background 
 
 **Approved by the owner (2026-12-09, D-40):** the two new rows in "Differences from the terminal" (the window stays open on a data-file error; the download's steps are not logged one by one).
 
-### Phase 14 — Items stored by `ankama_id` — **designed** (owner's decisions D-36 to D-39)
+### Phase 14 — Items stored by `ankama_id` — **in progress** (owner's decisions D-36 to D-39; step b done)
 
 **Why:** prices and recipes are stored by item name, but names are not unique (BL-05: 35 names are shared by several items in one market, 6 by items in two markets), and a name is only valid in one language. A player who changes the game's language (Phase 15) would find none of their prices. The game's id (`ankama_id`) is the same in every language and never shared.
 
@@ -1234,6 +1234,7 @@ The old `data/servers/`, `data/recipes/` and `data/game_data/` are no longer rea
 |---|---|---|
 | (a) | This design, the owner's decisions and the approvals of Phase 13 (d) | Reviewed by the owner |
 | (b) | **The catalogue and recipes with ids:** the download also writes `data/game/` (the old files still written and read, so nothing changes yet). A loader for it, checking every field as the other loaders do | Built from the API's own fields, tested on recorded payloads; the shared names counted from it |
+| | *(b) done (this pull request):* `build_game_items` and `build_recipes_by_id` (`app/services/game_api.py`) from the API's own fields (confirmed on the API dump kept in Git history: every item has a unique id, a level and a type); `load_game_items` and `load_game_recipes`, every key and field checked; `GameItems` (`app/models/game_items.py`) with `shared_in_market`; the backup covers `data/game/`. Same-named items are now both kept, by id. Nothing reads the new files yet | 878 passed; planted bugs caught (an unknown ingredient kept, ingredient ids left as text, names shared across markets counted, any market accepted, the catalogue not saved) |
 | (c) | **The copy:** a function turning a server's old price files and the new catalogue into id-keyed records, with the names left out (D-37) and those not in the catalogue listed; the backup moved from `scripts/backup_data.py` into `app/` so the program can make it (the script calls it). Not wired yet | Tested on throwaway data, never the owner's: every price copied with its time and suspicious mark, shared names left out and listed, old files byte-for-byte unchanged |
 | (d) | **The switch:** both interfaces work by id: `PriceBook`, `Profession`, the ranking, the updates and both views; names only for display, typing and the market's search. At start, both detect old files, download the new catalogue if needed (D-39), explain, back up and copy after a yes (D-36). Shared names always typed, with their level (D-38). A name typed in the terminal that matches several items asks which one, by level and type | The flow tests and the window's tests pass on id-keyed data; the copy confirmed by the owner on their own data, after a backup |
 | (e) | **The old files no longer written:** the download stops writing `data/recipes/` and `data/game_data/`; the backup script covers `data/game/` and `data/prices/`; README and architecture | The owner's data works after a fresh start; the old folders untouched |

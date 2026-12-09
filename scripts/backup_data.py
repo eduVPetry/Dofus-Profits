@@ -33,6 +33,7 @@ DATA_PATHS: tuple[str, ...] = (
     "data/servers",
     "data/recipes",
     "data/game_data",
+    "data/game",
     # Where the data folders were before they moved to data/: backed up too while they exist, so a backup
     # made before moving them (or on a machine not yet moved) has everything
     "app/servers",

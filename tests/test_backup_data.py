@@ -31,6 +31,8 @@ def _make_repo(root: Path) -> Path:
     (repo / "data" / "servers" / "draco" / "recursos.json").write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
     (repo / "data" / "recipes").mkdir(parents=True)
     (repo / "data" / "recipes" / "caçador.json").write_text("{}", encoding="utf-8")
+    (repo / "data" / "game").mkdir(parents=True)
+    (repo / "data" / "game" / "items.json").write_text("{}", encoding="utf-8")
     (repo / "config").mkdir()
     (repo / "config" / "config.yaml").write_text("servers: []\n", encoding="utf-8")
     return repo
@@ -45,6 +47,7 @@ def test_backup_copies_and_verifies_all_files(tmp_path: Path) -> None:
     assert set(manifest) == {
         "data/servers/draco/recursos.json",
         "data/recipes/caçador.json",
+        "data/game/items.json",
         "config/config.yaml",
     }
     assert (dest / "data/servers/draco/recursos.json").read_text(encoding="utf-8") == '{"Ferro": {"price": 10}}'
