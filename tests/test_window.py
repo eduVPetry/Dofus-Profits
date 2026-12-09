@@ -30,6 +30,7 @@ from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id, save_data
 from app.models.path_utils import (
     get_game_items_path,
+    get_game_recipes_path,
     get_item_prices_path,
     get_prices_dir,
     get_profession_path,
@@ -43,9 +44,9 @@ from app.services import clipboard
 from app.services.game_api import ApiError
 from app.views import terminal_conversion, terminal_options
 from app.views import window as window_module
-from app.views.price_dialogs import PriceDialog, PriceField
+from app.views.price_dialogs import PriceDialog, PriceField, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
-from app.views.resource_table import RESOURCE_NAME, RESOURCE_PRICE
+from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
 from app.views.window import RankingWindow, StartDialogs
 
 RANKED, INCOMPLETE, UNKNOWN = (
@@ -176,8 +177,8 @@ def _terminal_rows(rendered: str) -> dict[str, list[Shown]]:
     roi = {m["name"]: m["roi"] for m in _TERMINAL_ROI.finditer(rendered)}
 
     def rows(names: list[str]) -> list[Shown]:
-        shown = [(n, items[n]) for n in names]
-        return [(n, i.level, i.sell_price, i.craft_cost, i.profit, roi.get(n), i.missing) for n, i in shown]
+        shown = [(n, items[n]) for n in names]  # each name in brackets, as both show it
+        return [(f"[{n}]", i.level, i.sell_price, i.craft_cost, i.profit, roi.get(n), i.missing) for n, i in shown]
 
     ranked, incomplete = split_ranking(rendered)
     groups = {
@@ -431,7 +432,7 @@ def test_incomplete_items_say_what_is_missing(qt: QApplication, app: App) -> Non
     assert header is not None and header.text(0).startswith(INCOMPLETE)
     row = header.child(0)
     assert row is not None
-    assert (row.text(0), row.text(4), row.text(6)) == ("E", "incompleto", "preço de venda")
+    assert (row.text(0), row.text(4), row.text(6)) == ("[E]", "incompleto", "preço de venda")
 
 
 def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: App) -> None:
@@ -616,6 +617,89 @@ def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
     assert window.resources.shown() == [("Ferro", "7")]
 
 
+def test_names_are_shown_in_brackets_as_the_terminal_shows_them(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    ranked = window.table.topLevelItem(0)
+    assert ranked is not None and ranked.text(NAME) == "Classificação (4)"  # a group's title has none
+    assert [child.text(NAME) for child in (ranked.child(i) for i in range(4)) if child is not None] == [
+        "[D]",
+        "[A]",
+        "[B]",
+        "[C]",
+    ]
+    row = window.resources.topLevelItem(0)
+    assert row is not None and row.text(RESOURCE_NAME) == "[Ferro]"
+
+
+def test_the_resources_level_column_sorts_from_the_highest_then_turns_around(qt: QApplication, app: App) -> None:
+    for name, level in (("Prata", 20), ("Cobre", 5), ("Ouro", 20)):
+        app.add_item(name, "recursos", level=level)
+    app.write_resources({name: {"price": 1, "time_updated": ts(1)} for name in ("Ferro", "Prata", "Cobre", "Ouro")})
+    window = _window(app)
+    window.resize(1100, 500)
+    window.show()  # the header needs a size to be clicked
+    window.tabs.setCurrentIndex(1)
+    assert window.resources.levels() == ["5", "desconhecido", "20", "20"]  # Cobre, Ferro (no level), Ouro, Prata
+
+    _click_resource_header(window, RESOURCE_LEVEL)  # the highest on top, as the items' Nível
+    assert [name for name, _ in window.resources.shown()] == ["Ouro", "Prata", "Cobre", "Ferro"]  # one level: from A
+    assert window.resources.levels() == ["20", "20", "5", "desconhecido"]  # unknown last
+    assert _resource_arrow(window) == (RESOURCE_LEVEL, Qt.SortOrder.DescendingOrder)
+
+    _click_resource_header(window, RESOURCE_LEVEL)  # again: the lowest on top
+    assert [name for name, _ in window.resources.shown()] == ["Cobre", "Ouro", "Prata", "Ferro"]  # unknown still last
+    assert _resource_arrow(window) == (RESOURCE_LEVEL, Qt.SortOrder.AscendingOrder)
+
+    _click_resource_header(window, RESOURCE_NAME)  # another header: its own order, from A
+    assert [name for name, _ in window.resources.shown()] == ["Cobre", "Ferro", "Ouro", "Prata"]
+    assert _resource_arrow(window) == (RESOURCE_NAME, Qt.SortOrder.AscendingOrder)
+    window.close()
+
+
+def test_every_resource_lists_every_recipes_ingredients_without_a_price_too(qt: QApplication, app: App) -> None:
+    app.write_recipes("alfaiate", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3}}})
+    app.write_recipes("joalheiro", {"Anel": {"level": 1, "recipe": {"Ouro": 1}}})  # a profession not chosen
+    before = get_resource_prices_path(SERVER).read_bytes()
+    window = _window(app)
+    assert window.resources.shown() == [("Ferro", "1")]
+
+    window.every_resource.setChecked(True)
+
+    # Each once: Ferro has a record and is an ingredient too
+    assert window.resources.shown() == [("Ferro", "1"), ("Linho", "desconhecido"), ("Ouro", "desconhecido")]
+    window.sort_resources_by_column(RESOURCE_PRICE)
+    window.sort_resources_by_column(RESOURCE_PRICE)  # the dearest first: unknown prices still last
+    assert [name for name, _ in window.resources.shown()] == ["Ferro", "Linho", "Ouro"]
+    window.resource_search.setText("lin")
+    assert [name for name, _ in _visible_resources(window)] == ["[Linho]"]
+
+    app.write_recipes("joalheiro", {"Anel": {"level": 1, "recipe": {"Ouro": 1, "Prata": 1}}})
+    window.reload.click()  # the recipes are read again with the rest
+    window.resource_search.clear()
+    assert [name for name, _ in window.resources.shown()] == ["Ferro", "Linho", "Ouro", "Prata"]
+
+    window.every_resource.setChecked(False)
+    assert window.resources.shown() == [("Ferro", "1")]
+    assert get_resource_prices_path(SERVER).read_bytes() == before  # listing writes nothing
+
+
+def test_a_damaged_recipe_file_is_said_and_the_resources_priced_are_still_listed(qt: QApplication, app: App) -> None:
+    path = get_game_recipes_path("joalheiro")
+    path.write_text("{not json", encoding="utf-8")
+    window = _window(app)  # ferreiro's files are fine
+
+    window.every_resource.setChecked(True)
+
+    assert window.resources.shown() == [("Ferro", "1")]
+    assert window.log.toPlainText().startswith(
+        "Erro em um arquivo de dados. Os recursos sem preço não foram listados e o arquivo abaixo não foi alterado."
+    )
+    assert f"Arquivo: {path}" in window.log.toPlainText()
+    assert "Erro em um arquivo de dados" in window.statusBar().currentMessage()
+    assert path.read_text(encoding="utf-8") == "{not json"
+
+
 # ---------------------------------------------------------------- searching
 def _shown_rows(window: RankingWindow) -> dict[str, list[str]]:
     """Each group's title with its count, as shown -> the item names shown in it."""
@@ -635,13 +719,13 @@ def test_the_item_search_shows_only_the_names_with_the_text(qt: QApplication, ap
 
     window.item_search.setText("  a  ")  # spaces do not count
 
-    assert _shown_rows(window) == {"Classificação (1 de 4)": ["A"]}  # E (incomplete) and F hidden: no match
+    assert _shown_rows(window) == {"Classificação (1 de 4)": ["[A]"]}  # E (incomplete) and F hidden: no match
 
     window.item_search.setText("")
     assert _shown_rows(window) == {
-        "Classificação (4)": ["D", "A", "B", "C"],  # best first
-        "Cálculo incompleto (fora da classificação) (1)": ["E"],
-        "Nível desconhecido (fora da classificação e do filtro de nível) (1)": ["F"],
+        "Classificação (4)": ["[D]", "[A]", "[B]", "[C]"],  # best first; brackets do not match "a"
+        "Cálculo incompleto (fora da classificação) (1)": ["[E]"],
+        "Nível desconhecido (fora da classificação e do filtro de nível) (1)": ["[F]"],
     }
 
 
@@ -652,15 +736,15 @@ def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: 
     window = _window(app)
 
     window.resource_search.setText("LA")
-    assert [n for n, _ in _visible_resources(window)] == ["Lã de Rama", "Lâmina"]  # "la de rama" < "lamina"
+    assert [n for n, _ in _visible_resources(window)] == ["[Lã de Rama]", "[Lâmina]"]  # "la de rama" < "lamina"
     window.resource_search.setText("pocao acida")
-    assert [n for n, _ in _visible_resources(window)] == ["Poção-Ácida"]
+    assert [n for n, _ in _visible_resources(window)] == ["[Poção-Ácida]"]
 
 
 def _visible_resources(window: RankingWindow) -> list[tuple[str, str]]:
-    """The resources shown, with their prices."""
+    """The resources shown, as shown, with their prices."""
     rows = [window.resources.topLevelItem(i) for i in range(window.resources.topLevelItemCount())]
-    return [(r.text(0), r.text(1)) for r in rows if r is not None and not r.isHidden()]
+    return [(r.text(RESOURCE_NAME), r.text(RESOURCE_PRICE)) for r in rows if r is not None and not r.isHidden()]
 
 
 def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app: App) -> None:
@@ -671,7 +755,7 @@ def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app:
     window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost)
     window.reload.click()
 
-    assert [names for names in _shown_rows(window).values()] == [["B"]]
+    assert [names for names in _shown_rows(window).values()] == [["[B]"]]
     assert _visible_resources(window) == []
 
 
@@ -694,7 +778,7 @@ def _select(window: RankingWindow, name: str) -> None:
         assert header is not None
         for j in range(header.childCount()):
             row = header.child(j)
-            if row is not None and row.text(0) == name:
+            if row is not None and row.text(0) == f"[{name}]":
                 window.table.setCurrentItem(row)
                 return
     raise AssertionError(f"{name} is not shown")
@@ -868,7 +952,7 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
     dialog = PriceDialog(window._data, low)
     dialog.show()
     qt.processEvents()
-    assert dialog.windowTitle() == "Preços de Gultar (nível 30)"
+    assert dialog.windowTitle() == "Preços de [Gultar (nível 30)]"
     assert [(field.name, field.shown) for field in dialog.fields] == [
         ("Gultar", "Gultar (nível 30)"),
         ("Pá", "Pá (nível 1)"),
@@ -980,7 +1064,104 @@ def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch:
     _select(window, "A")
     assert window.edit_prices.isEnabled()
     window.table.itemDoubleClicked.emit(window.table.currentItem(), 0)
-    assert opened == ["Preços de A"]
+    assert opened == ["Preços de [A]"]
+
+
+def _select_resources(window: RankingWindow, names: list[str]) -> None:
+    """Select the resources of ``names``, in that order, as Ctrl-clicks would."""
+    rows = [window.resources.topLevelItem(i) for i in range(window.resources.topLevelItemCount())]
+    for name in names:
+        row = next(row for row in rows if row is not None and row.text(RESOURCE_NAME) == f"[{name}]")
+        row.setSelected(True)
+
+
+def test_the_resources_selected_are_edited_in_one_form(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    assert _cost(window, "A") == 40_000  # Ferro ×400 at 100
+    opened: list[tuple[str, list[str]]] = []
+
+    def type_and_close(dialog: ResourcePriceDialog) -> int:
+        opened.append((dialog.windowTitle(), [field.shown for field in dialog.fields]))
+        dialog.fields[0].edit.setText("30")  # Couro
+        dialog.fields[1].edit.setText("2")  # Ferro
+        dialog.reject()  # closing saves them
+        return dialog.result()
+
+    monkeypatch.setattr(ResourcePriceDialog, "exec", type_and_close)
+    assert not window.edit_resources.isEnabled()  # nothing selected
+
+    _select_resources(window, ["Ferro", "Couro"])
+    assert window.edit_resources.isEnabled()
+    window.edit_resources.click()
+
+    assert opened == [("Preços de compra de 2 recursos", ["Couro", "Ferro"])]  # as the table lists them
+    assert (_resources()["Couro"]["price"], _resources()["Ferro"]["price"]) == (30, 2)
+    assert window.resources.shown()[:2] == [("Couro", "30"), ("Ferro", "2")]  # shown again
+    assert _cost(window, "A") == 800  # and the items ranked again with the new price
+
+
+def test_a_double_click_edits_that_resource(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    opened: list[str] = []
+
+    def record(dialog: ResourcePriceDialog) -> int:
+        opened.append(dialog.windowTitle())
+        return 0  # closed without typing: nothing shown again
+
+    monkeypatch.setattr(ResourcePriceDialog, "exec", record)
+    row = window.resources.topLevelItem(2)  # Lã
+    assert row is not None
+    window.resources.setCurrentItem(row)
+    window.resources.itemDoubleClicked.emit(row, RESOURCE_NAME)
+    assert opened == ["Preço de compra de [Lã]"]
+
+    window.resource_search.setText("madeira")  # Lã hidden: neither the button nor a double-click acts on it
+    assert not window.edit_resources.isEnabled()
+    window.open_resource_dialog()
+    assert opened == ["Preço de compra de [Lã]"]
+
+
+def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App, copied: list[str]) -> None:
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    assert window._data is not None
+    dialog = ResourcePriceDialog(window._data, [app.id("Couro"), app.id("Lã")])
+    dialog.show()
+    qt.processEvents()
+    couro, la = dialog.fields
+    assert la.edit.placeholderText() == "atual: 50"
+
+    _type(qt, couro, "1.200")  # Enter: saved, and Lã's turn
+
+    assert _resources()["Couro"] == {"price": 1200, "time_updated": ts(0)}
+    assert la.edit.hasFocus() and copied == ["Couro", "Lã"]
+    _type(qt, la, "abc")
+    assert la.status.text() == "inválido, não salvo" and dialog.error.text().startswith("Preço inválido para [Lã]:")
+    assert dialog.saved == ["Couro"]
+
+
+def test_many_resources_scroll_in_the_form(qt: QApplication, app: App) -> None:
+    names = [f"Recurso {i:02}" for i in range(60)]
+    app.write_resources({name: {} for name in names})
+    window = _window(app)
+    assert window._data is not None
+    dialog = ResourcePriceDialog(window._data, [app.id(name) for name in names])
+    dialog.show()
+    qt.processEvents()
+    scroll, prices = dialog._scroll, dialog._prices
+    assert len(dialog.fields) == 60
+    assert dialog.height() < prices.sizeHint().height()  # not as tall as every price: they scroll
+    assert scroll.minimumWidth() >= prices.sizeHint().width()  # as wide as they need: only the height scrolls
+
+    dialog.fields[-1].edit.setFocus()  # as Enter or Tab would reach it
+    qt.processEvents()
+
+    assert scroll.verticalScrollBar().value() > 0  # scrolled down to it
+    dialog.close()
 
 
 # ---- the recipe update at start, as in the terminal
@@ -994,7 +1175,7 @@ def _starting_window(
 
 def _cost(window: RankingWindow, name: str) -> int | None:
     """The craft cost the ranking shows for ``name``."""
-    return next(row[3] for rows in _window_rows(window).values() for row in rows if row[0] == name)
+    return next(row[3] for rows in _window_rows(window).values() for row in rows if row[0] == f"[{name}]")
 
 
 def test_recent_recipes_are_not_downloaded_again(qt: QApplication, app: App) -> None:

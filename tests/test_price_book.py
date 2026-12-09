@@ -233,3 +233,17 @@ def test_the_price_order_breaks_ties_by_name_and_puts_unknown_prices_last(tmp_pa
 
     assert book.listing(order, by_price=True) == [2, 4, 1, 5, 3]
     assert book.listing(order, by_price=True, reverse=True) == [4, 1, 2, 5, 3]  # equal prices: still by name
+
+
+def test_items_without_a_record_are_listed_too_when_asked(tmp_path: Path) -> None:
+    path = tmp_path / "recursos.json"
+    _write(path, {"1": {"price": 5}, "2": {"price": 3}})
+    book = PriceBook.resources(path)
+    before = path.read_bytes()
+    order = _catalogue({1: "Zinco", 2: "Cobre", 3: "Ouro", 4: "Bronze"}).order
+
+    # Each once, even when it has a record; its price unknown, so last by price, and never written
+    assert book.listing(order, by_price=False, also=[3, 4, 1]) == [4, 2, 3, 1]
+    assert book.listing(order, by_price=True, also=[3, 4, 1]) == [2, 1, 4, 3]
+    assert book.listing(order, by_price=True, reverse=True, also=[3, 4]) == [1, 2, 4, 3]
+    assert book.ids() == [1, 2] and path.read_bytes() == before
