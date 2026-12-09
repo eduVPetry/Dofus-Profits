@@ -216,6 +216,8 @@ Mais lucrativos:
 1 item com cálculo incompleto.
 ```
 
+**A reading that stops while you may be away is notified too**, in every update (options 1, 4 and 5, and the window). That happens when the game loses the focus (another window came to the front) or an error stops it; the notification names the market, says how many prices were saved before the stop, and alerts the phone. The error's own text stays on the computer. A stop of your own (F8, the mouse corner, **Parar**, Ctrl+C) sends nothing; clicking another window yourself does, since the program cannot tell it from a window that took the focus.
+
 Without `local.yaml`, nothing is sent. Notifications pass through the ntfy server. A failure to send is shown as a warning and does not stop the program.
 
 **Upgrading from the e-mail notifications:** a `local.yaml` that still has `recipients` stops the program at start with a message saying what to change. Replace the `notifications` section as in `config/local.example.yaml`. The SMTP password stored in the system keyring (service `dofusprofits.smtp`) is no longer used, and you can delete it with your system's password manager.
