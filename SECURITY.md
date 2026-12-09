@@ -32,5 +32,5 @@ The program runs on your own computer, as your user. It reads and writes files i
 
 - **Anything that needs code already running as your user.** Such a program could do whatever Dofus Profits does. For example, any program on your D-Bus session could send the program false focus reports during automation on KDE, but it could also send input to the game itself.
 - **The game's terms of service.** Automating the game client may break them (see the README); that is a risk of using the program, not a vulnerability in it.
-- **The ntfy server.** Notifications pass through it, and the operator of `ntfy.sh` (or of your own server) can read them. They say how many prices were read and, at the end of an update, the most profitable items with their profit; nothing about you or your account.
+- **The ntfy server.** Notifications pass through it, and the operator of `ntfy.sh` (or of your own server) can read them. They say how many prices were read, at the end of an update the most profitable items with their profit, and when a reading stops, the market and the reason (never an error's text, which may hold paths); nothing about you or your account.
 - **Vulnerabilities in a dependency.** Report them to that project. If the version pinned in `constraints.txt` is affected, tell us here, and the pin will be updated.

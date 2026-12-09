@@ -8,7 +8,7 @@ import pytest
 from flow_harness import GAME, TERMINAL, FakeDesktop
 
 from app.services import automation
-from app.services.automation import AutomationAborted, AutomationUnavailable, Session, Window, is_game_window
+from app.services.automation import AutomationAborted, AutomationUnavailable, Session, StopCause, Window, is_game_window
 
 OTHER = Window(handle=3, title="Firefox")
 
@@ -132,8 +132,9 @@ def test_gives_up_when_the_game_never_gets_the_focus() -> None:
     time = FakeTime()
     session, _ = _session(desktop, time)
 
-    with pytest.raises(AutomationAborted, match="não recebeu o foco"):
+    with pytest.raises(AutomationAborted, match="não recebeu o foco") as stopped:
         session.start(_never)
+    assert stopped.value.cause is StopCause.FOCUS_NOT_GIVEN
     assert time.now >= automation.FOCUS_WAIT_SECONDS
 
 
@@ -172,16 +173,18 @@ def running() -> tuple[Session, FakeDesktop]:
 def test_abort_key_stops_at_the_next_checkpoint(running: tuple[Session, FakeDesktop]) -> None:
     session, desktop = running
     desktop.press_abort_key()
-    with pytest.raises(AutomationAborted, match="F8"):
+    with pytest.raises(AutomationAborted, match="F8") as stopped:
         session.checkpoint()
+    assert stopped.value.cause is StopCause.ABORT_KEY
 
 
 @pytest.mark.parametrize("position", [(0, 0), (5, 5), (3, 0)])
 def test_mouse_in_the_corner_aborts(running: tuple[Session, FakeDesktop], position: tuple[int, int]) -> None:
     session, desktop = running
     desktop.position = position
-    with pytest.raises(AutomationAborted, match="canto"):
+    with pytest.raises(AutomationAborted, match="canto") as stopped:
         session.checkpoint()
+    assert stopped.value.cause is StopCause.CORNER
 
 
 def test_mouse_near_but_outside_the_corner_does_not_abort(running: tuple[Session, FakeDesktop]) -> None:
@@ -196,8 +199,9 @@ def test_mouse_near_but_outside_the_corner_does_not_abort(running: tuple[Session
 def test_losing_the_game_focus_aborts(running: tuple[Session, FakeDesktop], focused: Window | None) -> None:
     session, desktop = running
     desktop.focused = focused
-    with pytest.raises(AutomationAborted, match="perdeu o foco"):
+    with pytest.raises(AutomationAborted, match="perdeu o foco") as stopped:
         session.checkpoint()
+    assert stopped.value.cause is StopCause.FOCUS_LOST
 
 
 def test_pause_honours_the_abort_signals() -> None:

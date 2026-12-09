@@ -404,7 +404,9 @@ def test_a_market_not_opened_stops_the_update(app: App, qt: QApplication) -> Non
     assert window.running is None and window.update_prices.isEnabled()
 
 
-def test_parar_stops_at_the_next_name_and_keeps_the_prices_read(app: App, qt: QApplication) -> None:
+def test_parar_stops_at_the_next_name_and_keeps_the_prices_read(
+    app: App, qt: QApplication, notifications: list[dict[str, Any]]
+) -> None:
     app.market.prices = {"Espada": 1000, "Machado": 2000}
     readers = _readers(app)
     window = _window(app, FakePrompts(), readers)
@@ -423,9 +425,12 @@ def test_parar_stops_at_the_next_name_and_keeps_the_prices_read(app: App, qt: QA
     assert app.items("ferreiro")["Espada"]["sell_price"] == 1000  # saved before stopping: a stop loses nothing
     assert _log(window)[-1] == STOPPED
     assert app.desktop.closed == app.desktop.sessions == 1  # the session ended cleanly
+    assert notifications == []  # the player stopped it: nobody to call back
 
 
-def test_the_game_losing_the_focus_stops_the_reading(app: App, qt: QApplication) -> None:
+def test_the_game_losing_the_focus_stops_the_reading(
+    app: App, qt: QApplication, notifications: list[dict[str, Any]]
+) -> None:
     app.market.prices = {"Espada": 1000, "Machado": 2000}
     readers = _readers(app)
     read = readers["equipamentos"]
@@ -445,6 +450,9 @@ def test_the_game_losing_the_focus_stops_the_reading(app: App, qt: QApplication)
         "Automação interrompida: a janela do Dofus perdeu o foco. Os preços obtidos até aqui foram salvos."
     )
     assert app.desktop.clipboard_writes == ["texto do usuário"]  # the clipboard restored
+    # The player may be away: the phone is told the reading stopped
+    (stopped,) = notifications
+    assert stopped["title"] == "Leitura de preços interrompida" and stopped["urgent"] is True
 
 
 def test_closing_the_window_during_an_update_stops_it_first(app: App, qt: QApplication) -> None:
