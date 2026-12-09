@@ -59,7 +59,7 @@ uv run python main.py          # com uv, sem ativar o ambiente
 python main.py                 # com o ambiente ativado
 ```
 
-Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `scraping_update_hours`). Sem internet, aparece um aviso e os dados locais são usados.
+Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `api_update_hours`). Sem internet, aparece um aviso e os dados locais são usados.
 
 | Opção | O que faz |
 |---|---|
@@ -300,7 +300,7 @@ Dofus-Profits/
 │   ├── auto.py          # Mouse, teclado, captura de tela e OCR
 │   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
 │   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
-│   ├── scraping.py      # Receitas e catálogo pela API
+│   ├── game_api.py      # Receitas e catálogo pela API
 │   ├── catalogue.py     # Catálogo do jogo: o mercado que vende cada nome
 │   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
 │   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV

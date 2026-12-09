@@ -2,6 +2,8 @@
 
 Living document. It is updated as each phase progresses. The source of the findings is `CODEBASE_AUDIT.md` (audit of `da0a496`). Finding IDs (BL-01, PER-01, …) refer to that report.
 
+> **Names changed (D-28, owner, 2026-12-08):** nothing is scraped; the program uses the dofusdu.de API. The names that said scraping were renamed, and this document uses the new ones throughout, also in past sections: `app/scraping.py` → `app/game_api.py`, `tests/test_scraping.py` → `tests/test_game_api.py`, `scrape()` → `download_from_api()`, `ScrapeError` → `ApiError`, `last_scraped` → `last_api_update`, `thresholds.scraping_update_hours` → `thresholds.api_update_hours`. Where the text quotes the line old versions left in `config.yaml`, the old name stays.
+
 ---
 
 ## 1. Verified current state (2026-12-07)
@@ -52,7 +54,7 @@ Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.
 | ARC-05 dead automation code | **Fixed (Phases 7 and 8)** | `STORES`/`open_store`, the commented debug lines and the `city` parameter removed; `safe_filename` now names the debug files |
 | PER-01 non-atomic, corrupt → `{}` | **Fixed (Phase 1)** | |
 | PER-02 reads write files | **Fixed (Phase 1)** | |
-| PER-03 scrape erases user recipes | **Accepted (D-9)** | The owner accepts that an API refresh may overwrite a typed recipe. No override store or migration |
+| PER-03 API update erases user recipes | **Accepted (D-9)** | The owner accepts that an API refresh may overwrite a typed recipe. No override store or migration |
 | PER-04/05, CFG-01/02/04 | **Fixed (Phase 6)** | D-4 as decided |
 | CFG-03 hard-coded email addresses | **Fixed (Phase 4)** | Addresses only in git-ignored `config/local.yaml`; no default recipient |
 | REL-01 offline startup | **Fixed (Phase 4)** | |
@@ -86,7 +88,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 
 ### Phase 0 — Safe baseline
 - `scripts/backup_data.py`: timestamped copy **outside the repository**. Refuses to overwrite an existing backup and refuses a destination inside the repository. Verifies every file by SHA-256 and writes a manifest.
-- TST-01: an autouse fixture runs every test in its own `tmp_path` as CWD. Fix the scraping test so both output directories are redirected.
+- TST-01: an autouse fixture runs every test in its own `tmp_path` as CWD. Fix the API test so both output directories are redirected.
 - TST-03: a single mypy configuration (`pyproject.toml`; `mypy.ini` deleted). `ignore_missing_imports = false`, so the existing stubs stay enforced.
 - DEP-01: universal `constraints.txt` (Windows + Linux + macOS markers, Python ≥ 3.10) generated with `uv pip compile`. Installs: `pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt`.
 - DEP-02: CI installs the same constrained tools as local development, adds `ruff format --check`, and runs tests on a 3.10–3.13 matrix. The pre-commit Ruff `rev` matches the constrained Ruff version, enforced by a test.
@@ -114,7 +116,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 - **Tests:** the regression list in §6 of the brief (missing sell price, missing ingredient price, OCR failure then a second run, valid zero, ranking exclusion, tax boundaries, lot pricing, shared ingredient, option 4 on a new item, manual recipe then refresh, Ctrl+C during a batch, blacklisted items).
 
 ### Phase 4 — External integrations (REL-01, INT-01, INT-02, INT-03, CFG-03)
-- Startup refresh failure → warning, keep local data, `last_scraped` unchanged. Validate all three payloads before writing. Stage to a temp directory and swap per file atomically.
+- Startup refresh failure → warning, keep local data, `last_api_update` unchanged. Validate all three payloads before writing. Stage to a temp directory and swap per file atomically.
 - Automation: `finally` closes the item window; global abort (hotkey **plus** a mouse-in-corner check, because hotkeys are unreliable on Wayland); the abort saves collected prices; focus check (Windows: pygetwindow; X11/XWayland: python-xlib; otherwise reported as "unverifiable" and the user must confirm); save and restore the clipboard; capability probe at batch start with a manual fallback.
 - Mailer: sender and recipient from per-user config, no default recipient; exceptions caught and logged; the thread is joined, with a timeout, at exit; `bool` return value.
 - **Tests:** offline startup, invalid payload keeps the old data, abort mid-batch keeps the prices, capability-unavailable → manual fallback, mailer failure does not crash, no recipient → no send.
@@ -125,7 +127,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 - **Tests:** existing characterization tests stay green; unit tests for each policy; ranking characterization (all 7 sort options, byte-for-byte order on a fixed fixture).
 
 ### Phase 6 — Configuration, paths, portability (PER-04, PER-05, CFG-01, CFG-02, CFG-04)
-- Defaults (tracked) vs. per-user file (git-ignored: `last_scraped`, notification addresses, city choice).
+- Defaults (tracked) vs. per-user file (git-ignored: `last_api_update`, notification addresses, city choice).
 - One data root resolved independently of the CWD, overridable by an environment variable (location per D-4).
 - Validation with Portuguese errors. The profession list is defined once.
 - **Tests:** launch from another CWD, invalid config messages, legacy config still loads.
@@ -183,9 +185,10 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-22 | **Automation is opt-in (owner, 2026-12-07):** when the project is open sourced, it ships with **manual price entry as the default**; automated price reading is an explicit opt-in, because it may break Ankama's terms of service. Applies **everywhere**, the owner's own setup included: the owner opts in like any player. **Confirmed (owner, 2026-12-07):** in the future the default is manual, and the player can opt in to automation, in the window too (D-24) | **The setting in the terminal: done** (Phase 12 c): main-menu option 7, saved in `config/state.yaml`, on by default. In the window: Phase 12. Manual by default at the latest from the release (Phase 16, `AUTOMATION_DEFAULT` in `app/config.py`). Until then automation stays on as today |
 | D-23 | **The window behaves exactly like the terminal (owner, 2026-12-07):** same results, same rules, same files. Every difference is listed in §7 ("Differences from the terminal") and approved by the owner. **Typing prices works as in the terminal:** each price is saved as soon as it is confirmed; an invalid price is refused and asked again without affecting the others; nothing typed is thrown away; the name whose price is asked goes to the clipboard, for the market search | Typing prices: done (Phase 11). Enforced by shared code and by tests comparing both (§7, "Keeping the window and the terminal alike") |
 | D-24 | **The window reads prices from the game too (owner, 2026-12-07):** everything the terminal can read by automation (OCR), the window can, with the same rules (Q-06, Q-08, Q-09, D-5, D-8, D-10, D-11). Off by default in the future, opt-in (D-22) | Phase 12 |
-| D-25 | **An ingredient listed without a quantity counts 0 (owner, 2026-12-07):** if the game's website lists a recipe ingredient with no quantity, it is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item | Kept as it was; pinned by `tests/test_scraping.py` |
+| D-25 | **An ingredient listed without a quantity counts 0 (owner, 2026-12-07):** if the game's website lists a recipe ingredient with no quantity, it is stored with quantity 0, so it adds nothing to the craft cost. The owner has never seen such an item | Kept as it was; pinned by `tests/test_game_api.py` |
 | D-26 | **Every item and ingredient is in the game's catalogue (owner, 2026-12-08):** the catalogue comes from the game's API with the recipes, which is very reliable. So option 1 reading only the names the catalogue lists (a name it lacks is not read, and nothing says so) needs no change, nor option 4 putting such a name in the equipment market | Kept as it was |
 | D-27 | **The terminal interface stays (owner, 2026-12-08):** it is not retired after Phase 13. It has sentimental value for the owner, and some players may still find it useful. The window gets the rest of the menu, and both keep behaving alike (D-23), sharing their steps (`app/updates.py`, `app/refresh.py`). **The release ships the terminal too, and it is translated later like the window (owner, 2026-12-08)** | Phase 13 no longer retires the menu; the flow tests keep driving `main.py`. Translating the terminal: Phase 15; shipping it: Phase 16 |
+| D-28 | **API, not scraping (owner, 2026-12-08):** no web page is scraped; the program downloads the recipes from the dofusdu.de API. Every name that said scraping is renamed (`app/scraping.py` → `app/game_api.py`, `tests/test_scraping.py` → `tests/test_game_api.py`, `scrape()` → `download_from_api()`, `ScrapeError` → `ApiError`, `last_scraped` → `last_api_update`, `thresholds.scraping_update_hours` → `thresholds.api_update_hours`), in the code, the tests, `config/config.yaml`, the README and both documents. The two saved names are still read in their old form, so no file needs changing: `config.yaml` with the old threshold name, and `state.yaml` with the old time name, which gets the new name the next time the program writes it. A file with both uses the new one. The user's message on the startup update now reads "Atualizando as receitas pela API." | Code renamed in one change; the old names read by `OLD_NAMES` in `app/config.py` |
 
 ### Still open
 
@@ -204,7 +207,7 @@ All commands below ran on this machine in throwaway virtualenvs under the sessio
 | Change | Finding | Files |
 |---|---|---|
 | Backup script: timestamped destination outside the repo, refuses to overwrite or to back up into the repo, SHA-256 verification, `MANIFEST.json` | Phase 0 / R-1 | `scripts/backup_data.py`, `tests/test_backup_data.py` |
-| Autouse fixture: every test runs with its own `tmp_path` as CWD. Session guard: the run fails if anything under `app/servers`, `app/recipes`, `app/game_data` or `config/` is created, changed or deleted. The scraping test no longer monkeypatches `Path`, and now asserts that the CSVs land in `tmp_path` | TST-01 | `tests/conftest.py`, `tests/test_scraping.py` |
+| Autouse fixture: every test runs with its own `tmp_path` as CWD. Session guard: the run fails if anything under `app/servers`, `app/recipes`, `app/game_data` or `config/` is created, changed or deleted. The API test no longer monkeypatches `Path`, and now asserts that the CSVs land in `tmp_path` | TST-01 | `tests/conftest.py`, `tests/test_game_api.py` |
 | `mypy.ini` deleted. `[tool.mypy]` in `pyproject.toml` is now the only config (`ignore_missing_imports = false`, so the stubs stay enforced). Test guards against a second config | TST-03 | `pyproject.toml`, `tests/test_tooling.py` |
 | `constraints.txt`: universal lock (Windows/Linux/macOS markers, Python ≥ 3.10) generated by `uv pip compile` | DEP-01 | `constraints.txt` |
 | `dev-requirements.txt` gains `pre-commit` and `types-requests` (previously installed ad hoc in CI) | DEP-02 | `dev-requirements.txt` |
@@ -295,7 +298,7 @@ All commands below ran on this machine in throwaway virtualenvs under the sessio
 | option 4 OCR failure not stored as 0 | BL-01 / D-8 | stored `0` |
 | option 5 declined OCR failure not stored | BL-01 | stored `0` |
 | option 5 Ctrl+C keeps prices already read | REL-02 | nothing saved |
-| startup continues offline, `last_scraped` kept | REL-01 | `ConnectionError` |
+| startup continues offline, `last_api_update` kept | REL-01 | `ConnectionError` |
 
 **Verification:**
 - **Red check:** the headless-import test, run against the original `auto.py` on a scratch copy, fails with `KeyError: 'DISPLAY'`.
@@ -366,17 +369,17 @@ All commands below ran on this machine in throwaway virtualenvs under the sessio
 | The recipe prompt no longer asks for the level. A typed recipe is saved as `{"recipe": {...}}` in options 1 **and 4** (BL-04) | `main.py` |
 | Option 2 no longer asks for missing levels. Items with an unknown level are valued normally and listed in a separate block, "Nível desconhecido (fora da classificação e do filtro de nível)". This applies to any level filter, the level sort and the XP sorts | `main.py`, `app/render.py` |
 | Option 1, level range: recipes without a level are not included, and the count is printed ("N receita(s) … sem nível conhecido não entram no intervalo") | `main.py` |
-| `RecipeEntry.level` is optional. `"level": null` (as older API refreshes could write) is accepted on load. The API refresh leaves an unknown level out instead of writing `null` | `app/dofus_types.py`, `app/io_utils.py`, `app/scraping.py` |
+| `RecipeEntry.level` is optional. `"level": null` (as older API refreshes could write) is accepted on load. The API refresh leaves an unknown level out instead of writing `null` | `app/dofus_types.py`, `app/io_utils.py`, `app/game_api.py` |
 | Item titles always show the level: "(Nível desconhecido)" when unknown | `app/render.py` |
 
-PER-03 xfail test removed (behaviour accepted). BL-04 xfail turned into a normal test. Added tests: no level prompt in option 2, unknown-level block for sorts 1, 2 and 7, level range skipping recipes without level, scraping without level, `null` level accepted on load.
+PER-03 xfail test removed (behaviour accepted). BL-04 xfail turned into a normal test. Added tests: no level prompt in option 2, unknown-level block for sorts 1, 2 and 7, level range skipping recipes without level, API items without level, `null` level accepted on load.
 
 ### Phase 4 — External integrations — **done** (automation not yet tested with the game)
 
 | Change | Finding | Files |
 |---|---|---|
-| The API refresh downloads and validates all three categories (object, non-empty `items` list, every item named) and requires at least one recipe **before writing anything**. Network, HTTP and JSON errors and invalid payloads raise `ScrapeError`. Each file is then written atomically (Phase 1) | INT-01 | `app/scraping.py` |
-| Startup: when the refresh fails, a Portuguese warning is shown, local data is kept, `last_scraped` is not updated (so the next start retries), and the menu opens | REL-01 | `main.py` |
+| The API refresh downloads and validates all three categories (object, non-empty `items` list, every item named) and requires at least one recipe **before writing anything**. Network, HTTP and JSON errors and invalid payloads raise `ApiError`. Each file is then written atomically (Phase 1) | INT-01 | `app/game_api.py` |
+| Startup: when the refresh fails, a Portuguese warning is shown, local data is kept, `last_api_update` is not updated (so the next start retries), and the menu opens | REL-01 | `main.py` |
 | Notification addresses are read only from the **git-ignored** `config/local.yaml` (`notifications.sender`, `notifications.recipients`). Template: `config/local.example.yaml`. No file means no notification and a one-line message. Invalid content is reported like any other data-file error. The addresses are never written to `config/config.yaml`. **Both hard-coded addresses were removed from the code** | CFG-03 | `app/config.py`, `main.py`, `.gitignore` |
 | Mailer: no default sender; `send_email` returns `bool`; keyring, SMTP and network failures are logged (`logging`, Portuguese) and never raised; the password is checked before connecting; background sends are awaited for up to 15 s at exit | INT-03 | `app/mailer.py`, `main.py` |
 | **Automation safety session** around every OCR batch (options 1, 4 and 5). See below | INT-02, Q-08, Q-09 | `app/automation.py` (logic, 100 % covered), `app/desktop.py` (platform adapter), `app/auto.py`, `main.py` |
@@ -395,8 +398,8 @@ PER-03 xfail test removed (behaviour accepted). BL-04 xfail turned into a normal
 - **Windows 11:** adapter written against pygetwindow's API. **Not run on Windows.**
 
 **Tests (Phase 4):**
-- `test_scraping.py`: refresh writes; 7 failure kinds (offline, HTTP, not JSON, not an object, empty, no `items`, unnamed items) leave every file byte-identical; no recipes → rejected.
-- `test_main_entry.py`: REL-01 xfail turned into a normal test using the real `scrape()` with a failing network (recipes unchanged, `last_scraped` unchanged, warning shown); abort returns to the menu.
+- `test_game_api.py`: refresh writes; 7 failure kinds (offline, HTTP, not JSON, not an object, empty, no `items`, unnamed items) leave every file byte-identical; no recipes → rejected.
+- `test_main_entry.py`: REL-01 xfail turned into a normal test using the real `download_from_api()` with a failing network (recipes unchanged, `last_api_update` unchanged, warning shown); abort returns to the menu.
 - `test_config.py`: no local file, no section, valid addresses, 5 invalid shapes, corrupt file, addresses never written to `config.yaml`.
 - `test_mailer.py` (mailer now in coverage, 100 %): send path; no recipient; missing password (no connection); keyring error; no STARTTLS; auth, refused and timeout errors logged and not raised; exit waits with a timeout.
 - `test_automation.py` (23 tests): probe failure sends nothing; waits for the game; terminal with "Dofus" in its title is not the game; focus timeout; unverifiable focus needs confirmation and then delays; F8; corner (and just outside it); loss of focus to another window, to the terminal, to nothing or to unknown; abortable pause; `user_turn`; clipboard restored after success and after an abort; unreadable clipboard not overwritten; unsupported hotkey announced; input outside a session refused; no nesting.
@@ -433,11 +436,11 @@ The first record ("keep `> 9`") was wrong. The decision is a **lot cross-check**
 
 | Change | Finding | Files |
 |---|---|---|
-| **One data root** (D-4): the repository containing the code, found from `__file__`, so starting the program from another directory no longer creates an empty data tree there. `DOFUS_PROFITS_DATA` points everything (data **and** `config/`) at another directory with the same layout. Nothing is moved. `scrape()` used bare `Path("app/...")` relative to the CWD; it now uses the same helpers | PER-05 | `app/path_utils.py`, `app/scraping.py` |
-| **The program no longer writes the tracked `config/config.yaml`** (it rewrote it on every API refresh, leaving a dirty working tree and dropping comments). The refresh time goes to `config/state.yaml` (git-ignored, written atomically). A `last_scraped` still in `config.yaml` is read as a fallback until `state.yaml` has one, so existing setups do not refresh again unnecessarily. Per-user settings stay in `config/local.yaml` (git-ignored), which may also set a different `default_city`, e.g. one city per player | PER-04 | `app/config.py`, `main.py`, `.gitignore` |
+| **One data root** (D-4): the repository containing the code, found from `__file__`, so starting the program from another directory no longer creates an empty data tree there. `DOFUS_PROFITS_DATA` points everything (data **and** `config/`) at another directory with the same layout. Nothing is moved. `download_from_api()` used bare `Path("app/...")` relative to the CWD; it now uses the same helpers | PER-05 | `app/path_utils.py`, `app/game_api.py` |
+| **The program no longer writes the tracked `config/config.yaml`** (it rewrote it on every API refresh, leaving a dirty working tree and dropping comments). The refresh time goes to `config/state.yaml` (git-ignored, written atomically). A `last_scraped` (now `last_api_update`) still in `config.yaml` is read as a fallback until `state.yaml` has one, so existing setups do not refresh again unnecessarily. Per-user settings stay in `config/local.yaml` (git-ignored), which may also set a different `default_city`, e.g. one city per player | PER-04 | `app/config.py`, `main.py`, `.gitignore` |
 | **Validation** on load, every problem at once, in Portuguese, naming the file: non-empty `servers`/`cities`/`professions`; `default_city` in `cities`; `thresholds` with exactly the three keys as positive integers (the `cast(Thresholds, …)` in `main.py` is gone); blacklists as lists of text; ISO timestamps | CFG-01 | `app/config.py` |
-| `last_scraped` is accepted quoted or unquoted (YAML turns an unquoted ISO date into a `datetime`) | CFG-02 | `app/config.py` |
-| Professions are checked against the single list in `scraping.PROFESSION_TO_ITEM_TYPE` | CFG-04 | `app/config.py` |
+| `last_api_update` is accepted quoted or unquoted (YAML turns an unquoted ISO date into a `datetime`) | CFG-02 | `app/config.py` |
+| Professions are checked against the single list in `game_api.PROFESSION_TO_ITEM_TYPE` | CFG-04 | `app/config.py` |
 | `scripts/backup_data.py` follows `DOFUS_PROFITS_DATA` and also backs up `config/local.yaml` and `config/state.yaml` | R-1 | `scripts/backup_data.py` |
 | Removed `save_config`, `Config.to_dict`, `Config.from_dict` and `_serialize_dataclass` (nothing writes `config.yaml` any more) | PER-04 | `app/config.py` |
 
@@ -448,7 +451,7 @@ The first record ("keep `> 9`") was wrong. The decision is a **lot cross-check**
   - **the real tracked `config.yaml` is valid** (read-only);
   - missing or corrupt config;
   - 10 invalid shapes, each with its Portuguese message, plus all problems reported at once;
-  - legacy `last_scraped`, unquoted timestamp, invalid timestamp;
+  - legacy `last_scraped` in `config.yaml`, unquoted timestamp, invalid timestamp;
   - `save_state` leaves `config.yaml` byte-identical, is atomic, and its value wins;
   - corrupt state;
   - local file: e-mail, `default_city`, and 7 invalid shapes;
@@ -466,7 +469,7 @@ The first record ("keep `> 9`") was wrong. The decision is a **lot cross-check**
 
 | Change | Finding | Files |
 |---|---|---|
-| `mypy` in **strict** mode for the application and the tests. Fixes: `fetch_json` returns `object` (the body is only trusted after `validate_payload`); the pynput stub declared `Controller.pressed()` as `bool`, but it is a context manager, so the `cast` in `auto.py` is gone; tests patch `os`/`time` directly instead of reaching through `app.io_utils` | CQ-08 | `pyproject.toml`, `app/scraping.py`, `typings/pynput/keyboard.pyi`, `app/auto.py`, tests |
+| `mypy` in **strict** mode for the application and the tests. Fixes: `fetch_json` returns `object` (the body is only trusted after `validate_payload`); the pynput stub declared `Controller.pressed()` as `bool`, but it is a context manager, so the `cast` in `auto.py` is gone; tests patch `os`/`time` directly instead of reaching through `app.io_utils` | CQ-08 | `pyproject.toml`, `app/game_api.py`, `typings/pynput/keyboard.pyi`, `app/auto.py`, tests |
 | Coverage threshold: `fail_under = 95` (currently 97.5 %) | TST-02 | `pyproject.toml` |
 | Dead code removed from `auto.py`: `STORES` (several coordinates off-screen), `open_store`, `StoreData`, `StoreEntry`. **Kept** for Phase 7: `safe_filename` with the commented OCR debug lines, and the unused `city` parameter of `fetch_*_price` | ARC-05 | `app/auto.py` |
 | Input validation with explanations: integer prompts no longer strip dots (`1.5` used to become `15`) and say what range is expected; yes/no and `[nome]` prompts explain the expected form; recipe quantities are validated (positive integers, exactly one per resource, any spacing) instead of crashing on a non-number | UI-01 | `app/ui.py`, `main.py` |
@@ -617,7 +620,7 @@ The business rules were already well pinned: of the 43 bugs missed there, about 
 |---|---|
 | Picking server 2 (every test had one server): prices would go to the other server's files | `test_flows.py`: prices saved for the chosen server; "Encerrar" and a number past it |
 | A Windows file locked through every retry reported as saved | `test_io_utils.py`: an error, the old content intact, no temporary file left |
-| An item left out of the recipe download (no recipe, unknown type, unknown ingredient) ending the whole list | `test_scraping.py` |
+| An item left out of the recipe download (no recipe, unknown type, unknown ingredient) ending the whole list | `test_game_api.py` |
 | D-11: a lot at exactly 10 per unit taken for a single-digit price | `test_market_reading.py` |
 | The XP window's ends (levels 16 and 40 for a level-40 crafter) | `test_ranking.py` |
 | A typed price of 1 kama; level ranges `1-1` and `200-200`; levels 0 and 201 | `test_ui.py` |
@@ -687,14 +690,14 @@ An incomplete item listed each ingredient without a price as "preço de X": "fal
 
 **Verification:** 662 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
 
-### `last_scraped` only in `state.yaml` (owner report, 2026-12-08) — done
+### The time of the last API update only in `state.yaml` (owner report, 2026-12-08) — done
 
 The tracked `config/config.yaml` still had `last_scraped: '2026-03-29T13:06:46'`, left from before Phase 6 moved the time to `state.yaml`. The program never wrote it there since, and read it only when `state.yaml` had no time: a stale duplicate, misleading in the file that will ship. **Decided with the owner:** the line is removed, and so is reading it (that fallback only moved existing setups over in Phase 6; the owner's has moved). A value an old version left in `config.yaml` is ignored. The owner's setup reads the same time as before (from `state.yaml`); a player without `state.yaml` gets the recipes from the API on the first run, as the March date already made happen.
 
 | Change | Files |
 |---|---|
 | The line removed | `config/config.yaml` |
-| `last_scraped` read from `state.yaml` only | `app/config.py` |
+| `last_api_update` read from `state.yaml` only | `app/config.py` |
 | Tests: a time left in `config.yaml` is ignored; the unquoted and invalid timestamps now in `state.yaml` | `tests/test_config.py` |
 
 **Verification:** 730 passed, 1 skipped; ruff, mypy (Linux and Windows) and deptry clean.
@@ -774,7 +777,7 @@ Two separate parts:
 
 - **The interface.** Every text in the window is marked for translation from Phase 11 on (Qt's translation files), so Phase 15 adds translations instead of hunting for strings. The terminal stays and is translated too (D-27): its texts are not marked yet, so Phase 15 marks them as well (with gettext or the same Qt translation files).
 - **The game's language.** Today the program assumes the game is in Portuguese:
-  - recipes and names come from the API in Portuguese (`/pt/` in `app/scraping.py`);
+  - recipes and names come from the API in Portuguese (`/pt/` in `app/game_api.py`);
   - Tesseract reads item titles with Portuguese data (`TITLE_LANGUAGE` in `app/auto.py`);
   - the "not on sale" notice is recognised by its Portuguese text (`app/auto.py`, `app/market_reading.py`);
   - prices and recipes are stored by item name, so a name in another language finds nothing (fixed by Phase 14).

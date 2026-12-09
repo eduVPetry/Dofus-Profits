@@ -12,7 +12,7 @@ import requests
 from flow_harness import NOW, App
 
 import main
-from app import scraping
+from app import game_api
 from app.automation import AutomationAborted
 from app.config import load_config
 
@@ -33,14 +33,14 @@ def test_main_imports_without_a_graphical_session() -> None:
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
     app = App(monkeypatch)
-    app.config.last_scraped = NOW
+    app.config.last_api_update = NOW
     app.write_config()
     return app
 
 
 def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     refreshed: list[bool] = []
-    monkeypatch.setattr(main, "scrape", lambda: refreshed.append(True))
+    monkeypatch.setattr(main, "download_from_api", lambda: refreshed.append(True))
     app.input.push(["1", "8"])  # server draco, then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
@@ -53,17 +53,17 @@ def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatc
 def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     app.clock.advance(hours=25)
     refreshed: list[bool] = []
-    monkeypatch.setattr(main, "scrape", lambda: refreshed.append(True))
+    monkeypatch.setattr(main, "download_from_api", lambda: refreshed.append(True))
     app.input.push(["1", "8"])
 
     with pytest.raises(SystemExit):
         main.run()
 
     assert refreshed == [True]
-    assert load_config().last_scraped == app.clock.current
+    assert load_config().last_api_update == app.clock.current
 
 
-def test_run_continues_offline_and_keeps_last_scraped(
+def test_run_continues_offline_and_keeps_last_api_update(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     app.clock.advance(hours=25)
@@ -73,15 +73,15 @@ def test_run_continues_offline_and_keeps_last_scraped(
     def offline(session: object, url: str, params: object) -> None:
         raise requests.ConnectionError("no network")
 
-    monkeypatch.setattr(scraping, "make_session", lambda: object())
-    monkeypatch.setattr(scraping, "fetch_json", offline)
+    monkeypatch.setattr(game_api, "make_session", lambda: object())
+    monkeypatch.setattr(game_api, "fetch_json", offline)
     app.input.push(["1", "8"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
 
     assert excinfo.value.code == 0  # reached the menu and quit normally
-    assert load_config().last_scraped == NOW  # unchanged: retried on the next start
+    assert load_config().last_api_update == NOW  # unchanged: retried on the next start
     assert Path("app/recipes/ferreiro.json").read_bytes() == before
     assert "não foi possível atualizar as receitas" in capsys.readouterr().out
 

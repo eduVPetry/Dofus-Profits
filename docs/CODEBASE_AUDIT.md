@@ -8,6 +8,8 @@
 | **Not inspected / not executable** | Live GUI automation (`app/auto.py`) against a running game client; real SMTP delivery; the live `api.dofusdu.de` API (no network calls were made to it); the user's runtime data (`app/servers/`, `app/recipes/`, `app/game_data/` are git-ignored and absent from this checkout) |
 | **Mode** | Audit only. No source, config or Git state was modified. The only file added is this report. |
 
+> **Names changed since (owner, 2026-12-08):** the program never scraped web pages; it uses the dofusdu.de API (as this audit found, §1). The names that said scraping were renamed in the code and, to match, in this report: `app/scraping.py` → `app/game_api.py`, `tests/test_scraping.py` → `tests/test_game_api.py`, `scrape()` → `download_from_api()`, `ScrapeError` → `ApiError`, `last_scraped` → `last_api_update`, `thresholds.scraping_update_hours` → `thresholds.api_update_hours`. The finding about the word itself (§1 and the README section) and the path of an old commit (`src/scraping/*.json`) keep the old words; line numbers are those of the audited revision.
+
 ### How the checks were run
 
 The quality checks ran in a **throwaway copy** of the repository (`git archive HEAD`) with a temporary Python 3.11.18 virtualenv, both in the session scratchpad and outside the repository. The copy was needed because the test suite writes into the working tree (finding **TST-01**). Dependencies were installed unpinned from `requirements.txt` and `dev-requirements.txt`, which is what CI does too (see **DEP-01**).
@@ -37,7 +39,7 @@ Dofus Profits is a small (~1,950 LOC of application code), single-user, interact
 2. **Market price acquisition** by driving the game client with simulated mouse and keyboard input and reading prices off the screen with OCR (`app/auto.py`). The README does not mention this, and it is the most fragile part of the system.
 3. **Profit calculation and reporting.** The arithmetic is simple (`craft_cost = Σ price × qty`, `profit = sell − cost`, `ROI = profit / cost`).
 
-The tooling foundation is better than usual for a project this size: type hints throughout, TypedDicts for the persisted data, Ruff, mypy, a 4-job CI, pre-commit, pytest with mocks, and even mutation-testing configuration. The pure helper modules (`logic.py`, `config.py`, `scraping.py`'s builders, `ui.py`) are small, readable and tested.
+The tooling foundation is better than usual for a project this size: type hints throughout, TypedDicts for the persisted data, Ruff, mypy, a 4-job CI, pre-commit, pytest with mocks, and even mutation-testing configuration. The pure helper modules (`logic.py`, `config.py`, `game_api.py`'s builders, `ui.py`) are small, readable and tested.
 
 That foundation does not reach where the risk is. **Nearly all real behaviour lives in `main.py`** (869 lines, 5 menu handlers, untested and excluded from the coverage figure). That is also where the most serious defects are:
 
@@ -53,8 +55,8 @@ That foundation does not reach where the risk is. **Nearly all real behaviour li
 
 ### Most important strengths
 
-- Small, cohesive leaf modules with clear names (`path_utils`, `io_utils`, `config`, `scraping`, `mailer`).
-- The scraping logic is cleanly split into a pure transform (`build_id_name_map`, `build_recipes`) and the I/O step (`fetch_json`, `scrape`), and it is tested.
+- Small, cohesive leaf modules with clear names (`path_utils`, `io_utils`, `config`, `game_api`, `mailer`).
+- The API logic is cleanly split into a pure transform (`build_id_name_map`, `build_recipes`) and the I/O step (`fetch_json`, `download_from_api`), and it is tested.
 - Safe YAML loading (`YAML(typ="safe")`), STARTTLS enforcement, and the SMTP password kept in the OS keyring rather than in code.
 - An HTTP session with retry and backoff, and explicit timeouts.
 - UTF-8 is used explicitly for every file operation, which matters for Portuguese item names.
@@ -99,9 +101,9 @@ Dofus-Profits/
 │   ├── logic.py            # freshness, craft cost/profit/ROI, cross-profession recompute, rich-markup formatting
 │   ├── mailer.py           # SMTP notifications (background thread)
 │   ├── path_utils.py       # CWD-relative data paths (not in README)
-│   ├── scraping.py         # dofusdu.de REST client + recipe/catalogue builder
+│   ├── game_api.py         # dofusdu.de REST client + recipe/catalogue builder
 │   └── ui.py               # input prompts + rich console output
-├── config/config.yaml      # committed: user preferences AND runtime state (last_scraped)
+├── config/config.yaml      # committed: user preferences AND runtime state (last_api_update)
 ├── tests/                  # 6 test modules, 50 tests (README says tests are a "future improvement")
 ├── typings/                # hand-written stubs: pyautogui, pynput, pyperclip, pytesseract, pytest_mock
 ├── pyproject.toml          # ruff, mypy (unused, see TST-03), pytest, coverage, deptry, mutmut
@@ -112,7 +114,7 @@ Dofus-Profits/
 └── .github/workflows/ci.yml
 
 Runtime data (git-ignored, created on demand relative to the CWD):
-app/recipes/<profession>.json        # generated by scrape(); also hand-edited by the user via menus
+app/recipes/<profession>.json        # generated by download_from_api(); also hand-edited by the user via menus
 app/servers/<server>/<profession>.json  # per-server item prices + derived craft_cost/profit/roi
 app/servers/<server>/recursos.json   # per-server resource prices
 app/game_data/{equipments,resources,consumables}.csv  # item-name catalogue per market category
@@ -122,9 +124,9 @@ app/game_data/{equipments,resources,consumables}.csv  # item-name catalogue per 
 
 | Module | Responsibility | Depends on | Notes |
 |---|---|---|---|
-| `main.py` | Menu loop. The five use cases: calculate profits (`option1`), view items (`option2`), view resources (`option3`), update item prices (`option4`), update resource prices (`option5`). Also server and city selection, the startup scrape and the email triggers. | every `app` module, `pyperclip` | Business rules, I/O, presentation and orchestration all mixed together |
+| `main.py` | Menu loop. The five use cases: calculate profits (`option1`), view items (`option2`), view resources (`option3`), update item prices (`option4`), update resource prices (`option5`). Also server and city selection, the startup API update and the email triggers. | every `app` module, `pyperclip` | Business rules, I/O, presentation and orchestration all mixed together |
 | `app/auto.py` | Screen geometry, mouse/keyboard simulation, screenshot capture, OpenCV preprocessing, Tesseract OCR, and per-category price parsing | `numpy`, `cv2`, `pyautogui`, `pynput`, `pytesseract` | Grabs the display and creates input controllers **at import time** |
-| `app/scraping.py` | Downloads the three `…/items/{category}/all` endpoints, builds the id→name map and per-profession recipes, writes recipe JSON and catalogue CSVs | `requests`, `urllib3`, `io_utils` | Holds the profession → item-type mapping (domain knowledge) |
+| `app/game_api.py` | Downloads the three `…/items/{category}/all` endpoints, builds the id→name map and per-profession recipes, writes recipe JSON and catalogue CSVs | `requests`, `urllib3`, `io_utils` | Holds the profession → item-type mapping (domain knowledge) |
 | `app/logic.py` | `ensure_fresh`, `update_item` (cost/profit/ROI), `update_all_items_given_resources`, `calculate_profit`/`calculate_roi`, and the formatted output string with Rich colour markup | `path_utils`, `dofus_types` | Mixes domain rules, path resolution and presentation |
 | `app/io_utils.py` | Generic JSON and CSV read/write | `dofus_types` | Typed loaders are just `cast()`; no validation |
 | `app/config.py` | `Config`/`Thresholds` dataclasses, YAML read/write with custom formatting | `ruamel.yaml`, `path_utils` | No validation |
@@ -146,7 +148,7 @@ graph TD
     main --> io[app/io_utils.py]
     main --> paths[app/path_utils.py]
     main --> config[app/config.py]
-    main --> scraping[app/scraping.py]
+    main --> game_api[app/game_api.py]
     main --> auto[app/auto.py]
     main --> mailer[app/mailer.py]
     main --> types[app/dofus_types.py]
@@ -155,13 +157,13 @@ graph TD
     logic --> types
     io --> types
     config --> paths
-    scraping --> io
+    game_api --> io
 
     logic -.calls injected load_data and save_data.-> io
     main -.pyperclip copy of item name.-> clip[(system clipboard)]
     auto -.Ctrl+V pastes it into the game.-> clip
 
-    scraping -.HTTPS.-> api[(api.dofusdu.de)]
+    game_api -.HTTPS.-> api[(api.dofusdu.de)]
     auto -.screenshots, mouse and keyboard.-> game[(Dofus client window)]
     auto -.pytesseract subprocess.-> tess[(Tesseract binary)]
     mailer -.SMTP STARTTLS.-> smtp[(smtp.gmail.com)]
@@ -176,7 +178,7 @@ graph TD
 Notes:
 - **`logic` → `io_utils` happens only at runtime.** `logic.py` never imports `io_utils`, but `main.py` passes `load_data`/`save_data` into `update_all_items_given_resources` (`main.py:359-366`). `logic.py` still builds the file paths itself through `path_utils`, so the injection is only half done (ARC-03).
 - **`main` and `auto` are coupled through the clipboard, and no import shows it.** `auto.search_store()` presses Ctrl+V on the assumption that the caller has just copied the right item name. Any other clipboard write in between (by the user or another app) makes the game search for the wrong text (INT-02).
-- **`scraping` doesn't use `path_utils`.** It builds its own relative `app/...` paths (`app/scraping.py:194`, `201`), so there are two inconsistent ways of locating data (PER-05).
+- **`game_api` doesn't use `path_utils`.** It builds its own relative `app/...` paths (`app/game_api.py:194`, `201`), so there are two inconsistent ways of locating data (PER-05).
 
 ### 2.4 Execution flow
 
@@ -186,16 +188,16 @@ The diagram shows startup and menu option 1 ("Calcular lucros"), the main use ca
 sequenceDiagram
     participant U as User
     participant M as main.py
-    participant S as scraping
+    participant S as game_api
     participant A as auto (OCR)
     participant L as logic
     participant FS as JSON/CSV/YAML
 
     M->>FS: load_config()
-    alt last_scraped missing or older than scraping_update_hours (24h)
-        M->>S: scrape() - 3 HTTP GETs, about 12 MB in the 2025 snapshot
+    alt last_api_update missing or older than api_update_hours (24h)
+        M->>S: download_from_api() - 3 HTTP GETs, about 12 MB in the 2025 snapshot
         S->>FS: overwrite app/recipes/*.json and app/game_data/*.csv
-        M->>FS: save_config(last_scraped=now)
+        M->>FS: save_config(last_api_update=now)
     end
     M->>U: choose server (or quit)
     loop menu - option 1 shown
@@ -284,7 +286,7 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 
 #### BL-05 — The display name is used as the identity key, but names are not unique
 - **Severity:** High · **Type:** Confirmed (data) / Potential (impact)
-- **Where:** `app/scraping.py` `build_id_name_map` line 139 and `build_recipes` lines 164–171 (keyed by `name`); every JSON store; the CSV catalogues; `main.py` category classification lines 125–129 and 247–251.
+- **Where:** `app/game_api.py` `build_id_name_map` line 139 and `build_recipes` lines 164–171 (keyed by `name`); every JSON store; the CSV catalogues; `main.py` category classification lines 125–129 and 247–251.
 - **Evidence:** In the raw API dump preserved in git history (`src/scraping/*.json`, commit `2201b88`, 2025-10-22), 103 names belong to more than one item. 4 of them span more than one market category, and 2 have several craftable variants. Example: `Astuto` is both a Wand (level 59, *escultor*) and a Trophy (level 100, *fabricante*). `Astuto` and `Sortudo` are both on `equipment_blacklist` in `config/config.yaml`, which suggests the blacklist is currently working around this.
 - **Why it matters:**
   - `id_to_name` collisions mean an ingredient id can resolve to the wrong name.
@@ -357,7 +359,7 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 - **Where:**
   - `app/logic.py` imports `path_utils` and builds file paths inside `update_all_items_given_resources` (lines 59–60). Load and save are injected but path resolution is not, so the dependency injection is only partly done.
   - `get_item_info_str` (lines 88–120) produces Rich colour markup and Portuguese UI text.
-  - `PROFESSION_TO_ITEM_TYPE` (domain knowledge) lives in `scraping.py`, and the list of professions is repeated in `config.yaml` (CFG-04).
+  - `PROFESSION_TO_ITEM_TYPE` (domain knowledge) lives in `game_api.py`, and the list of professions is repeated in `config.yaml` (CFG-04).
 - **Recommendation:** Keep calculation, freshness and ranking pure. Move formatting into the CLI layer. Inject a store object instead of three separate callables plus path helpers.
 - **Regression risk:** Low.
 
@@ -400,20 +402,20 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 
 #### PER-03 — The daily recipe refresh deletes recipes entered by the user
 - **Severity:** High · **Type:** Confirmed [code-confirmed]
-- **Where:** `app/scraping.py` `scrape` lines 196–198 (`save_data(payload, recipe_filename)` replaces the whole file). `main.py` 107–111 writes user-entered recipes into that **same** file.
-- **Problem:** Every `scraping_update_hours` (24 h), all hand-entered recipes and levels are replaced by whatever the API returns. Items the API does not cover lose their recipe, and the user is asked for it again.
-- **Recommendation:** Store scraped recipes and user overrides separately (e.g. `recipes/<prof>.json` and `recipes/<prof>.overrides.json`) and merge them on read, with overrides taking precedence.
+- **Where:** `app/game_api.py` `download_from_api` lines 196–198 (`save_data(payload, recipe_filename)` replaces the whole file). `main.py` 107–111 writes user-entered recipes into that **same** file.
+- **Problem:** Every `api_update_hours` (24 h), all hand-entered recipes and levels are replaced by whatever the API returns. Items the API does not cover lose their recipe, and the user is asked for it again.
+- **Recommendation:** Store downloaded recipes and user overrides separately (e.g. `recipes/<prof>.json` and `recipes/<prof>.overrides.json`) and merge them on read, with overrides taking precedence.
 - **Regression risk:** Low.
 
 #### PER-04 — Committed `config/config.yaml` mixes user preferences with runtime state
 - **Severity:** Medium · **Type:** Confirmed
 - **Where:** `config/config.yaml` (tracked), `main.py` lines 843–847, `config.save_config`.
-- **Problem:** `last_scraped` is rewritten in the tracked file on startup (at most once a day), so the working tree regularly shows as dirty. The blacklists are personal tuning committed as if they were defaults. `save_config` rewrites the whole file: comments are not preserved, and the blank-line regex (line 124) is a formatting hack. Defaults and user overrides cannot be told apart.
-- **Recommendation:** Commit `config/defaults.yaml`. Keep user overrides and runtime state (`last_scraped`) in a git-ignored user file, or a per-user directory (see PER-05).
+- **Problem:** `last_api_update` is rewritten in the tracked file on startup (at most once a day), so the working tree regularly shows as dirty. The blacklists are personal tuning committed as if they were defaults. `save_config` rewrites the whole file: comments are not preserved, and the blank-line regex (line 124) is a formatting hack. Defaults and user overrides cannot be told apart.
+- **Recommendation:** Commit `config/defaults.yaml`. Keep user overrides and runtime state (`last_api_update`) in a git-ignored user file, or a per-user directory (see PER-05).
 
 #### PER-05 — Data paths depend on the CWD, and data lives inside the source package
 - **Severity:** Medium · **Type:** Confirmed
-- **Where:** `app/path_utils.py` line 6 (`Path.cwd() / relative`), `app/scraping.py` lines 194 and 201 (bare relative `Path("app/...")`, a second inconsistent mechanism), `config.py` lines 95 and 126.
+- **Where:** `app/path_utils.py` line 6 (`Path.cwd() / relative`), `app/game_api.py` lines 194 and 201 (bare relative `Path("app/...")`, a second inconsistent mechanism), `config.py` lines 95 and 126.
 - **Problem:** Running from any directory other than the repository root silently creates a new, empty data tree there (PER-02). Mutable user data lives under `app/`, inside the code package.
 - **Recommendation:** Resolve a single data root once: an environment variable or CLI flag, falling back to `Path(__file__).resolve().parent.parent / "data"` (or `platformdirs`). Pass it explicitly to every path helper.
 - **Portability:** `pathlib` is used throughout and all I/O is explicitly UTF-8, which is good. File names with non-ASCII characters (`caçador.json`) work on all three major operating systems.
@@ -423,9 +425,9 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 - **Where:** `config.py` `from_dict` lines 41–62: `thresholds` becomes `None` if missing, then `main.py` lines 44 and 843 do `cast(Thresholds, config.thresholds)`, which fails later with `AttributeError`. Unknown keys inside `thresholds` raise an unhelpful `TypeError`. Nothing checks that `default_city ∈ cities`, that `servers` is non-empty, or that every city has entries in `auto.STORES`.
 - **Recommendation:** Validate at load time and raise one clear error per problem (a short hand-written validator is enough; a schema library is optional). Make `thresholds` required, with defaults.
 
-#### CFG-02 — `last_scraped` relies on the value staying quoted in YAML
+#### CFG-02 — `last_api_update` relies on the value staying quoted in YAML
 - **Severity:** Low · **Type:** Potential
-- **Where:** `config.py` line 45 accepts `last_scraped` only when it is a `str`. YAML 1.1 timestamp resolution can turn an *unquoted* ISO timestamp into a `datetime` object, which `from_dict` would discard as `None`, causing a scrape on every start. `save_config` happens to quote it today; a hand edit could remove the quotes.
+- **Where:** `config.py` line 45 accepts `last_api_update` only when it is a `str`. YAML 1.1 timestamp resolution can turn an *unquoted* ISO timestamp into a `datetime` object, which `from_dict` would discard as `None`, causing an API update on every start. `save_config` happens to quote it today; a hand edit could remove the quotes.
 - **Recommendation:** Accept both `str` and `datetime`.
 
 #### CFG-03 — Hard-coded addresses and magic numbers
@@ -439,14 +441,14 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 
 #### CFG-04 — The profession list is defined in two places
 - **Severity:** Low · **Type:** Confirmed
-- **Where:** `config/config.yaml` `professions` (13 entries) and `scraping.PROFESSION_TO_ITEM_TYPE` (13 keys). They match today. If they drift, either a profession has no recipes or recipes are scraped for a profession that is never shown.
+- **Where:** `config/config.yaml` `professions` (13 entries) and `game_api.PROFESSION_TO_ITEM_TYPE` (13 keys). They match today. If they drift, either a profession has no recipes or recipes are downloaded for a profession that is never shown.
 - **Recommendation:** Derive one from the other, or check at startup that they match.
 
 ### 3.D External integrations: REST API, OCR automation, email
 
-#### INT-01 — Startup scrape is blocking and unguarded *(see REL-01 for the failure path)*
+#### INT-01 — Startup API update is blocking and unguarded *(see REL-01 for the failure path)*
 - **Severity:** Medium · **Type:** Confirmed
-- **Where:** `app/scraping.py` `scrape` lines 176–208, `fetch_json` lines 124–127.
+- **Where:** `app/game_api.py` `download_from_api` lines 176–208, `fetch_json` lines 124–127.
 - **Good:** A shared `Session`, `Retry(total=5, backoff_factor=0.5, status_forcelist=(429, 5xx))` and a 30 s timeout.
 - **Gaps:**
   - The response shape is not validated. `r.json()` can raise `JSONDecodeError`, and an unexpected payload silently produces empty recipes, which are then *written over the good ones*.
@@ -491,9 +493,9 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 
 #### REL-01 — Any network failure at startup stops the application
 - **Severity:** High · **Type:** Confirmed [code-confirmed]
-- **Where:** `main.py` `main` lines 843–847. Nothing catches the `requests` exceptions raised by `scrape()`.
+- **Where:** `main.py` `main` lines 843–847. Nothing catches the `requests` exceptions raised by `download_from_api()`.
 - **Problem:** If the 24 h threshold has passed and the API is down, offline, or rate-limited after retries, the program exits with a traceback **before the menu**. Viewing or updating local prices is impossible even though it needs no network.
-- **Recommendation:** Catch the error, warn, keep the existing data, leave `last_scraped` unchanged, and continue. Optionally add a `--no-scrape` flag.
+- **Recommendation:** Catch the error, warn, keep the existing data, leave `last_api_update` unchanged, and continue. Optionally add a `--no-api-update` flag.
 - **Regression risk:** Low.
 
 #### REL-02 — Nothing is saved until the end of a flow, and there is no exception handling
@@ -532,7 +534,7 @@ Severity: **Critical / High / Medium / Low**. Type: **Confirmed** (reproduced or
 | CQ-05 | Low | `typings/pynput/keyboard.pyi` line 12 | The stub declares `pressed() -> bool`, which is wrong (it is a context manager). That forces `cast(AbstractContextManager, …)` in `auto.py` line 216 | Fix the stub, or use the upstream `types-pynput` if available |
 | CQ-06 | Low | `io_utils.py` 10–19 | `load_items`/`load_recipes`/`load_resources` are `cast()` only. The TypedDicts give **no runtime guarantee**, so a malformed entry fails far from where it was loaded | Light validation at load time (or dataclasses with `from_dict`) |
 | CQ-07 | Low | `dofus_types.py` | `ItemEntry`/`ResourceEntry` are `total=False`, so every field is optional to the type checker. `main.py` then indexes `["sell_price"]`/`["price"]` freely, and mypy accepts it | Make the stored shape explicit: required fields, plus `None` for unknown (BL-01) |
-| CQ-08 | Low | `mypy --strict` | 4 errors: `no-any-return` in `io_utils.py` 36, `scraping.py` 127, `config.py` 65, plus `type-arg` in `auto.py` 216 | Fix when tightening mypy (TST-03) |
+| CQ-08 | Low | `mypy --strict` | 4 errors: `no-any-return` in `io_utils.py` 36, `game_api.py` 127, `config.py` 65, plus `type-arg` in `auto.py` 216 | Fix when tightening mypy (TST-03) |
 | CQ-09 | Low | `main.py` 666 | `print()` inside the per-item loop prints a blank line for every item, including items that already have a recipe | Trivial |
 
 Not flagged on purpose: line length, quoted annotations, and Ruff `UP`/`SIM` suggestions. These are stylistic and Ruff can handle them automatically later.
@@ -576,7 +578,7 @@ roi(item)        = 100 × profit / craft_cost   if craft_cost > 0 else 0
 5. `craft_cost == 0` (all ingredients unknown or free).
 6. Duplicate names across categories and professions (BL-05).
 7. A resource price box with fewer than four rows, a unit price below 10, or OCR text with spaces.
-8. A user-entered recipe followed by a scrape (PER-03).
+8. A user-entered recipe followed by an API update (PER-03).
 9. Freshness exactly at the boundary (already tested: `ensure_fresh` treats it as stale).
 
 ---
@@ -622,9 +624,9 @@ None of these needs new infrastructure. They need atomic writes, early saving, a
 
 ### 6.1 Current state (verified by running the suite)
 
-- **50 tests, all passing** (0.48 s). The suite uses pytest-mock and monkeypatch well, and the scraping builders have good fixtures.
+- **50 tests, all passing** (0.48 s). The suite uses pytest-mock and monkeypatch well, and the API builders have good fixtures.
 - **Reported coverage is 95 %**, but `coverage` only measures `app/` and `pyproject.toml` explicitly omits `app/auto.py` and `app/mailer.py`. **`main.py` (869 LOC, about 45 % of the application code and nearly all the defects above) is not measured and has no tests.**
-- Tested: `logic.py` (arithmetic, freshness, cross-profession recompute with injected I/O), `config.py` (round trip, Unicode), `io_utils.py` (happy paths only), `path_utils.py`, `scraping.py` builders, `ui.py` prompts.
+- Tested: `logic.py` (arithmetic, freshness, cross-profession recompute with injected I/O), `config.py` (round trip, Unicode), `io_utils.py` (happy paths only), `path_utils.py`, `game_api.py` builders, `ui.py` prompts.
 - Untested: every `main.py` flow, OCR parsing, `save_csv_data`/`load_csv_data`, corrupt-file handling, `mailer`.
 - Mutation testing is configured (`[tool.mutmut]`) but not run in CI.
 
@@ -632,10 +634,10 @@ None of these needs new infrastructure. They need atomic writes, early saving, a
 
 #### TST-01 — The test suite writes into the real working tree — **[reproduced]**
 - **Severity:** High · **Type:** Confirmed
-- **Where:** `tests/test_scraping.py::test_scrape_writes_one_file_per_profession` lines 141–190.
-- **Problem:** The test monkeypatches `scraping.Path` so that only `"app/recipes"` is redirected to `tmp_path`. `Path("app/game_data")` falls through to the real `Path`, relative to the CWD. The test also does not `chdir`.
+- **Where:** `tests/test_game_api.py::test_the_download_writes_one_file_per_profession` lines 141–190.
+- **Problem:** The test monkeypatches `game_api.Path` so that only `"app/recipes"` is redirected to `tmp_path`. `Path("app/game_data")` falls through to the real `Path`, relative to the CWD. The test also does not `chdir`.
 - **Evidence:** After `pytest` in the copy, `app/game_data/equipments.csv` contained only `Chapéu Teste`, and `resources.csv`/`consumables.csv` contained only `Lã de Papatudo`.
-- **Why it matters:** In a developer's real checkout, `pytest` (and the **pre-push hook**) replaces the real market-category catalogues with fixture data. Because `last_scraped` does not change, the app will not rescrape for up to 24 h. During that time `option1` cannot place any real item in a market category, so **no prices are fetched and profits are computed from zeros** (BL-01).
+- **Why it matters:** In a developer's real checkout, `pytest` (and the **pre-push hook**) replaces the real market-category catalogues with fixture data. Because `last_api_update` does not change, the app will not update from the API again for up to 24 h. During that time `option1` cannot place any real item in a market category, so **no prices are fetched and profits are computed from zeros** (BL-01).
 - **Recommendation:** `monkeypatch.chdir(tmp_path)` in the test, plus an autouse fixture that `chdir`s into `tmp_path` for every test. Longer term, inject the data root (PER-05).
 - **Regression risk:** None.
 
@@ -688,7 +690,7 @@ Not recommended: end-to-end tests that drive the real game client. They are too 
 |---|---|---|---|
 | **Critical** | calculation, persistence | BL-01, PER-01 | Unknown prices treated as 0 and cached; silent overwrite of corrupt JSON; non-atomic writes |
 | **High** | `main.py` flows | BL-02, BL-03, BL-04, REL-01, REL-02 | Lost update; `KeyError` on new item; unsaved recipes; offline crash at startup; no saving during a session |
-| **High** | data model | BL-05, PER-03 | Names used as identity; scrape erases user recipes |
+| **High** | data model | BL-05, PER-03 | Names used as identity; API update erases user recipes |
 | **High** | architecture | ARC-01, ARC-02 | God module; five diverging copies of the price-refresh algorithm |
 | **High** | automation | INT-02 | No stop mechanism, no focus check, window left open on failure |
 | **High** | tests and tooling | TST-01, TST-02, TST-04 | Tests damage local data; misleading coverage; no flow tests |
@@ -719,8 +721,8 @@ dofus_profits/                 # rename of app/ (optional; can stay app/)
 │   └── valuation.py           # recompute valuations for a profession/server (replaces BL-02 path)
 ├── adapters/
 │   ├── storage.py             # JsonStore: atomic write, corruption → error, data_root injected
-│   ├── catalog.py             # recipes (scraped + overrides merged), game-data categories, ankama_id keys
-│   ├── dofusdude_api.py       # current scraping.py (validated payload, staged swap)
+│   ├── catalog.py             # recipes (downloaded + overrides merged), game-data categories, ankama_id keys
+│   ├── dofusdude_api.py       # current game_api.py (validated payload, staged swap)
 │   ├── market_ocr.py          # current auto.py: lazy init, abort hotkey, pure unit_price()
 │   ├── notifier.py            # current mailer.py, errors logged, recipient from config
 │   └── config.py              # defaults.yaml + user overrides + validation
@@ -738,7 +740,7 @@ dofus_profits/                 # rename of app/ (optional; can stay app/)
 | `services/price_refresh.py` with a `PriceSource` protocol | ARC-01, ARC-02, BL-03, BL-04; testable without a screen (fake source) |
 | Valuations computed on read (not stored), or recomputed in one service | BL-02 and derived-value drift |
 | `adapters/storage.py` with an injected data root | PER-01, PER-02, PER-05, TST-01 |
-| Scraped data and user overrides stored separately; ids as keys | PER-03, BL-05 |
+| Downloaded data and user overrides stored separately; ids as keys | PER-03, BL-05 |
 | `market_ocr` adapter with lazy init and a pure parser | ARC-04, TST-05, INT-02 |
 | `cli/render.py` | ARC-03, UI-02, CQ-01 |
 
@@ -757,7 +759,7 @@ Effort is S (< ½ day), M (½–2 days) or L (> 2 days). Risk is the risk of cau
 | # | Task | Objective | Findings | Depends on | Effort | Risk |
 |---|---|---|---|---|---|---|
 | 0.1 | Back up the real data directories (`app/servers`, `app/recipes`, `app/game_data`) | Protect against data loss during the work | PER-01, TST-01 | — | S | None |
-| 0.2 | Fix test isolation (autouse `tmp_path` + `chdir`; fix the `scrape` test) | Make tests safe to run | TST-01 | — | S | None |
+| 0.2 | Fix test isolation (autouse `tmp_path` + `chdir`; fix the `download_from_api` test) | Make tests safe to run | TST-01 | — | S | None |
 | 0.3 | Use one mypy config (delete `mypy.ini` or the `[tool.mypy]` block) and pin the tool versions used by CI and pre-commit | Trustworthy gates | TST-03, DEP-02 | — | S | Low |
 | 0.4 | Pin dependencies (constraints file, or `uv`/`pip-tools` lock) | Reproducible environments | DEP-01 | — | S | Low |
 | 0.5 | Answer the business-rule questions Q-01…Q-05 | Decide the intended behaviour before changing it | §10 | — | S | — |
@@ -772,8 +774,8 @@ These are mostly small, local changes. Where one touches `main.py` flows, write 
 | 1.2 | Stop storing `0` + timestamp for not-found prices; mark the valuation as incomplete when an input is missing; show it in the output | Profits are never silently wrong | BL-01, BL-09 | 0.5, 2.2 | M | Medium |
 | 1.3 | Fix the option1 save order (or recompute after saving) | Consistent derived values | BL-02 | 2.2 | S | Low |
 | 1.4 | `setdefault` in option4; save user-entered recipes and levels (option2/option4) | No crash or lost input | BL-03, BL-04 | 2.2 | S | Low |
-| 1.5 | Separate recipe overrides from scraped recipes, and merge on read | Scrape no longer erases user data | PER-03 | 1.1 | S | Low |
-| 1.6 | Catch network/API errors in startup scrape; validate the payload before replacing files | App usable offline; no bad data written | REL-01, INT-01 | 1.1 | S | Low |
+| 1.5 | Separate recipe overrides from downloaded recipes, and merge on read | The API update no longer erases user data | PER-03 | 1.1 | S | Low |
+| 1.6 | Catch network/API errors in the startup API update; validate the payload before replacing files | App usable offline; no bad data written | REL-01, INT-01 | 1.1 | S | Low |
 | 1.7 | Save prices as they are observed; top-level `KeyboardInterrupt`/`EOFError` handler | Interruptions don't lose a session | REL-02 | 1.1 | S | Low |
 | 1.8 | Safety in automation: always close the item window (`finally`), add an abort hotkey that ends the batch cleanly | Safe, recoverable OCR batches | INT-02 (1–3) | 1.7 | M | Low |
 | 1.9 | Validate quantities and prices in input parsers (no `.` stripping into ×10 values) | No crashes or silent mis-entry | UI-01 | — | S | Low |
