@@ -48,6 +48,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMainWindow,
@@ -57,6 +58,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -64,6 +66,7 @@ from PySide6.QtWidgets import (
 from ..controllers.conversion import Conversion, Converted, NeedsInternet, conversion_needed, convert
 from ..controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from ..controllers.refresh import PriceRequest
+from ..controllers.servers import add_server, remove_server, server_prices_dir
 from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
 from ..controllers.window_update import (
     Bridge,
@@ -88,6 +91,7 @@ from ..models.path_utils import DataNotMovedError, check_data_moved
 from ..models.price_copy import CopyError, LeftOut
 from ..models.profession import Profession
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
+from ..models.servers import ServerRefused, server_label
 from ..services import automation
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
@@ -145,7 +149,7 @@ class StartDialogs:
 
 def conversion_text(conversion: Conversion) -> str:
     """What converting the prices means and involves, as the terminal says it."""
-    servers = ", ".join(server.capitalize() for server in conversion.servers)
+    servers = ", ".join(server_label(server) for server in conversion.servers)
     steps = [_("fazer um backup dos seus dados em {0};").format(backup.DEFAULT_BACKUP_ROOT)]
     if conversion.download:
         steps.append(_("baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);"))
@@ -175,11 +179,11 @@ def converted_text(converted: Converted) -> str:
     lines = [_("Backup feito em {0}.").format(converted.backup)]
     for server, left_out in converted.left_out.items():
         if not left_out:
-            lines.append(_("Preços de {0} convertidos.").format(server.capitalize()))
+            lines.append(_("Preços de {0} convertidos.").format(server_label(server)))
             continue
         lines.append(
             _("Preços de {0} convertidos, menos {1} que não puderam ser copiados:").format(
-                server.capitalize(), len(left_out)
+                server_label(server), len(left_out)
             )
         )
         lines.extend(f"  {_left_out_text(left)}" for left in left_out)
@@ -264,7 +268,12 @@ class RankingWindow(QMainWindow):
         config = self._config
         self.server = QComboBox()
         for server in config.servers:
-            self.server.addItem(server.capitalize(), server)
+            self.server.addItem(server_label(server), server)
+        self.server.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)  # a longer name added
+        self.add_server_button = QToolButton()
+        self.add_server_button.setText("+")
+        self.remove_server_button = QToolButton()
+        self.remove_server_button.setText("−")
         self.game_language = QComboBox()
         for language, name in GAME_LANGUAGES.items():
             self.game_language.addItem(name, language)
@@ -333,6 +342,10 @@ class RankingWindow(QMainWindow):
         """Every text of the window in the interface's language: at start, and when it is changed.
         What the log already says stays as it was written."""
         self.server_label.setText(_("Servidor"))
+        self.add_server_button.setToolTip(_("Adicionar servidor"))
+        self.remove_server_button.setToolTip(
+            _("Remover o servidor escolhido da lista; os preços dele não são apagados")
+        )
         self.game_language_label.setText(_("Idioma do jogo"))
         self.game_language.setToolTip(
             _("O idioma em que você joga: os nomes dos itens são baixados nele. Os preços são mantidos")
@@ -393,6 +406,8 @@ class RankingWindow(QMainWindow):
         top = QHBoxLayout()
         top.addWidget(self.server_label)
         top.addWidget(self.server)
+        top.addWidget(self.add_server_button)
+        top.addWidget(self.remove_server_button)
         top.addWidget(self.game_language_label)
         top.addWidget(self.game_language)
         top.addWidget(self.interface_language_label)
@@ -463,6 +478,8 @@ class RankingWindow(QMainWindow):
     def _connect(self) -> None:
         """Connect each widget to what it does, and list the widgets locked while an update runs."""
         self.server.currentIndexChanged.connect(self.load_data)
+        self.add_server_button.clicked.connect(self.choose_new_server)
+        self.remove_server_button.clicked.connect(self.remove_chosen_server)
         self.profession.currentIndexChanged.connect(self.load_data)
         self.reload.clicked.connect(self.load_data)
         self.edit_prices.clicked.connect(self.open_price_dialog)
@@ -492,6 +509,8 @@ class RankingWindow(QMainWindow):
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
             self.server,
+            self.add_server_button,
+            self.remove_server_button,
             self.profession,
             self.sort,
             self.first_level,
@@ -722,6 +741,64 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(
             _("Idioma do programa: {language}.").format(language=INTERFACE_LANGUAGES[language])
         )
+
+    def choose_new_server(self) -> None:
+        """The terminal's "Adicionar servidor": a name asked until one can be added, or none is given;
+        the server added is chosen, and saved for the next runs (state.yaml)."""
+        problem: str | None = None
+        while True:
+            text = self.ask_server_name(problem)
+            if text is None or not text.strip():
+                return
+            try:
+                name = add_server(self._config, text)
+            except ServerRefused as refused:
+                problem = str(refused)
+                continue
+            except DataFileError as error:
+                self.statusBar().showMessage(_("A lista de servidores não foi salva: {0}").format(error))
+                return
+            break
+        self.server.addItem(server_label(name), name)
+        self.server.setCurrentIndex(self.server.count() - 1)  # its prices, if it had some, are shown
+        self.statusBar().showMessage(_("Servidor {0} adicionado.").format(server_label(name)))
+
+    def remove_chosen_server(self) -> None:
+        """The terminal's "Remover servidor", for the server chosen: confirmed, taken off the list and
+        saved; its prices are kept. Another server is then shown."""
+        server = self.server.currentData()
+        if server is None:
+            return
+        if len(self._config.servers) <= 1:
+            self.statusBar().showMessage(_("O único servidor da lista não pode ser removido."))
+            return
+        question = _(
+            "Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for "
+            "adicionado de novo."
+        ).format(server_label(server), server_prices_dir(server))
+        if not self.confirm_server_removal(question):
+            return
+        try:
+            remove_server(self._config, server)
+        except (ServerRefused, DataFileError) as error:
+            self.statusBar().showMessage(_("A lista de servidores não foi salva: {0}").format(error))
+            return
+        self.server.removeItem(self.server.currentIndex())  # the next one is chosen and shown
+        self.statusBar().showMessage(_("Servidor {0} removido da lista.").format(server_label(server)))
+
+    # ---- the servers' questions, as dialogs (tests answer them)
+    def ask_server_name(self, problem: str | None) -> str | None:
+        """Ask a new server's name, saying first why the last one was refused; None when cancelled."""
+        label = _("Nome do servidor:")
+        if problem:
+            label = problem + "\n\n" + label
+        text, given = QInputDialog.getText(self, _("Adicionar servidor"), label)
+        return text if given else None
+
+    def confirm_server_removal(self, text: str) -> bool:
+        """Ask the player to confirm taking a server off the list."""
+        answer = QMessageBox.question(self, _("Remover servidor"), text)
+        return answer == QMessageBox.StandardButton.Yes
 
     def _download_recipes(self) -> None:
         """The download, in the background; its outcome goes back to the window's thread."""

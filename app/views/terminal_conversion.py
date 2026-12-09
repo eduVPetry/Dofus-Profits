@@ -16,12 +16,13 @@ from ..models.backup import BackupError
 from ..models.config import Config
 from ..models.i18n import _
 from ..models.price_copy import CopyError, LeftOut
+from ..models.servers import server_label
 from .ui import get_bool_input
 
 
 def conversion_text(conversion: Conversion) -> str:
     """What converting the prices means and involves, before the player is asked."""
-    servers = ", ".join(server.capitalize() for server in conversion.servers)
+    servers = ", ".join(server_label(server) for server in conversion.servers)
     steps = [_("fazer um backup dos seus dados em {0};").format(backup.DEFAULT_BACKUP_ROOT)]
     if conversion.download:
         steps.append(_("baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);"))
@@ -51,11 +52,11 @@ def converted_text(converted: Converted) -> str:
     lines = [_("Backup feito em {0}.").format(converted.backup)]
     for server, left_out in converted.left_out.items():
         if not left_out:
-            lines.append(_("Preços de {0} convertidos.").format(server.capitalize()))
+            lines.append(_("Preços de {0} convertidos.").format(server_label(server)))
             continue
         lines.append(
             _("Preços de {0} convertidos, menos {1} que não puderam ser copiados:").format(
-                server.capitalize(), len(left_out)
+                server_label(server), len(left_out)
             )
         )
         lines.extend(f"  {left_out_text(left)}" for left in left_out)

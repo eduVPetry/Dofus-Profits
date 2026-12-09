@@ -27,10 +27,11 @@ from flow_harness import (
 )
 
 import main
+from app.controllers import servers as server_controller
 from app.models import i18n
-from app.models.config import Blacklists, Config, load_config, saved_interface_language
+from app.models.config import Blacklists, Config, load_config, save_state, saved_interface_language
 from app.models.game_items import GameItems
-from app.models.io_utils import load_data
+from app.models.io_utils import DataFileWriteError, InvalidDataError, load_data
 from app.models.numbers import format_kamas
 from app.models.path_utils import get_game_items_path, get_resource_prices_path, get_state_path
 from app.services.automation import AutomationAborted, StopCause
@@ -1005,7 +1006,7 @@ def test_prices_are_saved_for_the_chosen_server(app: App, answer: str, chosen: s
     app.config.servers = ["draco", "orukam"]
     app.market.prices = {"Ferro": 120}
 
-    app.run(main.choose_server, ["4", answer])  # 4 is past "Encerrar" (3): refused
+    app.run(main.choose_server, ["6", answer])  # 6 is past "Encerrar" (5): refused
     app.run(terminal_options.option5, ["[Ferro]"])
 
     assert app.config.current_server == chosen
@@ -1013,13 +1014,129 @@ def test_prices_are_saved_for_the_chosen_server(app: App, answer: str, chosen: s
     assert not get_resource_prices_path(other).exists()  # the other server's prices are not touched
 
 
-def test_the_option_after_the_servers_ends_the_program(app: App) -> None:
+def test_the_last_option_of_the_servers_ends_the_program(app: App) -> None:
     app.config.servers = ["draco", "orukam"]
 
     with pytest.raises(SystemExit) as excinfo:
-        app.run(main.choose_server, ["3"])
+        app.run(main.choose_server, ["5"])  # after Adicionar servidor (3) and Remover servidor (4)
 
     assert excinfo.value.code == 0
+
+
+# ----------------------------------------------------------------------------- adding and removing servers
+def test_a_server_added_in_the_terminal_can_be_chosen_and_is_kept(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_config()
+
+    app.run(main.choose_server, ["2", "  Hell Mina ", "2"])  # Adicionar servidor, then the new second entry
+
+    assert app.config.servers == ["draco", "hell mina"] and app.config.current_server == "hell mina"
+    assert "Servidor Hell Mina adicionado." in capsys.readouterr().out
+    assert load_config().servers == ["draco", "hell mina"]  # saved for the next runs
+
+
+@pytest.mark.parametrize(
+    "name, why",
+    [
+        ("a/b", "Nome de servidor inválido"),
+        ("../draco", "Nome de servidor inválido"),
+        ("Dr.aco", "Nome de servidor inválido"),
+        ("x" * 31, "Nome de servidor inválido"),
+        ("CON", "o Windows o reserva"),
+        ("DRACO", "Draco já está na lista de servidores."),
+    ],
+)
+def test_a_server_name_that_cannot_be_used_is_asked_again(
+    app: App, capsys: pytest.CaptureFixture[str], name: str, why: str
+) -> None:
+    app.write_config()
+
+    app.run(main.choose_server, ["2", name, "", "1"])  # refused, then nothing typed: back to the list
+
+    assert why in capsys.readouterr().out
+    assert app.config.servers == ["draco"] and app.config.current_server == "draco"
+    assert "servers" not in get_state_path().read_text(encoding="utf-8")
+
+
+def test_a_server_removed_keeps_its_prices_and_brings_them_back_when_added_again(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.config.servers = ["draco", "orukam"]
+    app.write_config()
+    app.market.prices = {"Ferro": 120}
+    app.run(main.choose_server, ["2"])
+    app.run(terminal_options.option5, ["[Ferro]"])
+    saved = get_resource_prices_path("orukam").read_bytes()
+
+    app.run(main.choose_server, ["4", "2", "s", "1"])  # Remover servidor, Orukam, yes; then Draco
+
+    out = capsys.readouterr().out
+    assert "Os preços dele não são apagados" in "".join(app.input.prompts) and "Servidor Orukam removido" in out
+    assert app.config.servers == ["draco"] and app.config.current_server == "draco"
+    assert load_config().servers == ["draco"]
+    assert get_resource_prices_path("orukam").read_bytes() == saved  # not a byte changed
+
+    app.run(main.choose_server, ["2", "orukam", "2"])
+
+    assert load_data(get_resource_prices_path("orukam"))[str(app.id("Ferro"))]["price"] == 120
+
+
+def test_removing_a_server_asks_first_and_never_leaves_the_list_empty(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.config.servers = ["draco", "orukam"]
+
+    app.run(main.choose_server, ["4", "2", "n", "4", "3", "1"])  # a no, then Voltar, then Draco
+
+    assert app.config.servers == ["draco", "orukam"]
+
+    app.config.servers = ["draco"]
+    app.run(main.choose_server, ["3", "1"])  # Remover servidor with one server left
+
+    assert "O único servidor da lista não pode ser removido." in capsys.readouterr().out
+    assert app.config.servers == ["draco"]
+
+
+def test_a_server_change_that_cannot_be_saved_is_undone(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    def full_disk(config: Config) -> None:
+        raise DataFileWriteError(get_state_path(), "disco cheio")
+
+    app.config.servers = ["draco", "orukam"]
+    monkeypatch.setattr(server_controller, "save_state", full_disk)
+
+    with pytest.raises(DataFileWriteError):
+        server_controller.add_server(app.config, "Hell Mina")
+    with pytest.raises(DataFileWriteError):
+        server_controller.remove_server(app.config, "draco")
+
+    assert app.config.servers == ["draco", "orukam"]  # in the same order
+
+
+def test_the_servers_follow_config_yaml_until_the_player_changes_them(app: App) -> None:
+    app.write_config()
+    app.run(main.toggle_automation, [])  # another setting saved: the list is not
+
+    assert "servers" not in get_state_path().read_text(encoding="utf-8")
+    app.config.servers = ["draco", "orukam"]
+    app.write_config()  # config.yaml gains a server
+    assert load_config().servers == ["draco", "orukam"]
+
+    server_controller.remove_server(app.config, "draco")
+    app.config.servers = ["draco", "orukam", "rafal"]
+    app.write_config()  # once the player chose, config.yaml's list no longer changes theirs
+    app.config.servers = ["orukam"]
+    save_state(app.config)
+
+    assert load_config().servers == ["orukam"]
+
+
+@pytest.mark.parametrize("servers", ["[]", "[a/b]", "[draco, Draco]", "draco", "[1]"])
+def test_a_wrong_list_of_servers_in_state_yaml_is_reported(app: App, servers: str) -> None:
+    app.write_config()
+    state = get_state_path()
+    state.write_text(state.read_text(encoding="utf-8") + f"servers: {servers}\n", encoding="utf-8")
+
+    with pytest.raises(InvalidDataError, match="'servers' deve ser uma lista não vazia de nomes de servidor"):
+        load_config()
 
 
 # ----------------------------------------------------------------------------- the game's language
@@ -1181,7 +1298,7 @@ def test_the_main_menu_offers_options_1_to_10(app: App, capsys: pytest.CaptureFi
         "3. Ver preços de recursos\n"
         "4. Reler preços de venda de itens\n"
         "5. Reler preços de compra de recursos\n"
-        "6. Escolher servidor\n"
+        "6. Escolher, adicionar ou remover servidor\n"
         "7. Leitura automática de preços: ligada\n"
         "8. Idioma do jogo: Português\n"
         "9. Idioma do programa: Português\n"
