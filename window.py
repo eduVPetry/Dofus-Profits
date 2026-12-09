@@ -5,7 +5,7 @@ The terminal menu is still ``main.py``; prices are updated there for now.
 
 import sys
 
-from app.window import main
+from app.views.window import main
 
 if __name__ == "__main__":
     sys.exit(main())

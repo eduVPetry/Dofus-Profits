@@ -9,7 +9,7 @@ Prices can be typed here (``PriceDialog``): an item's sell price and its ingredi
 each saved as soon as it is confirmed, as in the terminal.
 
 Atualizar preços runs option 1 for the profession and level range shown (Phase 12, owner
-2026-12-08; ``app/window_update.py``), and Reler preços rereads the items or resources selected,
+2026-12-08; ``app/controllers/window_update.py``), and Reler preços rereads the items or resources selected,
 as options 4 and 5 do (Phase 13 b): the items, then their ingredients, market by market,
 read from the game in a background thread or typed, as the switch Ler preços do jogo automaticamente says
 (D-22, shared with the terminal's menu option 7). Prices to type come as one form per list
@@ -51,23 +51,23 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import automation, clipboard
-from .config import Config, load_config, save_state
-from .io_utils import DataFileError
-from .mailer import wait_for_pending_emails
-from .market_reading import normalize_name
-from .price_book import AnyPriceBook
-from .profession import Profession, Ranking, Row
-from .ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
-from .refresh import PriceRequest
+from ..controllers.refresh import PriceRequest
+from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
+from ..controllers.window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
+from ..models.config import Config, load_config, save_state
+from ..models.io_utils import DataFileError
+from ..models.price_book import AnyPriceBook
+from ..models.profession import Profession, Ranking, Row
+from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
+from ..services import automation, clipboard
+from ..services.mailer import wait_for_pending_emails
+from ..services.market_reading import normalize_name
 from .render import format_kamas, format_price, missing_inputs
 from .ui import parse_price
-from .updates import UpdateIO, blacklists, update_items, update_profits, update_resources
-from .window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
 
-# Darker than the terminal's (app/render.py), which are made for a dark background
+# Darker than the terminal's (app/views/render.py), which are made for a dark background
 PROFIT_COLOR, LOSS_COLOR, INCOMPLETE_COLOR = "#1a7f37", "#cf222e", "#b35900"
 
 # Columns of the table

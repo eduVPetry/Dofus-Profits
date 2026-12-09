@@ -26,8 +26,8 @@ from PIL import Image
 
 SAMPLE_TITLE = "Machado Vôr'Om"
 SAMPLE_PRICE = "1.500"
-TITLE_CONFIG = "--psm 7"  # as app/auto.py
-PRICE_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789.,"  # as app/auto.py
+TITLE_CONFIG = "--psm 7"  # as app/services/auto.py
+PRICE_CONFIG = "--psm 7 -c tessedit_char_whitelist=0123456789.,"  # as app/services/auto.py
 NEEDED_LANGUAGES = ("eng", "por")
 IMAGE_FOLDER = "Dofus Profits ação"  # an accented path, as on some Windows user folders
 

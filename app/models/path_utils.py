@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
-REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.py -> the repository
 
 
 def data_root() -> Path:

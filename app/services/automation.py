@@ -18,7 +18,7 @@ Rules enforced here, independently of the platform:
   ``AutomationAborted``. Prices already read were saved one by one (REL-02).
 * The clipboard content from before the session is restored at the end.
 
-The platform adapter (``Backend``) lives in ``app/desktop.py``.
+The platform adapter (``Backend``) lives in ``app/services/desktop.py``.
 """
 
 from __future__ import annotations

@@ -7,8 +7,8 @@ import os
 
 import pytest
 
-from app import uinput_input as ui
-from app.uinput_input import ABS_X, ABS_Y, BTN_LEFT, EV_ABS, EV_KEY, KEY_A, KEY_ESC, KEY_LEFTCTRL, KEY_V
+from app.services import uinput_input as ui
+from app.services.uinput_input import ABS_X, ABS_Y, BTN_LEFT, EV_ABS, EV_KEY, KEY_A, KEY_ESC, KEY_LEFTCTRL, KEY_V
 
 
 class FakeDevice:
@@ -117,7 +117,7 @@ def test_problem_without_access(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_the_virtual_devices_skip_evdevs_read_back() -> None:
-    # write_only (app/uinput_input.py) saves 2 s per device by overriding the step that evdev's
+    # write_only (app/services/uinput_input.py) saves 2 s per device by overriding the step that evdev's
     # constructor uses to open the new device for reading. Fails if a new evdev works differently.
     evdev = pytest.importorskip("evdev")  # Linux only
     assert "self._find_device(self.fd)" in inspect.getsource(evdev.UInput.__init__)

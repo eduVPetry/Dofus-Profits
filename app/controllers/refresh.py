@@ -31,7 +31,7 @@ each when the service takes its answer, so its lines come in the same order as b
 
 The service prints nothing (Phase 10): it reports each step as an event to
 ``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_prices``
-with a list of ``PriceRequest``. ``app/refresh_cli.py`` shows them in the terminal; a
+with a list of ``PriceRequest``. ``app/views/refresh_cli.py`` shows them in the terminal; a
 window can show the same events its own way.
 """
 
@@ -41,9 +41,9 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 
-from .automation import AutomationUnavailable, Session
-from .market_reading import Outcome, Reading
-from .price_book import AnyPriceBook
+from ..models.price_book import AnyPriceBook
+from ..services.automation import AutomationUnavailable, Session
+from ..services.market_reading import Outcome, Reading
 
 
 @dataclass(frozen=True)

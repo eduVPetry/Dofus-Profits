@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-import app.price_book
-from app import clock
-from app.io_utils import CorruptDataFileError, DataFileWriteError
-from app.price_book import PriceBook
+import app.models.price_book
+from app.models import clock
+from app.models.io_utils import CorruptDataFileError, DataFileWriteError
+from app.models.price_book import PriceBook
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 
@@ -140,7 +140,7 @@ def test_a_failed_write_leaves_memory_as_the_file(tmp_path: Path, monkeypatch: p
     def fail(data: object, filename: Path) -> None:
         raise DataFileWriteError(filename, "disco cheio")
 
-    monkeypatch.setattr(app.price_book, "save_data", fail)
+    monkeypatch.setattr(app.models.price_book, "save_data", fail)
     with pytest.raises(DataFileWriteError):
         book.set_price("Ferro", 20)
 

@@ -1,6 +1,6 @@
 """The focused window on KDE Wayland, from KDE's window manager (Q-09): faked KWin and D-Bus.
 
-The real connection (jeepney, ``app/desktop.py``) needs a desktop session; what the tracker does
+The real connection (jeepney, ``app/services/desktop.py``) needs a desktop session; what the tracker does
 with KWin's reports, and its fail-safe, are tested here on every platform.
 """
 
@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from app import kwin_focus
-from app.automation import Window
-from app.kwin_focus import NO_WINDOW, FocusTracker, kwin_script, process_name
+from app.services import kwin_focus
+from app.services.automation import Window
+from app.services.kwin_focus import NO_WINDOW, FocusTracker, kwin_script, process_name
 
 GAME_REPORT = ("{game-uuid}", "100", "Dofus")
 TERMINAL_REPORT = ("{konsole-uuid}", "200", "Dofus-Profits : bash — Konsole")
