@@ -289,8 +289,8 @@ Os testes nunca tocam os dados reais: cada teste roda numa pasta temporária (`D
 
 ```text
 Dofus-Profits/
-├── main.py              # Menu e fluxos das opções
-├── window.py            # Abre a janela (classificação da opção 2)
+├── main.py              # Abre o menu do terminal
+├── window.py            # Abre a janela
 ├── app/
 │   ├── models/              # Dados e regras, sem tela nem jogo (cada pacote só usa os de cima; ver tests/test_layers.py)
 │   │   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
@@ -307,10 +307,16 @@ Dofus-Profits/
 │   │   └── clock.py         # Relógio (substituível nos testes)
 │   ├── views/               # O que o usuário vê: a janela e o terminal
 │   │   ├── window.py        # A janela (PySide6)
+│   │   ├── ranking_table.py # A tabela da classificação na janela
+│   │   ├── resource_table.py # A tabela de preços de recursos na janela
+│   │   ├── price_dialogs.py # Janelas para digitar preços
+│   │   ├── colors.py        # Cores da janela
 │   │   ├── update_log.py    # O registro da atualização na janela, linha por linha
 │   │   ├── ui.py            # Leitura e validação da entrada do usuário
 │   │   ├── render.py        # Formatação da saída no terminal
-│   │   └── refresh_cli.py   # Mostra no terminal o andamento da atualização
+│   │   ├── refresh_cli.py   # Mostra no terminal o andamento da atualização
+│   │   ├── terminal_options.py # As opções do menu do terminal
+│   │   └── terminal_update.py  # O lado do terminal nas atualizações de preços
 │   ├── controllers/         # O andamento das atualizações de preços
 │   │   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
 │   │   ├── updates.py       # Passos das opções 1, 4 e 5, mercado por mercado (terminal e janela)
