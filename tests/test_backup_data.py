@@ -23,10 +23,10 @@ backup_data = _load_module()
 
 def _make_repo(root: Path) -> Path:
     repo = root / "repo"
-    (repo / "app" / "servers" / "draco").mkdir(parents=True)
-    (repo / "app" / "servers" / "draco" / "recursos.json").write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
-    (repo / "app" / "recipes").mkdir(parents=True)
-    (repo / "app" / "recipes" / "caçador.json").write_text("{}", encoding="utf-8")
+    (repo / "data" / "servers" / "draco").mkdir(parents=True)
+    (repo / "data" / "servers" / "draco" / "recursos.json").write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
+    (repo / "data" / "recipes").mkdir(parents=True)
+    (repo / "data" / "recipes" / "caçador.json").write_text("{}", encoding="utf-8")
     (repo / "config").mkdir()
     (repo / "config" / "config.yaml").write_text("servers: []\n", encoding="utf-8")
     return repo
@@ -39,12 +39,27 @@ def test_backup_copies_and_verifies_all_files(tmp_path: Path) -> None:
     manifest = backup_data.backup(repo, dest)
 
     assert set(manifest) == {
-        "app/servers/draco/recursos.json",
-        "app/recipes/caçador.json",
+        "data/servers/draco/recursos.json",
+        "data/recipes/caçador.json",
         "config/config.yaml",
     }
-    assert (dest / "app/servers/draco/recursos.json").read_text(encoding="utf-8") == '{"Ferro": {"price": 10}}'
+    assert (dest / "data/servers/draco/recursos.json").read_text(encoding="utf-8") == '{"Ferro": {"price": 10}}'
     assert json.loads((dest / "MANIFEST.json").read_text(encoding="utf-8")) == manifest
+
+
+def test_backup_also_copies_data_left_in_the_old_folders(tmp_path: Path) -> None:
+    # Before D-32 the data folders were under app/: a backup made before moving them has them too
+    repo = _make_repo(tmp_path)
+    (repo / "app" / "servers" / "draco").mkdir(parents=True)
+    (repo / "app" / "servers" / "draco" / "ferreiro.json").write_text('{"Espada": {}}', encoding="utf-8")
+    (repo / "app" / "game_data").mkdir(parents=True)
+    (repo / "app" / "game_data" / "resources.csv").write_text("name\nFerro\n", encoding="utf-8")
+
+    manifest = backup_data.backup(repo, tmp_path / "backups" / "b2")
+
+    assert {"app/servers/draco/ferreiro.json", "app/game_data/resources.csv", "data/recipes/caçador.json"} <= set(
+        manifest
+    )
 
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path) -> None:

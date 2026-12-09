@@ -21,14 +21,13 @@ app/
   controllers/      The flow of a price update, shared by both interfaces
   views/            What the player sees: the window, and the terminal's input and output
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
+data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite; flow_harness.py drives the terminal menu end to end
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), check_stubs.py
 docs/               This file, the implementation plan (with the decision log) and the codebase audit
 packaging/          A proof that the window can be packaged with PyInstaller (its own environment)
 ```
-
-The player's data also lives under `app/` today (see [Data](#data)).
 
 ## Layers
 
@@ -159,15 +158,15 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 
 | File | Holds | In git |
 |---|---|---|
-| `app/servers/<server>/<profession>.json` | Item name → sell price and when it was read (`ItemEntry`) | No |
-| `app/servers/<server>/recursos.json` | Resource name → price and when it was read (`ResourceEntry`), for all professions | No |
-| `app/recipes/<profession>.json` | Item name → ingredients and quantities, and level (`RecipeEntry`), from the API or typed | No |
-| `app/game_data/*.csv` | The game's catalogue: every equipment, resource and consumable name, from the API | No |
+| `data/servers/<server>/<profession>.json` | Item name → sell price and when it was read (`ItemEntry`) | No |
+| `data/servers/<server>/recursos.json` | Resource name → price and when it was read (`ResourceEntry`), for all professions | No |
+| `data/recipes/<profession>.json` | Item name → ingredients and quantities, and level (`RecipeEntry`), from the API or typed | No |
+| `data/game_data/*.csv` | The game's catalogue: every equipment, resource and consumable name, from the API | No |
 | `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's e-mail recipients | No |
 | `config/state.yaml` | When the recipes were last downloaded, and the reading switch | No |
 
-The data folders will move out of `app/` into a top-level `data/` folder (decision D-32); this table changes then.
+Until D-32 the data folders were inside `app/`. Data still found there would not be seen, so both interfaces refuse to start and name the folders to move (`path_utils.check_data_moved`), rather than carry on as if the player had no data. The backup script copies both places.
 
 A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups.
 
@@ -235,4 +234,4 @@ The decisions that shape the code:
 | D-29 | The four packages and their import rule |
 | D-30 | Documents for contributors are in English |
 | D-31 | Every text file uses LF line endings |
-| D-32 | The player's data moves from `app/` to `data/` |
+| D-32 | The player's data is in `data/`, not inside `app/`; data left in the old place stops the program from starting |
