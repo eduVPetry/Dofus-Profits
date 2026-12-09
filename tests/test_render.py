@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from rich.console import Console
 
-from app.models.pricing import Valuation, format_kamas, value_item
+from app.models.numbers import format_kamas
+from app.models.pricing import Valuation, value_item
 from app.models.profession import Row
 from app.views.render import format_price, missing_inputs, render_item, render_items, render_ranking
 
@@ -37,7 +38,7 @@ def test_complete_item_block() -> None:
     assert "Nível 10" in s
     assert "Preço de Venda: 2.000" in s
     assert "Custo de Craft: 500" in s
-    assert "Lucro: [#00FF00]1.460[/#00FF00] Kamas (ROI: 292.00%)" in s
+    assert "Lucro: [#00FF00]1.460[/#00FF00] Kamas (ROI: 292,00%)" in s
 
 
 def test_loss_is_red() -> None:

@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from flow_harness import (
     NOW,
+    TYPED_PRICES,
     App,
     parse_items,
     pseudo_language,
@@ -30,6 +31,7 @@ from app.models import i18n
 from app.models.config import Blacklists, Config, load_config, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import load_data
+from app.models.numbers import format_kamas
 from app.models.path_utils import get_game_items_path, get_resource_prices_path, get_state_path
 from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import Reading
@@ -77,6 +79,26 @@ def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
     assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
     assert app.items("ferreiro")["Espada"]["time_updated"] == NOW.isoformat()
     assert app.notifications == []
+
+
+@pytest.mark.parametrize("interface, game, refused, typed", TYPED_PRICES)
+def test_prices_are_typed_and_shown_as_each_language_writes_them(
+    app: App, capsys: pytest.CaptureFixture[str], interface: str, game: str, refused: str, typed: str
+) -> None:
+    # The window types the same texts alike (tests/test_window.py)
+    app.config.automation = False
+    app.config.game_language = game
+    app.name_in(game, {"Espada": "Espada", "Ferro": "Ferro", "Madeira": "Madeira"})
+    i18n.set_language(interface)
+    grouped = format_kamas(1500)
+
+    app.run(terminal_options.option1, ["1", "1", "[Espada]", "s", refused, typed, "s", typed, "50"])
+
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 1500  # the refused text asked again
+    assert app.resources()["Ferro"]["price"] == 1500
+    out = capsys.readouterr().out
+    assert f"(ex.: 1500 ou {grouped})" in out  # an example in the interface's language
+    assert f"Preço de Venda: {grouped}" in app.displayed[-1]  # shown in it
 
 
 def test_option1_with_reading_off_asks_every_price_and_touches_no_game(
@@ -288,9 +310,9 @@ def test_option1_notification_says_what_was_read(app: App, entry: list[str], tex
     app.run(terminal_options.option1, ["1", *entry, "s", "s"])
 
     (sent,) = app.notifications
-    # Martelo: 5000 - 100 tax - 210 cost = 4690 (ROI 2233 %)
+    # Martelo: 5000 - 100 tax - 210 cost = 4690 (ROI 2.233 %, as Portuguese groups it)
     assert sent["title"] == "Ferreiro: atualização concluída"
-    assert sent["message"] == f"{text}\nMais lucrativos:\n• Martelo: 4.690 de lucro (ROI 2233 %)"
+    assert sent["message"] == f"{text}\nMais lucrativos:\n• Martelo: 4.690 de lucro (ROI 2.233 %)"
     assert sent["urgent"] is False  # nothing left for the player to do
 
 

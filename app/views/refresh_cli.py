@@ -22,7 +22,7 @@ from ..controllers.refresh import (
     TypingNotice,
 )
 from ..models.i18n import N_, _
-from ..models.pricing import format_kamas
+from ..models.numbers import format_kamas
 from .render import format_price
 from .ui import get_price_input
 
@@ -62,10 +62,13 @@ def show(event: Event) -> None:
             print()
 
 
-def ask_prices(requests: Sequence[PriceRequest], copy: Callable[[str], None]) -> Iterator[int | None]:
+def ask_prices(
+    requests: Sequence[PriceRequest], copy: Callable[[str], None], game_language: str
+) -> Iterator[int | None]:
     """One price at a time, each when the service takes it: the ``ItemStarted`` line printed just
     before ends where the answer goes, so there is no question to print. The name goes on the
-    clipboard first, for the user's own market search."""
+    clipboard first, for the user's own market search. A price may be typed as the game, in
+    ``game_language``, writes it."""
     for request in requests:
         copy(request.name)
-        yield get_price_input(end="")
+        yield get_price_input(game_language, end="")

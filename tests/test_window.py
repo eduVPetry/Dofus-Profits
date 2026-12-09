@@ -19,6 +19,7 @@ from flow_harness import (
     NOW,
     OPEN,
     SERVER,
+    TYPED_PRICES,
     App,
     parse_items,
     pseudo_language,
@@ -51,6 +52,7 @@ from app.models.backup import BackupError
 from app.models.config import load_config, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id, save_data
+from app.models.numbers import format_kamas
 from app.models.path_utils import (
     get_game_items_path,
     get_game_recipes_path,
@@ -286,14 +288,13 @@ def test_clicking_the_header_again_turns_the_ranking_around(shown_window: Rankin
 
 
 def _ranked_values(window: RankingWindow, column: int) -> list[float]:
-    """The numbers of one column in the ranked group, top to bottom ("1.000" -> 1000, "8.89%" -> 8.89)."""
+    """The numbers of one column in the ranked group, top to bottom, as Portuguese writes them
+    ("1.000" -> 1000, "8,89%" -> 8.89)."""
     header = window.table.topLevelItem(0)
     assert header is not None and header.text(NAME).startswith(RANKED)
     rows = [header.child(i) for i in range(header.childCount())]
     return [
-        float(row.text(column).replace(".", "").replace("%", "")) / (100 if "%" in row.text(column) else 1)
-        for row in rows
-        if row is not None
+        float(row.text(column).replace(".", "").replace(",", ".").replace("%", "")) for row in rows if row is not None
     ]
 
 
@@ -833,7 +834,7 @@ def _dialog(qt: QApplication, app: App, item: str = "E") -> PriceDialog:
     """E's dialog, open: E has no sell price, and its recipe is Ferro ×100."""
     window = _window(app)
     assert window._data is not None
-    dialog = PriceDialog(window._data, app.id(item))
+    dialog = PriceDialog(window._data, app.id(item), game_language="pt")
     dialog.show()
     qt.processEvents()
     return dialog
@@ -972,7 +973,7 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
     _select(window, "Gultar (nível 30)")
     assert window.table.selected_item() == low
     assert window._data is not None
-    dialog = PriceDialog(window._data, low)
+    dialog = PriceDialog(window._data, low, game_language="pt")
     dialog.show()
     qt.processEvents()
     assert dialog.windowTitle() == "Preços de [Gultar (nível 30)]"
@@ -986,6 +987,63 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
     assert copied == ["Gultar", "Pá"]  # the market's search knows only the name
     assert dialog.saved == ["Gultar (nível 30)"]
     assert app.items_by_id("alfaiate")[low]["sell_price"] == 1500
+
+
+def _cell(window: RankingWindow, name: str, column: int) -> str:
+    """The text of ``name``'s cell in ``column`` of the ranking."""
+    for i in range(window.table.topLevelItemCount()):
+        header = window.table.topLevelItem(i)
+        assert header is not None
+        for j in range(header.childCount()):
+            row = header.child(j)
+            if row is not None and row.text(NAME) == f"[{name}]":
+                return row.text(column)
+    raise AssertionError(f"{name} is not in the ranking")
+
+
+@pytest.mark.parametrize("interface, game, refused, typed", TYPED_PRICES)
+def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, interface: str, game: str, refused: str, typed: str
+) -> None:
+    # The terminal types the same texts alike (tests/test_flows.py)
+    app.config.game_language = game
+    app.name_in(game, {"E": "E", "Ferro": "Ferro"})
+    i18n.set_language(interface)
+    grouped = format_kamas(1500)
+    window = _window(app)
+    seen: list[object] = []
+
+    def type_them(dialog: PriceDialog) -> int:
+        sell = dialog.fields[0]
+        sell.edit.setText(refused)
+        seen.extend([dialog.confirm(sell), dialog.error.text()])
+        sell.edit.setText(typed)
+        seen.extend([dialog.confirm(sell), sell.edit.placeholderText()])
+        dialog.reject()
+        return dialog.result()
+
+    monkeypatch.setattr(PriceDialog, "exec", type_them)
+    _select(window, "E")
+    window.edit_prices.click()
+
+    assert seen[0] is False and f"(ex.: 1500 ou {grouped})" in str(seen[1])  # refused, the example in the interface's
+    assert seen[2:] == [True, f"atual: {grouped}"]
+    assert _items()["E"]["sell_price"] == 1500
+    assert _cell(window, "E", SELL) == grouped  # the ranking shows it in the interface's language
+
+    def type_the_list(dialog: PriceListDialog) -> int:
+        dialog.edits[0].setText(refused)
+        dialog.accept()  # refused: it stays open
+        seen.append(dialog.error.text())
+        dialog.edits[0].setText(typed)
+        dialog.accept()
+        return dialog.result()
+
+    monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
+    answers = window.ask_price_list("Preço de compra", "recursos", [PriceRequest("Ferro", "Ferro", 1500)])
+
+    assert f"(ex.: 1500 ou {grouped})" in str(seen[-1])
+    assert answers == [1500]
 
 
 def test_a_clipboard_that_cannot_be_used_is_said_and_typing_goes_on(
@@ -1152,7 +1210,7 @@ def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App,
     app.write_resources(RESOURCES)
     window = _window(app)
     assert window._data is not None
-    dialog = ResourcePriceDialog(window._data, [app.id("Couro"), app.id("Lã")])
+    dialog = ResourcePriceDialog(window._data, [app.id("Couro"), app.id("Lã")], game_language="pt")
     dialog.show()
     qt.processEvents()
     couro, la = dialog.fields
@@ -1172,7 +1230,7 @@ def test_many_resources_scroll_in_the_form(qt: QApplication, app: App) -> None:
     app.write_resources({name: {} for name in names})
     window = _window(app)
     assert window._data is not None
-    dialog = ResourcePriceDialog(window._data, [app.id(name) for name in names])
+    dialog = ResourcePriceDialog(window._data, [app.id(name) for name in names], game_language="pt")
     dialog.show()
     qt.processEvents()
     scroll, prices = dialog._scroll, dialog._prices
@@ -1544,10 +1602,10 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
     assert window.log.placeholderText().startswith(OPEN)
     assert window._data is not None
     dialogs: list[QWidget] = [
-        PriceDialog(window._data, app.id("E")),
-        ResourcePriceDialog(window._data, [app.id("Ferro")]),
-        ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")]),
-        PriceListDialog("Preço de venda", "equipamentos", [PriceRequest("A", "A", None)]),
+        PriceDialog(window._data, app.id("E"), game_language="pt"),
+        ResourcePriceDialog(window._data, [app.id("Ferro")], game_language="pt"),
+        ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
+        PriceListDialog("Preço de venda", "equipamentos", [PriceRequest("A", "A", None)], game_language="pt"),
     ]
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog

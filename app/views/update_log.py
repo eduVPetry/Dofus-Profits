@@ -17,7 +17,7 @@ from ..controllers.refresh import (
     TypingNotice,
 )
 from ..models.i18n import _
-from ..models.pricing import format_kamas
+from ..models.numbers import format_kamas
 from .refresh_cli import SUSPICIOUS_TEXT, item_line
 from .render import format_price
 

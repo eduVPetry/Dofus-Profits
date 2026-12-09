@@ -33,12 +33,13 @@ from ..controllers.refresh import PriceRequest
 from ..models.dofus_types import ItemId
 from ..models.i18n import _
 from ..models.io_utils import DataFileError
+from ..models.numbers import parse_price
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
 from ..services import clipboard
 from .colors import LOSS_COLOR, PROFIT_COLOR
 from .render import bracketed, format_price
-from .ui import parse_price
+from .ui import price_example
 
 
 class _PriceEdit(QLineEdit):
@@ -79,9 +80,10 @@ class _PriceForm(QDialog):
     once so the message is seen. As in the terminal's manual entry, the name of the price whose
     turn it is goes to the clipboard, for the market search. More prices than fit scroll."""
 
-    def __init__(self, data: Profession, parent: QWidget | None) -> None:
+    def __init__(self, data: Profession, game_language: str, parent: QWidget | None) -> None:
         super().__init__(parent)
         self._data = data
+        self._game_language = game_language  # a price may be typed as the game writes it
         self.fields: list[PriceField] = []
         self.saved: list[str] = []  # the items whose price was saved, as shown, in order
         self._copied: PriceField | None = None
@@ -174,15 +176,15 @@ class _PriceForm(QDialog):
             self._clear_error(field)
             return True
         try:
-            price = parse_price(text)
+            price = parse_price(text, self._game_language)
         except ValueError:
             self._say(field, _("inválido, não salvo"), LOSS_COLOR)
             self._show_error(
                 field,
                 _(
-                    "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
+                    "Preço inválido para {0}: informe um inteiro positivo (ex.: {1}) "
                     "ou deixe vazio para manter o preço atual."
-                ).format(bracketed(field.shown)),
+                ).format(bracketed(field.shown), price_example()),
             )
             return False
         try:
@@ -236,8 +238,8 @@ class _PriceForm(QDialog):
 class PriceDialog(_PriceForm):
     """Type an item's sell price and its ingredients' prices (the Itens tab's Editar preços)."""
 
-    def __init__(self, data: Profession, item: ItemId, parent: QWidget | None = None) -> None:
-        super().__init__(data, parent)
+    def __init__(self, data: Profession, item: ItemId, *, game_language: str, parent: QWidget | None = None) -> None:
+        super().__init__(data, game_language, parent)
         shown = bracketed(data.label(item))
         self.setWindowTitle(_("Preços de {0}").format(shown))
         self._add(data.items, item, _("Preço de venda de {0}").format(shown))
@@ -253,8 +255,10 @@ class ResourcePriceDialog(_PriceForm):
     """Type the buy prices of the resources selected (the Recursos tab's Editar preços), as the
     item's dialog types its ingredients' prices."""
 
-    def __init__(self, data: Profession, resources: Sequence[ItemId], parent: QWidget | None = None) -> None:
-        super().__init__(data, parent)
+    def __init__(
+        self, data: Profession, resources: Sequence[ItemId], *, game_language: str, parent: QWidget | None = None
+    ) -> None:
+        super().__init__(data, game_language, parent)
         if len(resources) == 1:
             self.setWindowTitle(_("Preço de compra de {0}").format(bracketed(data.label(resources[0]))))
         else:
@@ -274,8 +278,17 @@ class PriceListDialog(QDialog):
     Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
     price is refused with a message and the dialog stays open. The update saves the answers."""
 
-    def __init__(self, label: str, category: str, requests: Sequence[PriceRequest], parent: QWidget | None = None):
+    def __init__(
+        self,
+        label: str,
+        category: str,
+        requests: Sequence[PriceRequest],
+        *,
+        game_language: str,
+        parent: QWidget | None = None,
+    ):
         super().__init__(parent)
+        self._game_language = game_language  # a price may be typed as the game writes it
         self.setWindowTitle(_("{0} — {1}").format(label, _(category)))
         self.requests = list(requests)
         self.answers: list[int | None] = [None] * len(self.requests)
@@ -325,14 +338,14 @@ class PriceListDialog(QDialog):
                 answers.append(None)
                 continue
             try:
-                answers.append(parse_price(text))
+                answers.append(parse_price(text, self._game_language))
             except ValueError:
                 edit.setFocus()
                 self._show_error(
                     _(
-                        "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
+                        "Preço inválido para {0}: informe um inteiro positivo (ex.: {1}) "
                         "ou deixe vazio para manter o preço atual."
-                    ).format(bracketed(request.shown))
+                    ).format(bracketed(request.shown), price_example())
                 )
                 return
         self.answers = answers
