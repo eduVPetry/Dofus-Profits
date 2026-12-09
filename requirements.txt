@@ -1,4 +1,3 @@
-keyring
 numpy
 opencv-python
 pillow
@@ -10,7 +9,7 @@ pytesseract
 pygetwindow ; sys_platform == "win32"
 python-xlib ; sys_platform == "linux"
 evdev ; sys_platform == "linux"
-jeepney ; sys_platform == "linux"  # KDE Wayland focus over D-Bus (app/services/desktop.py); already pinned for keyring
+jeepney ; sys_platform == "linux"  # KDE Wayland focus over D-Bus (app/services/desktop.py)
 requests
 rich
 ruamel.yaml

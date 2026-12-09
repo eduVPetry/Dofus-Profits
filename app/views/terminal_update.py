@@ -2,8 +2,8 @@
 ask of it, answered with prints and prompts.
 
 The window's side is ``app/controllers/window_update.py``. The tests replace the game, the desktop,
-the clipboard and e-mail here: the readers, ``automation_backend``, ``copy`` and
-``send_email_in_background`` are looked up when called.
+the clipboard and the notifications here: the readers, ``automation_backend``, ``copy`` and
+``send_notification_in_background`` are looked up when called.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from ..services import automation
 from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from ..services.automation import AutomationUnavailable
 from ..services.clipboard import copy
-from ..services.mailer import SMTPConfig, send_email_in_background
 from ..services.market_reading import Reading
+from ..services.notifier import send_notification_in_background
 from . import refresh_cli
 from .ui import get_bool_input, get_ready_input
 
@@ -81,14 +81,12 @@ def fetcher(category: str) -> FetchPrice:
 
 
 def notify(config: Config, notification: Notification) -> None:
-    """E-mail the configured recipients. Without config/local.yaml there is no recipient and nothing is sent."""
+    """Notify the player's ntfy topic. Without config/local.yaml there is no topic and nothing is sent."""
     settings = config.notifications
     if settings is None:
-        print("(Notificação por e-mail não enviada: nenhum destinatário configurado em config/local.yaml.)")
+        print("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)")
         return
-    send_email_in_background(
-        config=SMTPConfig(), to=list(settings.recipients), subject=notification.subject, text=notification.text
-    )
+    send_notification_in_background(settings=settings, title=notification.subject, message=notification.text)
 
 
 STAGE_TEXT = {

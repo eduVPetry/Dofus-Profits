@@ -216,9 +216,8 @@ def test_option1_notifies_when_more_than_20_names_were_read(app: App) -> None:
     app.run(terminal_options.option1, ["1", "1", "[Martelo]", "s", "s"])
 
     assert len(app.notifications) == 1
-    assert "recursos" in app.notifications[0]["subject"]
-    assert app.notifications[0]["to"] == ["dono@example.com"]
-    assert app.notifications[0]["config"].username == "dofusprofits@gmail.com"
+    assert "recursos" in app.notifications[0]["title"]
+    assert app.notifications[0]["settings"].topic == "dofus-profits-teste"
 
 
 def _martelo_with_ingredients(app: App, count: int) -> None:
@@ -251,13 +250,13 @@ def test_option1_notification_says_what_was_read(app: App, entry: list[str], tex
 
     app.run(terminal_options.option1, ["1", *entry, "s", "s"])
 
-    (mail,) = app.notifications
-    assert mail["subject"] == "[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso"
-    assert mail["text"] == text
+    (sent,) = app.notifications
+    assert sent["title"] == "[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso"
+    assert sent["message"] == text
 
 
-def test_option1_without_recipient_sends_no_notification(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.config.notifications = None  # no config/local.yaml: there is no default recipient
+def test_option1_without_a_topic_sends_no_notification(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.config.notifications = None  # no config/local.yaml: there is no default topic
     names = [f"Recurso {i:02}" for i in range(21)]
     app.write_catalogue(["Espada"], names)
     app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": dict.fromkeys(names, 1)}})
@@ -267,7 +266,7 @@ def test_option1_without_recipient_sends_no_notification(app: App, capsys: pytes
     app.run(terminal_options.option1, OPTION1_ESPADA)
 
     assert app.notifications == []
-    assert "nenhum destinatário configurado" in capsys.readouterr().out
+    assert "nenhum tópico do ntfy configurado" in capsys.readouterr().out
 
 
 def test_prices_reused_from_the_cache_do_not_count_for_the_notification(app: App) -> None:
@@ -608,7 +607,7 @@ def test_option4_asks_for_unread_prices_after_each_market_as_option1(app: App) -
 
 
 def test_option4_does_not_notify(priced: App) -> None:
-    # Rereading is a correction, not a long run left alone: it sends no e-mail
+    # Rereading is a correction, not a long run left alone: it sends no notification
     priced.market.prices = {"Espada": 1000}
     priced.run(terminal_options.option4, OPTION4_ESPADA)
     assert priced.notifications == []

@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for reporting it. You may write in English or in Portuguese.
 
-        Do not paste your `config/local.yaml`, e-mail addresses or passwords. Before attaching a game capture, crop out the chat and your character's name.
+        Do not paste your `config/local.yaml`, your ntfy topic, e-mail addresses or passwords. Before attaching a game capture, crop out the chat and your character's name.
   - type: textarea
     id: what-happened
     attributes:

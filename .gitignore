@@ -139,7 +139,7 @@ app/recipes/*.json
 app/servers/*/*.json
 app/game_data/
 
-# Per-user settings: e-mail addresses (see config/local.example.yaml)
+# Per-user settings: the ntfy topic (see config/local.example.yaml)
 config/local.yaml
 # Program state (last API refresh)
 config/state.yaml
