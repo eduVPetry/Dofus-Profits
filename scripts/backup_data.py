@@ -25,7 +25,7 @@ from app.models.path_utils import data_root  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     """Copy the data and config files to a new folder and check every copy. Returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dest", type=Path, default=None, help="diretório de destino (não pode existir)")
+    parser.add_argument("--dest", type=Path, default=None, help="destination folder (must not exist yet)")
     args = parser.parse_args(argv)
 
     try:

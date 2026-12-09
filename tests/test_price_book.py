@@ -32,7 +32,7 @@ def _write(path: Path, data: dict[str, object]) -> None:
 
 
 def test_set_price_is_saved_immediately(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     book = PriceBook.resources(path)
 
     book.set_price(FERRO, 120)
@@ -41,7 +41,7 @@ def test_set_price_is_saved_immediately(tmp_path: Path) -> None:
 
 
 def test_records_are_saved_in_id_order(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"313": {"price": 1}, "44": {"price": 2}})
     book = PriceBook.resources(path)
 
@@ -53,7 +53,7 @@ def test_records_are_saved_in_id_order(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("bad", [0, -1])
 def test_invalid_prices_are_never_stored(tmp_path: Path, bad: int) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"311": {"price": 100, "time_updated": "2026-12-07T11:00:00"}})
     book = PriceBook.resources(path)
 
@@ -64,7 +64,7 @@ def test_invalid_prices_are_never_stored(tmp_path: Path, bad: int) -> None:
 
 
 def test_legacy_zero_is_unknown_and_never_fresh(tmp_path: Path) -> None:
-    path = tmp_path / "ferreiro.json"
+    path = tmp_path / "smith.json"
     _write(path, {"44": {"sell_price": 0, "time_updated": (NOW - timedelta(minutes=5)).isoformat()}})
     book = PriceBook.items(path)
 
@@ -73,7 +73,7 @@ def test_legacy_zero_is_unknown_and_never_fresh(tmp_path: Path) -> None:
 
 
 def test_freshness_requires_a_known_recent_price(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(
         path,
         {
@@ -88,7 +88,7 @@ def test_freshness_requires_a_known_recent_price(tmp_path: Path) -> None:
 
 
 def test_legacy_derived_fields_are_left_untouched(tmp_path: Path) -> None:
-    path = tmp_path / "ferreiro.json"
+    path = tmp_path / "smith.json"
     _write(path, {"44": {"sell_price": 900, "craft_cost": 1, "profit": 899, "roi": 1.0}})
     book = PriceBook.items(path)
 
@@ -100,7 +100,7 @@ def test_legacy_derived_fields_are_left_untouched(tmp_path: Path) -> None:
 
 
 def test_ensure_record_creates_an_empty_entry_once(tmp_path: Path) -> None:
-    path = tmp_path / "ferreiro.json"
+    path = tmp_path / "smith.json"
     book = PriceBook.items(path)
 
     book.ensure_record(ESPADA)
@@ -122,7 +122,7 @@ WRITERS = {
 
 @pytest.mark.parametrize("write", WRITERS.values(), ids=WRITERS)
 def test_a_change_keeps_what_another_program_saved_meanwhile(tmp_path: Path, write: object) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"311": {"price": 10, "time_updated": "2026-12-01T00:00:00"}})
     window, terminal = PriceBook.resources(path), PriceBook.resources(path)
 
@@ -137,7 +137,7 @@ def test_a_change_keeps_what_another_program_saved_meanwhile(tmp_path: Path, wri
 
 
 def test_a_file_broken_meanwhile_is_reported_and_not_overwritten(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"311": {"price": 10}})
     book = PriceBook.resources(path)
     path.write_text("{not json", encoding="utf-8")
@@ -150,7 +150,7 @@ def test_a_file_broken_meanwhile_is_reported_and_not_overwritten(tmp_path: Path)
 
 
 def test_a_failed_write_leaves_memory_as_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"311": {"price": 10}})
     book = PriceBook.resources(path)
 
@@ -166,7 +166,7 @@ def test_a_failed_write_leaves_memory_as_the_file(tmp_path: Path, monkeypatch: p
 
 
 def test_a_record_already_on_disk_is_not_written_again(tmp_path: Path) -> None:
-    path = tmp_path / "ferreiro.json"
+    path = tmp_path / "smith.json"
     _write(path, {"44": {"sell_price": 10}})
     book = PriceBook.items(path)
     before = path.stat().st_mtime_ns, path.read_bytes()
@@ -181,14 +181,14 @@ NAMES = {1: "Poção-Ácida", 2: "bota", 3: "Lã", 4: "Água", 5: "La", 6: "Poç
 
 def _catalogue(names: dict[int, str], levels: dict[int, int] | None = None) -> GameItems:
     """A catalogue of resources with these names, and these levels (the others have none)."""
-    items: dict[int, GameItem] = {item: {"name": name, "market": "recursos"} for item, name in names.items()}
+    items: dict[int, GameItem] = {item: {"name": name, "market": "resources"} for item, name in names.items()}
     for item, level in (levels or {}).items():
         items[item]["level"] = level
     return GameItems(items)
 
 
 def test_names_are_listed_ignoring_case_accents_and_punctuation(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {str(item): {} for item in NAMES})
     book = PriceBook.resources(path)
     order = _catalogue(NAMES).order
@@ -216,7 +216,7 @@ def test_names_are_listed_ignoring_case_accents_and_punctuation(tmp_path: Path) 
 
 
 def test_items_of_one_name_are_listed_by_level_then_id(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {str(item): {} for item in (6, 7, 8, 9, 10)})
     book = PriceBook.resources(path)
     catalogue = _catalogue({6: "Pá", 7: "Pá", 8: "Ferro", 9: "Pá", 10: "Pá"}, levels={6: 100, 7: 59, 9: 59})
@@ -226,7 +226,7 @@ def test_items_of_one_name_are_listed_by_level_then_id(tmp_path: Path) -> None:
 
 
 def test_the_price_order_breaks_ties_by_name_and_puts_unknown_prices_last(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"1": {"price": 5}, "2": {"price": 3}, "3": {}, "4": {"price": 5}, "5": {}})
     book = PriceBook.resources(path)
     order = _catalogue({1: "Zinco", 2: "Cobre", 3: "Ouro", 4: "Ferro", 5: "Bronze"}).order
@@ -236,7 +236,7 @@ def test_the_price_order_breaks_ties_by_name_and_puts_unknown_prices_last(tmp_pa
 
 
 def test_items_without_a_record_are_listed_too_when_asked(tmp_path: Path) -> None:
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     _write(path, {"1": {"price": 5}, "2": {"price": 3}})
     book = PriceBook.resources(path)
     before = path.read_bytes()

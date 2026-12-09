@@ -9,6 +9,7 @@ from rich.markup import escape
 
 from ..models.i18n import _, pgettext
 from ..models.numbers import format_kamas, parse_price
+from ..models.professions import profession_label
 
 # Rich print
 console = Console(highlight=False)
@@ -176,7 +177,7 @@ def get_profession_input(professions: list[str]) -> str | None:
     """
     print(_("========== Escolha uma profissão =========="))
     for i, profession in enumerate(professions, start=1):
-        print(f"{i}. {_(profession).capitalize()}")
+        print(f"{i}. {profession_label(profession).capitalize()}")
     # Add back option
     back_option = len(professions) + 1
     print(f"{back_option}. {_('Voltar')}\n")

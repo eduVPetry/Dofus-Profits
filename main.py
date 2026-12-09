@@ -14,10 +14,11 @@ from sys import exit
 from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from app.controllers.servers import add_server, remove_server, server_prices_dir
 from app.models.config import Config, load_config, save_state, saved_interface_language
+from app.models.english_names import rename_to_english
 from app.models.i18n import INTERFACE_LANGUAGES, N_, _, set_language
 from app.models.io_utils import DataFileError
 from app.models.languages import GAME_LANGUAGES
-from app.models.path_utils import DataNotMovedError, check_data_moved
+from app.models.path_utils import DataLayoutError, check_data_moved
 from app.models.servers import ServerRefused, server_label
 from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
@@ -234,7 +235,7 @@ def main() -> None:
     except DataFileError as error:
         report_data_file_error(error)
         exit(1)
-    except DataNotMovedError as error:
+    except DataLayoutError as error:
         print(f"\n{error}", file=sys.stderr)
         exit(1)
     except KeyboardInterrupt, EOFError:
@@ -251,6 +252,7 @@ def run() -> None:
     set_language(saved_interface_language())  # first, so that even a problem with the files is told in it
     print("======================== Dofus Profits ========================\n")
     check_data_moved()  # before anything is read or downloaded: data left in app/ would not be seen
+    rename_to_english()  # files older versions named in Portuguese, before anything reads them
     config: Config = load_config()
 
     # Prices saved by item name are copied to the files by item id, after a backup and the player's yes

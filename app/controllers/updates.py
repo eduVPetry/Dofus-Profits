@@ -42,12 +42,13 @@ from enum import Enum
 from functools import partial
 
 from ..models.config import Config, Thresholds
-from ..models.dofus_types import ItemId, ResourceEntry
+from ..models.dofus_types import ItemId, ResourceEntry, market_label
 from ..models.game_items import GameItems
 from ..models.i18n import N_, _, ngettext
 from ..models.numbers import format_decimal, format_kamas
 from ..models.price_book import AnyPriceBook, PriceBook
 from ..models.profession import Profession
+from ..models.professions import profession_label
 from ..services.automation import AutomationAborted, StopCause
 from .refresh import (
     OPTION4_POLICY,
@@ -111,9 +112,9 @@ class UpdateIO:
 def blacklists(config: Config) -> dict[str, set[str]]:
     """The names typed by hand in each market, because searching for them is unreliable."""
     return {
-        "equipamentos": set(config.blacklist.equipment),
-        "recursos": set(config.blacklist.resources),
-        "consumíveis": set(config.blacklist.consumables),
+        "equipment": set(config.blacklist.equipment),
+        "resources": set(config.blacklist.resources),
+        "consumables": set(config.blacklist.consumables),
     }
 
 
@@ -190,7 +191,7 @@ def _stopped(category: str, reason: str, saved: int) -> Notification:
             "A leitura do mercado de {market} parou: {reason}.\n"
             "Preços lidos e salvos antes da parada: {saved}.\n"
             "Volte ao computador para continuar."
-        ).format(market=_(category), reason=reason, saved=saved),
+        ).format(market=market_label(category), reason=reason, saved=saved),
         waiting=True,
     )
 
@@ -242,7 +243,7 @@ def _notification(
 ) -> Notification:
     """What the player needs to know, away from the computer, once a market of the price update is read:
     what was read, whether the program now waits for them and for what, and, at the end, the best items."""
-    name = _(data.name)
+    name = profession_label(data.name)
     profession = name.capitalize()
     scope = _(" dos níveis {first}-{last}").format(first=levels[0], last=levels[1]) if levels is not None else ""
     read, cached, not_found, suspicious = (
@@ -274,7 +275,9 @@ def _notification(
             ).format(n=not_found)
         )
     elif next_market is not None:
-        lines.append(_("Aguardando você para abrir o mercado de {market} no jogo.").format(market=_(next_market)))
+        lines.append(
+            _("Aguardando você para abrir o mercado de {market} no jogo.").format(market=market_label(next_market))
+        )
     else:
         return Notification(
             subject=_("{profession}: atualização concluída").format(profession=profession),
@@ -331,7 +334,7 @@ def update_profits(
                     _notification,
                     data=data,
                     items=items,
-                    what=_(what).format(market=_(category)),
+                    what=_(what).format(market=market_label(category)),
                     levels=levels,
                     next_market=next_market[stage, category],
                 ),
@@ -368,7 +371,7 @@ def update_resources(
     those older than that only (the window's price update on the resources tab)."""
     update_market(
         book,
-        "recursos",
+        "resources",
         items,
         catalogue=catalogue,
         label=BUY_PRICE,

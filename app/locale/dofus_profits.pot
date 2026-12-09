@@ -266,6 +266,15 @@ msgid_plural "Aguardando você para digitar {n} preços."
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/models/english_names.py
+#, python-brace-format
+msgid ""
+"Alguns arquivos de dados existem com o nome antigo e com o novo:\n"
+"{files}\n"
+"Uma versão anterior do programa foi aberta depois desta. Mantenha um arquivo de cada par (o mais recente) e apague o "
+"outro, depois abra o programa de novo. Nenhum arquivo foi alterado."
+msgstr ""
+
 #: app/views/update_log.py
 #, python-brace-format
 msgid "Alguns {0} estão na blacklist: seus preços são digitados."
@@ -1348,9 +1357,9 @@ msgstr ""
 msgid "equipamentos"
 msgstr ""
 
-#. the three markets as the files write them: not translated
+#. the three markets as the files write them: keep the three words in English
 #: app/models/io_utils.py
-msgid "equipamentos ou recursos ou consumíveis"
+msgid "equipment ou resources ou consumables"
 msgstr ""
 
 #: app/models/professions.py

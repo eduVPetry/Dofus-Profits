@@ -2,86 +2,113 @@
 API are sorted by it (``app/services/game_api.py``), and ``config.yaml``'s professions are checked
 against it, so the list of professions is kept in one place.
 
-A type is known by its id in the API, the same in every language of the game; its Portuguese
-name is kept beside it, only to be read here. "Item de criação" (faz-tudo) was listed by name
-before, but no item of the API has that type, so it has no id to keep."""
+A type is known by its id in the API, the same in every language of the game; its English name is
+kept beside it, only to be read here. The handyman's "Crafting item" was listed by name before, but
+no item of the API has that type, so it has no id to keep."""
 
-from .i18n import N_
+from .i18n import N_, _
 
-# Each profession as config.yaml names it, in Portuguese; shown as ``_(profession)``, in the interface's language
+# Each profession as config.yaml and the data files name it; shown with ``profession_label``
 PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
-    N_("alfaiate"): {
-        43: "Capa",
-        27: "Chapéu",
+    "tailor": {
+        43: "Cloak",
+        27: "Hat",
     },
-    N_("alquimista"): {
-        151: "Bebida",
-        60: "Essência de guardião de calabouço",
-        165: "Material de alquimia",
-        96: "Poção",
-        144: "Poção de forjamagia",
-        25: "Poção de teletransporte",
-        168: "Preparação",
-        201: "Tintura",
+    "alchemist": {
+        151: "Drink",
+        60: "Dungeon keeper essence",
+        165: "Alchemy equipment",
+        96: "Potion",
+        144: "Smithmagic potion",
+        25: "Teleportation potion",
+        168: "Preparation",
+        201: "Dye",
     },
-    N_("caçador"): {
-        150: "Carne comestível",
+    "hunter": {
+        150: "Edible meat",
     },
-    N_("escultor"): {
-        39: "Arco",
-        125: "Bastão",
-        65: "Varinha",
+    "carver": {
+        39: "Bow",
+        125: "Staff",
+        65: "Wand",
     },
-    N_("fabricante"): {
-        87: "Escudo",
-        124: "Prismaradita",
-        23: "Troféu",
+    "artificer": {
+        87: "Shield",
+        124: "Prysmaradite",
+        23: "Trophy",
     },
-    N_("fazendeiro"): {
-        30: "Guloseima",
-        88: "Pão",
-        129: "Óleo",
+    "farmer": {
+        30: "Treat",
+        88: "Bread",
+        129: "Oil",
     },
-    N_("faz-tudo"): {
-        50: "Chave",
-        228: "Fragmalma",
-        104: "Prisma",
-        205: "Rede de captura",
+    "handyman": {
+        50: "Key",
+        228: "Soul Splinter",
+        104: "Prism",
+        205: "Capturing net",
     },
-    N_("ferreiro"): {
-        93: "Adaga",
-        80: "Espada",
-        163: "Gadanha",
-        111: "Lança",
-        73: "Machado",
-        42: "Martelo",
-        52: "Pá",
-        199: "Picareta",
+    "smith": {
+        93: "Dagger",
+        80: "Sword",
+        163: "Scythe",
+        111: "Lance",
+        73: "Axe",
+        42: "Hammer",
+        52: "Shovel",
+        199: "Pickaxe",
     },
-    N_("joalheiro"): {
-        33: "Amuleto",
-        17: "Anel",
+    "jeweller": {
+        33: "Amulet",
+        17: "Ring",
     },
-    N_("lenhador"): {
-        62: "Extrato",
-        149: "Gravura de forjamagia",
-        170: "Tábua",
+    "lumberjack": {
+        62: "Substrate",
+        149: "Smithmagic Engraving",
+        170: "Plank",
     },
-    N_("mineiro"): {
-        153: "Liga",
-        184: "Orbe de forjamagia",
-        189: "Pedra de alma",
-        66: "Pedra preciosa",
+    "miner": {
+        153: "Alloy",
+        184: "Smithmagic orb",
+        189: "Soul stone",
+        66: "Precious stone",
     },
-    N_("pescador"): {
-        64: "Peixe comestível",
-        72: "Líquido",
+    "fisherman": {
+        64: "Edible fish",
+        72: "Liquid",
     },
-    N_("sapateiro"): {
-        45: "Botas",
-        58: "Cinto",
+    "shoemaker": {
+        45: "Boots",
+        58: "Belt",
     },
 }
 ITEM_TYPE_TO_PROFESSION: dict[int, str] = {
     type_id: profession for profession, types in PROFESSION_TO_ITEM_TYPE.items() for type_id in types
 }
+
+# How each profession is shown, in the interface's language: the program's texts are written in
+# Portuguese and translated from there
+PROFESSION_LABELS: dict[str, str] = {
+    "tailor": N_("alfaiate"),
+    "alchemist": N_("alquimista"),
+    "hunter": N_("caçador"),
+    "carver": N_("escultor"),
+    "artificer": N_("fabricante"),
+    "farmer": N_("fazendeiro"),
+    "handyman": N_("faz-tudo"),
+    "smith": N_("ferreiro"),
+    "jeweller": N_("joalheiro"),
+    "lumberjack": N_("lenhador"),
+    "miner": N_("mineiro"),
+    "fisherman": N_("pescador"),
+    "shoemaker": N_("sapateiro"),
+}
+
+# The Portuguese names older versions gave the professions, in config.yaml and as the names of the
+# data files: still accepted in config.yaml, and used to find the files the program renames at start
+LEGACY_PROFESSION_NAMES: dict[str, str] = {legacy: profession for profession, legacy in PROFESSION_LABELS.items()}
+
+
+def profession_label(profession: str) -> str:
+    """How a profession is shown, in the interface's language ("smith" is "ferreiro" in Portuguese)."""
+    return _(PROFESSION_LABELS.get(profession, profession))

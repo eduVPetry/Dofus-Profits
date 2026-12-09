@@ -279,8 +279,8 @@ def _is_id_recipe(value: object) -> bool:
 
 _GAME_ITEM_RULES: Rules = {
     "name": (lambda v: isinstance(v, str) and bool(v), N_("texto não vazio")),
-    # TRANSLATORS: the three markets as the files write them: not translated
-    "market": (lambda v: v in MARKETS, N_("equipamentos ou recursos ou consumíveis")),
+    # TRANSLATORS: the three markets as the files write them: keep the three words in English
+    "market": (lambda v: v in MARKETS, N_("equipment ou resources ou consumables")),
     "level": (_is_int, N_("inteiro")),
     "type": (lambda v: isinstance(v, str), N_("texto")),
 }

@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..controllers.refresh import PriceRequest
-from ..models.dofus_types import ItemId
+from ..models.dofus_types import ItemId, market_label
 from ..models.i18n import _
 from ..models.io_utils import DataFileError
 from ..models.numbers import parse_price
@@ -328,7 +328,7 @@ class PriceListDialog(QDialog):
     ):
         super().__init__(parent)
         self._game_language = game_language  # a price may be typed as the game writes it
-        self.setWindowTitle(_("{0} — {1}").format(label, _(category)))
+        self.setWindowTitle(_("{0} — {1}").format(label, market_label(category)))
         self.requests = list(requests)
         self.answers: list[int | None] = [None] * len(self.requests)
         self.edits: list[QLineEdit] = []

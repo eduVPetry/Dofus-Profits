@@ -448,7 +448,7 @@ def _read_item(name: str, language: str, read_prices: PriceRule) -> Reading:
         rows = find_price_rows(shot)
         title, matches = _read_title(name, language, shot, rows[0])
         price_texts, prices = read_prices(shot, rows)
-        texts = [("título", title), *price_texts]
+        texts = [("title", title), *price_texts]
         # Another item opened (or the title was not read): its prices are not this one's
         reading = prices if matches else wrong_item(title)
     _debug_save(name, shot, texts, reading)
@@ -474,7 +474,7 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
-        return [("lotes", "nenhuma oferta")], _not_found(NO_OFFERS)
+        return [("lots", "no offer")], _not_found(NO_OFFERS)
     read = _ocr_cells([cell(row).crop(shot) for row in offered for cell in (lot_cell, price_cell)])
     texts = list(zip(read[::2], read[1::2], strict=True))  # (lot, price) of each row
     lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]

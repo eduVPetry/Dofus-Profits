@@ -81,15 +81,17 @@ from ..controllers.window_update import (
 from ..models import backup
 from ..models.backup import BackupError
 from ..models.config import Config, load_config, save_state, saved_interface_language
-from ..models.dofus_types import ItemId
+from ..models.dofus_types import ItemId, market_label
+from ..models.english_names import rename_to_english
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
 from ..models.i18n import INTERFACE_LANGUAGES, _, set_language
 from ..models.io_utils import DataFileError
 from ..models.languages import GAME_LANGUAGES
-from ..models.path_utils import DataNotMovedError, check_data_moved
+from ..models.path_utils import DataLayoutError, check_data_moved
 from ..models.price_copy import CopyError, LeftOut
 from ..models.profession import Profession
+from ..models.professions import profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..models.servers import ServerRefused, server_label
 from ..services import automation
@@ -355,7 +357,7 @@ class RankingWindow(QMainWindow):
         self.interface_language.setToolTip(_("O idioma dos textos do programa; o do jogo não muda"))
         self.profession_label.setText(_("Profissão"))
         for i in range(self.profession.count()):
-            self.profession.setItemText(i, _(self.profession.itemData(i)).capitalize())
+            self.profession.setItemText(i, profession_label(self.profession.itemData(i)).capitalize())
         self.sort_label.setText(_("Ordenar por"))
         self._box_labels = [_(sort_by_number(self.sort.itemData(i)).label) for i in range(self.sort.count())]
         self.sort.setToolTip(_("Outras ordenações; para ordenar por uma coluna, clique no título dela"))
@@ -1205,7 +1207,7 @@ class RankingWindow(QMainWindow):
         QApplication.alert(self)
         box = QMessageBox(self)
         box.setWindowTitle(_("Atualizar preços"))
-        text = _("Abra o mercado de {0} no jogo e clique em Pronto.").format(_(category))
+        text = _("Abra o mercado de {0} no jogo e clique em Pronto.").format(market_label(category))
         if self.running is not None and self.running.automated:
             text += " " + _("Depois clique na janela do Dofus: a leitura começa.")
         box.setText(text)
@@ -1220,7 +1222,7 @@ class RankingWindow(QMainWindow):
         answer = QMessageBox.question(
             self,
             _("Atualizar preços"),
-            _("Os preços de alguns {0} não foram lidos. Deseja digitá-los?").format(_(category)),
+            _("Os preços de alguns {0} não foram lidos. Deseja digitá-los?").format(market_label(category)),
         )
         return answer == QMessageBox.StandardButton.Yes
 
@@ -1254,8 +1256,9 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     translate_qt(language)
     try:
         check_data_moved()  # before anything is read: data left in app/ would not be seen
+        rename_to_english()  # files older versions named in Portuguese, before anything reads them
         config = load_config()
-    except DataNotMovedError as error:
+    except DataLayoutError as error:
         QMessageBox.critical(None, "Dofus Profits", str(error))
         return 1
     except DataFileError as error:

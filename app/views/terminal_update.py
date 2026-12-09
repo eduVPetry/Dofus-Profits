@@ -14,6 +14,7 @@ from contextlib import AbstractContextManager
 from ..controllers.refresh import RefreshIO
 from ..controllers.updates import Notification, Stage, UpdateIO
 from ..models.config import Config
+from ..models.dofus_types import market_label
 from ..models.i18n import N_, _
 from ..services import automation
 from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
@@ -79,9 +80,9 @@ def fetcher(category: str, language: str) -> FetchPrice:
     """OCR price reader for a market category, the game in ``language`` (resolved at call time, so tests
     can replace the readers)."""
     fetch = {
-        "equipamentos": fetch_equipment_price,
-        "recursos": fetch_resource_price,
-        "consumíveis": fetch_consumable_price,
+        "equipment": fetch_equipment_price,
+        "resources": fetch_resource_price,
+        "consumables": fetch_consumable_price,
     }[category]
     return lambda name: fetch(name, language)
 
@@ -105,9 +106,11 @@ STAGE_TEXT = {
 
 def go_to_market(category: str) -> None:
     """Tell the user which market to open, and wait until they say it is ready."""
-    print(_("Vá para o mercado de {market}.").format(market=_(category)))
+    print(_("Vá para o mercado de {market}.").format(market=market_label(category)))
     get_ready_input(
-        _("Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] ").format(market=_(category))
+        _("Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] ").format(
+            market=market_label(category)
+        )
     )
 
 
@@ -115,7 +118,7 @@ def offer_manual_entry(category: str) -> bool:
     """Ask whether to type the prices that could not be read."""
     return get_bool_input(
         _("Os preços de alguns {market} não foram encontrados. Deseja atualizá-los manualmente? [S/N] ").format(
-            market=_(category)
+            market=market_label(category)
         )
     )
 

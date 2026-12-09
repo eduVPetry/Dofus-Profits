@@ -272,6 +272,19 @@ msgstr[0] "Esperando a que escribas {n} precio."
 msgstr[1] "Esperando a que escribas {n} precios."
 msgstr[2] "Esperando a que escribas {n} precios."
 
+#: app/models/english_names.py
+#, python-brace-format
+msgid ""
+"Alguns arquivos de dados existem com o nome antigo e com o novo:\n"
+"{files}\n"
+"Uma versão anterior do programa foi aberta depois desta. Mantenha um arquivo de cada par (o mais recente) e apague o "
+"outro, depois abra o programa de novo. Nenhum arquivo foi alterado."
+msgstr ""
+"Algunos archivos de datos existen con el nombre antiguo y con el nuevo:\n"
+"{files}\n"
+"Se abrió una versión anterior del programa después de esta. Conserve un archivo de cada par (el más reciente) y borre"
+" el otro; después abra el programa de nuevo. No se modificó ningún archivo."
+
 #: app/views/update_log.py
 #, python-brace-format
 msgid "Alguns {0} estão na blacklist: seus preços são digitados."
@@ -1415,10 +1428,10 @@ msgstr "desactivada"
 msgid "equipamentos"
 msgstr "equipos"
 
-#. the three markets as the files write them: not translated
+#. the three markets as the files write them: keep the three words in English
 #: app/models/io_utils.py
-msgid "equipamentos ou recursos ou consumíveis"
-msgstr "equipamentos o recursos o consumíveis"
+msgid "equipment ou resources ou consumables"
+msgstr "equipment o resources o consumables"
 
 #: app/models/professions.py
 msgid "escultor"

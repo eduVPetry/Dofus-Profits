@@ -271,6 +271,19 @@ msgid_plural "Aguardando você para digitar {n} preços."
 msgstr[0] "Warte darauf, dass Sie {n} Preis eingeben."
 msgstr[1] "Warte darauf, dass Sie {n} Preise eingeben."
 
+#: app/models/english_names.py
+#, python-brace-format
+msgid ""
+"Alguns arquivos de dados existem com o nome antigo e com o novo:\n"
+"{files}\n"
+"Uma versão anterior do programa foi aberta depois desta. Mantenha um arquivo de cada par (o mais recente) e apague o "
+"outro, depois abra o programa de novo. Nenhum arquivo foi alterado."
+msgstr ""
+"Einige Datendateien gibt es unter dem alten und unter dem neuen Namen:\n"
+"{files}\n"
+"Eine frühere Version des Programms wurde nach dieser geöffnet. Behalten Sie von jedem Paar eine Datei (die neueste) "
+"und löschen Sie die andere; öffnen Sie dann das Programm erneut. Es wurde keine Datei geändert."
+
 #: app/views/update_log.py
 #, python-brace-format
 msgid "Alguns {0} estão na blacklist: seus preços são digitados."
@@ -1432,10 +1445,10 @@ msgstr "aus"
 msgid "equipamentos"
 msgstr "Ausrüstung"
 
-#. the three markets as the files write them: not translated
+#. the three markets as the files write them: keep the three words in English
 #: app/models/io_utils.py
-msgid "equipamentos ou recursos ou consumíveis"
-msgstr "equipamentos oder recursos oder consumíveis"
+msgid "equipment ou resources ou consumables"
+msgstr "equipment oder resources oder consumables"
 
 #: app/models/professions.py
 msgid "escultor"
