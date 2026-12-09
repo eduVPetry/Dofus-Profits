@@ -9,24 +9,27 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set b
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import SERVER, App, parse_items, split_ranking, ts, unknown_level_names
+from flow_harness import NOW, SERVER, App, parse_items, split_ranking, ts, unknown_level_names
 from pyperclip import PyperclipException
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 
+from app.controllers import recipes
 from app.models import price_book
+from app.models.config import load_config
 from app.models.io_utils import DataFileWriteError, save_data
 from app.models.path_utils import get_profession_path, get_resources_path
 from app.models.price_book import PriceBook
 from app.models.ranking import SORTS
 from app.services import clipboard
+from app.services.game_api import ApiError
 from app.views import terminal_options
 from app.views.price_dialogs import PriceDialog, PriceField
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
@@ -448,6 +451,11 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
 
     assert window.table.shown() == {}
     assert "Erro em um arquivo de dados" in window.statusBar().currentMessage()
+    # As the terminal explains it: which file, the problem, and how to restore a backup
+    lines = window.log.toPlainText().splitlines()
+    assert lines[0] == "Erro em um arquivo de dados. Os dados não foram carregados e o arquivo abaixo não foi alterado."
+    assert lines[1] == f"Arquivo: {path}" and lines[2].startswith("Problema: ")
+    assert lines[3] == "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
     assert path.read_text(encoding="utf-8") == "{not json"
 
 
@@ -904,3 +912,135 @@ def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch:
     assert window.edit_prices.isEnabled()
     window.table.itemDoubleClicked.emit(window.table.currentItem(), 0)
     assert opened == ["Preços de A"]
+
+
+# ---- the recipe update at start, as in the terminal
+def _starting_window(
+    app: App, download: Callable[[], None], pending: list[Callable[[], None]] | None = None
+) -> RankingWindow:
+    """A window on the test server whose recipe download runs at once, or waits in ``pending``."""
+    start: Callable[[Callable[[], None]], None] = pending.append if pending is not None else lambda work: work()
+    return RankingWindow(app.config, start=start, download=download)
+
+
+def _cost(window: RankingWindow, name: str) -> int | None:
+    """The craft cost the ranking shows for ``name``."""
+    return next(row[3] for rows in _window_rows(window).values() for row in rows if row[0] == name)
+
+
+def test_recent_recipes_are_not_downloaded_again(qt: QApplication, app: App) -> None:
+    app.config.last_api_update = NOW
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+
+    window.update_recipes_if_old()
+
+    assert not window.updating_recipes and window.log.toPlainText() == ""
+    assert window.server.isEnabled() and _cost(window, "A") == 400
+
+
+def test_old_recipes_are_downloaded_with_the_window_locked_and_empty(qt: QApplication, app: App) -> None:
+    app.write_config()  # state.yaml is written next to it
+    app.clock.advance(hours=1)
+    seen: dict[str, object] = {}
+
+    def download() -> None:
+        # Nothing is ranked or typed while the recipes are replaced, and a download is not stopped
+        seen["locked"] = not (window.server.isEnabled() or window.update_prices.isEnabled() or window.stop.isEnabled())
+        seen["shown"] = window.table.shown()
+        app.write_recipes("ferreiro", {"A": {"level": 10, "recipe": {"Ferro": 100}}})
+
+    window = _starting_window(app, download)
+    window.update_recipes_if_old()
+
+    assert seen == {"locked": True, "shown": {}}
+    assert not window.updating_recipes and window.server.isEnabled() and not window.stop.isEnabled()
+    assert _cost(window, "A") == 100  # the files were read again
+    assert window.log.toPlainText() == "Atualizando as receitas pela API…\nReceitas atualizadas pela API."
+    assert load_config().last_api_update == app.clock.current
+
+
+def test_an_unreachable_api_keeps_the_local_recipes(qt: QApplication, app: App) -> None:
+    def offline() -> None:
+        raise ApiError("falha ao baixar equipamentos (ConnectionError: sem rede)")
+
+    window = _starting_window(app, offline)
+    window.update_recipes_if_old()
+
+    # The terminal's warning, word for word
+    assert window.log.toPlainText().splitlines()[1:] == [
+        "Aviso: não foi possível atualizar as receitas pela API: falha ao baixar equipamentos "
+        "(ConnectionError: sem rede).",
+        "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução.",
+    ]
+    assert window.statusBar().currentMessage().startswith("Aviso: não foi possível atualizar as receitas")
+    assert _cost(window, "A") == 400 and window.server.isEnabled()
+    assert app.config.last_api_update is None  # the next start tries again
+
+
+def test_a_state_file_that_cannot_be_written_is_explained(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disco cheio")
+
+    monkeypatch.setattr(recipes, "save_state", full_disk)
+    window = _starting_window(app, lambda: None)
+
+    window.update_recipes_if_old()
+
+    assert window.log.toPlainText().splitlines()[1:] == [
+        "Erro em um arquivo de dados. A atualização das receitas foi interrompida e o arquivo abaixo não foi alterado.",
+        f"Arquivo: {Path('config/state.yaml')}",
+        "Problema: disco cheio",
+        "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py).",
+    ]
+    assert _cost(window, "A") == 400 and window.server.isEnabled()
+
+
+def test_an_unexpected_error_in_the_download_unlocks_the_window(
+    qt: QApplication, app: App, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken() -> None:
+        raise RuntimeError("C:\\Users\\jogador\\segredo")
+
+    window = _starting_window(app, broken)
+    window.update_recipes_if_old()
+
+    log = window.log.toPlainText()
+    assert "erro inesperado" in log and "segredo" not in log  # the details go to the console's log only
+    assert "the recipe update failed" in caplog.text
+    assert _cost(window, "A") == 400 and window.server.isEnabled()
+    assert app.config.last_api_update is None
+
+
+def test_closing_during_the_download_waits_for_it(qt: QApplication, app: App) -> None:
+    app.write_config()
+    pending: list[Callable[[], None]] = []
+    window = _starting_window(app, lambda: None, pending)
+    window.show()
+    window.update_recipes_if_old()
+
+    assert not window.close() and window.isVisible()
+    assert window.statusBar().currentMessage() == "A janela fecha quando a atualização das receitas terminar."
+
+    pending.pop()()  # the download ends
+
+    assert not window.isVisible()
+    assert load_config().last_api_update == app.clock.current
+
+
+def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QApplication, app: App) -> None:
+    path = get_profession_path(SERVER, "ferreiro")
+
+    def download() -> None:
+        path.write_text("{not json", encoding="utf-8")
+
+    window = _starting_window(app, download)
+    window.update_recipes_if_old()
+
+    assert window.log.toPlainText().splitlines()[1:3] == [
+        "Receitas atualizadas pela API.",
+        "Erro em um arquivo de dados. Os dados não foram carregados e o arquivo abaixo não foi alterado.",
+    ]
+    assert window.statusBar().currentMessage().startswith("Erro em um arquivo de dados")
+    assert window.table.shown() == {} and window.server.isEnabled()

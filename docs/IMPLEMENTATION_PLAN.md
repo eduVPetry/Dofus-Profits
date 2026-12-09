@@ -1094,7 +1094,7 @@ So the shared refresh asks typed prices a list at a time: `RefreshIO.ask_prices(
 
 **Confirmed in the game by the owner (2026-12-08): "everything is working perfectly".** The checks were, on Windows and on Fedora/KDE: `python window.py`, a small level range: (1) with Ler preços do jogo on: the market dialog, Pronto, then clicking the game starts the reading; the log fills; the window flashes at the end and ranks again; (2) clicking the window during the reading stops it, and the prices read are kept; Parar between markets stops; (3) with the switch off: a form per market, the name copied when a field is clicked; (4) F8 still stops. The automation has only run in the terminal's main thread so far; here it runs in a background thread.
 
-### Phase 13 — The rest of the menu, in the window — **in progress**
+### Phase 13 — The rest of the menu, in the window — **the four planned steps done** (one difference awaits the owner's approval)
 
 **The terminal stays (D-27, owner, 2026-12-08):** Phase 13 no longer retires the menu. Order of the steps: (a) the resource prices (option 3); (b) rereading chosen items and resources (options 4 and 5); (c) choosing items by name, also items not yet listed (no recipe typed in the window, owner 2026-12-08); (d) at start, the recipe update from the API (REL-01) and data-file errors shown in the window with how to restore a backup.
 
@@ -1186,6 +1186,28 @@ The resources sorted by name with Python's plain order: capitals before small le
 | README | `README.md` |
 | Tests: the listing (case, accents, punctuation, ties, reversed); the Item sort with punctuation; the window and the terminal's option 3 alike, from A and from Z; the search test's expected order | `tests/test_price_book.py`, `tests/test_ranking.py`, `tests/test_window.py` |
 
+#### (d) The recipe update at start, and data-file errors explained — done (this pull request)
+
+**The recipe update (REL-01):** the terminal's start-up step moved out of `main.py` into `app/controllers/recipes.py`, which both interfaces call: `recipes_outdated` (never downloaded, or older than `api_update_hours`) and `update_recipes` (downloads, then records the time in `state.yaml`; an unreachable API is returned, not raised, so each interface words its own warning). The terminal behaves and prints as before.
+
+The window calls it once it is shown (`update_recipes_if_old`), in a background thread:
+- **Locked and empty meanwhile,** so nothing is ranked or saved with the recipes being replaced. Parar stays off: a download stopped halfway would mix new and old recipe files. Then the files are read again, as the terminal reads them after its download.
+- **The outcome in the log:** "Receitas atualizadas pela API.", or the terminal's warning word for word (the local data used, `last_api_update` unchanged so the next start retries), or the data-file message if `state.yaml` cannot be written. An unexpected error says so without its details, which go to the console's log, and the local data is used.
+- **Closing the window during the download** waits for it to end, then closes.
+
+**Data-file errors:** the window now explains them as the terminal does, in the log: the file, the problem, and "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)." One text (`data_file_error_text`) serves the window's four cases, each saying what did not happen: the data not loaded, an update interrupted or not started, the recipe update interrupted. A damaged configuration at start gets the same text in its dialog. The status bar keeps its short line.
+
+| Change | Files |
+|---|---|
+| `recipes_outdated`, `update_recipes` | `app/controllers/recipes.py` (new) |
+| The terminal's start-up calls them | `main.py` |
+| `update_recipes_if_old`, the lock without Parar, closing during the download, the data-file messages | `app/views/window.py` |
+| `data_file_error_text` | `app/controllers/window_update.py` |
+| README, architecture | `README.md`, `docs/ARCHITECTURE.md` |
+| Tests: the threshold (never, before, at the boundary); the time recorded after a download, kept after an unreachable API; an unwritable `state.yaml`; in the window: recent recipes not downloaded; old ones downloaded with the window locked and empty, then read again; the terminal's warning; the unwritable state; an unexpected error without its details; closing during the download; a damaged file after the download; the full message for a damaged file and for an update that could not start | `tests/test_recipes.py` (new), `tests/test_window.py`, `tests/test_window_update.py` |
+
+**To confirm by the owner:** the two new rows in "Differences from the terminal" (the window stays open on a data-file error; the download's steps are not logged one by one).
+
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
 An audit of Phases 9 onwards (owner request) asked whether the window behaves exactly like the terminal. **Before it, only the ranking was held to that, and only partly:** which items, in which group and order. The problems below were confirmed on throwaway data, never on the owner's.
@@ -1204,7 +1226,7 @@ An audit of Phases 9 onwards (owner request) asked whether the window behaves ex
 | Options 1, 4 and 5's steps are still in `main.py`: the window would have to write them again, and the two would drift apart | **Fixed**: Phase 12 (b), `app/updates.py` |
 | D-22 had no phase; the terminal still reads by automation by default | **The setting: done** (Phase 12 c, menu option 7). The default becomes manual in Phase 16 |
 | The window cannot add an item: it lists only items with a saved price, so a new player sees an empty table | Phase 12 (the update covers every recipe in the range) and Phase 13 (choosing items) |
-| The window does not update recipes from the API; Phase 13's list did not include it, nor the spelling of typed names | Phase 13 |
+| The window does not update recipes from the API; Phase 13's list did not include it, nor the spelling of typed names | **Fixed** (Phase 13 d): the window runs the terminal's step at start (`app/controllers/recipes.py`). No recipe is typed in the window (Phase 13 c) |
 | Retiring the terminal would drop the behaviour it is tested against (`tests/test_flows.py` drives `main.py`) | Phase 13: the flow tests move first |
 | No phase packaged the real program. Its data root is the code's folder (D-4): replacing the program to update it would delete a player's prices, and on Windows it may not be writable | Phase 16 |
 | Phase 12 runs OCR in a thread, and `PriceBook` is not thread-safe | Phase 12 |
@@ -1225,7 +1247,9 @@ Each one needs the owner's approval (D-23); any other difference is a bug. Answe
 | The filters start already chosen (sort Lucro, levels 1–200, profession level 200), so a ranking shows as soon as the window opens; the terminal shows nothing until you have answered its three questions (sort, then range or profession level) | Approved |
 | The window opens on the first server in `config/config.yaml`; the terminal asks for the server first | Approved |
 | The price dialog shows each ingredient's quantity and current price, and marks each price "salvo" or "inválido, não salvo" | Approved |
-| The window does not update recipes from the API at start | Temporary: Phase 13 |
+| ~~The window does not update recipes from the API at start~~ | **Fixed** (Phase 13 d) |
+| A data-file error does not end the window: the log says which file, the problem and how to restore a backup, the file is left as it is, and another server or profession can be chosen. The terminal ends with the same message | **Awaiting the owner's approval.** The window already stayed open before Phase 13 (d), which only completed the message |
+| During the recipe download, the window logs one line as it starts and one with the outcome; the terminal also prints each step (downloading, building the recipes, saving) | **Awaiting the owner's approval** |
 
 ### Risks
 

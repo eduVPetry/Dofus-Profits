@@ -11,13 +11,12 @@ import sys
 from collections.abc import Callable
 from sys import exit
 
-from app.models import clock
+from app.controllers.recipes import recipes_outdated, update_recipes
 from app.models.config import Config, load_config, save_state
 from app.models.io_utils import DataFileError
 from app.models.path_utils import DataNotMovedError, check_data_moved
-from app.models.pricing import is_fresh
 from app.services.automation import AutomationAborted
-from app.services.game_api import ApiError, download_from_api
+from app.services.game_api import download_from_api
 from app.services.notifier import wait_for_pending_notifications
 from app.views.terminal_options import option1, option2, option3, option4, option5
 from app.views.ui import get_integer_input
@@ -123,19 +122,13 @@ def run() -> None:
     config: Config = load_config()
 
     # Update the recipes from the API when they are older than the threshold
-    thresholds = config.thresholds
-    if not is_fresh(config.last_api_update, thresholds.api_update_hours, clock.now()):
-        try:
-            download_from_api()
-        except ApiError as error:
-            # Work offline with the local data; last_api_update is unchanged, so the next start retries
+    if recipes_outdated(config):
+        error = update_recipes(config, download_from_api)
+        if error is not None:  # work offline with the local data; the next start retries
             print(
                 f"\nAviso: não foi possível atualizar as receitas pela API: {error}.\n"
                 "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução.\n"
             )
-        else:
-            config.last_api_update = clock.now()
-            save_state(config)
 
     choose_server(config)
 

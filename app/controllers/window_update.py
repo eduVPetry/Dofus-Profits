@@ -136,6 +136,17 @@ class View:
 
 PRICES_SAVED = "Os preços obtidos até aqui foram salvos."
 
+
+def data_file_error_text(error: DataFileError, stopped: str) -> str:
+    """A data-file error as the terminal explains it: the file, the problem and how to restore a
+    backup. ``stopped`` says what did not happen; the file itself was not written."""
+    return tr(
+        "Erro em um arquivo de dados. {0} e o arquivo abaixo não foi alterado.\n"
+        "Arquivo: {1}\nProblema: {2}\n"
+        "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
+    ).format(stopped, error.path, error.detail)
+
+
 STAGE_TEXT = {
     Stage.ITEMS: "Iniciando a extração de preços de itens craftáveis.",
     Stage.INGREDIENTS: "Iniciando a extração de preços de recursos para o craft.",
@@ -195,11 +206,7 @@ class PriceUpdate:
             message = tr("Automação interrompida: {0}. {1}").format(abort.reason, tr(PRICES_SAVED))
         except DataFileError as error:
             # The damaged file is never written over: it may still be recovered
-            message = tr(
-                "Erro em um arquivo de dados. A atualização foi interrompida e o arquivo abaixo não foi alterado.\n"
-                "Arquivo: {0}\nProblema: {1}\n"
-                "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
-            ).format(error.path, error.detail)
+            message = data_file_error_text(error, tr("A atualização foi interrompida"))
         except Exception:
             logger.exception("the price update failed")
         finally:
