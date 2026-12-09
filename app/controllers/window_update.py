@@ -271,7 +271,9 @@ class PriceUpdate:
         if settings is None:
             self._say(tr("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
             return
-        send_notification_in_background(settings=settings, title=notification.subject, message=notification.text)
+        send_notification_in_background(
+            settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
+        )
 
     def _stage(self, stage: Stage) -> None:
         """Log the stage that begins (the items, or their ingredients)."""

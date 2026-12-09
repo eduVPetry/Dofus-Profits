@@ -21,7 +21,8 @@ from ..controllers.refresh import (
     StepEnded,
     TypingNotice,
 )
-from .render import format_kamas, format_price
+from ..models.pricing import format_kamas
+from .render import format_price
 from .ui import get_price_input
 
 SUSPICIOUS_TEXT = "leitura suspeita (preço de um dígito sem confirmação de outro lote)"
