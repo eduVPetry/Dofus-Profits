@@ -1003,9 +1003,18 @@ def _cell(window: RankingWindow, name: str, column: int) -> str:
 
 @pytest.mark.parametrize("interface, game, refused, typed", TYPED_PRICES)
 def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
-    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, interface: str, game: str, refused: str, typed: str
+    qt: QApplication,
+    app: App,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    interface: str,
+    game: str,
+    refused: str,
+    typed: str,
 ) -> None:
-    # The terminal types the same texts alike (tests/test_flows.py)
+    # The terminal types the same texts alike (tests/test_flows.py). The texts stay as written: only
+    # the numbers are this test's
+    translate_to(monkeypatch, tmp_path / "locale", interface, {})
     app.config.game_language = game
     app.name_in(game, {"E": "E", "Ferro": "Ferro"})
     i18n.set_language(interface)
@@ -1539,7 +1548,25 @@ def test_an_interface_language_that_cannot_be_saved_is_still_shown_but_said(
     _choose_interface_language(window, "Español")
 
     assert i18n.language() == "es"
-    assert window.statusBar().currentMessage().startswith("A escolha não foi salva para as próximas vezes")
+    assert window.statusBar().currentMessage().startswith("La elección no se guardó para las próximas veces")
+
+
+def test_a_longer_profession_name_still_fits_after_a_language_change(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    translate_to(monkeypatch, tmp_path / "locale", "fr", {"ferreiro": "forgeron au nom bien plus long"})
+    monkeypatch.setattr(window_module, "save_state", lambda config: None)
+    window = _window(app)
+    window.show()  # sized to the Portuguese names first
+    qt.processEvents()
+
+    _choose_interface_language(window, "Français")
+    qt.processEvents()
+
+    box = window.profession
+    assert box.currentText() == "Forgeron au nom bien plus long"
+    assert box.width() > box.fontMetrics().horizontalAdvance(box.currentText())
+    window.close()
 
 
 def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, app: App) -> None:

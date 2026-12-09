@@ -8,7 +8,7 @@
 
 Prices are read from the game's market by automation (mouse, keyboard and OCR) or typed by hand. Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
-The program speaks Portuguese, and is being translated into English, French and Spanish (**Idioma do programa**, below; the texts are not translated yet, so they still show in Portuguese). The game may be played in any of the four languages (**Idioma do jogo**). This README quotes the program's labels as they appear in Portuguese, with a translation.
+The program speaks Portuguese, English, French and Spanish (**Idioma do programa**, below; the translations are new, and corrections are welcome). The game may be played in any of the four languages (**Idioma do jogo**). This README quotes the program's labels as they appear in Portuguese, with a translation.
 
 > A tool for personal use. Automating the game may break *Dofus*'s terms of use; use it at your own risk.
 

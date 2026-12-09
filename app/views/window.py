@@ -276,6 +276,8 @@ class RankingWindow(QMainWindow):
         self.profession = QComboBox()
         for profession in config.professions:
             self.profession.addItem("", profession)
+        # Named in the interface's language: the box follows a longer name after a change
+        self.profession.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.sort = QComboBox()
         for sort in SORTS:
             if sort.number not in SORT_COLUMNS.values():
