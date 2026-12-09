@@ -18,7 +18,7 @@ window.py           Starts the desktop window
 app/
   models/           Data and rules: no screen, no game, no network
   services/         The outside world: the game's screen, mouse and keyboard, the API, notifications
-  controllers/      The flow of a price update, shared by both interfaces
+  controllers/      The flows shared by both interfaces: price updates, the recipe update at start
   views/            What the player sees: the window, and the terminal's input and output
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
@@ -81,6 +81,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or never downloaded) and `update_recipes` (downloads, then records the time in `state.yaml`; returns the API's error, so each interface words it) |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients), `update_items` and `update_resources` (reread the names chosen). The interface supplies `UpdateIO` |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
@@ -103,9 +104,9 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## Starting up
 
-**Terminal** (`python main.py`): `main.run()` loads the configuration. If the recipes are older than `api_update_hours`, it downloads them from the API; on failure it carries on with the local copy and tries again next time. It then asks for the server and loops over the menu.
+**Terminal** (`python main.py`): `main.run()` loads the configuration. If the recipes are older than `api_update_hours`, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. It then asks for the server and loops over the menu.
 
-**Window** (`python window.py`): `app/views/window.main()` loads the configuration and opens `RankingWindow`. It does not download recipes yet.
+**Window** (`python window.py`): `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`. The same step as the terminal's runs in a background thread, with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so the recipe files are never left half replaced.
 
 ## The terminal menu
 
