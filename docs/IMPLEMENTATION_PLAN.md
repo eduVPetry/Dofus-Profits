@@ -206,6 +206,7 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-41 | **Translations drafted by Claude, reviewed by the owner (owner, 2026-12-09):** the English, French and Spanish texts are written in this project, kept in translation files, and reviewed by the owner (or players who speak them) before the release; a fix later is one line | Phase 15 |
 | D-42 | **Two language settings (owner, 2026-12-09):** the interface's language and the game's language are chosen apart (an English interface while playing in French), both saved in `state.yaml`, in the menu and in the window. Supersedes the proposal of one setting (§7, Languages) | Phase 15 |
 | D-43 | **The game's language first (owner, 2026-12-09):** in Phase 15, the game's language (the API's names, the OCR language, the texts read on screen) comes before the interface's, as only it needs checks in the game, in each language | Phase 15 |
+| D-44 | **A blacklist per game language, editable by the player (owner, 2026-12-09):** the names always typed are kept per game language, as the names OCR misreads differ by language; the current lists are Portuguese's. The player can edit them (where: with the per-user settings, Phase 16) | Phase 15 (c) |
 
 ### Still open
 
@@ -1268,7 +1269,7 @@ The old `data/servers/`, `data/recipes/` and `data/game_data/` are no longer rea
 | (e) | **The old files no longer written:** the download stops writing `data/recipes/` and `data/game_data/`, and what still reads them goes (`load_csv_data`, their paths). The backup already covers `data/game/` and `data/prices/`, and the README and architecture describe the new form (d) | The owner's data works after a fresh start; the old folders untouched |
 | | *(e) done (this pull request):* the download writes only `data/game/` (`download_from_api`), and refuses a download with no recipe by id, as it refused one with none by name. Gone, as nothing read them: the recipes by name (`build_id_name_map`, `build_recipes`, `load_recipes`, `RecipeEntry`), the catalogue's CSV files (`load_csv_data`, `save_csv_data`, the `newline` of `atomic_write_text` only they used) and their paths. The rules only the old builder's tests checked (an item after those left out still read) moved to `build_recipes_by_id`'s. The old price paths stay: the conversion reads them. Old folders already on disk are left as they are (tested). README and architecture updated | 941 passed (the old form's tests removed); planted bugs caught (old recipes written again, the catalogue not saved, a download without recipes accepted, a missing quantity not 0). **To confirm by the owner:** a fresh start on their data, `data/recipes/` and `data/game_data/` unchanged |
 
-### Phase 15 — Languages — **design (a), for the owner's review** (D-20, D-41 to D-43)
+### Phase 15 — Languages — **in progress** (D-20, D-41 to D-44; step a done)
 
 **What depends on the game's language** (found in the code, 2026-12-09):
 
@@ -1278,7 +1279,7 @@ The old `data/servers/`, `data/recipes/` and `data/game_data/` are no longer rea
 | Which profession crafts an item | `PROFESSION_TO_ITEM_TYPE` (`app/models/professions.py`), by the API's **type name** | Portuguese type names ("Chapéu") | Names differ ("Hat"), but the type's **id** does not (27 in every language): sort by type id, the names kept for reading |
 | The OCR language of titles | `TITLE_LANGUAGE = "por"` (`app/services/auto.py`) | `por`, `eng` as fallback | `eng`, `fra`, `spa`: each needs its Tesseract data installed (Phase 16 ships them) |
 | "Este item não está à venda no momento", read on screen | `says_not_for_sale` (`app/services/market_reading.py`) | Portuguese, normalised | Each language's wording, **copied from the game** by the owner (a guess would make every unsold item a wrong reading) |
-| The blacklists (names always typed) | `config.yaml` | Portuguese names | The names a language's OCR misreads differ by language (accents in Portuguese). Proposed: a list per game language, the current ones Portuguese's |
+| The blacklists (names always typed) | `config.yaml` | Portuguese names | The names a language's OCR misreads differ by language (accents in Portuguese): **a list per game language** (D-44), the current ones Portuguese's, editable by the player |
 | The market's names ("equipamentos") | shown in questions | Portuguese | An interface text: translated with the interface, not the game |
 
 Prices and recipes are by id since Phase 14, so changing the game's language keeps every price: only the names are downloaded again.
@@ -1288,6 +1289,7 @@ Prices and recipes are by id since Phase 14, so changing the game's language kee
 | Step | Work | Done when |
 |---|---|---|
 | (a) | This design and the owner's answers to its questions | Reviewed by the owner |
+| | *(a) done (owner, 2026-12-09):* reviewed; the blacklists one list per game language, editable by the player (D-44); the "not for sale" texts of the other languages come from the owner later, so step (d) waits for them and OCR errors in other languages are not dealt with until then |
 | (b) | **Professions by type id:** the download sorts recipes by the type's id (a table of ids per profession, built once from the API and kept with the names it replaces); the catalogue keeps the type's name in the game's language | The same recipes as today from a Portuguese download (checked on the owner's data); tested on recorded payloads in two languages |
 | (c) | **The game's language setting:** `game_language` in `state.yaml` (`pt` by default; `en`, `fr`, `es`), in the menu and the window; the download in that language; a change downloads the catalogue again (prices kept, by id); the blacklists per language | Switching language and back keeps every price; the names follow |
 | (d) | **Reading in that language:** the OCR language per game language, with a clear message when its Tesseract data is missing; the "not for sale" text per language, from the owner's copies | Confirmed in the game by the owner, in each language: a title read, a price read, an unsold item |
@@ -1295,9 +1297,7 @@ Prices and recipes are by id since Phase 14, so changing the game's language kee
 | (f) | **Numbers in each language:** prices shown and typed as the language writes them (`1.500`, `1,500`, `1 500`) | Typed and shown alike in both interfaces, tested per language |
 | (g) | **The translations** (D-41): English, French and Spanish drafted here | Reviewed by the owner |
 
-**Questions for the owner:**
-1. The blacklists: one list per game language, the current lists Portuguese's (proposed), or lists by item id for every language?
-2. For step (d): the exact "not for sale" text in English, French and Spanish, copied from the game, and whether the market's layout looks the same in each (a longer title may wrap).
+**Still to come from the owner (step d):** the exact "not for sale" text in English, French and Spanish, copied from the game, and whether the market's layout looks the same in each (a longer title may wrap).
 
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
