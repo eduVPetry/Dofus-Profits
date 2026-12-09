@@ -45,7 +45,7 @@ Established by reading the installed library sources (pynput 1.8.2, pyautogui 0.
 | BL-02 option1 lost update | **Fixed (Phase 3)** | Values computed on read |
 | BL-03 option4 `KeyError` | **Fixed (Phase 3)** | |
 | BL-04 recipes/levels not saved | **Fixed (D-9)** | Option 4 saves a typed recipe. Levels are no longer asked; missing levels are "desconhecido" |
-| BL-05 names as identity | **Deferred (explicit owner decision)** | No `ankama_id` migration, no ID keys, no migration script. The blacklist remains the safeguard |
+| BL-05 names as identity | **Reopened: Phase 14** (D-16, D-36 to D-39) | Was deferred by the owner while the program had two users. Prices are to be stored by `ankama_id`, the existing data copied after a backup and the owner's confirmation |
 | BL-06 OCR assumptions | **Fixed (Phase 7 and the title check)** | The lot size is read from the row; `price > 9` replaced by the D-5/D-11 cross-check; the opened item's title must match. Q-02: the cheapest-unit-price rule is kept |
 | BL-07 market fees | **Fixed (Phase 3)** | 2 % sale tax, rounded up (Q-03, D-1) |
 | BL-08 XP ranking | **Semantics preserved** (Q-04) | Moved to `app/ranking.py` with characterization tests |
@@ -198,6 +198,11 @@ Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─► Phase 5 ─► Phase
 | D-33 | **Comments say the reason, not a reference (owner, 2026-12-08):** a comment or docstring states why, in plain words, instead of citing a decision or audit code, a phase, a menu number, who decided or when; a reader needs no other document to follow the code. Codes, phases and dates stay in this plan and the audit. **Docstrings where lacking:** every module, package, public class, method and function has one, and private helpers whose purpose is not obvious from their name | Done: about 430 citations rewritten, about 300 docstrings added. `tests/test_tooling.py` fails on a code, a phase, "owner", an ISO date or "option N" in a comment or docstring; ruff's D100–D104 and D106 require the docstrings (test functions, methods and classes exempt: their names say what they check). Checked: with docstrings removed, every module's syntax tree is unchanged, except the guard test and two skip messages that said "owner" |
 | D-34 | **The README in English (owner, 2026-12-08):** the project is to be open sourced (D-16), and its readers will not all read Portuguese, so the README is translated to English. This supersedes D-30's "the README stays in Portuguese for players". The program's interface stays in Portuguese (translation is D-20), so the README quotes its labels and messages in Portuguese, each with a translation. While translating, the README was checked against the code and corrected: the window and the terminal both send the e-mail, after more than 20 prices read in one market; option 8 quits; only Python 3.15 is supported; `pre-commit install` needs the push hook for pytest; the folder tree | Done |
 | D-35 | **Notifications through ntfy, not e-mail (owner, 2026-12-09):** e-mail needed the project account's password in every player's keyring, and a password shipped with the program could be read out of it and used to send mail as the account. A desktop notification was rejected: the player is away from the computer when it matters. Instead, the player subscribes to a hard-to-guess topic in the ntfy app and writes it in `config/local.yaml` (`notifications.topic`, optional `server`, HTTPS only); the program publishes one HTTPS request per notification, with no account or password. This supersedes D-12 and answers D-18. A `local.yaml` that still has `recipients` or `sender` stops the program with a message saying what to change, rather than being ignored. `keyring` and the nine packages only it needed leave the dependencies | Done |
+| D-36 | **Prices stored by the game's item id, copied at start after asking (owner, 2026-12-09):** both interfaces detect price files in the old, name-keyed form, explain what will happen, back up the data (as `scripts/backup_data.py` does), then write id-keyed copies next to them. The old files are never changed or deleted. Answering no closes the program with nothing changed; the next start asks again. Rejected: a separate script the player must run before the program starts | Phase 14 (c, d) |
+| D-37 | **A saved price whose name matches several items is left out of the copy and listed (owner, 2026-12-09):** after narrowing by the profession's recipes (an item's price) or the resources market (a resource's), a name still matching several items is not copied. The copy names it; the old file keeps it, and the price is read or typed again. Rejected: copying the price to every match, as one of them may be wrong. None of the owner's 108 saved prices is affected | Phase 14 (c) |
+| D-38 | **Names shared by several items in one market are always typed (owner, 2026-12-09):** the market search and OCR work by name, so a reading could return the other item's price. Such names are treated like the blacklist's: never read, always typed, with the level shown next to the name to tell them apart. The blacklist in `config.yaml` stays for other names. 35 names in the current catalogue (9 equipment, 26 consumables) | Phase 14 (d) |
+| D-39 | **The first start after the change needs the internet once (owner, 2026-12-09):** the ids come only from the API, so the recipes and the catalogue are downloaded again in the new form before the prices are copied. If the API cannot be reached, nothing is copied: the program says it needs the internet once to convert, and closes; the next start tries again. Rejected: going on with the old files until a download works, which would keep two storage forms alive in the code | Phase 14 (d) |
+| D-40 | **Two differences between the window and the terminal approved (owner, 2026-12-09):** a data-file error does not close the window (it explains, leaves the file, and another server or profession can be chosen), and the window does not log the recipe download step by step | Listed in §7, "Differences from the terminal" |
 
 ### Still open
 
@@ -1094,7 +1099,7 @@ So the shared refresh asks typed prices a list at a time: `RefreshIO.ask_prices(
 
 **Confirmed in the game by the owner (2026-12-08): "everything is working perfectly".** The checks were, on Windows and on Fedora/KDE: `python window.py`, a small level range: (1) with Ler preços do jogo on: the market dialog, Pronto, then clicking the game starts the reading; the log fills; the window flashes at the end and ranks again; (2) clicking the window during the reading stops it, and the prices read are kept; Parar between markets stops; (3) with the switch off: a form per market, the name copied when a field is clicked; (4) F8 still stops. The automation has only run in the terminal's main thread so far; here it runs in a background thread.
 
-### Phase 13 — The rest of the menu, in the window — **the four planned steps done** (one difference awaits the owner's approval)
+### Phase 13 — The rest of the menu, in the window — **done** (steps a to d; the two differences approved, D-40)
 
 **The terminal stays (D-27, owner, 2026-12-08):** Phase 13 no longer retires the menu. Order of the steps: (a) the resource prices (option 3); (b) rereading chosen items and resources (options 4 and 5); (c) choosing items by name, also items not yet listed (no recipe typed in the window, owner 2026-12-08); (d) at start, the recipe update from the API (REL-01) and data-file errors shown in the window with how to restore a backup.
 
@@ -1206,7 +1211,32 @@ The window calls it once it is shown (`update_recipes_if_old`), in a background 
 | README, architecture | `README.md`, `docs/ARCHITECTURE.md` |
 | Tests: the threshold (never, before, at the boundary); the time recorded after a download, kept after an unreachable API; an unwritable `state.yaml`; in the window: recent recipes not downloaded; old ones downloaded with the window locked and empty, then read again; the terminal's warning; the unwritable state; an unexpected error without its details; closing during the download; a damaged file after the download; the full message for a damaged file and for an update that could not start | `tests/test_recipes.py` (new), `tests/test_window.py`, `tests/test_window_update.py` |
 
-**To confirm by the owner:** the two new rows in "Differences from the terminal" (the window stays open on a data-file error; the download's steps are not logged one by one).
+**Approved by the owner (2026-12-09, D-40):** the two new rows in "Differences from the terminal" (the window stays open on a data-file error; the download's steps are not logged one by one).
+
+### Phase 14 — Items stored by `ankama_id` — **designed** (owner's decisions D-36 to D-39)
+
+**Why:** prices and recipes are stored by item name, but names are not unique (BL-05: 35 names are shared by several items in one market, 6 by items in two markets), and a name is only valid in one language. A player who changes the game's language (Phase 15) would find none of their prices. The game's id (`ankama_id`) is the same in every language and never shared.
+
+**The new form.** New files, beside the old ones (which stay as they are):
+
+| File | Holds |
+|---|---|
+| `data/game/items.json` | The catalogue: every item's id → its name, market (equipment, resources, consumables), level and type, from the API |
+| `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (typed recipes too, D-9: every item is in the catalogue, D-26, so it has an id and a level) |
+| `data/prices/<server>/<profession>.json` | Item id → sell price and when it was read |
+| `data/prices/<server>/recursos.json` | Resource id → buy price and when it was read |
+
+The old `data/servers/`, `data/recipes/` and `data/game_data/` are no longer read or written once a server's prices are copied, and never deleted. Names are kept for what the player sees, types and searches in the game's market; everything stored, compared or looked up uses the id.
+
+**Steps,** each a working program:
+
+| Step | Work | Done when |
+|---|---|---|
+| (a) | This design, the owner's decisions and the approvals of Phase 13 (d) | Reviewed by the owner |
+| (b) | **The catalogue and recipes with ids:** the download also writes `data/game/` (the old files still written and read, so nothing changes yet). A loader for it, checking every field as the other loaders do | Built from the API's own fields, tested on recorded payloads; the shared names counted from it |
+| (c) | **The copy:** a function turning a server's old price files and the new catalogue into id-keyed records, with the names left out (D-37) and those not in the catalogue listed; the backup moved from `scripts/backup_data.py` into `app/` so the program can make it (the script calls it). Not wired yet | Tested on throwaway data, never the owner's: every price copied with its time and suspicious mark, shared names left out and listed, old files byte-for-byte unchanged |
+| (d) | **The switch:** both interfaces work by id: `PriceBook`, `Profession`, the ranking, the updates and both views; names only for display, typing and the market's search. At start, both detect old files, download the new catalogue if needed (D-39), explain, back up and copy after a yes (D-36). Shared names always typed, with their level (D-38). A name typed in the terminal that matches several items asks which one, by level and type | The flow tests and the window's tests pass on id-keyed data; the copy confirmed by the owner on their own data, after a backup |
+| (e) | **The old files no longer written:** the download stops writing `data/recipes/` and `data/game_data/`; the backup script covers `data/game/` and `data/prices/`; README and architecture | The owner's data works after a fresh start; the old folders untouched |
 
 ### Keeping the window and the terminal alike (D-23) — audit, 2026-12-07
 
@@ -1248,8 +1278,8 @@ Each one needs the owner's approval (D-23); any other difference is a bug. Answe
 | The window opens on the first server in `config/config.yaml`; the terminal asks for the server first | Approved |
 | The price dialog shows each ingredient's quantity and current price, and marks each price "salvo" or "inválido, não salvo" | Approved |
 | ~~The window does not update recipes from the API at start~~ | **Fixed** (Phase 13 d) |
-| A data-file error does not end the window: the log says which file, the problem and how to restore a backup, the file is left as it is, and another server or profession can be chosen. The terminal ends with the same message | **Awaiting the owner's approval.** The window already stayed open before Phase 13 (d), which only completed the message |
-| During the recipe download, the window logs one line as it starts and one with the outcome; the terminal also prints each step (downloading, building the recipes, saving) | **Awaiting the owner's approval** |
+| A data-file error does not end the window: the log says which file, the problem and how to restore a backup, the file is left as it is, and another server or profession can be chosen. The terminal ends with the same message | **Approved** (owner, 2026-12-09, D-40) |
+| During the recipe download, the window logs one line as it starts and one with the outcome; the terminal also prints each step (downloading, building the recipes, saving) | **Approved** (owner, 2026-12-09, D-40) |
 
 ### Risks
 
