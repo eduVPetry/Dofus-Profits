@@ -550,7 +550,9 @@ def test_title_ocr_falls_back_to_english(monkeypatch: pytest.MonkeyPatch) -> Non
     assert used == ["eng"]
 
 
-@pytest.mark.parametrize(("language", "tesseract"), [("pt", "por"), ("en", "eng"), ("fr", "fra"), ("es", "spa")])
+@pytest.mark.parametrize(
+    ("language", "tesseract"), [("pt", "por"), ("en", "eng"), ("fr", "fra"), ("es", "spa"), ("de", "deu")]
+)
 def test_titles_and_notices_are_read_in_the_game_language(
     monkeypatch: pytest.MonkeyPatch, language: str, tesseract: str
 ) -> None:
@@ -560,7 +562,7 @@ def test_titles_and_notices_are_read_in_the_game_language(
         used.append(lang)
         return ""
 
-    monkeypatch.setattr(auto, "_installed_languages", ["eng", "por", "fra", "spa"])
+    monkeypatch.setattr(auto, "_installed_languages", ["eng", "por", "fra", "spa", "deu"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
     auto._ocr_title(np.zeros((36, 343, 3), np.uint8), language=language)

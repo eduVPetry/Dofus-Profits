@@ -1713,7 +1713,9 @@ def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, 
     assert window.statusBar().currentMessage() == "antes"
 
 
-@pytest.mark.parametrize("language, yes", [("pt", "&Sim"), ("en", "&Yes"), ("fr", "&Oui"), ("es", "&Sí")])
+@pytest.mark.parametrize(
+    "language, yes", [("pt", "&Sim"), ("en", "&Yes"), ("fr", "&Oui"), ("es", "&Sí"), ("de", "&Ja")]
+)
 def test_qts_own_buttons_follow_the_interface_language(qt: QApplication, language: str, yes: str) -> None:
     window_module.translate_qt(language)
 

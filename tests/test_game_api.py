@@ -200,8 +200,14 @@ def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
     monkeypatch.setattr(game_api, "fetch_json", fetch)
 
 
-HAT = {"pt": "Chapéu Pontudo", "en": "Pointed Hat", "fr": "Chapeau Pointu", "es": "Sombrero Puntiagudo"}
-WOOL = {"pt": "Lã", "en": "Wool", "fr": "Laine", "es": "Lana"}
+HAT = {
+    "pt": "Chapéu Pontudo",
+    "en": "Pointed Hat",
+    "fr": "Chapeau Pointu",
+    "es": "Sombrero Puntiagudo",
+    "de": "Spitzer Hut",
+}
+WOOL = {"pt": "Lã", "en": "Wool", "fr": "Laine", "es": "Lana", "de": "Wolle"}
 
 
 def _fake_languages(monkeypatch: pytest.MonkeyPatch, broken: str = "") -> list[str]:
@@ -230,10 +236,10 @@ def test_one_download_brings_every_language(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert urls == [
         f"https://api.dofusdu.de/dofus3/v1/{language}/items/{path}"
-        for language in ("pt", "en", "fr", "es")
+        for language in ("pt", "en", "fr", "es", "de")
         for path in ("equipment/all", "resources/all", "consumables/all")
     ]
-    for language in ("pt", "en", "fr", "es"):
+    for language in ("pt", "en", "fr", "es", "de"):
         catalogue = load_game_items(get_game_items_path(language))
         assert catalogue[629] == {"name": HAT[language], "market": "equipamentos", "type": f"type-{language}"}
         assert catalogue[10]["name"] == WOOL[language]
@@ -242,7 +248,9 @@ def test_one_download_brings_every_language(monkeypatch: pytest.MonkeyPatch) -> 
     assert load_game_recipes(Path("data/game/recipes/alfaiate.json")) == {629: {"recipe": {10: 2}}}
 
 
-@pytest.mark.parametrize("broken", ["/en/items/equipment", "/fr/items/resources", "/es/items/consumables"])
+@pytest.mark.parametrize(
+    "broken", ["/en/items/equipment", "/fr/items/resources", "/es/items/consumables", "/de/items/equipment"]
+)
 def test_a_language_that_fails_writes_no_language(monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
     _fake_languages(monkeypatch)
     game_api.download_from_api()
@@ -255,7 +263,7 @@ def test_a_language_that_fails_writes_no_language(monkeypatch: pytest.MonkeyPatc
     assert _snapshot() == before  # nothing written, nothing deleted, in any language
 
 
-@pytest.mark.parametrize("language", ["de", "PT", "", "pt/../en"])
+@pytest.mark.parametrize("language", ["it", "PT", "", "pt/../en"])
 def test_an_unknown_language_is_never_asked(language: str) -> None:
     with pytest.raises(ValueError, match="unknown game language"):
         game_api.category_urls(language)

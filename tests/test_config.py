@@ -126,7 +126,7 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("  - madeira-podrë", "  - '  '", "'blacklists.pt.resources' deve ser uma lista de textos"),
         ("  - chapéu-rüim", "  - 5", "'blacklists.pt.equipment' deve ser uma lista de textos"),
         ("  - poção-estragada", "  - [poção]", "'blacklists.pt.consumables' deve ser uma lista de textos"),
-        ("  fr:", "  de:", "'blacklists' tem um idioma desconhecido: de"),
+        ("  fr:", "  it:", "'blacklists' tem um idioma desconhecido: it"),
         ("    consumables:", "    potions:", "'blacklists.pt' tem chaves desconhecidas: potions"),
         ("  fr:\n    resources:\n      - bois-pourri\n", "  fr: bois-pourri\n", "'blacklists.fr' deve ser um mapeamento"),
         ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' deve ser um mapeamento por idioma"),
@@ -299,7 +299,7 @@ def test_the_game_language_is_portuguese_until_the_player_changes_it(tmp_path: P
     assert reloaded.automation is False and reloaded.last_api_update == datetime(2026, 1, 1)  # the rest kept
 
 
-@pytest.mark.parametrize("value", ["de", "PT", "português", "null", "[pt]"])
+@pytest.mark.parametrize("value", ["it", "PT", "português", "null", "[pt]"])
 def test_a_wrong_game_language_is_refused(tmp_path: Path, value: str) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", f"game_language: {value}\n")
