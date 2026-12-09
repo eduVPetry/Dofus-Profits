@@ -1,8 +1,9 @@
 """Write-through price store for one JSON file (items or resources).
 
-Every price is saved as soon as it is set (REL-02): an interrupted batch keeps
-everything read before the interruption. An unknown price is never written
-(Q-01), and an existing valid price is never replaced by an unknown one (D-8).
+Every price is saved as soon as it is set, so an interrupted batch keeps
+everything read before the interruption. An unknown price is never written, and
+an existing valid price is never replaced by an unknown one: a failed reading
+must not erase a price that was right.
 
 Each change reads the file again and changes only its own entry, so a price saved
 meanwhile by another program (the window and the terminal open at the same time)
@@ -14,9 +15,9 @@ both as they were. Two writes in the same instant can still lose one of them.
 Existing files keep their format: name-keyed records with ``sell_price`` (items)
 or ``price`` (resources) and ``time_updated``. Fields that older versions
 stored (``craft_cost``, ``profit``, ``roi``) are left as they are and ignored:
-those values are now always computed from current prices (BL-02).
+those values are always computed from current prices, so they can never be stale.
 
-A suspicious market reading (D-11) is recorded as ``suspicious_reading`` (its
+A suspicious market reading (a single-digit price no other lot backs up) is recorded as ``suspicious_reading`` (its
 time). While it is there the stored price is kept in the file but not used: the
 item is incomplete. The next price set for the name removes it.
 """
@@ -37,10 +38,12 @@ SUSPICIOUS_FIELD: Final = "suspicious_reading"
 
 
 def _write_sell_price(entry: ItemEntry, price: int) -> None:
+    """Where an item's price goes in its record."""
     entry["sell_price"] = price
 
 
 def _write_buy_price(entry: ResourceEntry, price: int) -> None:
+    """Where a resource's price goes in its record."""
     entry["price"] = price
 
 
@@ -60,19 +63,22 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
 
     @staticmethod
     def items(path: Path) -> PriceBook[ItemEntry]:
+        """The book of a profession's item sell prices."""
         return PriceBook(path, "sell_price", load_items, _write_sell_price)
 
     @staticmethod
     def resources(path: Path) -> PriceBook[ResourceEntry]:
+        """The book of a server's resource buy prices."""
         return PriceBook(path, "price", load_resources, _write_buy_price)
 
     def names(self) -> list[str]:
+        """Every name with a record, in the file's order."""
         return list(self._entries)
 
     def listing(self, *, by_price: bool, reverse: bool = False) -> list[str]:
-        """The names in option 3's order: alphabetical (``name_order``: case and accents do not count,
-        owner 2026-12-08), or by price, cheapest first. Unknown prices
-        cannot be ordered by price: they come last (D-7). Ties keep the file order. ``reverse``
+        """The names in the resource price list's order: alphabetical (``name_order``: case and
+        accents do not count), or by price, cheapest first. Unknown prices cannot be ordered by
+        price: they come last. Ties keep the file order. ``reverse``
         (the window's header clicked again): from Z, or the dearest first; unknown prices still last."""
         if not by_price:
             return sorted(self.names(), key=name_order, reverse=reverse)
@@ -81,12 +87,14 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         return sorted(known, key=lambda name: self.price(name) or 0, reverse=reverse) + unknown
 
     def price(self, name: str) -> int | None:
+        """The stored price, or None when unknown or set aside by a suspicious reading."""
         entry = self._entries.get(name)
         if entry is None or SUSPICIOUS_FIELD in entry:
             return None
         return known_price(entry.get(self._field))
 
     def is_suspicious(self, name: str) -> bool:
+        """True while the last reading of ``name`` was suspicious."""
         entry = self._entries.get(name)
         return entry is not None and SUSPICIOUS_FIELD in entry
 
@@ -97,6 +105,9 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         return is_fresh(parse_timestamp(self._entries[name].get("time_updated")), threshold_hours, clock.now())
 
     def set_price(self, name: str, price: int) -> None:
+        """Store a known price and its time, saved at once; it clears a suspicious mark.
+        Anything but a positive whole number raises ValueError.
+        """
         if known_price(price) is None:
             raise ValueError(f"not a valid price for {name!r}: {price!r}")
 
@@ -110,7 +121,9 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         self._update(change)
 
     def mark_suspicious(self, name: str) -> None:
-        """D-11 (d): a suspicious reading makes the item incomplete; the old price stays in the file, unused."""
+        """A suspicious reading makes the item incomplete; the old price stays in the file, unused:
+        a lot that cannot be read reliably may be missing from the market, so the item may not be
+        buyable and craftable now, and a calculation with the old price would not be useful."""
 
         def change(entries: dict[str, E]) -> bool:
             entries.setdefault(name, {})[SUSPICIOUS_FIELD] = clock.now().isoformat()

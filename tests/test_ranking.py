@@ -1,4 +1,4 @@
-"""D-7 behaviour of the ranking module. The orders themselves are pinned in test_ranking_characterization.py."""
+"""Items that lack a value the sort needs are listed apart, never ranked. The orders themselves are pinned in test_ranking_characterization.py."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ ENTRIES = [COMPLETE, NO_SELL, NO_COST]
 
 
 def _names(entries: list[Entry]) -> list[str]:
+    """The entries' names, in order."""
     return [e.name for e in entries]
 
 

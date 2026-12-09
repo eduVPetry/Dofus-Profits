@@ -1,4 +1,4 @@
-# Packaging proof (Phase 9): its own environment, separate from the application's.
+# Packaging proof: its own environment, separate from the application's.
 # pyside6-essentials has QtCore, QtGui and QtWidgets only; the full pyside6 adds the web engine.
 pyside6-essentials==6.12.1
 shiboken6==6.12.1

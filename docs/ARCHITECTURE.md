@@ -6,7 +6,7 @@ How Dofus Profits is put together, for anyone reading or changing the code. It d
 
 Dofus Profits tells a *Dofus* player which items are worth crafting. For each item a profession can craft, it compares what the item sells for in the game's market with what its ingredients cost there. Then it ranks the items by profit, return on investment, level or experience.
 
-Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is opt-in: by default the player types the prices.
+Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is the player's choice, switched in the menu or the window. It is on by default until the first public release; from then on, typing the prices will be the default.
 
 There are two interfaces over the same code: a **terminal menu** (`main.py`) and a **desktop window** (`window.py`, built on Qt). Both give the same results from the same files.
 
@@ -103,7 +103,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## The terminal menu
 
-Many comments, docstrings and tests name a behaviour by its menu number. This is what the numbers mean, and where each one is in the window:
+Each menu entry is a function of `main.py`: `option1` to `option5`, then `choose_server`, `toggle_automation` and `quit`. This is what each does, and where it is in the window:
 
 | Option | Menu text | What it does | In the window |
 |---|---|---|---|
@@ -175,7 +175,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 - **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`). The run fails if any file under the real data folders changed.
 - **The game is faked.** The flow tests (`tests/flow_harness.py`) drive the real terminal menu with scripted input, a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen.
 - **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
-- **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff, deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all on Linux and Windows.
+- **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all on Linux and Windows.
 
 ## Languages
 
@@ -204,9 +204,9 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Catalogue | The game's list of names and the market that sells each one (`game_data/*.csv`) |
 | XP window | The experience sorts only consider items up to 24 levels below the player's level |
 
-## Codes in comments
+## Comments and codes
 
-Comments and tests cite codes. These are the ones you will meet:
+A comment or docstring says the reason itself, in plain words. It does not cite a decision code, a phase, a menu number, who decided or when: `tests/test_tooling.py` fails if one does (D-33). Those references live in `IMPLEMENTATION_PLAN.md` and `CODEBASE_AUDIT.md`, where you will meet these codes:
 
 - **`D-n`** is a decision by the project's owner. The table in `IMPLEMENTATION_PLAN.md` ("Decisions") has the full text.
 - **`R-n`** is a risk listed in the plan.
@@ -227,7 +227,7 @@ The decisions that shape the code:
 | D-12 | E-mail is always sent from the project's account; its password is kept in the system keyring |
 | D-13 | Python 3.15 is the minimum |
 | D-20 | The interface will be translated (English, French, Spanish); Portuguese stays the default |
-| D-22 | Reading prices from the game is opt-in: by default prices are typed |
+| D-22 | Reading prices from the game is the player's choice; from the first release, typing the prices is the default |
 | D-23 | The window behaves exactly like the terminal |
 | D-27 | The terminal menu stays |
 | D-28 | Recipes come from an API; nothing is scraped |
@@ -235,3 +235,4 @@ The decisions that shape the code:
 | D-30 | Documents for contributors are in English |
 | D-31 | Every text file uses LF line endings |
 | D-32 | The player's data is in `data/`, not inside `app/`; data left in the old place stops the program from starting |
+| D-33 | Comments and docstrings give the reason, not a code; every public name has a docstring |

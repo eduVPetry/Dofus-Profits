@@ -23,7 +23,7 @@ from .render import format_kamas, format_price
 
 
 def tr(text: str) -> str:
-    """The update's other lines are in this context too: one place to translate them (D-20)."""
+    """The update's other lines are in this context too: one place to translate them when other languages come."""
     return QCoreApplication.translate("PriceUpdate", text)
 
 
@@ -37,6 +37,7 @@ class UpdateLog:
         self._line = ""  # the start of the log line of the name being handled
 
     def show(self, event: Event) -> None:
+        """Add the line for one event of the reading loop."""
         match event:
             case BlacklistNotice(category):
                 self._say(tr("Alguns {0} estão na blacklist: seus preços são digitados.").format(category))

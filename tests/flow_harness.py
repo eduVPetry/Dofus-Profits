@@ -57,6 +57,7 @@ class ScriptedInput:
         self.prompts: list[str] = []
 
     def push(self, steps: Iterable[Step]) -> None:
+        """Queue more answers."""
         self.steps.extend(steps)
 
     def __call__(self, prompt: str = "") -> str:
@@ -67,10 +68,13 @@ class ScriptedInput:
         return step(prompt) if callable(step) else step
 
     def assert_consumed(self) -> None:
+        """Fail when a queued answer was never asked for."""
         assert not self.steps, f"Unused scripted answers: {list(self.steps)}"
 
 
 class FakeClipboard:
+    """Records every name copied to the clipboard."""
+
     def __init__(self) -> None:
         self.copied: list[str] = []
 
@@ -79,6 +83,7 @@ class FakeClipboard:
 
     @property
     def last(self) -> str:
+        """The name copied last."""
         return self.copied[-1]
 
 
@@ -91,6 +96,7 @@ class FakeMarket:
     interrupt_on_call: int | None = None  # 1-based call number that raises KeyboardInterrupt
 
     def _fetch(self, category: str, name: str) -> Reading:
+        """Read ``name`` in ``category``, as the game would: only inside an automation session."""
         automation.checkpoint()  # app/services/auto.py checks before every input; reading outside a session fails
         self.calls.append((category, name))
         if self.interrupt_on_call is not None and len(self.calls) == self.interrupt_on_call:
@@ -101,6 +107,7 @@ class FakeMarket:
         return value if isinstance(value, Reading) else price(value)
 
     def names(self, category: str | None = None) -> set[str]:
+        """The names read, in one category or all."""
         return {n for c, n in self.calls if category is None or c == category}
 
 
@@ -129,9 +136,11 @@ class FakeDesktop:
     new_session: bool = True  # the next active_window() is a session's first call: replay the script
 
     def problems(self) -> list[str]:
+        """The capability problems the test set."""
         return list(self.problem_list)
 
     def active_window(self) -> Window | None:
+        """The next focused window of the test's script; the script restarts with each session."""
         if self.new_session:
             self.focus = deque(self.focus_script)
             self.new_session = False
@@ -140,9 +149,11 @@ class FakeDesktop:
         return self.focused
 
     def pointer(self) -> tuple[int, int] | None:
+        """Where the test put the cursor."""
         return self.position
 
     def listen_for_abort_key(self, on_press: Callable[[], None]) -> Callable[[], None] | None:
+        """Keep ``on_press`` so the test can press the abort key."""
         self.listening = True
         self.sessions += 1
         self.press_abort_key = on_press
@@ -153,17 +164,22 @@ class FakeDesktop:
         return stop
 
     def read_clipboard(self) -> str | None:
+        """The clipboard's content before the session."""
         return self.clipboard
 
     def write_clipboard(self, text: str) -> None:
+        """Record what the session put back on the clipboard."""
         self.clipboard_writes.append(text)
 
     def close(self) -> None:
+        """Count the closed sessions."""
         self.closed += 1
         self.new_session = True
 
 
 class FakeClock:
+    """A clock that moves only when the test advances it."""
+
     def __init__(self, start: datetime = NOW) -> None:
         self.current = start
 
@@ -171,6 +187,7 @@ class FakeClock:
         return self.current
 
     def advance(self, **kwargs: float) -> None:
+        """Move the clock forward (``hours=``, ``minutes=``…)."""
         self.current += timedelta(**kwargs)
 
 
@@ -196,6 +213,7 @@ _ITEM_BLOCK = re.compile(
 
 
 def _kamas(text: str | None) -> int | None:
+    """A price as the terminal shows it, back to a number; None when unknown."""
     if text is None or text == "desconhecido":
         return None
     return int(text.replace(".", ""))
@@ -224,13 +242,13 @@ def _blocks(rendered: str) -> dict[str, str]:
 
 
 def split_ranking(rendered: str) -> tuple[list[str], list[str]]:
-    """Names in the ranking and names in the "Cálculo incompleto" block (D-7)."""
+    """Names in the ranking and names in the "Cálculo incompleto" block (not rankable by the sort)."""
     blocks = _blocks(rendered)
     return list(parse_items(blocks[""])), list(parse_items(blocks.get("Cálculo incompleto", "")))
 
 
 def unknown_level_names(rendered: str) -> list[str]:
-    """Names in the "Nível desconhecido" block (D-9)."""
+    """Names in the "Nível desconhecido" block (no level sort can place them)."""
     return list(parse_items(_blocks(rendered).get("Nível desconhecido", "")))
 
 
@@ -273,10 +291,12 @@ class App:
 
     # ---- answers that depend on what the app just copied to the clipboard
     def price_from_clipboard(self, prices: dict[str, int]) -> Callable[[str], str]:
+        """An input answer that types the price of the name last copied."""
         return lambda prompt: str(prices[self.clipboard.last])
 
     # ---- data setup
     def write_catalogue(self, equipment: list[str], resources: list[str], consumables: Iterable[str] = ()) -> None:
+        """Write the game's catalogue: which market sells each name."""
         # save_csv_data writes nothing for an empty list, so use a placeholder name no test uses
         for names, path in (
             (equipment, get_game_data_equipment_path()),
@@ -303,31 +323,38 @@ class App:
         save_state(c)
 
     def write_recipes(self, profession: str, recipes: dict[str, Any]) -> None:
+        """Write a profession's recipes."""
         save_data(recipes, get_recipes_path(profession))
 
     def write_items(self, profession: str, items: dict[str, Any]) -> None:
+        """Write a profession's item prices on the test server."""
         save_data(items, get_profession_path(SERVER, profession))
 
     def write_resources(self, resources: dict[str, Any]) -> None:
+        """Write the test server's resource prices."""
         save_data(resources, get_resources_path(SERVER))
 
     # ---- data inspection
     def items(self, profession: str) -> dict[str, Any]:
+        """The profession's item prices as saved."""
         return load_data(get_profession_path(SERVER, profession))
 
     def recipes(self, profession: str) -> dict[str, Any]:
+        """The profession's recipes as saved."""
         return load_data(get_recipes_path(profession))
 
     def resources(self) -> dict[str, Any]:
+        """The test server's resource prices as saved."""
         return load_data(get_resources_path(SERVER))
 
     # ---- running flows
     def run(self, handler: Callable[[Config], None], steps: Iterable[Step]) -> None:
+        """Run a menu option with these answers, and check every answer was used."""
         self.input.push(steps)
         handler(self.config)
         self.input.assert_consumed()
 
     def view(self, profession_choice: str = "1") -> dict[str, ShownItem]:
-        """Option 2, sorted by level over 1-200: what the user sees for a profession."""
+        """The ranking (``main.option2``), sorted by level over 1-200: what the user sees for a profession."""
         self.run(main.option2, [profession_choice, "2", "1-200"])
         return parse_items(self.displayed[-1])

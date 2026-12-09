@@ -1,4 +1,4 @@
-"""Focus under Wayland (Q-08, Q-09): X reports a stale window there, so KDE's window manager is
+"""Focus under Wayland: X reports a stale window there, so KDE's window manager is
 asked instead (app/services/kwin_focus.py); elsewhere the focus is unknown. KWin is faked here: tests never
 load a script into the real desktop."""
 
@@ -38,21 +38,27 @@ def test_wayland_session(
 
 
 class FakeTracker:
+    """A KWin focus tracker that always reports the game."""
+
     def __init__(self) -> None:
         self.stopped = False
 
     def window(self) -> Window:
+        """The game, as KWin reports it."""
         return Window(handle="{game}", title="Dofus", process="Dofus.x64")
 
     def pointer(self, width: int, height: int) -> tuple[int, int] | None:
+        """A cursor position, known only for the test's screen size."""
         return (2, 3) if (width, height) == (2560, 1440) else None
 
     def stop(self) -> None:
+        """Note that the tracker was stopped."""
         self.stopped = True
 
 
 @pytest.fixture
 def wayland(monkeypatch: pytest.MonkeyPatch) -> desktop.DesktopBackend:
+    """A desktop backend under a Wayland session, where asking X fails the test."""
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-1")
     backend = desktop.DesktopBackend()
@@ -128,23 +134,28 @@ class FakeConnection:
         self.reply: Any = None
 
     def send_and_get_reply(self, message: Any, *, timeout: float | None = None) -> Any:
+        """Record the call and answer it with ``reply``."""
         self.sent.append(message)
         return self.reply(message)
 
     def receive(self, *, timeout: float | None = None) -> Any:
+        """The next incoming message; a timeout when there is none."""
         if not self.incoming:
             raise TimeoutError
         return self.incoming.pop(0)
 
     def send(self, message: Any) -> None:
+        """Record a message sent."""
         self.sent.append(message)
 
     def close(self) -> None:
+        """Note that the connection was closed."""
         self.closed = True
 
 
 @pytest.fixture
 def jeepney_bus(monkeypatch: pytest.MonkeyPatch) -> tuple[Any, FakeConnection, Any]:
+    """The real ``_JeepneyBus`` on a fake connection, with jeepney itself."""
     jeepney = pytest.importorskip("jeepney")
     connection = FakeConnection(jeepney)
 

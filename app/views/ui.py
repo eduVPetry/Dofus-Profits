@@ -1,3 +1,5 @@
+"""Terminal input and output: prompts that ask again until the answer is valid, and Rich printing."""
+
 from re import findall, fullmatch
 from sys import maxsize
 from typing import Any
@@ -10,6 +12,7 @@ console = Console(highlight=False)
 
 
 def rprint(*args: Any, **kwargs: Any) -> None:
+    """Print with Rich markup, without its automatic highlighting."""
     console.print(*args, **kwargs)
 
 
@@ -17,11 +20,12 @@ ERROR_COLOR = "#FF8C00"
 
 
 def show_error(message: str) -> None:
+    """Print ``message`` as an error, its text shown as typed (no markup)."""
     rprint(f"[{ERROR_COLOR}]{escape(message)}[/{ERROR_COLOR}]")
 
 
 def get_integer_input(prompt: str = "", low: int = 0, high: int = maxsize, end: str = "\n") -> int:
-    """A whole number in [low, high]. Dots are no longer stripped, so "1.5" is rejected instead of becoming 15 (UI-01)."""
+    """A whole number in [low, high]. Dots are not stripped, so "1.5" is rejected instead of becoming 15."""
     expected = f"um número inteiro entre {low} e {high}" if high != maxsize else f"um número inteiro a partir de {low}"
     while True:
         _input = input(prompt).strip()
@@ -36,7 +40,8 @@ PRICE_RETRY_PROMPT = "Preço (vazio para pular): "
 
 def parse_price(raw: str) -> int:
     """A typed price in kamas: a positive integer, optionally with "." as the thousands separator
-    ("1500" or "1.500"). Zero, decimals ("1.5") and anything else raise ValueError (D-8, UI-01).
+    ("1500" or "1.500"). Zero, decimals ("1.5") and anything else raise ValueError: only a positive
+    whole number is a price.
     Shared by the terminal and the window."""
     text = raw.strip()
     if fullmatch(r"\d+|\d{1,3}(?:\.\d{3})+", text):
@@ -92,7 +97,7 @@ def get_names_input(prompt: str = "", end: str = "\n") -> list[str]:
 
 
 def get_quantities_input(prompt: str, count: int) -> list[int]:
-    """Exactly ``count`` positive whole numbers separated by spaces (UI-01: used to crash on non-numbers)."""
+    """Exactly ``count`` positive whole numbers separated by spaces; anything else is asked again."""
     while True:
         tokens = input(prompt).split()  # any amount of whitespace
         if len(tokens) != count:
@@ -118,6 +123,7 @@ def get_level_interval_input(
     max_level: int = 200,
     end: str = "\n",
 ) -> tuple[int, int]:
+    """A level range typed as ``start-end`` within the allowed levels; asked again until valid."""
     error_color = "#FF8C00"
 
     while True:
@@ -167,4 +173,5 @@ def get_profession_input(professions: list[str]) -> str | None:
 
 
 def display_items(info: str) -> None:
+    """Print the rendered items."""
     rprint(info)

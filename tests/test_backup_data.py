@@ -1,3 +1,5 @@
+"""The backup script: every file copied and verified, never over an existing folder."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -11,6 +13,7 @@ _SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "backup_data.py"
 
 
 def _load_module() -> ModuleType:
+    """The backup script, loaded from its file (scripts/ is not a package)."""
     spec = importlib.util.spec_from_file_location("backup_data", _SCRIPT)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -22,6 +25,7 @@ backup_data = _load_module()
 
 
 def _make_repo(root: Path) -> Path:
+    """A repository with a little data and config, to back up."""
     repo = root / "repo"
     (repo / "data" / "servers" / "draco").mkdir(parents=True)
     (repo / "data" / "servers" / "draco" / "recursos.json").write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
@@ -48,7 +52,7 @@ def test_backup_copies_and_verifies_all_files(tmp_path: Path) -> None:
 
 
 def test_backup_also_copies_data_left_in_the_old_folders(tmp_path: Path) -> None:
-    # Before D-32 the data folders were under app/: a backup made before moving them has them too
+    # The data folders used to be under app/: a backup made before moving them has them too
     repo = _make_repo(tmp_path)
     (repo / "app" / "servers" / "draco").mkdir(parents=True)
     (repo / "app" / "servers" / "draco" / "ferreiro.json").write_text('{"Espada": {}}', encoding="utf-8")

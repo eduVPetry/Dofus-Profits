@@ -1,4 +1,4 @@
-"""Safety layer around market automation (Q-08, Q-09, INT-02).
+"""Safety layer around market automation: it must never click or type outside the game.
 
 Rules enforced here, independently of the platform:
 
@@ -15,7 +15,7 @@ Rules enforced here, independently of the platform:
 * Before **every** mouse or keyboard action, ``checkpoint()`` aborts when:
   the abort key was pressed; the mouse is in the top-left corner of the
   screen; or the game window lost the focus. The abort raises
-  ``AutomationAborted``. Prices already read were saved one by one (REL-02).
+  ``AutomationAborted``. Prices already read were saved one by one, so none is lost.
 * The clipboard content from before the session is restored at the end.
 
 The platform adapter (``Backend``) lives in ``app/services/desktop.py``.
@@ -59,12 +59,16 @@ class AutomationUnavailable(Exception):
 
 @dataclass(frozen=True)
 class Window:
+    """A window as the platform reports it."""
+
     handle: object  # platform window id; 0 when no window of ours is focused
     title: str
     process: str = ""  # the process name, when known: Windows (without ".exe") and KDE Wayland
 
 
 class Backend(Protocol):
+    """What the safety layer needs from the platform; ``app/services/desktop.py`` provides it."""
+
     def problems(self) -> list[str]:
         """Capability probe: empty when input, screenshots, OCR and the clipboard are usable."""
         ...
@@ -81,9 +85,13 @@ class Backend(Protocol):
         """Start listening for the abort key. Returns a function that stops listening, or None if unsupported."""
         ...
 
-    def read_clipboard(self) -> str | None: ...
+    def read_clipboard(self) -> str | None:
+        """The clipboard's text, or None when it holds none."""
+        ...
 
-    def write_clipboard(self, text: str) -> None: ...
+    def write_clipboard(self, text: str) -> None:
+        """Put ``text`` on the clipboard."""
+        ...
 
     def close(self) -> None:
         """The session is over: release what finding the focus needed (e.g. KDE's focus reports)."""
@@ -91,6 +99,7 @@ class Backend(Protocol):
 
 
 def is_game_window(window: Window, terminal: Window) -> bool:
+    """True when ``window`` is the game, never the terminal or another window named Dofus."""
     # Where the process is known, it alone decides: other windows may have "Dofus" in their title too
     # (another terminal, a browser tab), and Dofus 3's title on Windows, "Character - Class - version -
     # Release", has no "Dofus" at all. It decides even for the window that had the focus when the session
@@ -105,6 +114,8 @@ def is_game_window(window: Window, terminal: Window) -> bool:
 
 
 class Session:
+    """One run of automated input, from the capability checks to the restored clipboard."""
+
     def __init__(
         self,
         backend: Backend,
@@ -126,6 +137,11 @@ class Session:
 
     # ---- lifecycle
     def start(self, confirm_unverifiable: Callable[[], bool]) -> None:
+        """Check the platform, then wait for the user to give the game the focus.
+
+        Raises AutomationUnavailable when input cannot be sent safely, or AutomationAborted when
+        the game does not get the focus in time. Nothing is sent before this returns.
+        """
         # First, while the focus is still where the user just answered a prompt: the checks below can
         # take seconds (the virtual devices on Wayland), and the user may click the game meanwhile.
         terminal = self._backend.active_window()
@@ -146,6 +162,7 @@ class Session:
         self._hand_back_to_game()
 
     def _hand_back_to_game(self) -> None:
+        """Have the user click the game: waited for when the focus can be seen, else a short countdown."""
         if self._terminal is not None:
             self._wait_for_game(self._terminal)
         else:
@@ -156,6 +173,7 @@ class Session:
             self.pause(UNVERIFIED_START_DELAY_SECONDS)
 
     def close(self) -> None:
+        """Stop listening for the abort key and put back the clipboard's earlier content."""
         if self._stop_listener is not None:
             self._stop_listener()
             self._stop_listener = None
@@ -165,6 +183,7 @@ class Session:
         self._backend.close()
 
     def _wait_for_game(self, terminal: Window) -> None:
+        """Wait until the user clicks the game window, or raise when it takes too long."""
         self._say(
             f"Clique na janela do Dofus para começar (aguardando até {FOCUS_WAIT_SECONDS} s). "
             f"{ABORT_HELP} ou tirar o foco do jogo."
@@ -182,10 +201,12 @@ class Session:
 
     # ---- checks
     def _abort_key_pressed(self) -> None:
+        """Note the abort key; the next checkpoint raises."""
         # Called from the listener thread; the next checkpoint raises.
         self._abort_reason = f"tecla {ABORT_KEY_LABEL} pressionada"
 
     def _check_abort_signals(self) -> None:
+        """Raise AutomationAborted if the abort key was pressed or the mouse is in the top-left corner."""
         if self._abort_reason is not None:
             raise AutomationAborted(self._abort_reason)
         position = self._backend.pointer()
@@ -234,14 +255,17 @@ def session(
 
 
 def _active() -> Session:
+    """The running session; input outside one is a bug and raises."""
     if _current is None:
         raise RuntimeError("automated input outside an automation session")
     return _current
 
 
 def checkpoint() -> None:
+    """The running session's checkpoint: call before every mouse or keyboard action."""
     _active().checkpoint()
 
 
 def pause(seconds: float) -> None:
+    """Wait in the running session, still stopping at an abort signal."""
     _active().pause(seconds)

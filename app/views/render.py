@@ -23,12 +23,13 @@ def format_kamas(value: int) -> str:
 
 
 def format_price(value: int | None) -> str:
+    """A price in kamas with thousands separators, or the unknown marker."""
     return UNKNOWN if value is None else format_kamas(value)
 
 
 def missing_inputs(valuation: Valuation) -> list[str]:
-    """Human-readable list of what is missing for a complete calculation (Q-01). An ingredient whose
-    price is missing is listed by its name alone (owner, 2026-12-08): "faltando: Aveia, Menta selvagem"."""
+    """Human-readable list of what is missing for a complete calculation. An ingredient whose
+    price is missing is listed by its name alone: "faltando: Aveia, Menta selvagem"."""
     missing: list[str] = []
     if valuation.sell_price is None:
         missing.append("preço de venda")
@@ -39,7 +40,8 @@ def missing_inputs(valuation: Valuation) -> list[str]:
 
 
 def render_item(name: str, level: int | None, valuation: Valuation) -> str:
-    # escape() keeps names that look like Rich tags (e.g. "bold") visible (UI-02)
+    """One item as the terminal shows it: level, prices, profit and ROI, or what is missing."""
+    # escape() keeps names that look like Rich tags (e.g. "bold") visible instead of styling the text
     title = f"[{ITEM_COLOR}]{escape(f'[{name}]')}[/{ITEM_COLOR}] (Nível {UNKNOWN if level is None else level})"
     lines = [
         title,
@@ -61,6 +63,7 @@ def render_item(name: str, level: int | None, valuation: Valuation) -> str:
 
 
 def render_items(rows: Sequence[tuple[str, int | None, Valuation]]) -> str:
+    """Several items, one block each."""
     return "\n\n".join(render_item(name, level, valuation) for name, level, valuation in rows)
 
 
@@ -69,7 +72,7 @@ def render_ranking(
     unrankable: Sequence[tuple[str, int | None, Valuation]],
     unknown_level: Sequence[tuple[str, int | None, Valuation]] = (),
 ) -> str:
-    """Ranked items, then (D-7) the items that cannot be ranked by the chosen sort,
+    """Ranked items, then the items that cannot be ranked by the chosen sort (they lack a value it needs),
     then the items whose level is unknown (no level filter or level-based sort can place them)."""
     parts = [render_items(ranked)] if ranked else []
     if unrankable:
