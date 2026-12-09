@@ -2,26 +2,39 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   pull_request:
+
+# A new push to a pull request cancels its run still in progress: only the latest commit's result counts.
+# Runs on main are never cancelled, so each merge keeps its own result
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The jobs only read the repository
+permissions:
+  contents: read
 
 # Installed as in local development (README): uv, the pinned versions (constraints.txt) and the
 # overrides (overrides.txt: pip cannot apply them, and installed python3-xlib over python-xlib).
 # Each job installs only what it runs (mutmut and pre-commit are local tools: none).
 env:
   PINS: -c constraints.txt --override overrides.txt
+  PYTHON: "3.15"  # the one supported Python
+  UV: "0.13.10"  # the uv of local development
 
 jobs:
   ruff:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.15"
+          python-version: ${{ env.PYTHON }}
       - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
         with:
-          version: "0.13.10"  # the uv of local development
+          version: ${{ env.UV }}
           enable-cache: true
           cache-dependency-glob: constraints.txt
           cache-suffix: ${{ github.job }}
@@ -34,6 +47,7 @@ jobs:
 
   mypy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -43,10 +57,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.15"
+          python-version: ${{ env.PYTHON }}
       - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
         with:
-          version: "0.13.10"  # the uv of local development
+          version: ${{ env.UV }}
           enable-cache: true
           cache-dependency-glob: constraints.txt
           cache-suffix: ${{ github.job }}
@@ -58,14 +72,15 @@ jobs:
 
   deptry:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.15"
+          python-version: ${{ env.PYTHON }}
       - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
         with:
-          version: "0.13.10"  # the uv of local development
+          version: ${{ env.UV }}
           enable-cache: true
           cache-dependency-glob: constraints.txt
           cache-suffix: ${{ github.job }}
@@ -77,20 +92,20 @@ jobs:
 
   tests:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        # Both platforms players use, on the one supported Python: one version to keep tested
+        # Both platforms players use
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.15"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
-      - uses: astral-sh/setup-uv@v10.4.2
+          python-version: ${{ env.PYTHON }}
+      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
         with:
-          version: "0.13.10"
+          version: ${{ env.UV }}
           enable-cache: true
           cache-dependency-glob: constraints.txt
           cache-suffix: ${{ github.job }}
@@ -106,9 +121,11 @@ jobs:
       - name: Install dependencies
         # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files
         shell: bash
-        run: uv pip install --system -r requirements.txt babel pytest pytest-cov pytest-mock mypy ${{ env.PINS }}
+        run: uv pip install --system -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
       - name: Run Pytest
-        run: pytest
+        # In parallel, one worker per CPU (pytest-xdist): pytest-cov combines the workers' coverage,
+        # so the threshold applies to the whole suite as before. Not in addopts: mutmut runs pytest too
+        run: pytest -n auto
       - name: Check typings/ against the libraries
         # On each system: pygetwindow is imported on Windows only, jeepney installed on Linux only
         run: python scripts/check_stubs.py

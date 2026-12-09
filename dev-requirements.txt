@@ -6,6 +6,7 @@ pre-commit
 pytest
 pytest-cov
 pytest-mock
+pytest-xdist
 ruff
 types-pyautogui
 types-pynput
