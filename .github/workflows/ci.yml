@@ -46,6 +46,9 @@ jobs:
           ${{ env.INSTALL }}
       - name: Run Mypy
         run: mypy --platform ${{ matrix.platform }} .
+      - name: Check typings/ against the libraries
+        if: matrix.platform == 'linux'
+        run: python scripts/check_stubs.py
 
   deptry:
     runs-on: ubuntu-latest

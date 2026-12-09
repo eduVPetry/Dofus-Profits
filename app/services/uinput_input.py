@@ -149,7 +149,7 @@ def write_only(uinput: type[Any]) -> type[Any]:
     ``tests/test_uinput_input.py`` checks that evdev still works this way.
     """
 
-    class WriteOnlyUInput(uinput):  # type: ignore[misc]  # evdev is untyped here: a subclass of Any
+    class WriteOnlyUInput(uinput):  # type: ignore[misc]  # a subclass of type[Any] (evdev is absent on Windows)
         def _find_device(self, fd: int) -> None:
             return None
 
