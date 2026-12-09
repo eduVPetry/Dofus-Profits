@@ -1,6 +1,6 @@
-# Packaging proof (Phase 9)
+# Packaging proof
 
-A minimal program, separate from Dofus Profits, that answers one question before the window is offered to players (`docs/IMPLEMENTATION_PLAN.md`, §7): **does a PySide6 window that uses Tesseract, packaged with PyInstaller, run on a computer with neither Python nor Tesseract installed?**
+A minimal program, separate from Dofus Profits, that answers one question before the program is offered to players (see the first release in `docs/ROADMAP.md`): **does a PySide6 window that uses Tesseract, packaged with PyInstaller, run on a computer with neither Python nor Tesseract installed?**
 
 When it opens, the program draws an item title (`Machado Vôr'Om`) and a price (`1.500`), saves the images in a folder whose name has an accent, reads them back and runs them through Tesseract with the same settings as the application. Each check is shown as **OK** or **FALHOU** (failed), and the last line says **TUDO CERTO** (all good) or **HÁ FALHAS** (there are failures).
 
@@ -31,7 +31,7 @@ The test only counts on a Windows with **neither** Python **nor** Tesseract inst
 Steps:
 1. Compress the whole `DofusProfitsProof` folder into a `.zip` and copy it to the other Windows.
 2. Extract it and open `DofusProfitsProof.exe`.
-3. If "Windows protected your PC" appears, click **More info** → **Run anyway**. Note whether it appeared: it is one of the plan's risks (an unsigned program).
+3. If "Windows protected your PC" appears, click **More info** → **Run anyway**. Note whether it appeared: an unsigned program is one of the release's risks.
 
 ### 3. What to report
 
