@@ -31,12 +31,12 @@ from babel.messages.pofile import read_po, write_po
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))  # started from anywhere, the program's own code is found
 
-from app.models.i18n import DOMAIN, INTERFACE_LANGUAGE_DEFAULT, INTERFACE_LANGUAGES, LOCALE_DIR  # noqa: E402
+from app.models.i18n import DOMAIN, INTERFACE_LANGUAGES, LOCALE_DIR, SOURCE_LANGUAGE  # noqa: E402
 
 PROJECT = "Dofus Profits"
 BUGS = "https://github.com/eduVPetry/Dofus-Profits/issues"
 HEADER = (
-    "# The texts of Dofus Profits' interface, in {language}. Written in Portuguese in the code;\n"
+    "# The texts of Dofus Profits' interface, in {language}. Written in English in the code;\n"
     "# made by scripts/translations.py: only the msgstr lines are written by hand.\n"
     "# Distributed under the GNU GPL v3, as the program.\n"
     "#"
@@ -50,7 +50,7 @@ SOURCES = (REPO_ROOT / "app", REPO_ROOT / "main.py", REPO_ROOT / "window.py")
 COMMENT_TAGS = ("TRANSLATORS:",)
 TEMPLATE = LOCALE_DIR / f"{DOMAIN}.pot"
 # The languages translated: every interface language but the one the texts are written in
-LANGUAGES = tuple(language for language in INTERFACE_LANGUAGES if language != INTERFACE_LANGUAGE_DEFAULT)
+LANGUAGES = tuple(language for language in INTERFACE_LANGUAGES if language != SOURCE_LANGUAGE)
 
 
 def source_files() -> list[Path]:

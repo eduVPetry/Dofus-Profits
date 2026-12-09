@@ -26,7 +26,7 @@ NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
 NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
 # These sorts are chosen by clicking the column's header, the others in the window's box.
 # The first click shows the best on top; a second click on the same header turns it around.
-# Item and Preço de venda sort in the window only (COLUMN_ONLY_SORTS); Faltando does not sort.
+# Item and Sell price sort in the window only (COLUMN_ONLY_SORTS); Missing does not sort.
 SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # column -> the sort's number
 
 
@@ -48,12 +48,12 @@ class RankingTable(QTreeWidget):
         self.setHeaderLabels(
             [
                 _("Item"),
-                _("Nível"),
-                _("Preço de venda"),
-                _("Custo de craft"),
-                _("Lucro"),
+                _("Level"),
+                _("Sell price"),
+                _("Craft cost"),
+                _("Profit"),
                 _("ROI"),
-                _("Faltando"),
+                _("Missing"),
             ]
         )
 
@@ -67,9 +67,9 @@ class RankingTable(QTreeWidget):
         # The terminal puts the best item last, next to the prompt; a window shows it first, unless
         # its header was clicked twice (``turned``)
         ranked = ranking.ranked if turned else list(reversed(ranking.ranked))
-        self._group(_("Classificação"), ranked)
-        self._group(_("Cálculo incompleto (fora da classificação)"), ranking.incomplete)
-        self._group(_("Nível desconhecido (fora da classificação e do filtro de nível)"), ranking.unknown_level)
+        self._group(_("Ranking"), ranked)
+        self._group(_("Incomplete calculation (not ranked)"), ranking.incomplete)
+        self._group(_("Unknown level (not ranked, not filtered by level)"), ranking.unknown_level)
         self.expandAll()
         for column in range(self.columnCount()):
             self.resizeColumnToContents(column)
@@ -93,17 +93,17 @@ class RankingTable(QTreeWidget):
         profit, roi = valuation.profit, valuation.roi
         cells = [""] * self.columnCount()
         cells[NAME] = bracketed(row.name)  # as the terminal shows it
-        cells[LEVEL] = _("desconhecido") if level is None else str(level)
+        cells[LEVEL] = _("unknown") if level is None else str(level)
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)
-        cells[PROFIT] = _("incompleto") if profit is None else format_kamas(profit)
+        cells[PROFIT] = _("incomplete") if profit is None else format_kamas(profit)
         # TRANSLATORS: a percentage; French puts a space before the sign
         cells[ROI] = "" if roi is None else _("{roi}%").format(roi=format_decimal(roi, 2))
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
         item.setData(NAME, Qt.ItemDataRole.UserRole, row.item)  # group headers have none
         selected, current = self._kept
-        if row.item == current:  # the item Editar preços acts on, without changing the selection
+        if row.item == current:  # the item Edit prices acts on, without changing the selection
             self.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
         item.setSelected(row.item in selected)  # ranked again after prices change: the selection stays
         for column in NUMBER_COLUMNS:
@@ -130,7 +130,7 @@ class RankingTable(QTreeWidget):
                 shown += not row.isHidden()
             header.setHidden(shown == 0)
             title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
-            count = str(total) if shown == total else _("{shown} de {total}").format(shown=shown, total=total)
+            count = str(total) if shown == total else _("{shown} of {total}").format(shown=shown, total=total)
             header.setText(NAME, f"{title} ({count})")
 
     def selected_item(self) -> ItemId | None:

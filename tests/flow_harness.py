@@ -59,8 +59,14 @@ from app.views import terminal_options, terminal_update
 
 # ---------------------------------------------------------------- the interface's language
 def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, texts: Mapping[str, str]) -> None:
-    """Give ``language`` the translations ``texts`` (Portuguese -> translated), in a folder of the
-    test's own, instead of the program's files. The language is not chosen yet."""
+    """Give ``language`` the translations ``texts`` (English -> translated), in a folder of the
+    test's own, instead of the program's file; the other languages keep theirs. The language is not
+    chosen yet. English, the language the texts are written in, has no translations to give."""
+    assert language != i18n.SOURCE_LANGUAGE, "English is written in the code: choose it to see it"
+    for real in i18n.LOCALE_DIR.glob(f"*/LC_MESSAGES/{i18n.DOMAIN}.mo"):
+        copy = folder / real.relative_to(i18n.LOCALE_DIR)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(real.read_bytes())
     catalog = Catalog(locale=language, charset="utf-8")
     for text, translation in texts.items():
         catalog.add(text, translation)
@@ -72,6 +78,12 @@ def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, t
     monkeypatch.setattr(i18n, "LOCALE_DIR", folder)  # each test's own folder: gettext reads its file anew
 
 
+def numbers_in(monkeypatch: pytest.MonkeyPatch, language: str) -> None:
+    """Show the texts in Portuguese, as the tests read them, and the numbers as ``language`` writes them."""
+    i18n.set_language("pt")
+    monkeypatch.setattr(i18n, "_language", language)
+
+
 # Around every translated text: what is left outside them was never translated
 OPEN, CLOSE = "⟪", "⟫"
 # Around what fills a text's placeholder: a value from elsewhere, which must be translated too
@@ -79,8 +91,8 @@ FILL_OPEN, FILL_CLOSE = "⟦", "⟧"
 
 
 class Pseudo(gettext.NullTranslations):
-    """A language that marks every text it translates, ``⟪Encerrar⟫``, and what fills each of its
-    placeholders, ``⟪Mercado de ⟦{0}⟧.⟫``. The letters typed as answers (``pgettext``) stay as they
+    """A language that marks every text it translates, ``⟪Quit⟫``, and what fills each of its
+    placeholders, ``⟪Open the ⟦{0}⟧ market⟫``. The letters typed as answers (``pgettext``) stay as they
     are, so the answers still work."""
 
     def gettext(self, message: str) -> str:

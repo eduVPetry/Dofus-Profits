@@ -44,7 +44,7 @@ GAME_PROCESSES = frozenset({"dofus", "dofus.x64"})
 
 def abort_help() -> str:
     """How the player stops the automation, said as it starts."""
-    return _("Para interromper: tecla {key}, mouse no canto superior esquerdo da tela").format(key=ABORT_KEY_LABEL)
+    return _("To stop: the {key} key, the mouse in the top left corner of the screen").format(key=ABORT_KEY_LABEL)
 
 
 class StopCause(Enum):
@@ -167,12 +167,12 @@ class Session:
 
         self.focus_verifiable = terminal is not None
         if terminal is None and not confirm_unverifiable():
-            raise AutomationUnavailable([_("não é possível verificar a janela em foco e o uso não foi confirmado")])
+            raise AutomationUnavailable([_("the window in focus cannot be checked and its use was not confirmed")])
 
         self._saved_clipboard = self._backend.read_clipboard()
         self._stop_listener = self._backend.listen_for_abort_key(self._abort_key_pressed)
         if self._stop_listener is None:
-            self._say(_("Aviso: a tecla {key} não pode ser monitorada neste sistema.").format(key=ABORT_KEY_LABEL))
+            self._say(_("Warning: the {key} key cannot be watched on this system.").format(key=ABORT_KEY_LABEL))
 
         self._terminal = terminal
         self._hand_back_to_game()
@@ -183,7 +183,7 @@ class Session:
             self._wait_for_game(self._terminal)
         else:
             self._say(
-                _("Clique na janela do Dofus agora. A automação começa em {seconds} s. {how_to_stop}.").format(
+                _("Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}.").format(
                     seconds=UNVERIFIED_START_DELAY_SECONDS, how_to_stop=abort_help()
                 )
             )
@@ -203,7 +203,8 @@ class Session:
         """Wait until the user clicks the game window, or raise when it takes too long."""
         self._say(
             _(
-                "Clique na janela do Dofus para começar (aguardando até {seconds} s). {how_to_stop} ou tirar o foco do jogo."
+                "Click the Dofus window to start (waiting up to {seconds} s). {how_to_stop}, or take the "
+                "focus away from the game."
             ).format(seconds=FOCUS_WAIT_SECONDS, how_to_stop=abort_help())
         )
         deadline = self._monotonic() + FOCUS_WAIT_SECONDS
@@ -215,7 +216,7 @@ class Session:
                 return
             if self._monotonic() >= deadline:
                 raise AutomationAborted(
-                    _("a janela do Dofus não recebeu o foco em {seconds} s").format(seconds=FOCUS_WAIT_SECONDS),
+                    _("the Dofus window did not get the focus within {seconds} s").format(seconds=FOCUS_WAIT_SECONDS),
                     StopCause.FOCUS_NOT_GIVEN,
                 )
             self._sleep(POLL_SECONDS)
@@ -224,7 +225,7 @@ class Session:
     def _abort_key_pressed(self) -> None:
         """Note the abort key; the next checkpoint raises."""
         # Called from the listener thread; the next checkpoint raises.
-        self._abort_reason = _("tecla {key} pressionada").format(key=ABORT_KEY_LABEL)
+        self._abort_reason = _("{key} key pressed").format(key=ABORT_KEY_LABEL)
 
     def _check_abort_signals(self) -> None:
         """Raise AutomationAborted if the abort key was pressed or the mouse is in the top-left corner."""
@@ -232,7 +233,7 @@ class Session:
             raise AutomationAborted(self._abort_reason, StopCause.ABORT_KEY)
         position = self._backend.pointer()
         if position is not None and position[0] <= CORNER_MARGIN_PX and position[1] <= CORNER_MARGIN_PX:
-            raise AutomationAborted(_("mouse no canto superior esquerdo da tela"), StopCause.CORNER)
+            raise AutomationAborted(_("the mouse in the top left corner of the screen"), StopCause.CORNER)
 
     def checkpoint(self) -> None:
         """Call before every mouse or keyboard action."""
@@ -240,7 +241,7 @@ class Session:
         if self._game is not None:
             active = self._backend.active_window()
             if active is None or active.handle != self._game.handle:
-                raise AutomationAborted(_("a janela do Dofus perdeu o foco"), StopCause.FOCUS_LOST)
+                raise AutomationAborted(_("the Dofus window lost the focus"), StopCause.FOCUS_LOST)
 
     def pause(self, seconds: float) -> None:
         """Sleep while still honouring the abort signals."""

@@ -21,6 +21,7 @@ from flow_harness import (
     SERVER,
     TYPED_PRICES,
     App,
+    numbers_in,
     parse_items,
     pseudo_language,
     split_ranking,
@@ -1040,12 +1041,11 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     refused: str,
     typed: str,
 ) -> None:
-    # The terminal types the same texts alike (tests/test_flows.py). The texts stay as written: only
+    # The terminal types the same texts alike (tests/test_flows.py). The texts stay in Portuguese: only
     # the numbers are this test's
-    translate_to(monkeypatch, tmp_path / "locale", interface, {})
+    numbers_in(monkeypatch, interface)
     app.config.game_language = game
     app.name_in(game, {"E": "E", "Ferro": "Ferro"})
-    i18n.set_language(interface)
     grouped = format_kamas(1500)
     window = _window(app)
     seen: list[object] = []
@@ -1497,19 +1497,6 @@ def test_the_game_language_cannot_change_while_prices_are_updated(qt: QApplicati
 
 
 # ---- the interface's language, as the terminal's "Idioma do programa"
-ENGLISH = {
-    "Recarregar": "Reload",
-    "Itens": "Items",
-    "Nível": "Level",
-    "Classificação": "Ranking",
-    "ferreiro": "smith",
-    "Custo de Craft/XP": "Craft cost/XP",
-    "Idioma do programa": "Interface language",
-    "Idioma do programa: {language}.": "Interface language: {language}.",
-    "desconhecido": "unknown",
-}
-
-
 def _choose_interface_language(window: RankingWindow, name: str) -> None:
     """Choose the program's language in the box at the top, as the player does."""
     index = window.interface_language.findText(name)
@@ -1520,7 +1507,6 @@ def _choose_interface_language(window: RankingWindow, name: str) -> None:
 def test_choosing_the_interface_language_changes_every_text_at_once_and_next_time(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
     app.write_config()
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
     window.item_search.setText("a")
@@ -1530,15 +1516,15 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 
     assert (app.config.interface_language, i18n.language()) == ("en", "en")
     assert window.reload.text() == "Reload" and window.tabs.tabText(0) == "Items"
-    assert window.interface_language_label.text() == "Interface language"
+    assert window.interface_language_label.text() == "Program language"
     assert window.table.headerItem().text(LEVEL) == "Level" and window.resources.headerItem().text(1) == "Level"
     assert list(window.table.shown())[0] == "Ranking"  # the groups too
     group = window.table.topLevelItem(0)
-    assert group is not None and group.text(NAME) == "Ranking (1 de 4)"  # with the search kept
+    assert group is not None and group.text(NAME) == "Ranking (1 of 4)"  # with the search kept
     assert window.profession.currentText() == "Smith"
     assert window.sort.itemText(window.sort.findData(6)) == "Craft cost/XP"
-    assert window.edit_prices.text() == "Editar preços…"  # a text not translated yet: as written
-    assert window.statusBar().currentMessage() == "Interface language: English."
+    assert window.edit_prices.text() == "Edit prices…"
+    assert window.statusBar().currentMessage() == "Program language: English."
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"  # Qt's own buttons too
     assert window.item_search.text() == "a"  # what the player chose stays
     assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
@@ -1554,7 +1540,6 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 def test_a_window_opened_in_another_language_shows_it(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
     app.config.interface_language = "en"
     i18n.set_language("en")  # as the window's start does, from state.yaml
 
@@ -1582,7 +1567,7 @@ def test_an_interface_language_that_cannot_be_saved_is_still_shown_but_said(
 def test_a_longer_profession_name_still_fits_after_a_language_change(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "fr", {"ferreiro": "forgeron au nom bien plus long"})
+    translate_to(monkeypatch, tmp_path / "locale", "fr", {"smith": "forgeron au nom bien plus long"})
     monkeypatch.setattr(window_module, "save_state", lambda config: None)
     window = _window(app)
     window.show()  # sized to the Portuguese names first

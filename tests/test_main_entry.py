@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import requests
-from flow_harness import NOW, App, translate_to
+from flow_harness import NOW, App
 
 import main
 from app.models.config import load_config
@@ -55,9 +55,6 @@ def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatc
 def test_the_program_starts_in_the_language_saved_before_reading_anything(
     app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    translate_to(
-        monkeypatch, tmp_path / "locale", "en", {"========== Servidor ==========": "========== Server =========="}
-    )
     app.config.interface_language = "en"
     app.write_config()
     app.input.push(["1", "10"])
@@ -71,7 +68,6 @@ def test_the_program_starts_in_the_language_saved_before_reading_anything(
 def test_a_problem_with_the_files_is_told_in_the_language_saved(
     app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", {"arquivo de configuração não encontrado": "no settings file"})
     app.config.interface_language = "en"
     app.write_config()
     (tmp_path / "config" / "config.yaml").unlink()
@@ -79,7 +75,7 @@ def test_a_problem_with_the_files_is_told_in_the_language_saved(
     with pytest.raises(SystemExit):
         main.main()
 
-    assert "no settings file" in capsys.readouterr().err
+    assert "configuration file not found" in capsys.readouterr().err
 
 
 def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: pytest.MonkeyPatch) -> None:

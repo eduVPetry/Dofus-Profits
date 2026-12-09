@@ -34,9 +34,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             dest, manifest = args.dest, backup(data_root(), args.dest)
     except BackupError as exc:
-        print(f"Backup não realizado: {exc}", file=sys.stderr)
+        print(f"Backup not made: {exc}", file=sys.stderr)
         return 1
-    print(f"Backup concluído: {len(manifest)} arquivo(s) verificados em {dest}")
+    print(f"Backup made: {len(manifest)} file(s) checked in {dest}")
     return 0
 
 

@@ -32,7 +32,7 @@ from app.views.ui import get_bool_input, get_integer_input, show_error
 
 def automation_label(config: Config) -> str:
     """How the menu shows the automatic-reading switch: on or off."""
-    return _("ligada") if config.automation else _("desligada")
+    return _("on") if config.automation else _("off")
 
 
 def toggle_automation(config: Config) -> None:
@@ -40,21 +40,21 @@ def toggle_automation(config: Config) -> None:
     config.automation = not config.automation
     save_state(config)
     if config.automation:
-        print(_("Leitura automática de preços ligada: os preços são lidos do jogo."))
+        print(_("Automatic price reading is on: the prices are read from the game."))
     else:
-        print(_("Leitura automática de preços desligada: os preços serão digitados. Nenhum clique ou tecla é enviado."))
+        print(_("Automatic price reading is off: the prices will be typed. No click or key is sent."))
 
 
 def choose_game_language(config: Config) -> None:
     """Ask the game's language; another one is saved for the next runs (state.yaml). Nothing is
     downloaded: every language's names came with the last download. Prices are kept, by item id."""
-    language = choose_language(_("========== Idioma do jogo =========="), GAME_LANGUAGES, config.game_language)
+    language = choose_language(_("========== Game language =========="), GAME_LANGUAGES, config.game_language)
     if language is None:
         return
     chosen = GAME_LANGUAGES[language]
     if change_game_language(config, language):
         print(
-            _("Idioma do jogo: {language}. Os nomes dos itens estão nesse idioma; os preços foram mantidos.").format(
+            _("Game language: {language}. The item names are in that language; the prices were kept.").format(
                 language=chosen
             )
         )
@@ -62,8 +62,8 @@ def choose_game_language(config: Config) -> None:
         print(
             "\n"
             + _(
-                "Os nomes em {language} ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
-                "ao iniciar com internet. O idioma continua {current}."
+                "The names in {language} have not been downloaded yet: they come with the next recipe "
+                "update, when starting with internet. The language stays {current}."
             ).format(language=chosen, current=GAME_LANGUAGES[config.game_language])
             + "\n"
         )
@@ -73,14 +73,14 @@ def choose_interface_language(config: Config) -> None:
     """Ask the language the program speaks; another one is used at once and saved for the next runs
     (state.yaml). The game's language does not change."""
     language = choose_language(
-        _("========== Idioma do programa =========="), INTERFACE_LANGUAGES, config.interface_language
+        _("========== Program language =========="), INTERFACE_LANGUAGES, config.interface_language
     )
     if language is None:
         return
     config.interface_language = language
     set_language(language)
     save_state(config)
-    print(_("Idioma do programa: {language}.").format(language=INTERFACE_LANGUAGES[language]))
+    print(_("Program language: {language}.").format(language=INTERFACE_LANGUAGES[language]))
 
 
 def choose_language(title: str, languages: dict[str, str], current: str) -> str | None:
@@ -89,10 +89,10 @@ def choose_language(title: str, languages: dict[str, str], current: str) -> str 
     codes = list(languages)
     print(title)
     for i, code in enumerate(codes, start=1):
-        mark = _(" (atual)") if code == current else ""
+        mark = _(" (current)") if code == current else ""
         print(f"{i}. {languages[code]}{mark}")
     back = len(codes) + 1
-    print(f"{back}. {_('Voltar')}\n")
+    print(f"{back}. {_('Back')}\n")
     choice = get_integer_input("", low=1, high=back)
     if choice == back or codes[choice - 1] == current:
         return None
@@ -100,8 +100,8 @@ def choose_language(title: str, languages: dict[str, str], current: str) -> str 
 
 
 def quit(config: Config) -> None:
-    """Leave the program (the menu's Encerrar)."""
-    print(_("Encerrando..."))
+    """Leave the program (the menu's Quit)."""
+    print(_("Closing..."))
     exit(0)
 
 
@@ -109,13 +109,13 @@ def choose_server(config: Config) -> None:
     """Ask which server's prices to use. Servers can be added and removed here, after which the list
     is shown again; the last entry leaves the program."""
     while True:
-        print(_("========== Servidor =========="))
+        print(_("========== Server =========="))
         count = len(config.servers)
         for i, server in enumerate(config.servers, start=1):
             print(f"{i}. {server_label(server)}")
-        print(f"{count + 1}. {_('Adicionar servidor')}")
-        print(f"{count + 2}. {_('Remover servidor')}")
-        print(f"{count + 3}. {_('Encerrar')}\n")
+        print(f"{count + 1}. {_('Add server')}")
+        print(f"{count + 2}. {_('Remove server')}")
+        print(f"{count + 3}. {_('Quit')}\n")
         option = get_integer_input("", low=1, high=count + 3)
         if option <= count:
             config.current_server = config.servers[option - 1]
@@ -131,7 +131,7 @@ def choose_server(config: Config) -> None:
 def ask_new_server(config: Config) -> None:
     """Ask a new server's name until one can be added, or none is typed."""
     while True:
-        text = input(_("Nome do novo servidor (vazio para voltar): ")).strip()
+        text = input(_("Name of the new server (empty to go back): ")).strip()
         if not text:
             print()
             return
@@ -140,40 +140,40 @@ def ask_new_server(config: Config) -> None:
         except ServerRefused as refused:
             show_error(str(refused))
             continue
-        print(_("Servidor {0} adicionado.").format(server_label(name)) + "\n")
+        print(_("Server {0} added.").format(server_label(name)) + "\n")
         return
 
 
 def ask_server_to_remove(config: Config) -> None:
     """Ask which server to take off the list, then confirm; its prices are kept."""
     if len(config.servers) <= 1:
-        show_error(_("O único servidor da lista não pode ser removido."))
+        show_error(_("The only server on the list cannot be removed."))
         print()
         return
-    print(_("========== Remover servidor =========="))
+    print(_("========== Remove server =========="))
     for i, server in enumerate(config.servers, start=1):
         print(f"{i}. {server_label(server)}")
     back = len(config.servers) + 1
-    print(f"{back}. {_('Voltar')}\n")
+    print(f"{back}. {_('Back')}\n")
     option = get_integer_input("", low=1, high=back)
     if option == back:
         return
     server = config.servers[option - 1]
     question = _(
-        "Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for "
-        "adicionado de novo. [S/N] "
+        "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if "
+        "it is added again. [Y/N] "
     ).format(server_label(server), server_prices_dir(server))
     if not get_bool_input(question):
         return
     remove_server(config, server)
     if config.current_server == server:
         config.current_server = ""
-    print(_("Servidor {0} removido da lista.").format(server_label(server)) + "\n")
+    print(_("Server {0} removed from the list.").format(server_label(server)) + "\n")
 
 
 def menu(config: Config) -> int:
     """Show the menu and return the option chosen."""
-    print("\n" + _("<Servidor: {server}>").format(server=server_label(config.current_server)))
+    print("\n" + _("<Server: {server}>").format(server=server_label(config.current_server)))
     labels = [_(label) for label in MENU_LABELS]
     labels[6] = labels[6].format(state=automation_label(config))
     labels[7] = labels[7].format(language=GAME_LANGUAGES[config.game_language])
@@ -185,28 +185,28 @@ def menu(config: Config) -> int:
 
 # The menu's options, in order (``run`` lists what each does)
 MENU_LABELS = (
-    N_("Atualizar preços e calcular lucros"),
-    N_("Ver classificação de itens"),
-    N_("Ver preços de recursos"),
-    N_("Reler preços de venda de itens"),
-    N_("Reler preços de compra de recursos"),
-    N_("Escolher, adicionar ou remover servidor"),
-    N_("Leitura automática de preços: {state}"),
-    N_("Idioma do jogo: {language}"),
-    N_("Idioma do programa: {language}"),
-    N_("Encerrar"),
+    N_("Update prices and work out profits"),
+    N_("See the item ranking"),
+    N_("See resource prices"),
+    N_("Reread item sell prices"),
+    N_("Reread resource buy prices"),
+    N_("Choose, add or remove a server"),
+    N_("Automatic price reading: {state}"),
+    N_("Game language: {language}"),
+    N_("Program language: {language}"),
+    N_("Quit"),
 )
 
 
 # Type alias
 MenuFunc = Callable[[Config], None]
 
-PRICES_SAVED = N_("Os preços obtidos até aqui foram salvos.")
+PRICES_SAVED = N_("The prices obtained so far were saved.")
 
 
 def interrupted_message() -> str:
     """What Ctrl+C during an operation says, back at the menu."""
-    return "\n" + _("Operação interrompida. {saved}").format(saved=_(PRICES_SAVED))
+    return "\n" + _("Operation stopped. {saved}").format(saved=_(PRICES_SAVED))
 
 
 def report_data_file_error(error: DataFileError) -> None:
@@ -214,10 +214,10 @@ def report_data_file_error(error: DataFileError) -> None:
     print(
         "\n"
         + _(
-            "Erro em um arquivo de dados. A operação foi interrompida e o arquivo abaixo não foi alterado.\n"
-            "Arquivo: {path}\n"
-            "Problema: {problem}\n"
-            "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
+            "Error in a data file. The operation was stopped and the file below was not changed.\n"
+            "File: {path}\n"
+            "Problem: {problem}\n"
+            "Fix the file or restore it from a backup (scripts/backup_data.py)."
         ).format(path=error.path, problem=error.detail),
         file=sys.stderr,
     )
@@ -240,7 +240,7 @@ def main() -> None:
         exit(1)
     except KeyboardInterrupt, EOFError:
         # Ctrl+C outside an operation, or input closed (Ctrl+D / Ctrl+Z): leave cleanly.
-        print("\n" + _("Encerrando..."))
+        print("\n" + _("Closing..."))
         exit(130)
     finally:
         wait_for_pending_notifications(NOTIFY_EXIT_TIMEOUT_SECONDS)
@@ -248,7 +248,7 @@ def main() -> None:
 
 def run() -> None:
     """Check the data, convert the prices still saved by name, refresh the recipes when old, choose
-    a server, then run the menu until Encerrar."""
+    a server, then run the menu until Quit."""
     set_language(saved_interface_language())  # first, so that even a problem with the files is told in it
     print("======================== Dofus Profits ========================\n")
     check_data_moved()  # before anything is read or downloaded: data left in app/ would not be seen
@@ -265,8 +265,9 @@ def run() -> None:
             print(
                 "\n"
                 + _(
-                    "Aviso: não foi possível atualizar as receitas pela API: {error}.\n"
-                    "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução."
+                    "Warning: the recipes could not be updated from the API: {error}.\n"
+                    "The local data was kept and will be used. It will be tried again next time the program "
+                    "starts."
                 ).format(error=error)
                 + "\n"
             )
@@ -295,9 +296,7 @@ def run() -> None:
             # Ctrl+C during an operation returns to the menu; every price already obtained was saved as it came.
             print(interrupted_message())
         except AutomationAborted as abort:
-            print(
-                "\n" + _("Automação interrompida: {reason}. {saved}").format(reason=abort.reason, saved=_(PRICES_SAVED))
-            )
+            print("\n" + _("Automation stopped: {reason}. {saved}").format(reason=abort.reason, saved=_(PRICES_SAVED)))
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ import numpy as np
 import pytest
 from flow_harness import FakeDesktop
 
+from app.models.i18n import _
 from app.services import auto, automation
 from app.services import market_screen as ms
 from app.services.automation import AutomationAborted, Session, Window
@@ -252,7 +253,7 @@ def test_gives_up_when_the_search_finds_nothing(monkeypatch: pytest.MonkeyPatch)
 
     reading = auto.fetch_equipment_price("Mangual")
 
-    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_SEARCH_RESULT)
+    assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_SEARCH_RESULT))
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v"]  # no result clicked, and no Esc (it would close the market)
     times = rig.capture_times()
     after_paste = times[1:]  # the first capture finds the market, before the search
@@ -263,7 +264,7 @@ def test_no_market_on_screen_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> N
     rig = Rig(monkeypatch)
     rig.show(_screen(market=False))
 
-    assert auto.fetch_resource_price("Urtiga") == Reading(Outcome.NOT_FOUND, note=auto.MARKET_NOT_FOUND)
+    assert auto.fetch_resource_price("Urtiga") == Reading(Outcome.NOT_FOUND, note=_(auto.MARKET_NOT_FOUND))
     assert rig.actions() == []
 
 
@@ -284,7 +285,7 @@ def test_price_panel_that_never_opens(monkeypatch: pytest.MonkeyPatch) -> None:
 
     reading = auto.fetch_equipment_price("Espada de graveto")
 
-    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_PRICE_PANEL)
+    assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_PRICE_PANEL))
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click"]  # no Esc: no item window to close
 
 
@@ -309,7 +310,7 @@ def test_item_nobody_is_selling_in_another_language(
 
     monkeypatch.setattr(auto, "_ocr_page", ocr_page)
 
-    assert auto.fetch_equipment_price("Aclou Mallet", language) == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
+    assert auto.fetch_equipment_price("Aclou Mallet", language) == Reading(Outcome.NOT_FOUND, note=_(auto.NOT_FOR_SALE))
     assert read_in == {language}
     assert rig.actions()[-1] == "esc"
 
@@ -322,7 +323,7 @@ def test_item_nobody_is_selling(monkeypatch: pytest.MonkeyPatch) -> None:
 
     reading = auto.fetch_equipment_price("Aclou Mallet")
 
-    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
+    assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NOT_FOR_SALE))
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
     # Two reads of the notice are enough: the whole wait for price rows is not spent
     assert rig.screen.captures == 2 + auto.NOTICE_READS  # market, results, then the notice
@@ -349,7 +350,7 @@ def test_notice_outside_the_expected_area_is_found_after_the_wait(monkeypatch: p
         lambda img, language="pt": "Este item não está à venda" if img.shape[0] == RESULT.shape[0] else "",
     )
 
-    assert auto.fetch_equipment_price("Aclou Mallet") == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
+    assert auto.fetch_equipment_price("Aclou Mallet") == Reading(Outcome.NOT_FOUND, note=_(auto.NOT_FOR_SALE))
     assert rig.actions()[-1] == "esc"
 
 
@@ -388,7 +389,7 @@ def test_stale_result_of_the_previous_search(monkeypatch: pytest.MonkeyPatch) ->
 
     reading = auto.fetch_equipment_price("Mangual")
 
-    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_SEARCH_RESULT)
+    assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_SEARCH_RESULT))
     assert "esc" not in rig.actions()
 
 
@@ -469,7 +470,7 @@ def test_a_resource_with_no_offer_in_any_lot(monkeypatch: pytest.MonkeyPatch) ->
 
     reading = auto.fetch_resource_price("Madeira carcomida")
 
-    assert reading == Reading(Outcome.NOT_FOUND, note=auto.NO_OFFERS)
+    assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_OFFERS))
     assert rig.actions()[-1] == "esc"  # the item window is closed
 
 
@@ -506,7 +507,7 @@ def test_unreadable_lots(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Óleo de Gergelim"]
     rig.cells = ["", "?"]
 
-    assert auto.fetch_consumable_price("Óleo de Gergelim") == Reading(Outcome.NOT_FOUND, note=auto.UNREADABLE_PRICES)
+    assert auto.fetch_consumable_price("Óleo de Gergelim") == Reading(Outcome.NOT_FOUND, note=_(auto.UNREADABLE_PRICES))
 
 
 # ---------------------------------------------------------------- debug output and helpers

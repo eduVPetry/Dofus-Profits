@@ -263,13 +263,13 @@ def move_mouse_with_randomness(target: Target, duration: float) -> None:
 
 # ---------------------------------------------------------------- one item
 # Why no price was read, in Portuguese; told to the player in the interface's language (``_not_found``)
-MARKET_NOT_FOUND = N_("mercado não encontrado na tela")
-NO_SEARCH_RESULT = N_("a busca não encontrou nenhum item")
-NO_PRICE_PANEL = N_("a janela de preços do item não abriu")
-NOT_FOR_SALE = N_("o item não está à venda no momento")
-UNREADABLE_PRICES = N_("preços ilegíveis")
-NO_OFFERS = N_("nenhuma oferta em nenhum lote")
-ONE_DIGIT_PRICE = N_("preço ilegível ou de um dígito")
+MARKET_NOT_FOUND = N_("market not found on screen")
+NO_SEARCH_RESULT = N_("the search found no item")
+NO_PRICE_PANEL = N_("the item's price window did not open")
+NOT_FOR_SALE = N_("the item is not for sale at the moment")
+UNREADABLE_PRICES = N_("unreadable prices")
+NO_OFFERS = N_("no offer in any lot")
+ONE_DIGIT_PRICE = N_("price unreadable or of one digit")
 
 
 def _open_item(language: str) -> tuple[Img, str | None]:

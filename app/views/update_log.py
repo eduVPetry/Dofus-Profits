@@ -24,7 +24,7 @@ from .render import format_price
 
 
 class UpdateLog:
-    """Each name on one line of the log, as in the terminal: ``[3/12] Preço de venda de [Espada]: 1.500``.
+    """Each name on one line of the log, as in the terminal: ``[3/12] Sell price of [Sword]: 1,500``.
     Runs in the window's thread."""
 
     def __init__(self, say: Callable[[str], None], progress: Callable[[int, int, str], None]) -> None:
@@ -36,12 +36,10 @@ class UpdateLog:
         """Add the line for one event of the reading loop."""
         match event:
             case BlacklistNotice(category):
-                self._say(_("Alguns {0} estão na blacklist: seus preços são digitados.").format(market_label(category)))
+                self._say(_("The blacklist holds some {0}: their prices are typed.").format(market_label(category)))
             case TypingNotice(category):
                 self._say(
-                    _("Leitura automática de preços desligada: digite os preços dos {market}.").format(
-                        market=market_label(category)
-                    )
+                    _("Automatic price reading is off: type the {market} prices.").format(market=market_label(category))
                 )
             case ItemStarted(count, total, label, name):
                 self._line = f"[{count}/{total}] {item_line(label, name)}: "
@@ -53,8 +51,6 @@ class UpdateLog:
             case ReadingSuspicious():
                 self._say(self._line + _(SUSPICIOUS_TEXT))
             case PriceNotFound(_, note):
-                self._say(
-                    self._line + (_("não encontrado ({reason})").format(reason=note) if note else _("não encontrado"))
-                )
+                self._say(self._line + (_("not found ({reason})").format(reason=note) if note else _("not found")))
             case StepEnded():
                 self._line = ""
