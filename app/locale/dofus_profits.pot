@@ -127,6 +127,10 @@ msgstr ""
 msgid ", levels {first}-{last}"
 msgstr ""
 
+#: scripts/backup_data.py
+msgid "--dest needs a folder"
+msgstr ""
+
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "; and {count} more problem(s)"
@@ -245,9 +249,28 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#: scripts/backup_data.py
+#, python-brace-format
+msgid ""
+"Back up Dofus Profits' data (prices, recipes, catalogue and settings) to a new folder, by default in {folder}. Every "
+"copy is checked; an existing backup is never overwritten."
+msgstr ""
+
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
 msgid "Backup made in {0}."
+msgstr ""
+
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "Backup made: {n} file checked in {folder}"
+msgid_plural "Backup made: {n} files checked in {folder}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "Backup not made: {error}"
 msgstr ""
 
 #: app/controllers/updates.py app/views/resource_table.py
@@ -377,6 +400,11 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Every resource"
+msgstr ""
+
+#. the word that stands for the folder typed after --dest, in capitals
+#: scripts/backup_data.py
+msgid "FOLDER"
 msgstr ""
 
 #: app/views/window.py
@@ -1181,6 +1209,11 @@ msgstr ""
 msgid "Updating the recipes from the API…"
 msgstr ""
 
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "Usage: python scripts/backup_data.py [--dest {folder}]"
+msgstr ""
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "Waiting for you to open the {market} market in the game."
@@ -1329,6 +1362,10 @@ msgstr ""
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "current: {0}"
+msgstr ""
+
+#: scripts/backup_data.py
+msgid "destination folder (must not exist yet)"
 msgstr ""
 
 #: app/views/terminal_conversion.py app/views/window.py
@@ -1528,6 +1565,10 @@ msgstr ""
 msgid "shoemaker"
 msgstr ""
 
+#: scripts/backup_data.py
+msgid "show this help and quit"
+msgstr ""
+
 #: app/models/professions.py
 msgid "smith"
 msgstr ""
@@ -1627,6 +1668,11 @@ msgstr ""
 #: app/services/game_api.py
 #, python-brace-format
 msgid "unexpected answer from the API for {category}: {count} item(s) without a name"
+msgstr ""
+
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "unexpected arguments: {arguments}"
 msgstr ""
 
 #: app/views/ranking_table.py app/views/render.py

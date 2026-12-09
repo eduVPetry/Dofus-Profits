@@ -161,7 +161,12 @@ PROSE = re.compile(r"[^\W\d_]{3,}\s+[^\W\d_]{2,}|[À-ÖØ-öø-ÿ]")
 
 
 def _program_files() -> list[Path]:
-    return [*sorted((ROOT / "app").rglob("*.py")), ROOT / "main.py", ROOT / "window.py"]
+    return [
+        *sorted((ROOT / "app").rglob("*.py")),
+        ROOT / "main.py",
+        ROOT / "window.py",
+        ROOT / "scripts" / "backup_data.py",
+    ]
 
 
 def _unmarked(path: Path) -> list[tuple[int, str]]:

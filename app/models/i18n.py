@@ -25,7 +25,7 @@ INTERFACE_LANGUAGES: dict[str, str] = {
     "es": "Español",
     "de": "Deutsch",
 }
-INTERFACE_LANGUAGE_DEFAULT = "pt"  # the program's first language, still the one a new player starts in
+INTERFACE_LANGUAGE_DEFAULT = "en"  # the language a new player starts in
 SOURCE_LANGUAGE = "en"  # the language the texts are written in: it needs no translation
 
 DOMAIN = "dofus_profits"

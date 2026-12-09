@@ -393,7 +393,7 @@ def load_config() -> Config:
 
 def saved_interface_language() -> str:
     """The interface's language saved in state.yaml, read before anything else so that even a problem
-    with the files is told in it. Portuguese when it is unset, or cannot be read: ``load_config``
+    with the files is told in it. English when it is unset, or cannot be read: ``load_config``
     then says what is wrong."""
     try:
         state = _read_yaml_mapping(get_state_path(), required=False) or {}

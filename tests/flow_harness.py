@@ -56,8 +56,12 @@ from app.services.automation import Window
 from app.services.market_reading import NOT_FOUND, Reading, price
 from app.views import terminal_options, terminal_update
 
-
 # ---------------------------------------------------------------- the interface's language
+# The tests read the program in Portuguese: every text they check then also goes through a
+# translation, where a text left out of the catalogue would show. English is the default
+TESTS_LANGUAGE = "pt"
+
+
 def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, texts: Mapping[str, str]) -> None:
     """Give ``language`` the translations ``texts`` (English -> translated), in a folder of the
     test's own, instead of the program's file; the other languages keep theirs. The language is not
@@ -391,6 +395,7 @@ class App:
             default_servers=[SERVER],
             professions=["smith", "tailor"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
+            interface_language=TESTS_LANGUAGE,
         )
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
         self.config.current_server = SERVER

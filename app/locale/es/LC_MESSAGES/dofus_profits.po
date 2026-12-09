@@ -131,6 +131,10 @@ msgstr "(Notificación no enviada: ningún tema de ntfy configurado en config/lo
 msgid ", levels {first}-{last}"
 msgstr ", niveles {first}-{last}"
 
+#: scripts/backup_data.py
+msgid "--dest needs a folder"
+msgstr "--dest necesita una carpeta"
+
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "; and {count} more problem(s)"
@@ -252,10 +256,32 @@ msgstr "Automatización detenida: {reason}. {saved}"
 msgid "Back"
 msgstr "Volver"
 
+#: scripts/backup_data.py
+#, python-brace-format
+msgid ""
+"Back up Dofus Profits' data (prices, recipes, catalogue and settings) to a new folder, by default in {folder}. Every "
+"copy is checked; an existing backup is never overwritten."
+msgstr ""
+"Hace una copia de seguridad de los datos de Dofus Profits (precios, recetas, catálogo y ajustes) en una carpeta "
+"nueva, por defecto en {folder}. Cada copia se comprueba; una copia existente nunca se sobrescribe."
+
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
 msgid "Backup made in {0}."
 msgstr "Copia de seguridad hecha en {0}."
+
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "Backup made: {n} file checked in {folder}"
+msgid_plural "Backup made: {n} files checked in {folder}"
+msgstr[0] "Copia de seguridad hecha: {n} archivo comprobado en {folder}"
+msgstr[1] "Copia de seguridad hecha: {n} archivos comprobados en {folder}"
+msgstr[2] "Copia de seguridad hecha: {n} archivos comprobados en {folder}"
+
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "Backup not made: {error}"
+msgstr "Copia de seguridad no realizada: {error}"
 
 #: app/controllers/updates.py app/views/resource_table.py
 msgid "Buy price"
@@ -393,6 +419,11 @@ msgstr "Todos los objetos del oficio"
 #: app/views/window.py
 msgid "Every resource"
 msgstr "Todos los recursos"
+
+#. the word that stands for the folder typed after --dest, in capitals
+#: scripts/backup_data.py
+msgid "FOLDER"
+msgstr "CARPETA"
 
 #: app/views/window.py
 msgid "Game language"
@@ -1238,6 +1269,11 @@ msgstr "Actualizando las recetas desde la API."
 msgid "Updating the recipes from the API…"
 msgstr "Actualizando las recetas desde la API…"
 
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "Usage: python scripts/backup_data.py [--dest {folder}]"
+msgstr "Uso: python scripts/backup_data.py [--dest {folder}]"
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "Waiting for you to open the {market} market in the game."
@@ -1397,6 +1433,10 @@ msgstr "{market} fabricables"
 #, python-brace-format
 msgid "current: {0}"
 msgstr "actual: {0}"
+
+#: scripts/backup_data.py
+msgid "destination folder (must not exist yet)"
+msgstr "carpeta de destino (no debe existir todavía)"
 
 #: app/views/terminal_conversion.py app/views/window.py
 msgid "download the game's item catalogue from the API (an internet connection is needed);"
@@ -1601,6 +1641,10 @@ msgstr "precio de venta"
 msgid "shoemaker"
 msgstr "zapatero"
 
+#: scripts/backup_data.py
+msgid "show this help and quit"
+msgstr "muestra esta ayuda y sale"
+
 #: app/models/professions.py
 msgid "smith"
 msgstr "herrero"
@@ -1701,6 +1745,11 @@ msgstr "respuesta inesperada de la API para {category}: lista de objetos ausente
 #, python-brace-format
 msgid "unexpected answer from the API for {category}: {count} item(s) without a name"
 msgstr "respuesta inesperada de la API para {category}: {count} objeto(s) sin nombre"
+
+#: scripts/backup_data.py
+#, python-brace-format
+msgid "unexpected arguments: {arguments}"
+msgstr "argumentos inesperados: {arguments}"
 
 #: app/views/ranking_table.py app/views/render.py
 msgid "unknown"
