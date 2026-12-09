@@ -89,11 +89,17 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow` and the price-entry dialogs |
+| `window.py` | `RankingWindow`: the choices at the top, the two tabs, and the price updates with their questions |
+| `ranking_table.py` | `RankingTable`: the ranked items in groups, their search and selection |
+| `resource_table.py` | `ResourceTable`: the resource prices, in the order the headers choose |
+| `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
+| `colors.py` | The window's colours |
 | `update_log.py` | The window's log of an update, worded as the terminal prints it |
 | `ui.py` | The terminal's prompts and input checks |
 | `render.py` | The terminal's output (Rich markup) and price formatting |
 | `refresh_cli.py` | The terminal's side of a price update: shows its events, asks for prices |
+| `terminal_options.py` | The terminal menu's options 1–5 |
+| `terminal_update.py` | The terminal's side of the update steps: questions, the game's readers, the desktop, e-mail |
 
 ## Starting up
 
@@ -103,7 +109,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## The terminal menu
 
-Each menu entry is a function of `main.py`: `option1` to `option5`, then `choose_server`, `toggle_automation` and `quit`. This is what each does, and where it is in the window:
+The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation` and `quit` (`main.py`). This is what each does, and where it is in the window:
 
 | Option | Menu text | What it does | In the window |
 |---|---|---|---|
@@ -120,7 +126,7 @@ Each menu entry is a function of `main.py`: `option1` to `option5`, then `choose
 
 Options 1, 4 and 5 share one path, whichever interface starts them:
 
-1. The interface calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) with an `UpdateIO`. This is how the steps ask questions and show messages without knowing which interface they are in. `main.update_io` builds it for the terminal, and `PriceUpdate` builds it for the window.
+1. The interface calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) with an `UpdateIO`. This is how the steps ask questions and show messages without knowing which interface they are in. `terminal_update.update_io` builds it for the terminal, and `PriceUpdate` builds it for the window.
 2. The names are grouped by market (equipment, resources, consumables) using the catalogue. For each market, `update_market` tells the player which market to open and waits until it is ready.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the names:
    - **Recent prices** are kept, in option 1 only.

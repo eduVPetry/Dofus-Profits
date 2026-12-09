@@ -30,7 +30,9 @@ from app.models.price_book import AnyPriceBook, PriceBook
 from app.models.ranking import SORTS
 from app.services import auto, clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
-from app.views.window import RESOURCE_PRICE, PriceListDialog, RankingWindow
+from app.views.price_dialogs import PriceListDialog
+from app.views.resource_table import RESOURCE_PRICE
+from app.views.window import RankingWindow
 
 RECIPES = {
     "Espada": {"level": 10, "recipe": {"Ferro": 3, "Madeira": 2}},
@@ -209,7 +211,7 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     assert prompts.asked == [("market", "equipamentos"), ("market", "recursos")]
     assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
     assert app.resources()["Madeira"]["price"] == 50
-    assert window.shown_resources() == [("Ferro", "100"), ("Madeira", "50")]  # the resources tab too
+    assert window.resources.shown() == [("Ferro", "100"), ("Madeira", "50")]  # the resources tab too
     log = _log(window)
     assert log[:3] == [
         "Iniciando a extração de preços de itens craftáveis.",
@@ -221,7 +223,7 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     assert "[2/2] Preço de compra de [Madeira]: 50" in log
     assert log[-1] == DONE
     # Ranked again with the new prices; the window is unlocked
-    assert window.shown()["Classificação"] == ["Machado", "Espada"]
+    assert window.table.shown()["Classificação"] == ["Machado", "Espada"]
     assert window.running is None and window.update_prices.isEnabled() and window.server.isEnabled()
     assert not window.stop.isEnabled() and window.progress.isHidden()
     assert app.desktop.closed == app.desktop.sessions == 2  # each market's session ended cleanly
@@ -626,7 +628,7 @@ def test_rereading_the_selected_items_reads_them_even_when_recent(app: App, qt: 
     assert not window.reread_items.isEnabled()  # nothing selected
 
     _select(window.table, {"Espada", "Arco"})
-    assert set(window.selected_items()) == {"Arco", "Espada"}
+    assert set(window.table.selected_items()) == {"Arco", "Espada"}
     window.reread_items.click()
 
     assert questions[0].startswith("Reler o preço de venda de 2 item(ns) selecionado(s), mesmo os recentes?")
@@ -657,7 +659,7 @@ def test_rereading_the_selected_resources_reads_them_even_when_recent(app: App, 
         ("offer", "recursos"),
         ("list", "Preço de compra", "recursos", [("Couro", 10)]),  # not read: typed at the end
     ]
-    assert window.shown_resources() == [("Couro", "15"), ("Ferro", "120"), ("Madeira", "10")]
+    assert window.resources.shown() == [("Couro", "15"), ("Ferro", "120"), ("Madeira", "10")]
     assert _log(window)[-1] == DONE
 
 
@@ -695,16 +697,16 @@ def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QAppl
     window = _window(app, FakePrompts(), levels=(1, 200))
     _select(window.table, {"Espada", "Arco"})
     window.table.setCurrentItem(window.table.selectedItems()[0], 0, QItemSelectionModel.SelectionFlag.NoUpdate)
-    current = window.selected_item()
+    current = window.table.selected_item()
     _select(window.resources, {"Couro"})
 
     window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost): ranked in another order
     window.sort_resources_by_column(RESOURCE_PRICE)
     window.reload.click()
 
-    assert set(window.selected_items()) == {"Espada", "Arco"}
-    assert window.selected_item() == current and current is not None  # Editar preços still acts on it
-    assert window.selected_resources() == ["Couro"]
+    assert set(window.table.selected_items()) == {"Espada", "Arco"}
+    assert window.table.selected_item() == current and current is not None  # Editar preços still acts on it
+    assert window.resources.selected() == ["Couro"]
 
 
 def test_declining_a_reread_reads_nothing(app: App, qt: QApplication) -> None:
@@ -752,16 +754,16 @@ def test_every_item_lists_the_recipes_without_a_price_too(app: App, qt: QApplica
     app.write_recipes("ferreiro", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})  # no level
     app.write_items("ferreiro", {"Machado": {"sell_price": 900, "time_updated": ts(1)}})
     window = _window(app, FakePrompts(), levels=(1, 30))
-    assert window.shown() == {INCOMPLETE: ["Machado"]}  # no ingredient prices: incomplete
+    assert window.table.shown() == {INCOMPLETE: ["Machado"]}  # no ingredient prices: incomplete
 
     window.every_item.setChecked(True)
 
-    assert window.shown() == {INCOMPLETE: ["Machado", "Espada"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
+    assert window.table.shown() == {INCOMPLETE: ["Machado", "Espada"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
     window.last_level.setValue(200)
-    assert window.shown()[INCOMPLETE] == ["Machado", "Espada", "Arco"]  # each listed once
+    assert window.table.shown()[INCOMPLETE] == ["Machado", "Espada", "Arco"]  # each listed once
 
     window.every_item.setChecked(False)
-    assert window.shown() == {INCOMPLETE: ["Machado"]}
+    assert window.table.shown() == {INCOMPLETE: ["Machado"]}
 
 
 def test_updating_selected_items_reads_them_and_their_ingredients(app: App, qt: QApplication) -> None:
@@ -784,7 +786,7 @@ def test_updating_selected_items_reads_them_and_their_ingredients(app: App, qt: 
     assert app.items("ferreiro")["Arco"]["sell_price"] == 3000
     window.every_item.setChecked(False)
     window.item_search.setText("")
-    assert window.shown() == {"Classificação": ["Arco"]}  # listed now, ranked with its prices
+    assert window.table.shown() == {"Classificação": ["Arco"]}  # listed now, ranked with its prices
 
 
 def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication) -> None:
@@ -796,7 +798,7 @@ def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication)
 
     assert app.market.calls == [("equipamentos", "Arco")]  # not found
     window.every_item.setChecked(False)
-    assert window.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as the terminal does
+    assert window.table.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as the terminal does
 
 
 def test_selected_items_that_cannot_be_kept_listed_start_nothing(
