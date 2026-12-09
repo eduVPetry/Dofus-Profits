@@ -1,7 +1,9 @@
 """Recipes and the game's catalogue, downloaded from the community API (api.dofusdu.de).
 
-Every category is fetched and checked before anything is written, so a failed download
-leaves the files on disk as they were.
+Each download fetches every game language at once (the same items and ids in each, their names in
+that language), so changing the game's language later needs no download. Every category of every
+language is fetched and checked before anything is written, so a failed download leaves the files
+on disk as they were.
 """
 
 from __future__ import annotations
@@ -14,10 +16,11 @@ from urllib3.util.retry import Retry
 
 from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from ..models.io_utils import save_by_id
+from ..models.languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
 from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
 
-BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
+API = "https://api.dofusdu.de/dofus3/v1"
 
 HEADERS: dict[str, str] = {"accept": "application/json"}
 PARAMS: dict[str, str | int] = {
@@ -26,11 +29,21 @@ PARAMS: dict[str, str | int] = {
     "filter[max_level]": 200,
 }
 
-CATEGORIES: dict[str, str] = {
-    "equipments": f"{BASE}/equipment/all",
-    "resources": f"{BASE}/resources/all",
-    "consumables": f"{BASE}/consumables/all",
+# Each category's path under the API's items, in any language
+CATEGORY_PATHS: dict[str, str] = {
+    "equipments": "equipment/all",
+    "resources": "resources/all",
+    "consumables": "consumables/all",
 }
+
+
+def category_urls(language: str) -> dict[str, str]:
+    """Each category's address in a game ``language`` (``pt``, ``en``, ``fr`` or ``es``): the
+    same items and ids in each, their names and types' names in that language."""
+    if language not in GAME_LANGUAGES:
+        raise ValueError(f"unknown game language: {language!r}")
+    return {category: f"{API}/{language}/items/{path}" for category, path in CATEGORY_PATHS.items()}
+
 
 # The market of each category's items, as the rest of the program names it
 CATEGORY_MARKETS: dict[str, str] = {
@@ -83,10 +96,11 @@ def validate_payload(category: str, payload: object) -> dict[str, Any]:
     return payload
 
 
-def download_all(session: requests.Session) -> dict[str, dict[str, Any]]:
-    """Every category's items, fetched and checked; any failure raises ApiError before anything is written."""
+def download_all(session: requests.Session, language: str = GAME_LANGUAGE_DEFAULT) -> dict[str, dict[str, Any]]:
+    """Every category's items in ``language``, fetched and checked; any failure raises ApiError
+    before anything is written."""
     data: dict[str, dict[str, Any]] = {}
-    for category, url in CATEGORIES.items():
+    for category, url in category_urls(language).items():
         try:
             payload = fetch_json(session, url, PARAMS)
         except requests.RequestException as exc:
@@ -150,28 +164,31 @@ def build_recipes_by_id(
 
 
 def download_from_api() -> None:  # pragma: no mutate
-    """Download the catalogue and the recipes, by item id, and save them, replacing the files of the
-    last download (``data/game/``). The old files by name (``data/recipes/``, ``data/game_data/``)
-    are no longer written: nothing reads them."""
+    """Download the recipes, by item id, and the catalogue in every game language, and save them,
+    replacing the files of the last download (``data/game/``). The recipes are the same in every
+    language (sorted by the type's id): they are built from the Portuguese download. The old files
+    by name (``data/recipes/``, ``data/game_data/``) are no longer written: nothing reads them."""
     print("Atualizando as receitas pela API.")
 
     session = make_session()
 
-    # Fetch and validate all categories before writing anything: a failure halfway must not
-    # leave a mix of new and old files
+    # Fetch and validate every category of every language before writing anything: a failure
+    # halfway must not leave a mix of new and old files
     print("→ Baixando categorias...")
-    data = download_all(session)
+    data = {language: download_all(session, language) for language in GAME_LANGUAGES}
 
     print("→ Construindo mapa de IDs e receitas...")
-    items = build_game_items(data)
-    recipes = build_recipes_by_id(items, *data.values())
+    catalogues = {language: build_game_items(payloads) for language, payloads in data.items()}
+    default = data[GAME_LANGUAGE_DEFAULT]
+    recipes = build_recipes_by_id(catalogues[GAME_LANGUAGE_DEFAULT], *default.values())
     if not any(recipes.values()):
         raise ApiError("a API não retornou nenhuma receita reconhecível")
 
     print("→ Salvando arquivos...")
     for profession, by_id in recipes.items():
         save_by_id(by_id, get_game_recipes_path(profession))
-    save_by_id(items, get_game_items_path())
+    for language, items in catalogues.items():
+        save_by_id(items, get_game_items_path(language))
 
     print("Receitas atualizadas pela API.", end="\n\n")
 

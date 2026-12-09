@@ -6,8 +6,8 @@ Three files under ``<data root>/config`` (see app/models/path_utils.py):
 * ``local.yaml``  — per-user settings written by the user, git-ignored: the ntfy topic
   that notifications go to. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
-  of the last API refresh, and whether prices are read from the game (the player's
-  choice, switched in the menu). Optional. Older versions kept ``last_scraped`` in
+  of the last API refresh, whether prices are read from the game, and the game's
+  language (the player's choices, switched in the menu). Optional. Older versions kept ``last_scraped`` in
   ``config.yaml``; a value left there is ignored, since the program never writes that file.
 
 Two settings had names that said "scraping", though the program has always used the API:
@@ -31,6 +31,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
 from .io_utils import CorruptDataFileError, DataFileReadError, InvalidDataError, atomic_write_text
+from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import PROFESSION_TO_ITEM_TYPE
 
@@ -61,6 +62,20 @@ class NotificationSettings:
     server: str = DEFAULT_NTFY_SERVER
 
 
+# The markets whose names a blacklist holds, as config.yaml names them
+BLACKLIST_MARKETS = ("resources", "equipment", "consumables")
+
+
+@dataclass(frozen=True, slots=True)
+class Blacklists:
+    """The names always typed in one game language, per market: OCR misreads different names in
+    each language."""
+
+    resources: list[str] = field(default_factory=list)
+    equipment: list[str] = field(default_factory=list)
+    consumables: list[str] = field(default_factory=list)
+
+
 # Reading prices from the game is the player's choice, since automating the game client may
 # break the game's terms of service. It stays on by default until the first public release,
 # when the default becomes typing the prices.
@@ -75,14 +90,18 @@ class Config:
     professions: list[str] = field(default_factory=list)
     thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))
     last_api_update: datetime | None = None
-    resources_blacklist: list[str] = field(default_factory=list)
-    equipment_blacklist: list[str] = field(default_factory=list)
-    consumables_blacklist: list[str] = field(default_factory=list)
+    blacklists: dict[str, Blacklists] = field(default_factory=dict)  # per game language; none: nothing always typed
     notifications: NotificationSettings | None = None
     automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
+    game_language: str = GAME_LANGUAGE_DEFAULT  # the game's language (state.yaml): the names shown, typed and read
 
     # Runtime only
     current_server: str = ""
+
+    @property
+    def blacklist(self) -> Blacklists:
+        """The names always typed in the game's language."""
+        return self.blacklists.get(self.game_language, Blacklists())
 
 
 # ---------------------------------------------------------------- reading
@@ -122,13 +141,16 @@ def _is_text(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
 
-def _text_list(raw: dict[str, Any], key: str, problems: list[str], *, required: bool) -> list[str]:
-    """The list of non-blank strings under ``key``; a wrong value is added to ``problems``."""
+def _text_list(
+    raw: dict[str, Any], key: str, problems: list[str], *, required: bool, label: str | None = None
+) -> list[str]:
+    """The list of non-blank strings under ``key``; a wrong value is added to ``problems``, named
+    ``label`` (``key`` by default)."""
     value = raw.get(key)
     if value is None and not required:
         return []
     if not isinstance(value, list) or not all(_is_text(v) for v in value) or (required and not value):
-        problems.append(f"'{key}' deve ser uma lista {'não vazia ' if required else ''}de textos")
+        problems.append(f"'{label or key}' deve ser uma lista {'não vazia ' if required else ''}de textos")
         return []
     return [str(v) for v in value]
 
@@ -185,6 +207,48 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     return Thresholds(*hours)
 
 
+def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklists]:
+    """The ``blacklists`` section: per game language, the names always typed in each market. Older
+    files listed them as ``resources_blacklist``, ``equipment_blacklist`` and ``consumables_blacklist``,
+    in Portuguese: still read as Portuguese's."""
+    old_keys = [f"{market}_blacklist" for market in BLACKLIST_MARKETS]
+    section = raw.get("blacklists")
+    if section is None:
+        if not any(key in raw for key in old_keys):
+            return {}
+        return {
+            GAME_LANGUAGE_DEFAULT: Blacklists(*(_text_list(raw, key, problems, required=False) for key in old_keys))
+        }
+    if any(key in raw for key in old_keys):
+        problems.append(f"'blacklists' substitui {', '.join(old_keys)}: deixe só 'blacklists'")
+    if not isinstance(section, dict):
+        problems.append(f"'blacklists' deve ser um mapeamento por idioma do jogo ({', '.join(GAME_LANGUAGES)})")
+        return {}
+    lists: dict[str, Blacklists] = {}
+    for language, markets in section.items():
+        if not isinstance(language, str) or language not in GAME_LANGUAGES:
+            problems.append(
+                f"'blacklists' tem um idioma desconhecido: {language} (conhecidos: {', '.join(GAME_LANGUAGES)})"
+            )
+            continue
+        if markets is None:
+            markets = {}
+        if not isinstance(markets, dict):
+            problems.append(f"'blacklists.{language}' deve ser um mapeamento com {', '.join(BLACKLIST_MARKETS)}")
+            continue
+        unknown = sorted(set(map(str, markets)) - set(BLACKLIST_MARKETS))
+        if unknown:
+            problems.append(f"'blacklists.{language}' tem chaves desconhecidas: {', '.join(unknown)}")
+        named = {str(k): v for k, v in markets.items()}
+        lists[language] = Blacklists(
+            *(
+                _text_list(named, market, problems, required=False, label=f"blacklists.{language}.{market}")
+                for market in BLACKLIST_MARKETS
+            )
+        )
+    return lists
+
+
 def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     """The settings of config.yaml, every problem in it reported at once."""
     problems: list[str] = []
@@ -200,9 +264,7 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
         servers=servers,
         professions=professions,
         thresholds=_thresholds(raw, problems),
-        resources_blacklist=_text_list(raw, "resources_blacklist", problems, required=False),
-        equipment_blacklist=_text_list(raw, "equipment_blacklist", problems, required=False),
-        consumables_blacklist=_text_list(raw, "consumables_blacklist", problems, required=False),
+        blacklists=_blacklists(raw, problems),
     )
     _raise_if_problems(path, problems)
     return config
@@ -234,6 +296,15 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
     return NotificationSettings(topic=topic, server=server.rstrip("/"))
 
 
+def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
+    """A game language of state.yaml, Portuguese when unset; a wrong value is added to ``problems``."""
+    language = state.get(key, GAME_LANGUAGE_DEFAULT)
+    if not isinstance(language, str) or language not in GAME_LANGUAGES:
+        problems.append(f"'{key}' deve ser um destes idiomas do jogo: {', '.join(GAME_LANGUAGES)}")
+        return GAME_LANGUAGE_DEFAULT
+    return language
+
+
 def load_config() -> Config:
     """Read and check the three files. A missing config.yaml or any invalid value raises
     ``InvalidDataError`` naming the file; local.yaml and state.yaml are optional.
@@ -253,9 +324,11 @@ def load_config() -> Config:
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
         problems.append("'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)")
+    game_language = _language(state, "game_language", problems)
     _raise_if_problems(state_path, problems)
     config.last_api_update = last_api_update
     config.automation = automation
+    config.game_language = game_language
 
     return config
 
@@ -273,6 +346,7 @@ def save_state(config: Config) -> None:
         {
             "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,
             "automation": config.automation,  # read prices from the game; switched in the menu
+            "game_language": config.game_language,  # switched in the menu
         },
         stream,
     )

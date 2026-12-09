@@ -15,10 +15,10 @@ import pytest
 from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
 
 import main
-from app.models.config import Config
+from app.models.config import Blacklists, Config
 from app.models.game_items import GameItems
 from app.models.io_utils import load_data
-from app.models.path_utils import get_resource_prices_path, get_state_path
+from app.models.path_utils import get_game_items_path, get_resource_prices_path, get_state_path
 from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import Reading
 from app.views import terminal_options
@@ -93,7 +93,7 @@ def test_the_menu_switches_reading_off_and_on_for_the_next_runs(app: App, capsys
     assert main.automation_label(app.config) == "desligada"
     assert "automation: false\n" in get_state_path().read_text(encoding="utf-8")  # kept for the next runs
     assert "Leitura automática de preços desligada" in capsys.readouterr().out
-    app.input.push(["8"])
+    app.input.push(["9"])
     main.menu(app.config)
     assert "7. Leitura automática de preços: desligada\n" in capsys.readouterr().out
 
@@ -133,8 +133,7 @@ def test_option1_refetches_only_stale_prices(app: App) -> None:
 
 
 def test_option1_blacklisted_names_are_priced_manually(app: App) -> None:
-    app.config.equipment_blacklist = ["Espada"]
-    app.config.resources_blacklist = ["Ferro"]
+    app.config.blacklists = {"pt": Blacklists(equipment=["Espada"], resources=["Ferro"])}
     app.market.prices = {"Madeira": 50}
 
     app.run(
@@ -410,7 +409,7 @@ def test_option1_shows_incomplete_calculation_when_an_ingredient_price_is_unknow
 
 
 def test_option1_skipped_blacklisted_price_stays_unknown(app: App) -> None:
-    app.config.equipment_blacklist = ["Espada"]
+    app.config.blacklists = {"pt": Blacklists(equipment=["Espada"])}
     app.market.prices = {"Ferro": 100, "Madeira": 50}
 
     app.run(terminal_options.option1, ["1", "1", "[Espada]", "s", "", "s"])  # empty answer = skip
@@ -541,7 +540,7 @@ def test_option4_reads_price_even_when_fresh(priced: App) -> None:
 
 
 def test_option4_blacklisted_item_is_priced_manually(priced: App) -> None:
-    priced.config.equipment_blacklist = ["Espada"]
+    priced.config.blacklists = {"pt": Blacklists(equipment=["Espada"])}
 
     priced.run(terminal_options.option4, [*OPTION4_ESPADA, priced.price_from_clipboard({"Espada": 1234})])
 
@@ -647,7 +646,7 @@ def test_option4_reads_each_item_in_its_own_market(app: App) -> None:
     app.write_catalogue(equipment=["Espada"], resources=["Tábua"], consumables=["Pão"])
     names = ["Pão", "Espada", "Tábua"]
     app.write_recipes("ferreiro", {n: {"recipe": {"Ferro": 1}} for n in names})
-    app.config.consumables_blacklist = ["Pão"]
+    app.config.blacklists = {"pt": Blacklists(consumables=["Pão"])}
     app.market.prices = {"Espada": 1000, "Tábua": 30}
 
     typed = "[pao] [Espada] [Tábua]"
@@ -775,7 +774,7 @@ def test_option5_uses_the_catalogue_spelling(app: App, capsys: pytest.CaptureFix
 
 def test_option5_blacklist_applies_however_the_name_is_typed(app: App) -> None:
     app.write_catalogue(equipment=["Espada"], resources=["Ferro"])
-    app.config.resources_blacklist = ["Ferro"]
+    app.config.blacklists = {"pt": Blacklists(resources=["Ferro"])}
 
     app.run(terminal_options.option5, ["[ferro]", app.price_from_clipboard({"Ferro": 120})])
 
@@ -810,7 +809,7 @@ def test_option5_a_name_like_two_reads_the_one_chosen(app: App, capsys: pytest.C
 
 
 def test_option5_blacklisted_resource_is_priced_manually(app: App) -> None:
-    app.config.resources_blacklist = ["Ferro"]
+    app.config.blacklists = {"pt": Blacklists(resources=["Ferro"])}
     app.market.prices = {"Madeira": 60}
 
     app.run(terminal_options.option5, ["[Ferro] [Madeira]", app.price_from_clipboard({"Ferro": 120})])
@@ -980,13 +979,87 @@ def test_the_option_after_the_servers_ends_the_program(app: App) -> None:
     assert excinfo.value.code == 0
 
 
-def test_the_main_menu_offers_options_1_to_8(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["0", "9", "8"])
+# ----------------------------------------------------------------------------- the game's language
+def test_changing_the_game_language_keeps_every_price_and_the_names_follow(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(main, "download_from_api", lambda: pytest.fail("nothing may be downloaded"))
+    app.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 3}, "level": 10}})
+    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_resources({"Ferro": {"price": 100, "time_updated": ts(1)}})
+    app.name_in("en", {"Espada": "Sword", "Ferro": "Iron"})  # as the last download brought them
+    before = app.view()
+    prices = (app.items_by_id("ferreiro"), app.resources_by_id())
 
-    assert main.menu(app.config) == 8
+    app.run(main.choose_game_language, ["2"])  # English
+
+    assert "game_language: en\n" in get_state_path().read_text(encoding="utf-8")  # kept for the next runs
+    assert "Idioma do jogo: English. Os nomes dos itens estão nesse idioma; os preços foram mantidos." in (
+        capsys.readouterr().out
+    )
+    assert app.view() == {"Sword": before["Espada"]}
+    app.run(terminal_options.option3, ["1"])
+    assert "[Iron]: 100" in capsys.readouterr().out
+    app.input.push(["9"])
+    main.menu(app.config)
+    assert "8. Idioma do jogo: English\n" in capsys.readouterr().out
+
+    app.run(main.choose_game_language, ["1"])  # and back
+
+    assert app.view() == before
+    assert (app.items_by_id("ferreiro"), app.resources_by_id()) == prices  # never written
+
+
+def test_in_another_game_language_prices_are_searched_and_typed_by_its_names(app: App) -> None:
+    app.name_in("en", {"Espada": "Sword", "Ferro": "Iron", "Madeira": "Wood"})
+    app.config.game_language = "en"
+    app.market.prices = {"Sword": 1000, "Iron": 100, "Wood": 50}
+    espada, ferro = app.id("Espada"), app.id("Ferro")
+
+    app.run(terminal_options.option1, [*OPTION1_ESPADA[:2], "[Sword]", *OPTION1_ESPADA[3:]])
+
+    assert app.market.names("equipamentos") == {"Sword"}  # the market's search, in the game's language
+    assert app.market.names("recursos") == {"Iron", "Wood"}
+    assert list(parse_items(app.displayed[-1])) == ["Sword"]
+    assert app.items_by_id("ferreiro")[espada]["sell_price"] == 1000  # saved by id, as in every language
+    assert app.resources_by_id()[ferro]["price"] == 100
+
+    app.market.prices = {"Sword": 1200}
+    app.run(terminal_options.option4, ["1", "[sword]", "s"])  # rereading, by the English name
+
+    assert app.items_by_id("ferreiro")[espada]["sell_price"] == 1200
+
+
+def test_choosing_the_same_game_language_or_back_changes_nothing(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.run(main.choose_game_language, ["1"])  # Portuguese, the current one
+    app.run(main.choose_game_language, ["5"])  # Voltar
+
     out = capsys.readouterr().out
-    assert out.count("entre 1 e 8") == 2
-    # Names that tell the price update and rereading apart, and the automation switch
+    assert "1. Português (atual)\n2. English\n3. Français\n4. Español\n5. Voltar\n" in out
+    assert app.config.game_language == "pt" and not get_state_path().exists()
+
+
+def test_a_game_language_never_downloaded_is_not_chosen(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    get_game_items_path("fr").unlink()  # downloaded by an older version, and no internet since
+
+    app.run(main.choose_game_language, ["3"])  # Français
+
+    assert (
+        "Os nomes em Français ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
+        "ao iniciar com internet. O idioma continua Português.\n"
+    ) in capsys.readouterr().out
+    assert app.config.game_language == "pt"
+
+
+def test_the_main_menu_offers_options_1_to_9(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.input.push(["0", "10", "9"])
+
+    assert main.menu(app.config) == 9
+    out = capsys.readouterr().out
+    assert out.count("entre 1 e 9") == 2
+    # Names that tell the price update and rereading apart, the automation switch and the game's language
     assert (
         "1. Atualizar preços e calcular lucros\n"
         "2. Ver classificação de itens\n"
@@ -995,7 +1068,8 @@ def test_the_main_menu_offers_options_1_to_8(app: App, capsys: pytest.CaptureFix
         "5. Reler preços de compra de recursos\n"
         "6. Escolher servidor\n"
         "7. Leitura automática de preços: ligada\n"
-        "8. Encerrar\n"
+        "8. Idioma do jogo: Português\n"
+        "9. Encerrar\n"
     ) in out
 
 

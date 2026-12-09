@@ -1296,6 +1296,88 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
     assert window.table.shown() == {} and window.server.isEnabled()
 
 
+# ---- the game's language, as the terminal's "Idioma do jogo"
+def _choose_language(window: RankingWindow, name: str) -> None:
+    """Choose a language in the box at the top, as the player does."""
+    index = window.game_language.findText(name)
+    window.game_language.setCurrentIndex(index)
+    window.game_language.activated.emit(index)
+
+
+def test_choosing_another_game_language_shows_its_names_and_keeps_the_prices(qt: QApplication, app: App) -> None:
+    app.write_config()
+    app.name_in("en", {"A": "A in English"})  # as the last download brought it
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+    assert window.game_language.currentText() == "Português"
+    before = _window_rows(window)
+
+    _choose_language(window, "English")
+
+    assert window.log.toPlainText() == (
+        "Idioma do jogo: English. Os nomes dos itens estão nesse idioma; os preços foram mantidos."
+    )
+    assert window.game_language.currentText() == "English" and window.server.isEnabled()
+    renamed = {
+        group: [("[A in English]", *row[1:]) if row[0] == "[A]" else row for row in rows]
+        for group, rows in before.items()
+    }
+    assert _window_rows(window) == renamed  # the same prices, by the new name
+    assert load_config().game_language == "en"
+
+    _choose_language(window, "Português")  # and back
+
+    assert _window_rows(window) == before
+
+
+def test_choosing_the_same_game_language_changes_nothing(qt: QApplication, app: App) -> None:
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+
+    _choose_language(window, "Português")
+
+    assert window.log.toPlainText() == "" and window.server.isEnabled()
+
+
+def test_a_game_language_never_downloaded_is_not_chosen_in_the_window(qt: QApplication, app: App) -> None:
+    get_game_items_path("es").unlink()  # downloaded by an older version, and no internet since
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+
+    _choose_language(window, "Español")
+
+    assert window.log.toPlainText() == (
+        "Os nomes em Español ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
+        "ao iniciar com internet. O idioma continua Português."
+    )
+    assert window.game_language.currentText() == "Português" and _cost(window, "A") == 400
+
+
+def test_a_game_language_that_cannot_be_saved_is_not_shown_as_chosen(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disco cheio")
+
+    monkeypatch.setattr(recipes, "save_state", full_disk)
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+
+    _choose_language(window, "Français")
+
+    assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
+    assert window.log.toPlainText().splitlines()[0] == (
+        "Erro em um arquivo de dados. A troca de idioma foi interrompida e o arquivo abaixo não foi alterado."
+    )
+    assert "Problema: disco cheio" in window.log.toPlainText()
+    assert window.server.isEnabled()
+
+
+def test_the_game_language_cannot_change_while_prices_are_updated(qt: QApplication, app: App) -> None:
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+
+    window._lock(True)
+    assert not window.game_language.isEnabled()
+    window._lock(False)
+    assert window.game_language.isEnabled()
+
+
 # ---- the conversion of the prices at start, as in the terminal
 OLD_SERVER = "orukam"
 

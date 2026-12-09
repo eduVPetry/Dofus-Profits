@@ -131,7 +131,7 @@ def option1(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    data = Profession.load(config.current_server, profession)
+    data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
 
     # Prompt user for option
     input_option = get_integer_input(
@@ -198,7 +198,7 @@ def option2(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    data = Profession.load(config.current_server, profession)
+    data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
 
     # Ask for sort option
     back = len(SORTS) + 1
@@ -234,7 +234,7 @@ def option3(config: Config) -> None:
     if sort_option == 3:
         return  # User chose to go back to main menu
 
-    catalogue = GameItems.load()
+    catalogue = GameItems.load(config.game_language)
     resources = PriceBook.resources(get_resource_prices_path(config.current_server))
     for item in resources.listing(catalogue.order, by_price=sort_option == 2):  # the window lists them alike
         print(f"[{catalogue.label(item)}]: {format_price(resources.price(item))}")
@@ -252,7 +252,7 @@ def option4(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    data = Profession.load(config.current_server, profession)
+    data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
 
     # Ask for the items to update: each the item the profession crafts, when it is one of several
     names = get_names_input('Itens ("[item1] [item2] [item3] ...") a serem atualizados: ')
@@ -280,7 +280,7 @@ def option5(config: Config) -> None:
     """
     (5) Reler preços de compra de recursos.
     """
-    catalogue = GameItems.load()
+    catalogue = GameItems.load(config.game_language)
     resources = PriceBook.resources(get_resource_prices_path(config.current_server))
 
     names = sorted(set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: ')))
@@ -297,5 +297,5 @@ def option5(config: Config) -> None:
             "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
         ),
     )
-    update_resources(resources, items, catalogue=catalogue, blacklist=config.resources_blacklist, io=io)
+    update_resources(resources, items, catalogue=catalogue, blacklist=config.blacklist.resources, io=io)
     # Items that use these resources are revalued whenever they are displayed: nothing derived is stored.

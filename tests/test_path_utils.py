@@ -51,6 +51,10 @@ def test_relative_override_is_resolved_once(monkeypatch: pytest.MonkeyPatch, tmp
         (lambda: path_utils.get_profession_path("talkasha", "alfaiate"), "data/servers/talkasha/alfaiate.json"),
         (lambda: path_utils.get_game_recipes_path("joalheiro"), "data/game/recipes/joalheiro.json"),
         (path_utils.get_game_items_path, "data/game/items.json"),
+        (lambda: path_utils.get_game_items_path("pt"), "data/game/items.json"),
+        (lambda: path_utils.get_game_items_path("en"), "data/game/items.en.json"),
+        (lambda: path_utils.get_game_items_path("fr"), "data/game/items.fr.json"),
+        (lambda: path_utils.get_game_items_path("es"), "data/game/items.es.json"),
         (lambda: path_utils.get_item_prices_path("talkasha", "alfaiate"), "data/prices/talkasha/alfaiate.json"),
         (lambda: path_utils.get_resources_path("talkasha"), "data/servers/talkasha/recursos.json"),
         (path_utils.get_config_path, "config/config.yaml"),
@@ -65,6 +69,12 @@ def test_every_helper_is_absolute_under_the_data_root(
     result = helper()
     assert result.is_absolute()
     assert result == tmp_path / expected
+
+
+@pytest.mark.parametrize("language", ["de", "PT", "", "../en"])
+def test_a_catalogue_in_an_unknown_language_has_no_path(language: str) -> None:
+    with pytest.raises(ValueError, match="unknown game language"):
+        path_utils.get_game_items_path(language)
 
 
 def test_data_left_in_the_old_folders_is_refused(tmp_path: Path) -> None:
