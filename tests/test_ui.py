@@ -5,6 +5,7 @@ from typing import Any, Callable, Sequence
 import pytest
 from pytest_mock import MockerFixture
 
+from app.models.numbers import parse_price
 from app.views.ui import (
     display_items,
     get_bool_input,
@@ -15,7 +16,6 @@ from app.views.ui import (
     get_profession_input,
     get_quantities_input,
     get_ready_input,
-    parse_price,
     rprint,
 )
 
@@ -179,7 +179,7 @@ def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: in
     mocker.patch("builtins.input", side_effect=answers)
     mock_rprint = mocker.patch("app.views.ui.rprint")
 
-    assert get_price_input("Preço: ") == expected
+    assert get_price_input("pt", "Preço: ") == expected
     assert mock_rprint.call_count == len(answers) - 1  # one message per rejected answer
 
 
@@ -187,13 +187,13 @@ def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: in
     "raw, expected", [("1500", 1500), ("1.500", 1500), (" 7 ", 7), ("1.234.567", 1234567), ("1", 1)]
 )
 def test_parse_price_accepts_whole_kamas(raw: str, expected: int) -> None:
-    assert parse_price(raw) == expected
+    assert parse_price(raw, "pt") == expected
 
 
 @pytest.mark.parametrize("raw", ["", "0", "1.5", "12.34", "-3", "abc", "1,500"])
 def test_parse_price_rejects_anything_else(raw: str) -> None:
     with pytest.raises(ValueError):
-        parse_price(raw)
+        parse_price(raw, "pt")
 
 
 # -------------------------

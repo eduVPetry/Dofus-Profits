@@ -7,7 +7,8 @@ from collections.abc import Sequence
 from rich.markup import escape
 
 from ..models.i18n import N_, _
-from ..models.pricing import Valuation, format_kamas
+from ..models.numbers import format_decimal, format_kamas
+from ..models.pricing import Valuation
 from ..models.profession import Row
 
 ITEM_COLOR = "#00AAFF"
@@ -66,7 +67,7 @@ def render_item(name: str, level: int | None, valuation: Valuation) -> str:
         if roi is None:
             lines.append(_("Lucro: {profit} Kamas").format(profit=amount))
         else:
-            lines.append(_("Lucro: {profit} Kamas (ROI: {roi}%)").format(profit=amount, roi=f"{roi:.2f}"))
+            lines.append(_("Lucro: {profit} Kamas (ROI: {roi}%)").format(profit=amount, roi=format_decimal(roi, 2)))
     return "\n".join(lines)
 
 

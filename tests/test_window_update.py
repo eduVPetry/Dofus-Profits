@@ -977,6 +977,7 @@ def _list(qt: QApplication) -> PriceListDialog:
         "Preço de compra",
         "recursos",
         [PriceRequest("Ferro", "Ferro", 1500), PriceRequest("Madeira", "Madeira (nível 20)", None)],
+        game_language="pt",
     )
 
 
