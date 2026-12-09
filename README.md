@@ -275,7 +275,7 @@ The backup copies the prices, recipes, catalogue and settings, checks each file 
 
 ## 🧹 Development
 
-To understand how the code is organized (layers, how a price update runs, the data, a glossary), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). To contribute (setup, checks, the code's rules, how to send a change), see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+To understand how the code is organized (layers, how a price update runs, the data, a glossary), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). To contribute (setup, checks, the code's rules, how to send a change), see [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ```bash
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
@@ -348,7 +348,8 @@ Dofus-Profits/
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template
-└── CONTRIBUTING.md      # How to contribute
+├── CONTRIBUTING.md      # How to contribute
+└── SECURITY.md          # How to report a vulnerability
 ```
 
 ---

@@ -81,6 +81,8 @@ python scripts/check_stubs.py   # the hand-written types in typings/ match the l
 
 ## Reporting a bug
 
+For a vulnerability, do not open an issue: follow [`SECURITY.md`](SECURITY.md).
+
 Use the bug report template. Say which interface (terminal or window), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
 
 ## Licence
