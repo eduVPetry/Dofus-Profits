@@ -137,11 +137,13 @@ class Rig:
         monkeypatch.setattr(auto, "sleep", self.time.sleep)  # the mouse path's small steps
         monkeypatch.setattr(auto, "random", lambda: 0.0)  # no extra correction movement
         monkeypatch.setattr(
-            auto, "_ocr_title", lambda cell, scale=3: self.titles.pop(0) if len(self.titles) > 1 else self.titles[0]
+            auto,
+            "_ocr_title",
+            lambda cell, scale=3, language="pt": self.titles.pop(0) if len(self.titles) > 1 else self.titles[0],
         )
         monkeypatch.setattr(auto, "_ocr", lambda cell: self.cells.pop(0))
         self.page = ""  # text OCR finds left of the market
-        monkeypatch.setattr(auto, "_ocr_page", lambda img: self.page)
+        monkeypatch.setattr(auto, "_ocr_page", lambda img, language="pt": self.page)
         session = Session(self.desktop, say=lambda text: None, sleep=self.time.sleep, monotonic=self.time.monotonic)
         session.start(lambda: True)
         monkeypatch.setattr(automation, "_current", session)
@@ -282,6 +284,32 @@ def test_price_panel_that_never_opens(monkeypatch: pytest.MonkeyPatch) -> None:
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click"]  # no Esc: no item window to close
 
 
+@pytest.mark.parametrize(
+    ("language", "notice"),
+    [
+        ("en", "This item is not currently for sale"),
+        ("fr", "Cet objet n'est pas en vente actuellement"),
+        ("es", "Este objeto no está actualmente en venta"),
+    ],
+)
+def test_item_nobody_is_selling_in_another_language(
+    monkeypatch: pytest.MonkeyPatch, language: str, notice: str
+) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT)
+    read_in: set[str] = set()
+
+    def ocr_page(img: ms.Img, language: str = "pt") -> str:
+        read_in.add(language)
+        return f"Aclou Mallet\n\n{notice}\n"
+
+    monkeypatch.setattr(auto, "_ocr_page", ocr_page)
+
+    assert auto.fetch_equipment_price("Aclou Mallet", language) == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
+    assert read_in == {language}
+    assert rig.actions()[-1] == "esc"
+
+
 def test_item_nobody_is_selling(monkeypatch: pytest.MonkeyPatch) -> None:
     # Windows run: Aclou Mallet's window opened without price rows and was left open
     rig = Rig(monkeypatch)
@@ -300,7 +328,7 @@ def test_a_notice_seen_once_is_not_believed(monkeypatch: pytest.MonkeyPatch) -> 
     rig = Rig(monkeypatch)
     rig.show(EMPTY, RESULT, RESULT, PANEL)  # the window says it for a moment, then shows the offers
     pages = iter(["Este item não está à venda no momento"])
-    monkeypatch.setattr(auto, "_ocr_page", lambda img: next(pages, ""))
+    monkeypatch.setattr(auto, "_ocr_page", lambda img, language="pt": next(pages, ""))
     rig.titles = ["Aclou Mallet"]
     rig.cells = ["2.660"]
 
@@ -312,17 +340,37 @@ def test_notice_outside_the_expected_area_is_found_after_the_wait(monkeypatch: p
     rig.show(EMPTY, RESULT)
     # Only the whole side of the screen (the full height) has it, e.g. the window was moved
     monkeypatch.setattr(
-        auto, "_ocr_page", lambda img: "Este item não está à venda" if img.shape[0] == RESULT.shape[0] else ""
+        auto,
+        "_ocr_page",
+        lambda img, language="pt": "Este item não está à venda" if img.shape[0] == RESULT.shape[0] else "",
     )
 
     assert auto.fetch_equipment_price("Aclou Mallet") == Reading(Outcome.NOT_FOUND, note=auto.NOT_FOR_SALE)
     assert rig.actions()[-1] == "esc"
 
 
+def test_the_title_is_read_in_the_game_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    read_in: set[str] = set()
+
+    def ocr_title(cell: ms.Img, scale: int = 3, language: str = "pt") -> str:
+        read_in.add(language)
+        return "Chapeau Pointu"
+
+    monkeypatch.setattr(auto, "_ocr_title", ocr_title)
+    rig.cells = ["3.200"]
+
+    assert auto.fetch_equipment_price("Chapeau Pointu", "fr") == price(3200)
+    assert read_in == {"fr"}
+
+
 def test_title_read_again_at_another_scale(monkeypatch: pytest.MonkeyPatch) -> None:
     rig = Rig(monkeypatch)
     rig.show(EMPTY, RESULT, PANEL)
-    monkeypatch.setattr(auto, "_ocr_title", lambda cell, scale=3: "Machado Vôr'Om" if scale == 4 else "Machado Vôr'0Om")
+    monkeypatch.setattr(
+        auto, "_ocr_title", lambda cell, scale=3, language="pt": "Machado Vôr'Om" if scale == 4 else "Machado Vôr'0Om"
+    )
     rig.cells = ["3.200"]
 
     assert auto.fetch_equipment_price("Machado Vôr'Om") == price(3200)
@@ -494,12 +542,30 @@ def test_title_ocr_falls_back_to_english(monkeypatch: pytest.MonkeyPatch) -> Non
         used.append(lang)
         return " Urtiga \n"
 
-    monkeypatch.setattr(auto, "_title_language", None)
+    monkeypatch.setattr(auto, "_installed_languages", None)
     monkeypatch.setattr(auto, "get_languages", lambda config: ["eng", "osd"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
     assert auto._ocr_title(np.zeros((36, 343, 3), np.uint8)) == "Urtiga"
     assert used == ["eng"]
+
+
+@pytest.mark.parametrize(("language", "tesseract"), [("pt", "por"), ("en", "eng"), ("fr", "fra"), ("es", "spa")])
+def test_titles_and_notices_are_read_in_the_game_language(
+    monkeypatch: pytest.MonkeyPatch, language: str, tesseract: str
+) -> None:
+    used: list[str] = []
+
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+        used.append(lang)
+        return ""
+
+    monkeypatch.setattr(auto, "_installed_languages", ["eng", "por", "fra", "spa"])
+    monkeypatch.setattr(auto, "image_to_string", image_to_string)
+
+    auto._ocr_title(np.zeros((36, 343, 3), np.uint8), language=language)
+    auto._ocr_page(np.zeros((40, 80, 3), np.uint8), language)
+    assert used == [tesseract, tesseract]
 
 
 def test_page_ocr_reads_scattered_text(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -509,7 +575,7 @@ def test_page_ocr_reads_scattered_text(monkeypatch: pytest.MonkeyPatch) -> None:
         configs.append(config)
         return "Este item"
 
-    monkeypatch.setattr(auto, "_title_language", "por")
+    monkeypatch.setattr(auto, "_installed_languages", ["por"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
     assert auto._ocr_page(np.zeros((40, 80, 3), np.uint8)) == "Este item"

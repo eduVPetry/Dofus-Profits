@@ -21,6 +21,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any, TypeVar, cast
 
 from PySide6.QtCore import QCoreApplication, QObject, Qt, Signal, Slot
@@ -153,14 +154,15 @@ STAGE_TEXT = {
 }
 
 
-def game_readers() -> dict[str, Reader]:
-    """Reading prices from the game, by market. Imported when an update starts: it needs OpenCV."""
+def game_readers(language: str) -> dict[str, Reader]:
+    """Reading prices from the game, by market, the game in ``language``. Imported when an update
+    starts: it needs OpenCV."""
     from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 
     return {
-        "equipamentos": fetch_equipment_price,
-        "recursos": fetch_resource_price,
-        "consumíveis": fetch_consumable_price,
+        "equipamentos": partial(fetch_equipment_price, language=language),
+        "recursos": partial(fetch_resource_price, language=language),
+        "consumíveis": partial(fetch_consumable_price, language=language),
     }
 
 
