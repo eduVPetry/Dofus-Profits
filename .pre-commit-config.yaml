@@ -1,3 +1,6 @@
+# `pre-commit install` sets up both: ruff and mypy before each commit, pytest before each push
+default_install_hook_types: [pre-commit, pre-push]
+
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
