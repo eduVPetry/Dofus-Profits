@@ -8,7 +8,7 @@
 
 Prices are read from the game's market by automation (mouse, keyboard and OCR) or typed by hand. Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
-The program is in Portuguese and works with the game in Portuguese: its menus and messages, the item names and the recipes it downloads are all in Portuguese. This README quotes the program's labels as they appear, with a translation.
+The program speaks Portuguese, and is being translated into English, French and Spanish (**Idioma do programa**, below; the texts are not translated yet, so they still show in Portuguese). The game may be played in any of the four languages (**Idioma do jogo**). This README quotes the program's labels as they appear in Portuguese, with a translation.
 
 > A tool for personal use. Automating the game may break *Dofus*'s terms of use; use it at your own risk.
 
@@ -74,8 +74,9 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 5. Reler preços de compra de recursos (read resource buy prices again) | Reads the given resources' prices again, even recent ones |
 | 6. Escolher servidor (choose server) | Changes the server |
 | 7. Leitura automática de preços (automatic price reading) | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
-| 8. Idioma do jogo (game language) | The language you play the game in: Português, English, Français or Español. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading is only ready in Portuguese for now: in another language, type the prices |
-| 9. Encerrar (quit) | Quits |
+| 8. Idioma do jogo (game language) | The language you play the game in: Português, English, Français or Español. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
+| 9. Idioma do programa (program language) | The language of the program's own menus and messages: Português, English, Français or Español, apart from the game's. It changes at once and is saved for next time |
+| 10. Encerrar (quit) | Quits |
 
 Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept `1500` or `1.500` (a dot separates thousands); leave a price empty to skip it.
 
@@ -90,7 +91,7 @@ uv run python window.py        # with uv
 python window.py               # with the environment activated
 ```
 
-The server and **Recarregar** (reload) are at the top; below are two tabs. Both show item and resource names in brackets, `[Espada]`, as the terminal does.
+The server, **Idioma do jogo** (game language), **Idioma do programa** (program language, as in the terminal: every text of the window changes at once) and **Recarregar** (reload) are at the top; below are two tabs. Both show item and resource names in brackets, `[Espada]`, as the terminal does.
 
 **Itens** (items) shows the **option 2 ranking**. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Nível, Preço de venda, Custo de craft, Lucro or ROI** (item, level, sell price, craft cost, profit, ROI), click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit×XP) are in **Ordenar por** (sort by), which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(invertida)" (reversed). The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups, as in the terminal.
 

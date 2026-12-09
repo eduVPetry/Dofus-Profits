@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from ..controllers.refresh import PriceRequest
 from ..models.dofus_types import ItemId
+from ..models.i18n import _
 from ..models.io_utils import DataFileError
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
@@ -98,14 +99,14 @@ class _PriceForm(QDialog):
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
         self.error.setWordWrap(True)
         self.error.hide()
-        close = QPushButton(self.tr("Fechar"))
+        close = QPushButton(_("Fechar"))
         close.setAutoDefault(False)  # Enter confirms a price; it does not close the dialog
         close.clicked.connect(self.reject)
         buttons = QHBoxLayout()
         buttons.addStretch()
         buttons.addWidget(close)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(self.tr("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
+        layout.addWidget(QLabel(_("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
         layout.addWidget(self._scroll)
         layout.addWidget(self.error)
         layout.addLayout(buttons)
@@ -123,12 +124,12 @@ class _PriceForm(QDialog):
     def _add(self, book: AnyPriceBook, item: ItemId, label: str) -> None:
         """Add a price field for ``item`` to the form, with its current price and status."""
         status = QLabel()
-        status.setMinimumWidth(status.fontMetrics().horizontalAdvance(self.tr("inválido, não salvo")))
+        status.setMinimumWidth(status.fontMetrics().horizontalAdvance(_("inválido, não salvo")))
         catalogue = self._data.catalogue
         edit = _PriceEdit(lambda: self._turn_of(field))
         field = PriceField(book, item, catalogue.name(item), catalogue.label(item), edit, status)
         self._show_current(field)
-        field.edit.textEdited.connect(lambda _: self._say(field, "", None))
+        field.edit.textEdited.connect(lambda _text: self._say(field, "", None))
         field.edit.returnPressed.connect(lambda: self._enter(field))
         field.edit.editingFinished.connect(lambda: self.confirm(field))
         row = QHBoxLayout()
@@ -148,9 +149,7 @@ class _PriceForm(QDialog):
         try:
             clipboard.copy(field.name)
         except PyperclipException as error:
-            self._show_error(
-                field, self.tr("Não foi possível copiar o nome para a área de transferência: {0}").format(error)
-            )
+            self._show_error(field, _("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
 
     def _enter(self, field: PriceField) -> None:
         """Enter in a field: confirm it, then go to the next field."""
@@ -177,10 +176,10 @@ class _PriceForm(QDialog):
         try:
             price = parse_price(text)
         except ValueError:
-            self._say(field, self.tr("inválido, não salvo"), LOSS_COLOR)
+            self._say(field, _("inválido, não salvo"), LOSS_COLOR)
             self._show_error(
                 field,
-                self.tr(
+                _(
                     "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
                     "ou deixe vazio para manter o preço atual."
                 ).format(bracketed(field.shown)),
@@ -189,10 +188,10 @@ class _PriceForm(QDialog):
         try:
             field.book.set_price(field.item, price)
         except DataFileError as error:
-            self._say(field, self.tr("não salvo"), LOSS_COLOR)
+            self._say(field, _("não salvo"), LOSS_COLOR)
             self._show_error(
                 field,
-                self.tr(
+                _(
                     "Não foi possível salvar o preço de {0}. O arquivo abaixo não foi alterado.\n"
                     "Arquivo: {1}\nProblema: {2}\n"
                     "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
@@ -200,7 +199,7 @@ class _PriceForm(QDialog):
             )
             return False
         self.saved.append(field.shown)
-        self._say(field, self.tr("salvo"), PROFIT_COLOR)
+        self._say(field, _("salvo"), PROFIT_COLOR)
         self._show_current(field)
         self._clear_error(field)
         return True
@@ -214,7 +213,7 @@ class _PriceForm(QDialog):
     # ---- what the dialog says
     def _show_current(self, field: PriceField) -> None:
         """Show the stored price as the empty field's placeholder."""
-        field.edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(field.book.price(field.item))))
+        field.edit.setPlaceholderText(_("atual: {0}").format(format_price(field.book.price(field.item))))
 
     def _say(self, field: PriceField, text: str, color: str | None) -> None:
         """Set the status next to a field (saved, refused…)."""
@@ -240,11 +239,11 @@ class PriceDialog(_PriceForm):
     def __init__(self, data: Profession, item: ItemId, parent: QWidget | None = None) -> None:
         super().__init__(data, parent)
         shown = bracketed(data.label(item))
-        self.setWindowTitle(self.tr("Preços de {0}").format(shown))
-        self._add(data.items, item, self.tr("Preço de venda de {0}").format(shown))
+        self.setWindowTitle(_("Preços de {0}").format(shown))
+        self._add(data.items, item, _("Preço de venda de {0}").format(shown))
         recipe = data.recipe(item)
         if recipe:
-            self._section(self.tr("Ingredientes (preço de compra por unidade)"))
+            self._section(_("Ingredientes (preço de compra por unidade)"))
         for resource, quantity in recipe.items():
             self._add(data.resources, resource, f"{bracketed(data.label(resource))} ×{quantity}")
         self._fit()
@@ -257,10 +256,10 @@ class ResourcePriceDialog(_PriceForm):
     def __init__(self, data: Profession, resources: Sequence[ItemId], parent: QWidget | None = None) -> None:
         super().__init__(data, parent)
         if len(resources) == 1:
-            self.setWindowTitle(self.tr("Preço de compra de {0}").format(bracketed(data.label(resources[0]))))
+            self.setWindowTitle(_("Preço de compra de {0}").format(bracketed(data.label(resources[0]))))
         else:
-            self.setWindowTitle(self.tr("Preços de compra de {0} recursos").format(len(resources)))
-        self._section(self.tr("Preço de compra por unidade"))
+            self.setWindowTitle(_("Preços de compra de {0} recursos").format(len(resources)))
+        self._section(_("Preço de compra por unidade"))
         for resource in resources:
             self._add(data.resources, resource, bracketed(data.label(resource)))
         self._fit()
@@ -277,22 +276,18 @@ class PriceListDialog(QDialog):
 
     def __init__(self, label: str, category: str, requests: Sequence[PriceRequest], parent: QWidget | None = None):
         super().__init__(parent)
-        self.setWindowTitle(self.tr("{0} — {1}").format(label, category))
+        self.setWindowTitle(_("{0} — {1}").format(label, _(category)))
         self.requests = list(requests)
         self.answers: list[int | None] = [None] * len(self.requests)
         self.edits: list[QLineEdit] = []
         self._copied: str | None = None
         form = QFormLayout()
         form.addRow(
-            QLabel(
-                self.tr(
-                    "Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."
-                )
-            )
+            QLabel(_("Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."))
         )
         for request in self.requests:
             edit = _PriceEdit(partial(self._turn_of, request.name))
-            edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(request.current)))
+            edit.setPlaceholderText(_("atual: {0}").format(format_price(request.current)))
             edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price, then Salvar
             form.addRow(bracketed(request.shown), edit)
             self.edits.append(edit)
@@ -300,7 +295,7 @@ class PriceListDialog(QDialog):
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
         self.error.setWordWrap(True)
         self.error.hide()
-        self.save = QPushButton(self.tr("Salvar"))
+        self.save = QPushButton(_("Salvar"))
         self.save.setAutoDefault(False)  # Enter goes to the next price; it does not close the dialog
         self.save.clicked.connect(self.accept)
         buttons = QHBoxLayout()
@@ -319,7 +314,7 @@ class PriceListDialog(QDialog):
         try:
             clipboard.copy(name)
         except PyperclipException as error:
-            self._show_error(self.tr("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
+            self._show_error(_("Não foi possível copiar o nome para a área de transferência: {0}").format(error))
 
     def done(self, result: int) -> None:
         """Salvar, Esc or closing: keep the answers if every price is valid; otherwise stay open."""
@@ -334,7 +329,7 @@ class PriceListDialog(QDialog):
             except ValueError:
                 edit.setFocus()
                 self._show_error(
-                    self.tr(
+                    _(
                         "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
                         "ou deixe vazio para manter o preço atual."
                     ).format(bracketed(request.shown))

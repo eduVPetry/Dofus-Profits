@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+from flow_harness import pseudo_language, untranslated
+
 from app.controllers.refresh import (
     BlacklistNotice,
     Event,
@@ -13,6 +16,7 @@ from app.controllers.refresh import (
     StepEnded,
     TypingNotice,
 )
+from app.models import i18n
 from app.views.update_log import UpdateLog
 
 
@@ -69,3 +73,25 @@ def test_a_step_ended_starts_the_next_line_afresh() -> None:
     lines, _ = _shown([ItemStarted(1, 1, "Preço de compra", "Ferro"), StepEnded(), PriceNotFound("Ferro", None)])
 
     assert lines == ["não encontrado"]  # no name left over from the step before
+
+
+def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) -> None:
+    pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
+    label, note = i18n._("Preço de venda"), i18n._("nenhuma oferta")  # as the update and the reader give them
+
+    lines, progress = _shown(
+        [
+            BlacklistNotice("equipamentos"),
+            TypingNotice("recursos"),
+            ItemStarted(1, 3, label, "Espada"),
+            PriceRead("Espada", 1500),
+            ItemStarted(2, 3, label, "Arco"),
+            PriceKept("Arco", None),
+            ItemStarted(3, 3, label, "Machado"),
+            ReadingSuspicious("Machado"),
+            PriceNotFound("Machado", note),
+            PriceNotFound("Machado", None),
+        ]
+    )
+
+    assert untranslated("\n".join([*lines, *(text for *_, text in progress)])) == []

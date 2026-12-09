@@ -24,9 +24,10 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any, TypeVar, cast
 
-from PySide6.QtCore import QCoreApplication, QObject, Qt, Signal, Slot
+from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..models.config import Config
+from ..models.i18n import N_, _
 from ..models.io_utils import DataFileError
 from ..services import automation, clipboard
 from ..services.automation import AutomationAborted, AutomationUnavailable, Backend, Session
@@ -40,11 +41,6 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 Reader = Callable[[str], Reading]  # reads one name's price in the open market (app/services/auto.py)
-
-
-def tr(text: str) -> str:
-    """Translate a text: the interface is to be offered in other languages too."""
-    return QCoreApplication.translate("PriceUpdate", text)
 
 
 class UpdateStopped(StoppedByPlayer):
@@ -135,13 +131,13 @@ class View:
     finished: Callable[[str], None]  # the update is over; the text says how
 
 
-PRICES_SAVED = "Os preços obtidos até aqui foram salvos."
+PRICES_SAVED = N_("Os preços obtidos até aqui foram salvos.")
 
 
 def data_file_error_text(error: DataFileError, stopped: str) -> str:
     """A data-file error as the terminal explains it: the file, the problem and how to restore a
     backup. ``stopped`` says what did not happen; the file itself was not written."""
-    return tr(
+    return _(
         "Erro em um arquivo de dados. {0} e o arquivo abaixo não foi alterado.\n"
         "Arquivo: {1}\nProblema: {2}\n"
         "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
@@ -149,8 +145,8 @@ def data_file_error_text(error: DataFileError, stopped: str) -> str:
 
 
 STAGE_TEXT = {
-    Stage.ITEMS: "Iniciando a extração de preços de itens craftáveis.",
-    Stage.INGREDIENTS: "Iniciando a extração de preços de recursos para o craft.",
+    Stage.ITEMS: N_("Iniciando a extração de preços de itens craftáveis."),
+    Stage.INGREDIENTS: N_("Iniciando a extração de preços de recursos para o craft."),
 }
 
 
@@ -198,17 +194,17 @@ class PriceUpdate:
 
     def run(self) -> None:
         """The whole update. Always ends with ``view.finished``, so the window is unlocked."""
-        message = tr("Atualização interrompida por um erro. {0}").format(tr(PRICES_SAVED))
+        message = _("Atualização interrompida por um erro. {0}").format(_(PRICES_SAVED))
         try:
             self.work(self._io())
-            message = tr("Atualização concluída.")
+            message = _("Atualização concluída.")
         except UpdateStopped:
-            message = tr("Atualização interrompida. {0}").format(tr(PRICES_SAVED))
+            message = _("Atualização interrompida. {0}").format(_(PRICES_SAVED))
         except AutomationAborted as abort:
-            message = tr("Automação interrompida: {0}. {1}").format(abort.reason, tr(PRICES_SAVED))
+            message = _("Automação interrompida: {0}. {1}").format(abort.reason, _(PRICES_SAVED))
         except DataFileError as error:
             # The damaged file is never written over: it may still be recovered
-            message = data_file_error_text(error, tr("A atualização foi interrompida"))
+            message = data_file_error_text(error, _("A atualização foi interrompida"))
         except Exception:
             logger.exception("the price update failed")
         finally:
@@ -255,7 +251,7 @@ class PriceUpdate:
     def _go_to_market(self, category: str) -> None:
         """Ask the user to open the market; declining stops the update."""
         self._check()
-        self._say(tr("Mercado de {0}.").format(category))
+        self._say(_("Mercado de {0}.").format(_(category)))
         if not self.bridge.call(self.prompts.go_to_market, category):
             raise UpdateStopped
 
@@ -271,14 +267,14 @@ class PriceUpdate:
             return []
         answers = self.bridge.call(self.prompts.ask_prices, label, category, list(requests))
         typed = sum(answer is not None for answer in answers)
-        self._say(tr("{0}: {1} de {2} preços digitados.").format(label, typed, len(answers)))
+        self._say(_("{0}: {1} de {2} preços digitados.").format(label, typed, len(answers)))
         return answers
 
     def _notify(self, notification: Notification) -> None:
         """Send the notification in the background, or log why none is sent."""
         settings = self.config.notifications
         if settings is None:
-            self._say(tr("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
+            self._say(_("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
             return
         send_notification_in_background(
             settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
@@ -287,7 +283,7 @@ class PriceUpdate:
     def _stage(self, stage: Stage) -> None:
         """Log the stage that begins (the items, or their ingredients)."""
         self._check()
-        self._say(tr(STAGE_TEXT[stage]))
+        self._say(_(STAGE_TEXT[stage]))
 
     def _session(self) -> AbstractContextManager[Session]:
         """A checked automation session on the real desktop (or the test's fake)."""
@@ -299,10 +295,10 @@ class PriceUpdate:
 
     def _report_unavailable(self, error: AutomationUnavailable) -> None:
         """Log why reading from the game is not possible; the prices can still be typed."""
-        self._say(tr("A leitura automática de preços não está disponível:"))
+        self._say(_("A leitura automática de preços não está disponível:"))
         for problem in error.problems:
             self._say(f"  - {problem}")
-        self._say(tr("Nenhum clique ou tecla foi enviado. Os preços podem ser digitados."))
+        self._say(_("Nenhum clique ou tecla foi enviado. Os preços podem ser digitados."))
 
     def _progress(self, event: Event) -> None:
         """Each step, for the view to show (``app/views/update_log.py`` writes it as the terminal does)."""

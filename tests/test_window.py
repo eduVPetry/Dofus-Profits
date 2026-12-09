@@ -14,18 +14,41 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import NOW, SERVER, App, parse_items, split_ranking, ts, unknown_level_names
+from flow_harness import (
+    CLOSE,
+    NOW,
+    OPEN,
+    SERVER,
+    App,
+    parse_items,
+    pseudo_language,
+    split_ranking,
+    translate_to,
+    ts,
+    unknown_level_names,
+)
 from pyperclip import PyperclipException
-from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QComboBox,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTabWidget,
+    QTreeWidget,
+    QWidget,
+)
 
 from app.controllers import recipes
 from app.controllers.conversion import Conversion, Converted, NeedsInternet
-from app.models import backup, price_book
+from app.controllers.refresh import PriceRequest
+from app.models import backup, i18n, price_book
 from app.models.backup import BackupError
-from app.models.config import load_config
+from app.models.config import load_config, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id, save_data
 from app.models.path_utils import (
@@ -44,7 +67,7 @@ from app.services import clipboard
 from app.services.game_api import ApiError
 from app.views import terminal_conversion, terminal_options
 from app.views import window as window_module
-from app.views.price_dialogs import PriceDialog, PriceField, ResourcePriceDialog
+from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
 from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
 from app.views.window import RankingWindow, StartDialogs
@@ -1373,9 +1396,161 @@ def test_the_game_language_cannot_change_while_prices_are_updated(qt: QApplicati
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
 
     window._lock(True)
-    assert not window.game_language.isEnabled()
+    assert not window.game_language.isEnabled() and not window.interface_language.isEnabled()
     window._lock(False)
-    assert window.game_language.isEnabled()
+    assert window.game_language.isEnabled() and window.interface_language.isEnabled()
+
+
+# ---- the interface's language, as the terminal's "Idioma do programa"
+ENGLISH = {
+    "Recarregar": "Reload",
+    "Itens": "Items",
+    "Nível": "Level",
+    "Classificação": "Ranking",
+    "ferreiro": "smith",
+    "Custo de Craft/XP": "Craft cost/XP",
+    "Idioma do programa": "Interface language",
+    "Idioma do programa: {language}.": "Interface language: {language}.",
+    "desconhecido": "unknown",
+}
+
+
+def _choose_interface_language(window: RankingWindow, name: str) -> None:
+    """Choose the program's language in the box at the top, as the player does."""
+    index = window.interface_language.findText(name)
+    window.interface_language.setCurrentIndex(index)
+    window.interface_language.activated.emit(index)
+
+
+def test_choosing_the_interface_language_changes_every_text_at_once_and_next_time(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
+    app.write_config()
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+    window.item_search.setText("a")
+    before = _window_rows(window)
+
+    _choose_interface_language(window, "English")
+
+    assert (app.config.interface_language, i18n.language()) == ("en", "en")
+    assert window.reload.text() == "Reload" and window.tabs.tabText(0) == "Items"
+    assert window.interface_language_label.text() == "Interface language"
+    assert window.table.headerItem().text(LEVEL) == "Level" and window.resources.headerItem().text(1) == "Level"
+    assert list(window.table.shown())[0] == "Ranking"  # the groups too
+    group = window.table.topLevelItem(0)
+    assert group is not None and group.text(NAME) == "Ranking (1 de 4)"  # with the search kept
+    assert window.profession.currentText() == "Smith"
+    assert window.sort.itemText(window.sort.findData(6)) == "Craft cost/XP"
+    assert window.edit_prices.text() == "Editar preços…"  # a text not translated yet: as written
+    assert window.statusBar().currentMessage() == "Interface language: English."
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"  # Qt's own buttons too
+    assert window.item_search.text() == "a"  # what the player chose stays
+    assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
+    assert saved_interface_language() == "en" and load_config().interface_language == "en"
+
+    _choose_interface_language(window, "Português")  # and back
+
+    assert window.reload.text() == "Recarregar" and _window_rows(window) == before
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Sim"
+    assert saved_interface_language() == "pt"
+
+
+def test_a_window_opened_in_another_language_shows_it(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
+    app.config.interface_language = "en"
+    i18n.set_language("en")  # as the window's start does, from state.yaml
+
+    window = _window(app)
+
+    assert window.interface_language.currentText() == "English" and window.reload.text() == "Reload"
+    assert window.resources.levels()[0] == "unknown"
+
+
+def test_an_interface_language_that_cannot_be_saved_is_still_shown_but_said(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disco cheio")
+
+    monkeypatch.setattr(window_module, "save_state", full_disk)
+    window = _window(app)
+
+    _choose_interface_language(window, "Español")
+
+    assert i18n.language() == "es"
+    assert window.statusBar().currentMessage().startswith("A escolha não foi salva para as próximas vezes")
+
+
+def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    window.statusBar().showMessage("antes")
+
+    _choose_interface_language(window, "Português")
+
+    assert window.statusBar().currentMessage() == "antes"
+
+
+@pytest.mark.parametrize("language, yes", [("pt", "&Sim"), ("en", "&Yes"), ("fr", "&Oui"), ("es", "&Sí")])
+def test_qts_own_buttons_follow_the_interface_language(qt: QApplication, language: str, yes: str) -> None:
+    window_module.translate_qt(language)
+
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == yes
+    window_module.translate_qt("pt")
+
+
+def _untranslated_widgets(root: QWidget) -> list[str]:
+    """The texts of ``root`` and its widgets (in ``Pseudo``) that were never translated: every
+    label, button, tooltip, placeholder, tab, header and list entry. The lists of servers and
+    languages hold names, and the price fields hold prices: none is translated."""
+    names = (root.server, root.game_language, root.interface_language) if isinstance(root, RankingWindow) else ()
+    texts: list[str] = [root.windowTitle()] if root.windowTitle() != "Dofus Profits" else []
+    for widget in [root, *root.findChildren(QWidget)]:
+        if widget in names or widget.objectName().startswith("qt_"):
+            continue
+        texts.append(widget.toolTip())
+        if isinstance(widget, (QLabel, QAbstractButton)):
+            texts.append(widget.text())
+        if isinstance(widget, QLineEdit):
+            texts.append(widget.placeholderText())
+        if isinstance(widget, QComboBox):
+            texts.extend(widget.itemText(i) for i in range(widget.count()))
+        if isinstance(widget, QTabWidget):
+            texts.extend(widget.tabText(i) for i in range(widget.count()))
+        if isinstance(widget, QTreeWidget):
+            header = widget.headerItem()
+            texts.extend(header.text(i) for i in range(widget.columnCount()))
+            rows = [widget.topLevelItem(i) for i in range(widget.topLevelItemCount())]
+            texts.extend(row.text(0) for row in rows if row is not None)
+    left = []
+    for text in texts:
+        bare = re.sub(r"\[[^\]]*\]|[\d\W_]", "", text.replace(OPEN, "").replace(CLOSE, ""))
+        if bare and not text.startswith(OPEN):
+            left.append(text)
+    return left
+
+
+def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
+    window = _window(app)
+    window.every_resource.setChecked(True)
+    window.show_prices()
+
+    assert _untranslated_widgets(window) == []
+    assert window.statusBar().currentMessage().startswith(OPEN)
+    assert window.progress.format().startswith(OPEN)
+    assert window.log.placeholderText().startswith(OPEN)
+    assert window._data is not None
+    dialogs: list[QWidget] = [
+        PriceDialog(window._data, app.id("E")),
+        ResourcePriceDialog(window._data, [app.id("Ferro")]),
+        ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")]),
+        PriceListDialog("Preço de venda", "equipamentos", [PriceRequest("A", "A", None)]),
+    ]
+    for dialog in dialogs:
+        assert _untranslated_widgets(dialog) == [], dialog
 
 
 # ---- the conversion of the prices at start, as in the terminal

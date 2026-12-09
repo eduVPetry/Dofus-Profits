@@ -51,9 +51,12 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 
-# Translations
+# Translations: the interface's are kept (app/locale/), the .mo files compiled from the .po by
+# scripts/translations.py, so the program runs from a checkout
 *.mo
 *.pot
+!app/locale/*.pot
+!app/locale/*/LC_MESSAGES/*.mo
 
 # Django stuff:
 *.log

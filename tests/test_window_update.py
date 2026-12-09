@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import App, ts
+from flow_harness import App, pseudo_language, ts, untranslated
 from pyperclip import PyperclipException
 from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
@@ -1140,3 +1140,32 @@ def test_the_start_asks_and_says_in_dialogs(app: App, qt: QApplication) -> None:
         "Os preços agora são guardados pelo código.\n\nConverter os preços agora?",
         "Nenhum preço foi convertido.",
     ]
+
+
+def test_every_text_of_an_update_is_translated(
+    app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, notifications: list[dict[str, Any]]
+) -> None:
+    pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
+    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)  # every notification, too
+    app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100}  # Madeira not read: offered to type
+    questions: list[str] = []
+    prompts = FakePrompts(confirm=_noting(questions), typed={"Madeira": 50})
+    window = _window(app, prompts)
+
+    window.update_prices.click()
+    app.market.prices["Madeira"] = 40
+    app.clock.advance(hours=13)  # every price old again, and every one read: the update's end is notified
+    window.update_prices.click()
+
+    # The label of each price list (the window's questions get the market as the files name it)
+    asked = [str(question[1]) for question in prompts.asked if question[0] == "list"]
+    texts = [
+        *questions,
+        *_log(window),
+        window.statusBar().currentMessage(),
+        *asked,
+        *(f"{n['title']}\n{n['message']}" for n in notifications),
+    ]
+    assert len(notifications) == 4  # after each market: the next one, prices to type, the end
+    # Item names come from the game: not marked
+    assert untranslated("\n".join(texts), "Espada", "Machado") == []

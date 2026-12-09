@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 from pytesseract import get_tesseract_version
 
+from ..models.i18n import _
 from . import auto, clipboard, kwin_focus, uinput_input
 from .automation import Window
 from .display_server import wayland_session
@@ -51,23 +52,29 @@ class DesktopBackend:
 
     # ---- capability probe
     def problems(self) -> list[str]:
-        """Why automated input cannot run here, in Portuguese for the player; empty when it can."""
+        """Why automated input cannot run here, in the interface's language; empty when it can."""
         problems: list[str] = []
         if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
             problems.append(
-                "nenhum servidor X disponível (DISPLAY não definido). Em Wayland a automação só funciona "
-                "com XWayland; em Wayland puro informe os preços manualmente"
+                _(
+                    "nenhum servidor X disponível (DISPLAY não definido). Em Wayland a automação só funciona "
+                    "com XWayland; em Wayland puro informe os preços manualmente"
+                )
             )
         else:
             try:
                 gui = auto._get_gui()
                 gui.screenshot(bbox=(0, 0, 1, 1))
             except Exception as exc:  # any backend failure means "unavailable", never a crash
-                problems.append(f"mouse, teclado ou captura de tela indisponíveis ({exc.__class__.__name__}: {exc})")
+                problems.append(
+                    _("mouse, teclado ou captura de tela indisponíveis ({kind}: {error})").format(
+                        kind=exc.__class__.__name__, error=exc
+                    )
+                )
         try:
             get_tesseract_version()
         except Exception:
-            problems.append("Tesseract OCR não encontrado (instale-o e verifique se está no PATH)")
+            problems.append(_("Tesseract OCR não encontrado (instale-o e verifique se está no PATH)"))
         if wayland_session():
             uinput_problem = uinput_input.problem()
             if uinput_problem is not None:
@@ -79,8 +86,9 @@ class DesktopBackend:
             clipboard.paste()
         except Exception as exc:
             problems.append(
-                f"área de transferência indisponível ({exc.__class__.__name__}). "
-                "No Linux é necessário xclip, xsel ou wl-clipboard"
+                _(
+                    "área de transferência indisponível ({kind}). No Linux é necessário xclip, xsel ou wl-clipboard"
+                ).format(kind=exc.__class__.__name__)
             )
         return problems
 
