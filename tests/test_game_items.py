@@ -3,9 +3,13 @@ cannot tell apart."""
 
 from __future__ import annotations
 
+import os
+
+import pytest
+
 from app.models.dofus_types import GameItem, ItemId
 from app.models.game_items import GameItems
-from app.models.io_utils import save_by_id
+from app.models.io_utils import DataFileError, save_by_id
 from app.models.path_utils import get_game_items_path
 
 CATALOGUE: dict[ItemId, GameItem] = {
@@ -105,3 +109,47 @@ def test_the_catalogue_is_loaded_from_the_downloaded_file() -> None:
     save_by_id(CATALOGUE, get_game_items_path())
 
     assert GameItems.load().ids_named("Astuto") == [45, 46]
+
+
+def test_the_catalogue_is_checked_again_only_when_its_file_changed() -> None:
+    path = get_game_items_path()
+    save_by_id(CATALOGUE, path)
+    first = GameItems.load()
+
+    assert GameItems.load() is first
+
+    # The same size and the same time: only the bytes tell that it changed
+    before = path.stat()
+    path.write_text(path.read_text(encoding="utf-8").replace("Espada", "Escudo"), encoding="utf-8")
+    os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert path.stat().st_size == before.st_size
+
+    assert GameItems.load().name(44) == "Escudo"
+
+
+def test_a_catalogue_damaged_after_it_was_read_is_refused() -> None:
+    path = get_game_items_path()
+    save_by_id(CATALOGUE, path)
+    GameItems.load()
+
+    path.write_text("{", encoding="utf-8")
+
+    with pytest.raises(DataFileError):
+        GameItems.load()
+
+
+def test_a_catalogue_removed_after_it_was_read_is_empty() -> None:
+    path = get_game_items_path()
+    save_by_id(CATALOGUE, path)
+    GameItems.load()
+
+    path.unlink()
+
+    assert len(GameItems.load()) == 0
+
+
+def test_each_game_language_has_its_own_catalogue() -> None:
+    save_by_id(CATALOGUE, get_game_items_path("pt"))
+    save_by_id({44: {"name": "Sword", "market": "equipamentos", "level": 7}}, get_game_items_path("en"))
+
+    assert (GameItems.load("pt").name(44), GameItems.load("en").name(44)) == ("Espada", "Sword")
