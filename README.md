@@ -259,6 +259,8 @@ O backup copia preços, receitas, catálogo e configurações, verifica cada arq
 
 ## 🧹 Desenvolvimento
 
+Para entender como o código está organizado (camadas, fluxo de uma atualização de preços, dados, glossário), veja [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (em inglês).
+
 ```bash
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 
