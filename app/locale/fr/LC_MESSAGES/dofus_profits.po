@@ -1693,6 +1693,11 @@ msgstr "un nombre entier à partir de {low}"
 msgid "um número inteiro entre {low} e {high}"
 msgstr "un nombre entier entre {low} et {high}"
 
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "{0} copiado para a área de transferência"
+msgstr "{0} copié dans le presse-papiers"
+
 #: app/controllers/servers.py
 #, python-brace-format
 msgid "{0} já está na lista de servidores."

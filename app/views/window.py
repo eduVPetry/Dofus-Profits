@@ -318,6 +318,7 @@ class RankingWindow(QMainWindow):
         # Items are chosen by name by listing every item of the profession, then searching and
         # selecting them; a recipe is never typed in the window
         self.every_item = QCheckBox()
+        self.every_item.setChecked(True)  # every item, priced or not, unless the player hides them
         self.update_selected = QPushButton()
         self.reread_items = QPushButton()
         self.every_resource = QCheckBox()

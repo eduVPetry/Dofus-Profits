@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
     QComboBox,
+    QDialog,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -463,6 +464,7 @@ def test_incomplete_items_say_what_is_missing(qt: QApplication, app: App) -> Non
 def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: App) -> None:
     app.config.servers = [SERVER, "outro"]
     window = _window(app)
+    window.every_item.setChecked(False)  # only the items with a price
 
     window.profession.setCurrentIndex(1)
     assert window.table.shown() == {RANKED: ["Chapéu"]}
@@ -473,6 +475,7 @@ def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: Ap
 
 def test_reload_reads_prices_changed_elsewhere(qt: QApplication, app: App) -> None:
     window = _window(app)
+    window.every_item.setChecked(False)  # only the items with a price
     assert INCOMPLETE in window.table.shown()
 
     app.write_items("ferreiro", {"E": {"sell_price": 5000, "time_updated": ts(0)}})
@@ -953,6 +956,30 @@ def test_each_name_goes_to_the_clipboard_when_its_turn_comes(qt: QApplication, a
     focus_in = QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason)
     QApplication.sendEvent(dialog.fields[1].edit, focus_in)
     assert copied == ["E", "Ferro"]
+
+
+def test_the_dialog_says_which_name_was_copied(qt: QApplication, app: App, copied: list[str]) -> None:
+    dialog = _dialog(qt, app)
+
+    dialog.fields[1].edit.setFocus()
+    qt.processEvents()
+
+    assert copied[-1] == "Ferro"
+    assert dialog.copied.isVisible() and dialog.copied.text() == "[Ferro] copiado para a área de transferência"
+
+
+def test_enter_in_the_last_price_saves_it_and_closes_the_dialog(qt: QApplication, app: App, copied: list[str]) -> None:
+    dialog = _dialog(qt, app)
+    sell, ferro = dialog.fields
+
+    _type(qt, sell, "1500")
+    assert dialog.isVisible() and ferro.edit.hasFocus()  # Enter: the next price
+    _type(qt, ferro, "abc")
+    assert dialog.isVisible()  # refused: the dialog stays open to say so
+    _type(qt, ferro, "30")
+
+    assert not dialog.isVisible() and dialog.result() == QDialog.DialogCode.Accepted
+    assert dialog.saved == ["E", "Ferro"]
 
 
 def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name(
@@ -1835,6 +1862,7 @@ def test_the_window_converts_locked_and_empty_then_reads_the_prices(qt: QApplica
     assert window.log.toPlainText() == "Convertendo os preços…\n" + terminal_conversion.converted_text(converted)
     assert window.statusBar().currentMessage() == f"Backup feito em {folder}."
     assert not window.updating_recipes and window.server.isEnabled() and _cost(window, "A") == 400
+    window.every_item.setChecked(False)  # only the items with a price
     window.server.setCurrentIndex(1)
     assert window.table.shown() == {RANKED: ["A"]}  # orukam's prices, copied
     window.close()
