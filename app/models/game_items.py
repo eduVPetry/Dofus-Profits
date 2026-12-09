@@ -16,7 +16,7 @@ from pathlib import Path
 from .dofus_types import MARKETS, GameItem, ItemId
 from .i18n import _
 from .io_utils import load_game_items
-from .languages import GAME_LANGUAGE_DEFAULT
+from .languages import ORIGINAL_GAME_LANGUAGE
 from .names import name_order, normalize_name
 from .path_utils import get_game_items_path
 
@@ -45,7 +45,7 @@ class GameItems:
         self._items = dict(items)
 
     @classmethod
-    def load(cls, language: str = GAME_LANGUAGE_DEFAULT) -> GameItems:
+    def load(cls, language: str = ORIGINAL_GAME_LANGUAGE) -> GameItems:
         """The downloaded catalogue in the game's ``language``; empty before the first download. The
         file is read every time, but checked again only when it changed (``_loaded``)."""
         path = get_game_items_path(language)

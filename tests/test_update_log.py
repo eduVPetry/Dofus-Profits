@@ -33,29 +33,29 @@ def _shown(events: list[Event]) -> tuple[list[str], list[tuple[int, int, str]]]:
 def test_each_name_is_one_line_and_moves_the_bar() -> None:
     lines, progress = _shown(
         [
-            ItemStarted(1, 4, "Preço de venda", "Espada"),
+            ItemStarted(1, 4, "Sell price", "Espada"),
             PriceRead("Espada", 1500),
-            ItemStarted(2, 4, "Preço de venda", "Arco"),
+            ItemStarted(2, 4, "Sell price", "Arco"),
             PriceKept("Arco", None),
-            ItemStarted(3, 4, "Preço de venda", "Machado"),
+            ItemStarted(3, 4, "Sell price", "Machado"),
             ReadingSuspicious("Machado"),
-            ItemStarted(4, 4, "Preço de venda", "Escudo"),
-            PriceNotFound("Escudo", "nenhuma oferta"),
+            ItemStarted(4, 4, "Sell price", "Escudo"),
+            PriceNotFound("Escudo", "no offer in any lot"),
             StepEnded(),
         ]
     )
 
     assert lines == [
-        "[1/4] Preço de venda de [Espada]: 1.500",
-        "[2/4] Preço de venda de [Arco]: desconhecido",
-        "[3/4] Preço de venda de [Machado]: leitura suspeita (preço de um dígito sem confirmação de outro lote)",
-        "[4/4] Preço de venda de [Escudo]: não encontrado (nenhuma oferta)",
+        "[1/4] Sell price of [Espada]: 1,500",
+        "[2/4] Sell price of [Arco]: unknown",
+        "[3/4] Sell price of [Machado]: suspicious reading (a one-digit price not confirmed by another lot)",
+        "[4/4] Sell price of [Escudo]: not found (no offer in any lot)",
     ]
     assert progress == [
-        (1, 4, "Preço de venda de [Espada]"),  # as the log names it
-        (2, 4, "Preço de venda de [Arco]"),
-        (3, 4, "Preço de venda de [Machado]"),
-        (4, 4, "Preço de venda de [Escudo]"),
+        (1, 4, "Sell price of [Espada]"),  # as the log names it
+        (2, 4, "Sell price of [Arco]"),
+        (3, 4, "Sell price of [Machado]"),
+        (4, 4, "Sell price of [Escudo]"),
     ]
 
 
@@ -63,21 +63,21 @@ def test_notices_are_lines_of_their_own() -> None:
     lines, progress = _shown([BlacklistNotice("resources"), TypingNotice("equipment")])
 
     assert lines == [
-        "Alguns recursos estão na blacklist: seus preços são digitados.",
-        "Leitura automática de preços desligada: digite os preços dos equipamentos.",
+        "The blacklist holds some resources: their prices are typed.",
+        "Automatic price reading is off: type the equipment prices.",
     ]
     assert progress == []
 
 
 def test_a_step_ended_starts_the_next_line_afresh() -> None:
-    lines, _ = _shown([ItemStarted(1, 1, "Preço de compra", "Ferro"), StepEnded(), PriceNotFound("Ferro", None)])
+    lines, _ = _shown([ItemStarted(1, 1, "Buy price", "Ferro"), StepEnded(), PriceNotFound("Ferro", None)])
 
-    assert lines == ["não encontrado"]  # no name left over from the step before
+    assert lines == ["not found"]  # no name left over from the step before
 
 
 def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) -> None:
     pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
-    label, note = i18n._("Preço de venda"), i18n._("nenhuma oferta")  # as the update and the reader give them
+    label, note = i18n._("Sell price"), i18n._("nenhuma oferta")  # as the update and the reader give them
 
     lines, progress = _shown(
         [

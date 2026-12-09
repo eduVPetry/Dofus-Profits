@@ -59,7 +59,7 @@ def test_failures_are_logged_not_raised(post: MagicMock, caplog: pytest.LogCaptu
     else:
         post.side_effect = error
     assert send_notification(**MESSAGE) is False
-    assert "Notificação não enviada" in caplog.text
+    assert "Notification not sent" in caplog.text
 
 
 def test_background_sends_are_awaited_at_exit(mocker: MockerFixture) -> None:

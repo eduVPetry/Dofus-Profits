@@ -24,7 +24,7 @@ import os
 from pathlib import Path
 
 from .i18n import _
-from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+from .languages import GAME_LANGUAGES, ORIGINAL_GAME_LANGUAGE
 from .professions import LEGACY_PROFESSION_NAMES
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
@@ -107,12 +107,12 @@ def get_game_dir() -> Path:
     return get_absolute_path(DATA_DIR / "game")
 
 
-def get_game_items_path(language: str = GAME_LANGUAGE_DEFAULT) -> Path:
+def get_game_items_path(language: str = ORIGINAL_GAME_LANGUAGE) -> Path:
     """The game's catalogue by item id in ``language``: names, markets, levels and types. Portuguese,
-    the default, keeps the name it always had (``items.json``); the others are ``items.<language>.json``."""
+    the original language, keeps the name it always had (``items.json``); the others are ``items.<language>.json``."""
     if language not in GAME_LANGUAGES:
         raise ValueError(f"unknown game language: {language!r}")
-    return get_game_dir() / ("items.json" if language == GAME_LANGUAGE_DEFAULT else f"items.{language}.json")
+    return get_game_dir() / ("items.json" if language == ORIGINAL_GAME_LANGUAGE else f"items.{language}.json")
 
 
 def get_game_recipes_dir() -> Path:

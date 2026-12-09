@@ -57,9 +57,9 @@ from app.services.market_reading import NOT_FOUND, Reading, price
 from app.views import terminal_options, terminal_update
 
 # ---------------------------------------------------------------- the interface's language
-# The tests read the program in Portuguese: every text they check then also goes through a
-# translation, where a text left out of the catalogue would show. English is the default
-TESTS_LANGUAGE = "pt"
+# The tests read the program in English, the language a new player starts in and the one the
+# texts are written in. tests/test_translations.py checks that every language translates them all
+TESTS_LANGUAGE = "en"
 
 
 def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, texts: Mapping[str, str]) -> None:
@@ -83,8 +83,8 @@ def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, t
 
 
 def numbers_in(monkeypatch: pytest.MonkeyPatch, language: str) -> None:
-    """Show the texts in Portuguese, as the tests read them, and the numbers as ``language`` writes them."""
-    i18n.set_language("pt")
+    """Show the texts in the tests' language and the numbers as ``language`` writes them."""
+    i18n.set_language(TESTS_LANGUAGE)
     monkeypatch.setattr(i18n, "_language", language)
 
 
@@ -324,28 +324,28 @@ class ShownItem:
     missing: list[str] = field(default_factory=list)  # empty for a complete calculation
 
 
-_VALUE = r"desconhecido|-?[\d.]+"
+_VALUE = r"unknown|-?[\d,]+"
 _ITEM_BLOCK = re.compile(
-    r"\[#00AAFF\]\\?\[(?P<name>.+?)\]\[/#00AAFF\](?: \(Nível (?P<level>\d+|desconhecido)\))?\n"
-    rf"Preço de Venda: (?P<sell>{_VALUE})\n"
-    rf"Custo de Craft: (?P<cost>{_VALUE})\n"
-    r"Lucro: (?:\[#[0-9A-F]+\](?P<profit>-?[\d.]+)\[/#[0-9A-F]+\] Kamas"
-    r"|\[#FF8C00\]cálculo incompleto\[/#FF8C00\] \(faltando: (?P<missing>[^\n]*)\))"
+    r"\[#00AAFF\]\\?\[(?P<name>.+?)\]\[/#00AAFF\](?: \(Level (?P<level>\d+|unknown)\))?\n"
+    rf"Sell price: (?P<sell>{_VALUE})\n"
+    rf"Craft cost: (?P<cost>{_VALUE})\n"
+    r"Profit: (?:\[#[0-9A-F]+\](?P<profit>-?[\d,]+)\[/#[0-9A-F]+\] Kamas"
+    r"|\[#FF8C00\]incomplete calculation\[/#FF8C00\] \(missing: (?P<missing>[^\n]*)\))"
 )
 
 
 def _kamas(text: str | None) -> int | None:
     """A price as the terminal shows it, back to a number; None when unknown."""
-    if text is None or text == "desconhecido":
+    if text is None or text == "unknown":
         return None
-    return int(text.replace(".", ""))
+    return int(text.replace(",", ""))
 
 
 def parse_items(rendered: str) -> dict[str, ShownItem]:
     """Parse the text passed to ``display_items`` into ``{name: ShownItem}`` (insertion order = display order)."""
     return {
         m["name"]: ShownItem(
-            level=int(m["level"]) if m["level"] and m["level"] != "desconhecido" else None,
+            level=int(m["level"]) if m["level"] and m["level"] != "unknown" else None,
             sell_price=_kamas(m["sell"]),
             craft_cost=_kamas(m["cost"]),
             profit=_kamas(m["profit"]),
@@ -357,21 +357,21 @@ def parse_items(rendered: str) -> dict[str, ShownItem]:
 
 def _blocks(rendered: str) -> dict[str, str]:
     """The ranking ("") and each "========== <title> ..." block, keyed by title."""
-    parts = re.split(r"^========== (Cálculo incompleto|Nível desconhecido)[^\n]*$", rendered, flags=re.MULTILINE)
+    parts = re.split(r"^========== (Incomplete calculation|Unknown level)[^\n]*$", rendered, flags=re.MULTILINE)
     blocks = {"": parts[0]}
     blocks.update(zip(parts[1::2], parts[2::2], strict=True))
     return blocks
 
 
 def split_ranking(rendered: str) -> tuple[list[str], list[str]]:
-    """Names in the ranking and names in the "Cálculo incompleto" block (not rankable by the sort)."""
+    """Names in the ranking and names in the "Incomplete calculation" block (not rankable by the sort)."""
     blocks = _blocks(rendered)
-    return list(parse_items(blocks[""])), list(parse_items(blocks.get("Cálculo incompleto", "")))
+    return list(parse_items(blocks[""])), list(parse_items(blocks.get("Incomplete calculation", "")))
 
 
 def unknown_level_names(rendered: str) -> list[str]:
-    """Names in the "Nível desconhecido" block (no level sort can place them)."""
-    return list(parse_items(_blocks(rendered).get("Nível desconhecido", "")))
+    """Names in the "Unknown level" block (no level sort can place them)."""
+    return list(parse_items(_blocks(rendered).get("Unknown level", "")))
 
 
 def ts(hours_ago: float) -> str:
@@ -396,6 +396,7 @@ class App:
             professions=["smith", "tailor"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
             interface_language=TESTS_LANGUAGE,
+            game_language="pt",  # the catalogue the tests write names the items in Portuguese
         )
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
         self.config.current_server = SERVER

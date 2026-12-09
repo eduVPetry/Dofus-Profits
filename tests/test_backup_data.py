@@ -166,7 +166,7 @@ def test_a_copy_that_does_not_match_its_original_fails_the_backup(
 
     monkeypatch.setattr(backup_data, "_sha256", damaged_copy)
 
-    with pytest.raises(backup_data.BackupError, match="Falha na verificação do arquivo copiado"):
+    with pytest.raises(backup_data.BackupError, match="The check of the copied file failed"):
         backup_data.backup(repo, dest)
 
 

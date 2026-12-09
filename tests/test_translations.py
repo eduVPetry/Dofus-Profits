@@ -255,7 +255,7 @@ def test_the_programs_own_files_are_read(language: str, quit: str) -> None:
 def test_a_language_the_program_does_not_know_is_refused() -> None:
     with pytest.raises(ValueError):
         i18n.set_language("it")
-    assert i18n.language() == "pt"
+    assert i18n.language() == "en"
 
 
 def test_a_constant_marked_is_translated_where_it_is_shown(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

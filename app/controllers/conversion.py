@@ -27,7 +27,7 @@ from pathlib import Path
 from ..models import backup
 from ..models.config import Config
 from ..models.game_items import GameItems
-from ..models.languages import GAME_LANGUAGE_DEFAULT
+from ..models.languages import ORIGINAL_GAME_LANGUAGE
 from ..models.price_copy import LeftOut, copy_server, read_old_prices, servers_to_copy
 from ..services.game_api import ApiError
 from .recipes import catalogue_downloaded, update_recipes
@@ -62,7 +62,7 @@ def conversion_needed() -> Conversion | None:
     servers = servers_to_copy()
     if not servers:
         return None
-    return Conversion(servers=servers, download=not catalogue_downloaded(GAME_LANGUAGE_DEFAULT))
+    return Conversion(servers=servers, download=not catalogue_downloaded(ORIGINAL_GAME_LANGUAGE))
 
 
 def convert(config: Config, conversion: Conversion, download: Callable[[], None]) -> Converted:
@@ -82,5 +82,5 @@ def convert(config: Config, conversion: Conversion, download: Callable[[], None]
         error = update_recipes(config, download)
         if error is not None:
             raise NeedsInternet(error)
-    catalogue = GameItems.load(GAME_LANGUAGE_DEFAULT)  # the old files name the items in Portuguese
+    catalogue = GameItems.load(ORIGINAL_GAME_LANGUAGE)  # the old files name the items in Portuguese
     return Converted(folder, {server: copy_server(server, catalogue) for server in conversion.servers})
