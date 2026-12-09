@@ -24,8 +24,7 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Callable
-from importlib import import_module
-from typing import Any
+from typing import TYPE_CHECKING
 
 from pytesseract import get_tesseract_version
 
@@ -33,13 +32,18 @@ from . import auto, clipboard, kwin_focus, uinput_input
 from .automation import Window
 from .display_server import wayland_session
 
+if TYPE_CHECKING:  # loaded at run time, on the platform that has them
+    from jeepney.io.blocking import DBusConnection
+    from Xlib.display import Display
+    from Xlib.xobject.drawable import Window as XWindow
+
 KWIN_SERVICE = "org.kde.KWin"
 DBUS_CALL_SECONDS = 2.0
 
 
 class DesktopBackend:
     def __init__(self) -> None:
-        self._x_display: Any = None
+        self._x_display: Display | None = None
         self._kwin: kwin_focus.FocusTracker | None = None
         self._kwin_tried = False  # once per session: a desktop without KWin is not asked again
 
@@ -102,12 +106,14 @@ class DesktopBackend:
 
     def _windows_active_window(self) -> Window | None:
         try:
-            window = import_module("pygetwindow").getActiveWindow()
+            from pygetwindow import getActiveWindow
+
+            window = getActiveWindow()
         except Exception:
             return None
         if window is None:
             return Window(handle=0, title="")
-        handle = getattr(window, "_hWnd", None)
+        handle: int | None = getattr(window, "_hWnd", None)
         process = _windows_process_name(handle) if handle is not None else ""
         return Window(
             handle=handle if handle is not None else id(window), title=str(window.title or ""), process=process
@@ -115,12 +121,13 @@ class DesktopBackend:
 
     def _x11_active_window(self) -> Window | None:
         try:
-            xlib_display = import_module("Xlib.display")
-            xlib_x = import_module("Xlib.X")
+            from Xlib import X as xlib_x
+            from Xlib import display as xlib_display
+
             if self._x_display is None:
                 self._x_display = xlib_display.Display()
             display = self._x_display
-            root = display.screen().root
+            root: XWindow = display.screen().root  # the screen's fields are untyped in Xlib
             prop = root.get_full_property(display.intern_atom("_NET_ACTIVE_WINDOW"), xlib_x.AnyPropertyType)
             if prop is None or not len(prop.value):
                 return None  # the window manager does not publish the focused window
@@ -185,9 +192,9 @@ class _JeepneyBus:
     """A D-Bus session connection for app/services/kwin_focus.py, with jeepney (Linux only, loaded at run time)."""
 
     def __init__(self) -> None:
-        self._jeepney: Any = import_module("jeepney")
-        self._unwrap: Any = import_module("jeepney.wrappers").unwrap_msg  # not exported by jeepney itself
-        self._connection: Any = import_module("jeepney.io.blocking").open_dbus_connection(bus="SESSION")
+        from jeepney.io.blocking import open_dbus_connection
+
+        self._connection: DBusConnection = open_dbus_connection(bus="SESSION")
 
     @property
     def name(self) -> str:
@@ -196,26 +203,29 @@ class _JeepneyBus:
     def call(
         self, path: str, interface: str, method: str, signature: str = "", body: tuple[object, ...] = ()
     ) -> tuple[object, ...]:
-        jeepney = self._jeepney
-        address = jeepney.DBusAddress(path, bus_name=KWIN_SERVICE, interface=interface)
-        message = jeepney.new_method_call(address, method, signature or None, body)
+        from jeepney import DBusAddress, new_method_call
+        from jeepney.wrappers import unwrap_msg  # not exported by jeepney itself
+
+        address = DBusAddress(path, bus_name=KWIN_SERVICE, interface=interface)
+        message = new_method_call(address, method, signature or None, body)
         reply = self._connection.send_and_get_reply(message, timeout=DBUS_CALL_SECONDS)
-        return tuple(self._unwrap(reply))  # raises DBusErrorResponse on an error reply
+        return tuple(unwrap_msg(reply))  # raises DBusErrorResponse on an error reply
 
     def next_call(self, timeout: float) -> tuple[str, str, tuple[object, ...]] | None:
-        jeepney = self._jeepney
+        from jeepney import HeaderFields, MessageFlag, MessageType, new_method_return
+
         try:
             message = self._connection.receive(timeout=timeout)
         except TimeoutError:
             return None
         header = message.header
-        if header.message_type != jeepney.MessageType.method_call:
+        if header.message_type != MessageType.method_call:
             return None  # e.g. the bus's own signals
-        if not header.flags & jeepney.MessageFlag.no_reply_expected:
-            self._connection.send(jeepney.new_method_return(message))
+        if not header.flags & MessageFlag.no_reply_expected:
+            self._connection.send(new_method_return(message))
         fields = header.fields
-        interface = fields.get(jeepney.HeaderFields.interface, "")
-        method = fields.get(jeepney.HeaderFields.member, "")
+        interface = fields.get(HeaderFields.interface, "")
+        method = fields.get(HeaderFields.member, "")
         return str(interface), str(method), tuple(message.body)
 
     def close(self) -> None:
