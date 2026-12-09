@@ -1,7 +1,0 @@
-# Differences between typings/ and the libraries that are meant (scripts/check_stubs.py).
-# One name per line, with its reason.
-
-# pynput: the controllers take a platform's options as **kwargs (on X, the display). The
-# application never passes any, so the stubs take none and mypy refuses one.
-pynput.keyboard.Controller.__init__
-pynput.mouse.Controller.__init__

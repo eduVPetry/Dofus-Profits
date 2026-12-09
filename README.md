@@ -268,7 +268,7 @@ ruff format .          # formatação
 mypy --platform linux . # tipos (modo strict), como no Linux
 mypy --platform win32 . # o mesmo, como no Windows (o código de cada sistema só é checado assim)
 deptry .               # dependências declaradas x usadas
-python scripts/check_stubs.py  # typings/ x as bibliotecas instaladas (--headless sem tela, como no CI)
+python scripts/check_stubs.py  # typings/ x as bibliotecas instaladas
 pre-commit install     # hooks antes de cada commit
 ```
 
@@ -321,7 +321,7 @@ Dofus-Profits/
 ├── docs/                # Auditoria do código e plano de implementação
 ├── scripts/             # backup_data.py (backup dos dados), check_stubs.py (checa typings/)
 ├── tests/
-└── typings/             # Tipos das bibliotecas sem tipos: só o que o app usa, checado por scripts/check_stubs.py
+└── typings/             # Tipos das bibliotecas sem tipos nem pacote types-*: só o que o app usa, checado por scripts/check_stubs.py
 ```
 
 ---
