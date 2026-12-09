@@ -33,7 +33,10 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "--cov --cov-report=term-missing -q"
+# In parallel, one worker per CPU (pytest-xdist): the suite takes 7 s instead of 23. pytest-cov
+# combines the workers' coverage, so the threshold applies to the whole suite. -n0 runs in one
+# process: quicker for a single file, as starting the workers takes about a second
+addopts = "-n auto --cov --cov-report=term-missing -q"
 testpaths = ["tests"]
 
 [tool.deptry]
@@ -70,6 +73,8 @@ source_paths = ["app"]
 # Not mutated: they need a desktop or the network (as in the coverage omit list), or have no logic
 do_not_mutate = ["app/services/desktop.py", "app/models/dofus_types.py"]
 pytest_add_cli_args_test_selection = ["tests"]
-# --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply
-pytest_add_cli_args = ["--no-cov", "--maxfail=1", "--disable-warnings", "-q"]
+# --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply. -n0: mutmut
+# runs pytest in its own process to see which tests reach each function, so not in workers (addopts
+# asks for them; these arguments come last and win)
+pytest_add_cli_args = ["--no-cov", "-n0", "--maxfail=1", "--disable-warnings", "-q"]
 timeout_constant = 20.0  # seconds added to each mutant's time limit (was tests_timeout = 20)
