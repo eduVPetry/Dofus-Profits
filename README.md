@@ -107,7 +107,7 @@ The server (with **+** and **−** to add a server or remove the one chosen, as 
 
 When the dialog closes, the ranking and the resources update. The window and the terminal can be open at the same time: a price saved by one does not undo the other's.
 
-**Atualizar preços…** (update prices) does **option 1** with what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. As in the terminal, it goes through the items first, then the ingredients, market by market, and recent prices are kept.
+**Atualizar preços…** (update prices) does **option 1** with what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. As in the terminal, it goes through the items first, then the ingredients, market by market, and recent prices are kept. In the Recursos tab, it updates instead the buy prices of every resource listed there, keeping the recent ones.
 
 - The window says which market to open in the game; click **Pronto** (ready) when it is open, or **Parar** (stop).
 - With **Ler preços do jogo automaticamente** (read prices from the game automatically) ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). Unticked, no click or key is sent and you type the prices. It is the same setting as the terminal's option 7, and it is saved.
@@ -116,7 +116,7 @@ When the dialog closes, the ranking and the resources update. The window and the
 - **Parar** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
 
-**Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("la" finds "Lã"). The search only changes what is shown: **Atualizar preços…** still uses the level range, and an item hidden by the search is neither read again nor edited.
+**Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("la" finds "Lã"). The search only changes what is shown: **Atualizar preços…** still uses the level range (in the Recursos tab, every resource listed), and an item hidden by the search is neither read again nor edited.
 
 **Reler preços selecionados** (read selected prices again) does **options 4 and 5** with what is selected (Ctrl or Shift selects several). In the Itens tab, it reads the items' sell prices again; in the Recursos tab, the resources' buy prices. It reads even recent prices again, as in the terminal, without the ingredients. The rest works as in **Atualizar preços…**: the market to open, the list of names not read, **Parar**. The selection is kept after the update.
 
