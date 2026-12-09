@@ -368,7 +368,7 @@ Dofus-Profits/
 │       └── terminal_update.py  # The terminal's side of price updates
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
-├── docs/                # ARCHITECTURE.md (how the code fits together), the code audit and the implementation plan
+├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
 ├── scripts/             # backup_data.py (backs up the data), check_stubs.py (checks typings/), translations.py (updates the translation files)
 ├── tests/

@@ -61,7 +61,7 @@ def test_every_tracked_text_file_uses_lf() -> None:
     assert not_lf == [], f"CRLF line endings in: {not_lf}"
 
 
-# The plan's decision codes, phase numbers, who decided and when belong in docs/IMPLEMENTATION_PLAN.md.
+# Decision codes, phase numbers, who decided and when belong in the Git log and the pull requests.
 # A comment or docstring says the reason itself, so a reader needs no other document to follow it.
 _HISTORY = re.compile(
     r"\b(?:D|R|Q|BL|ARC|PER|CFG|INT|REL|UI|TST|DEP)-\d+\b|\bPhases? \d+|\b[Oo]wner\b|\b20\d\d-\d\d-\d\d\b|\b[Oo]ptions? \d"

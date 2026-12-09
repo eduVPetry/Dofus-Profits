@@ -1,6 +1,6 @@
 # Architecture
 
-How Dofus Profits is put together, for anyone reading or changing the code. It describes the code as it is now. The history of how it got here, and the reasons behind each decision, are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and [`CODEBASE_AUDIT.md`](CODEBASE_AUDIT.md). How to install, use and test the program is in the [README](../README.md).
+How Dofus Profits is put together, for anyone reading or changing the code. It describes the code as it is now. What is still to be done is in [`ROADMAP.md`](ROADMAP.md); the history of how the code got here is in the Git log and the pull requests. How to install, use and test the program is in the [README](../README.md).
 
 ## What the program does
 
@@ -26,7 +26,7 @@ data/               The player's prices, recipes and the game's catalogue (git-i
 tests/              pytest suite; flow_harness.py drives the terminal menu end to end
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), check_stubs.py, translations.py (keeps the translation files in step)
-docs/               This file, the implementation plan (with the decision log) and the codebase audit
+docs/               This file and the roadmap (what is still open)
 packaging/          A proof that the window can be packaged with PyInstaller (its own environment)
 ```
 
@@ -225,52 +225,33 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Label | How an item is shown: its name, with its level when another item of the same market has that name too (and its id when the level is the same as well) |
 | XP window | The experience sorts only consider items up to 24 levels below the player's level |
 
-## Comments and codes
+## Comments
 
-A comment or docstring says the reason itself, in plain words. It does not cite a decision code, a phase, a menu number, who decided or when: `tests/test_tooling.py` fails if one does (D-33). Those references live in `IMPLEMENTATION_PLAN.md` and `CODEBASE_AUDIT.md`, where you will meet these codes:
+A comment or docstring says the reason itself, in plain words. It does not cite a decision code, a phase, a menu number, who decided or when: `tests/test_tooling.py` fails if one does. Every public name has a docstring.
 
-- **`D-n`** is a decision by the project's owner. The table in `IMPLEMENTATION_PLAN.md` ("Decisions") has the full text.
-- **`R-n`** is a risk listed in the plan.
-- **Audit codes** come from `CODEBASE_AUDIT.md`: `Q-n` (questions, answered in the plan), `BL` (business logic), `ARC` (architecture), `PER` (persistence), `CFG` (configuration), `INT` (external integrations), `REL` (reliability), `UI`, `TST` (tests), `DEP` (dependencies), `CQ` (code quality).
+## Design decisions
 
 The decisions that shape the code:
 
-| Code | Decision |
-|---|---|
-| D-1 | The 2 % sale tax is rounded up |
-| D-2 | A price of 0 in an old file means unknown |
-| D-4 | Data is found from the code's location; `DOFUS_PROFITS_DATA` overrides it |
-| D-5, D-11 | A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved |
-| D-7 | Items a sort cannot rank are listed apart, as incomplete |
-| D-8 | Prices that could not be read are offered for typing after the whole market is read |
-| D-9 | A missing recipe can be typed; a missing level is shown as unknown and never blocks a calculation |
-| D-10 | Esc is pressed only when an item window opened |
-| D-13 | Python 3.15 is the minimum |
-| D-20 | The interface will be translated (English, French, Spanish); Portuguese stays the default |
-| D-22 | Reading prices from the game is the player's choice; from the first release, typing the prices is the default |
-| D-23 | The window behaves exactly like the terminal |
-| D-27 | The terminal menu stays |
-| D-28 | Recipes come from an API; nothing is scraped |
-| D-29 | The four packages and their import rule |
-| D-30 | Documents for contributors are in English |
-| D-31 | Every text file uses LF line endings |
-| D-32 | The player's data is in `data/`, not inside `app/` |
-| D-33 | Comments and docstrings give the reason, not a code; every public name has a docstring |
-| D-34 | The README is in English |
-| D-35 | Notifications go to the player's phone through ntfy; there is no e-mail and no password |
-| D-36 | Prices are stored by the game's item id |
-| D-37 | A saved price whose name matched several items was not converted, but listed (the conversion is gone: D-53) |
-| D-38 | Names shared by two items of one market are always typed, shown with the item's level |
-| D-39 | The first start after the change needed the internet once (the conversion is gone: D-53) |
-| D-41 | English, French and Spanish texts drafted in the project, reviewed by the owner |
-| D-42 | The interface's language and the game's language are two settings |
-| D-43 | The game's language is done before the interface's |
-| D-44 | A blacklist per game language, editable by the player |
-| D-45 | Every game language's names downloaded at once, on the usual schedule; changing the language downloads nothing |
-| D-47 | The player adds and removes servers; a removed server's prices are kept |
-| D-48 | German is a fifth language, for the game and the interface alike |
-| D-49 | The code, the settings and the data files name professions and markets in English |
-| D-50 | The interface's texts are written in English in the code; Portuguese is a translation like the others |
-| D-51 | English is the interface's default language; every text a player reads is translated, the backup script's too |
-| D-52 | English is the game's default language too, and the tests read the program in English |
-| D-53 | No compatibility with older versions' files: every player starts from a fresh clone |
+- The 2 % sale tax is rounded up, so profit is never overstated.
+- A price of 0, or none, is unknown; it never counts as free.
+- Data is found from the code's location (`data/`, not inside `app/`); `DOFUS_PROFITS_DATA` overrides it.
+- A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved.
+- Items a sort cannot rank are listed apart, as incomplete.
+- Prices that could not be read are offered for typing after the whole market is read.
+- A missing recipe can be typed; a missing level is shown as unknown and never blocks a calculation.
+- Esc is pressed only when an item window opened.
+- Python 3.15 is the minimum.
+- Reading prices from the game is the player's choice; from the first release, typing the prices will be the default.
+- The window behaves exactly like the terminal, and the terminal menu stays.
+- Recipes come from an API; nothing is scraped.
+- The four packages and their import rule (see Layers).
+- Documents for contributors, and the README, are in English. Every text file uses LF line endings.
+- Notifications go to the player's phone through ntfy; there is no e-mail and no password.
+- Prices are stored by the game's item id. Names shared by two items of one market are always typed, shown with the item's level.
+- The interface's language and the game's language are two settings: English (the default for both), Portuguese, French, Spanish and German. The interface's texts are written in English in the code; every other language is a translation, and every text a player reads is translated, the backup script's too. The tests read the program in English.
+- Every game language's names are downloaded at once, on the usual schedule; changing the language downloads nothing.
+- A blacklist per game language, editable by the player.
+- The player adds and removes servers; a removed server's prices are kept.
+- The code, the settings and the data files name professions and markets in English.
+- No compatibility with older versions' files: every player starts from a fresh clone.
