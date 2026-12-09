@@ -57,8 +57,8 @@ class DesktopBackend:
         if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
             problems.append(
                 _(
-                    "nenhum servidor X disponível (DISPLAY não definido). Em Wayland a automação só funciona "
-                    "com XWayland; em Wayland puro informe os preços manualmente"
+                    "no X server available (DISPLAY not set). On Wayland the automation works only with "
+                    "XWayland; on pure Wayland type the prices by hand"
                 )
             )
         else:
@@ -67,14 +67,14 @@ class DesktopBackend:
                 gui.screenshot(bbox=(0, 0, 1, 1))
             except Exception as exc:  # any backend failure means "unavailable", never a crash
                 problems.append(
-                    _("mouse, teclado ou captura de tela indisponíveis ({kind}: {error})").format(
+                    _("mouse, keyboard or screen capture unavailable ({kind}: {error})").format(
                         kind=exc.__class__.__name__, error=exc
                     )
                 )
         try:
             get_tesseract_version()
         except Exception:
-            problems.append(_("Tesseract OCR não encontrado (instale-o e verifique se está no PATH)"))
+            problems.append(_("Tesseract OCR not found (install it and check that it is on the PATH)"))
         if wayland_session():
             uinput_problem = uinput_input.problem()
             if uinput_problem is not None:
@@ -86,9 +86,9 @@ class DesktopBackend:
             clipboard.paste()
         except Exception as exc:
             problems.append(
-                _(
-                    "área de transferência indisponível ({kind}). No Linux é necessário xclip, xsel ou wl-clipboard"
-                ).format(kind=exc.__class__.__name__)
+                _("clipboard unavailable ({kind}). On Linux xclip, xsel or wl-clipboard is needed").format(
+                    kind=exc.__class__.__name__
+                )
             )
         return problems
 

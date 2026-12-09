@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 import requests
-from flow_harness import NOW, App, translate_to
+from flow_harness import NOW, App
 
 import main
 from app.models.config import load_config
-from app.models.path_utils import get_game_recipes_path
+from app.models.path_utils import get_game_recipes_path, get_state_path
 from app.services import game_api
 from app.services.automation import AutomationAborted, StopCause
 
@@ -55,31 +55,42 @@ def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatc
 def test_the_program_starts_in_the_language_saved_before_reading_anything(
     app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    translate_to(
-        monkeypatch, tmp_path / "locale", "en", {"========== Servidor ==========": "========== Server =========="}
-    )
-    app.config.interface_language = "en"
+    app.config.interface_language = "fr"
     app.write_config()
     app.input.push(["1", "10"])
 
     with pytest.raises(SystemExit):
         main.run()
 
-    assert "========== Server ==========" in capsys.readouterr().out
+    assert "========== Serveur ==========" in capsys.readouterr().out
+
+
+def test_a_new_player_starts_in_english(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_config()
+    state = get_state_path()
+    state.write_text(state.read_text(encoding="utf-8").replace("interface_language: pt\n", ""), encoding="utf-8")
+    assert "interface_language" not in state.read_text(encoding="utf-8")  # nothing chosen yet
+    app.input.push(["1", "10"])
+
+    with pytest.raises(SystemExit):
+        main.run()
+
+    out = capsys.readouterr().out
+    assert "========== Server ==========" in out and "10. Quit\n" in out
+    assert "Program language: English" in out
 
 
 def test_a_problem_with_the_files_is_told_in_the_language_saved(
     app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", {"arquivo de configuração não encontrado": "no settings file"})
-    app.config.interface_language = "en"
+    app.config.interface_language = "fr"
     app.write_config()
     (tmp_path / "config" / "config.yaml").unlink()
 
     with pytest.raises(SystemExit):
         main.main()
 
-    assert "no settings file" in capsys.readouterr().err
+    assert "fichier de configuration introuvable" in capsys.readouterr().err
 
 
 def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -99,8 +110,8 @@ def test_run_continues_offline_and_keeps_last_api_update(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     app.clock.advance(hours=25)
-    app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": {"Ferro": 3}}})
-    before = get_game_recipes_path("ferreiro").read_bytes()
+    app.write_recipes("smith", {"Espada": {"level": 10, "recipe": {"Ferro": 3}}})
+    before = get_game_recipes_path("smith").read_bytes()
 
     def offline(session: object, url: str, params: object) -> None:
         raise requests.ConnectionError("no network")
@@ -114,7 +125,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
 
     assert excinfo.value.code == 0  # reached the menu and quit normally
     assert load_config().last_api_update == NOW  # unchanged: retried on the next start
-    assert get_game_recipes_path("ferreiro").read_bytes() == before
+    assert get_game_recipes_path("smith").read_bytes() == before
     assert "não foi possível atualizar as receitas" in capsys.readouterr().out
 
 

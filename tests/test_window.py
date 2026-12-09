@@ -21,6 +21,7 @@ from flow_harness import (
     SERVER,
     TYPED_PRICES,
     App,
+    numbers_in,
     parse_items,
     pseudo_language,
     split_ranking,
@@ -95,19 +96,19 @@ def qt() -> Iterator[QApplication]:
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
-    """The test server with ferreiro's items: complete, incomplete and of unknown level."""
+    """The test server with the smith's items: complete, incomplete and of unknown level."""
     app = App(monkeypatch)
     recipes = {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()}
     recipes["E"] = {"level": 15, "recipe": {"Ferro": 100}}  # no sell price: incomplete
     recipes["F"] = {"recipe": {"Ferro": 100}}  # typed by the user, no level
-    app.write_recipes("ferreiro", recipes)
+    app.write_recipes("smith", recipes)
     app.write_resources({"Ferro": {"price": 1, "time_updated": ts(1)}})
     items = {n: {"sell_price": sell, "time_updated": ts(1)} for n, (_, sell, _) in ITEMS.items()}
     items["E"] = {}
     items["F"] = {"sell_price": 500, "time_updated": ts(1)}
-    app.write_items("ferreiro", items)
-    app.write_items("alfaiate", {"Chapéu": {"sell_price": 700, "time_updated": ts(1)}})
-    app.write_recipes("alfaiate", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10}}})
+    app.write_items("smith", items)
+    app.write_items("tailor", {"Chapéu": {"sell_price": 700, "time_updated": ts(1)}})
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10}}})
     return app
 
 
@@ -155,7 +156,7 @@ def _every_kind_of_row(app: App) -> None:
         "G": {"level": 12, "recipe": {"Ferro": 1, "Ouro": 2}},
         "H": {"level": 22, "recipe": {"Ferro": 3}},
     }
-    app.write_recipes("ferreiro", recipes)
+    app.write_recipes("smith", recipes)
     items: dict[str, Any] = {n: {"sell_price": sell, "time_updated": ts(1)} for n, (_, sell, _) in ITEMS.items()}
     items |= {
         "E": {},
@@ -164,7 +165,7 @@ def _every_kind_of_row(app: App) -> None:
         "H": {"sell_price": 80, "time_updated": ts(2), "suspicious_reading": ts(1)},
         "Sem receita": {"sell_price": 70, "time_updated": ts(1)},
     }
-    app.write_items("ferreiro", items)
+    app.write_items("smith", items)
 
 
 def _number(text: str) -> int | None:
@@ -478,14 +479,14 @@ def test_reload_reads_prices_changed_elsewhere(qt: QApplication, app: App) -> No
     window.every_item.setChecked(False)  # only the items with a price
     assert INCOMPLETE in window.table.shown()
 
-    app.write_items("ferreiro", {"E": {"sell_price": 5000, "time_updated": ts(0)}})
+    app.write_items("smith", {"E": {"sell_price": 5000, "time_updated": ts(0)}})
     window.reload.click()
 
     assert window.table.shown() == {RANKED: ["E"]}
 
 
 def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: App) -> None:
-    path = get_item_prices_path(SERVER, "ferreiro")
+    path = get_item_prices_path(SERVER, "smith")
     path.write_text("{not json", encoding="utf-8")
 
     window = _window(app)
@@ -547,8 +548,8 @@ def test_the_resources_tab_lists_them_as_option_3_does(
 def test_resources_of_one_name_are_listed_with_their_level_as_option_3_does(
     qt: QApplication, app: App, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    high = app.add_item("Pá", "recursos", level=40)
-    low = app.add_item("Pá", "recursos", level=5)
+    high = app.add_item("Pá", "resources", level=40)
+    low = app.add_item("Pá", "resources", level=5)
     app.write_resources(
         {
             "Ferro": {"price": 1, "time_updated": ts(1)},
@@ -662,7 +663,7 @@ def test_names_are_shown_in_brackets_as_the_terminal_shows_them(qt: QApplication
 
 def test_the_resources_level_column_sorts_from_the_highest_then_turns_around(qt: QApplication, app: App) -> None:
     for name, level in (("Prata", 20), ("Cobre", 5), ("Ouro", 20)):
-        app.add_item(name, "recursos", level=level)
+        app.add_item(name, "resources", level=level)
     app.write_resources({name: {"price": 1, "time_updated": ts(1)} for name in ("Ferro", "Prata", "Cobre", "Ouro")})
     window = _window(app)
     window.resize(1100, 500)
@@ -686,8 +687,8 @@ def test_the_resources_level_column_sorts_from_the_highest_then_turns_around(qt:
 
 
 def test_every_resource_lists_every_recipes_ingredients_without_a_price_too(qt: QApplication, app: App) -> None:
-    app.write_recipes("alfaiate", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3}}})
-    app.write_recipes("joalheiro", {"Anel": {"level": 1, "recipe": {"Ouro": 1}}})  # a profession not chosen
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3}}})
+    app.write_recipes("jeweller", {"Anel": {"level": 1, "recipe": {"Ouro": 1}}})  # a profession not chosen
     before = get_resource_prices_path(SERVER).read_bytes()
     window = _window(app)
     assert window.resources.shown() == [("Ferro", "1")]
@@ -702,7 +703,7 @@ def test_every_resource_lists_every_recipes_ingredients_without_a_price_too(qt: 
     window.resource_search.setText("lin")
     assert [name for name, _ in _visible_resources(window)] == ["[Linho]"]
 
-    app.write_recipes("joalheiro", {"Anel": {"level": 1, "recipe": {"Ouro": 1, "Prata": 1}}})
+    app.write_recipes("jeweller", {"Anel": {"level": 1, "recipe": {"Ouro": 1, "Prata": 1}}})
     window.reload.click()  # the recipes are read again with the rest
     window.resource_search.clear()
     assert [name for name, _ in window.resources.shown()] == ["Ferro", "Linho", "Ouro", "Prata"]
@@ -713,9 +714,9 @@ def test_every_resource_lists_every_recipes_ingredients_without_a_price_too(qt: 
 
 
 def test_a_damaged_recipe_file_is_said_and_the_resources_priced_are_still_listed(qt: QApplication, app: App) -> None:
-    path = get_game_recipes_path("joalheiro")
+    path = get_game_recipes_path("jeweller")
     path.write_text("{not json", encoding="utf-8")
-    window = _window(app)  # ferreiro's files are fine
+    window = _window(app)  # the smith's files are fine
 
     window.every_resource.setChecked(True)
 
@@ -820,8 +821,8 @@ def _saved(path: Path) -> dict[str, Any]:
 
 
 def _items() -> dict[str, Any]:
-    """ferreiro's item prices as saved."""
-    return _saved(get_item_prices_path(SERVER, "ferreiro"))
+    """The smith's item prices as saved."""
+    return _saved(get_item_prices_path(SERVER, "smith"))
 
 
 def _resources() -> dict[str, Any]:
@@ -831,7 +832,7 @@ def _resources() -> dict[str, Any]:
 
 def _files() -> tuple[bytes, bytes]:
     """Both price files' bytes, to check that nothing was written."""
-    return get_item_prices_path(SERVER, "ferreiro").read_bytes(), get_resource_prices_path(SERVER).read_bytes()
+    return get_item_prices_path(SERVER, "smith").read_bytes(), get_resource_prices_path(SERVER).read_bytes()
 
 
 def _dialog(qt: QApplication, app: App, item: str = "E") -> PriceDialog:
@@ -985,14 +986,14 @@ def test_enter_in_the_last_price_saves_it_and_closes_the_dialog(qt: QApplication
 def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name(
     qt: QApplication, app: App, copied: list[str]
 ) -> None:
-    low = app.add_item("Gultar", "equipamentos", level=30)
-    high = app.add_item("Gultar", "equipamentos", level=60)
-    pa = app.add_item("Pá", "recursos", level=1)
-    app.add_item("Pá", "recursos", level=40)
-    app.write_recipes("alfaiate", {low: {"level": 30, "recipe": {pa: 2}}, high: {"level": 60, "recipe": {"Ferro": 2}}})
-    app.write_items("alfaiate", {item: {"sell_price": 900, "time_updated": ts(1)} for item in (low, high)})
+    low = app.add_item("Gultar", "equipment", level=30)
+    high = app.add_item("Gultar", "equipment", level=60)
+    pa = app.add_item("Pá", "resources", level=1)
+    app.add_item("Pá", "resources", level=40)
+    app.write_recipes("tailor", {low: {"level": 30, "recipe": {pa: 2}}, high: {"level": 60, "recipe": {"Ferro": 2}}})
+    app.write_items("tailor", {item: {"sell_price": 900, "time_updated": ts(1)} for item in (low, high)})
     window = _window(app)
-    window.profession.setCurrentIndex(1)  # alfaiate
+    window.profession.setCurrentIndex(1)  # tailor
 
     assert window.table.shown() == {
         RANKED: ["Gultar (nível 60)"],
@@ -1014,7 +1015,7 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
 
     assert copied == ["Gultar", "Pá"]  # the market's search knows only the name
     assert dialog.saved == ["Gultar (nível 30)"]
-    assert app.items_by_id("alfaiate")[low]["sell_price"] == 1500
+    assert app.items_by_id("tailor")[low]["sell_price"] == 1500
 
 
 def _cell(window: RankingWindow, name: str, column: int) -> str:
@@ -1040,12 +1041,11 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     refused: str,
     typed: str,
 ) -> None:
-    # The terminal types the same texts alike (tests/test_flows.py). The texts stay as written: only
+    # The terminal types the same texts alike (tests/test_flows.py). The texts stay in Portuguese: only
     # the numbers are this test's
-    translate_to(monkeypatch, tmp_path / "locale", interface, {})
+    numbers_in(monkeypatch, interface)
     app.config.game_language = game
     app.name_in(game, {"E": "E", "Ferro": "Ferro"})
-    i18n.set_language(interface)
     grouped = format_kamas(1500)
     window = _window(app)
     seen: list[object] = []
@@ -1077,7 +1077,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
         return dialog.result()
 
     monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
-    answers = window.ask_price_list("Preço de compra", "recursos", [PriceRequest("Ferro", "Ferro", 1500)])
+    answers = window.ask_price_list("Preço de compra", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
 
     assert f"(ex.: 1500 ou {grouped})" in str(seen[-1])
     assert answers == [1500]
@@ -1105,7 +1105,7 @@ def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def resources_cannot_be_written(data: dict[int, Any], filename: Path) -> None:
-        if filename.name == "recursos.json":
+        if filename.name == "resources.json":
             raise DataFileWriteError(filename, "disco cheio")
         save_by_id(data, filename)
 
@@ -1118,16 +1118,16 @@ def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
 
     assert ferro.status.text() == "não salvo" and ferro.edit.hasFocus()
     error = dialog.error.text()
-    assert "recursos.json" in error and "disco cheio" in error and "backup" in error
+    assert "resources.json" in error and "disco cheio" in error and "backup" in error
     assert _items()["E"]["sell_price"] == 1500
     assert _resources()["Ferro"]["price"] == 1
     assert dialog.saved == ["E"]
 
 
 def test_prices_saved_meanwhile_by_the_terminal_are_kept(qt: QApplication, app: App) -> None:
-    ouro = app.add_item("Ouro", "recursos")
+    ouro = app.add_item("Ouro", "resources")
     dialog = _dialog(qt, app)  # loaded before the terminal saves
-    PriceBook.items(get_item_prices_path(SERVER, "ferreiro")).set_price(app.id("A"), 999)
+    PriceBook.items(get_item_prices_path(SERVER, "smith")).set_price(app.id("A"), 999)
     PriceBook.resources(get_resource_prices_path(SERVER)).set_price(ouro, 50)
     sell, ferro = dialog.fields
 
@@ -1139,7 +1139,7 @@ def test_prices_saved_meanwhile_by_the_terminal_are_kept(qt: QApplication, app: 
 
 
 def test_an_item_without_recipe_only_asks_its_sell_price(qt: QApplication, app: App) -> None:
-    app.write_items("ferreiro", {"Avulso": {"sell_price": 10, "time_updated": ts(1)}})
+    app.write_items("smith", {"Avulso": {"sell_price": 10, "time_updated": ts(1)}})
 
     assert [field.name for field in _dialog(qt, app, "Avulso").fields] == ["Avulso"]
 
@@ -1315,7 +1315,7 @@ def test_old_recipes_are_downloaded_with_the_window_locked_and_empty(qt: QApplic
         # Nothing is ranked or typed while the recipes are replaced, and a download is not stopped
         seen["locked"] = not (window.server.isEnabled() or window.update_prices.isEnabled() or window.stop.isEnabled())
         seen["shown"] = window.table.shown()
-        app.write_recipes("ferreiro", {"A": {"level": 10, "recipe": {"Ferro": 100}}})
+        app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Ferro": 100}}})
 
     window = _starting_window(app, download)
     window.update_recipes_if_old()
@@ -1398,7 +1398,7 @@ def test_closing_during_the_download_waits_for_it(qt: QApplication, app: App) ->
 
 
 def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QApplication, app: App) -> None:
-    path = get_item_prices_path(SERVER, "ferreiro")
+    path = get_item_prices_path(SERVER, "smith")
 
     def download() -> None:
         path.write_text("{not json", encoding="utf-8")
@@ -1497,19 +1497,6 @@ def test_the_game_language_cannot_change_while_prices_are_updated(qt: QApplicati
 
 
 # ---- the interface's language, as the terminal's "Idioma do programa"
-ENGLISH = {
-    "Recarregar": "Reload",
-    "Itens": "Items",
-    "Nível": "Level",
-    "Classificação": "Ranking",
-    "ferreiro": "smith",
-    "Custo de Craft/XP": "Craft cost/XP",
-    "Idioma do programa": "Interface language",
-    "Idioma do programa: {language}.": "Interface language: {language}.",
-    "desconhecido": "unknown",
-}
-
-
 def _choose_interface_language(window: RankingWindow, name: str) -> None:
     """Choose the program's language in the box at the top, as the player does."""
     index = window.interface_language.findText(name)
@@ -1520,7 +1507,6 @@ def _choose_interface_language(window: RankingWindow, name: str) -> None:
 def test_choosing_the_interface_language_changes_every_text_at_once_and_next_time(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
     app.write_config()
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
     window.item_search.setText("a")
@@ -1530,15 +1516,15 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 
     assert (app.config.interface_language, i18n.language()) == ("en", "en")
     assert window.reload.text() == "Reload" and window.tabs.tabText(0) == "Items"
-    assert window.interface_language_label.text() == "Interface language"
+    assert window.interface_language_label.text() == "Program language"
     assert window.table.headerItem().text(LEVEL) == "Level" and window.resources.headerItem().text(1) == "Level"
     assert list(window.table.shown())[0] == "Ranking"  # the groups too
     group = window.table.topLevelItem(0)
-    assert group is not None and group.text(NAME) == "Ranking (1 de 4)"  # with the search kept
+    assert group is not None and group.text(NAME) == "Ranking (1 of 4)"  # with the search kept
     assert window.profession.currentText() == "Smith"
     assert window.sort.itemText(window.sort.findData(6)) == "Craft cost/XP"
-    assert window.edit_prices.text() == "Editar preços…"  # a text not translated yet: as written
-    assert window.statusBar().currentMessage() == "Interface language: English."
+    assert window.edit_prices.text() == "Edit prices…"
+    assert window.statusBar().currentMessage() == "Program language: English."
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"  # Qt's own buttons too
     assert window.item_search.text() == "a"  # what the player chose stays
     assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
@@ -1554,7 +1540,6 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 def test_a_window_opened_in_another_language_shows_it(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
     app.config.interface_language = "en"
     i18n.set_language("en")  # as the window's start does, from state.yaml
 
@@ -1582,7 +1567,7 @@ def test_an_interface_language_that_cannot_be_saved_is_still_shown_but_said(
 def test_a_longer_profession_name_still_fits_after_a_language_change(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "fr", {"ferreiro": "forgeron au nom bien plus long"})
+    translate_to(monkeypatch, tmp_path / "locale", "fr", {"smith": "forgeron au nom bien plus long"})
     monkeypatch.setattr(window_module, "save_state", lambda config: None)
     window = _window(app)
     window.show()  # sized to the Portuguese names first
@@ -1769,7 +1754,7 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         PriceDialog(window._data, app.id("E"), game_language="pt"),
         ResourcePriceDialog(window._data, [app.id("Ferro")], game_language="pt"),
         ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
-        PriceListDialog("Preço de venda", "equipamentos", [PriceRequest("A", "A", None)], game_language="pt"),
+        PriceListDialog("Preço de venda", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
     ]
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog
@@ -1783,7 +1768,7 @@ def _old_prices(app: App) -> None:
     """A second server whose prices are still saved by name, as before the switch: one name is no item's."""
     app.config.servers = [SERVER, OLD_SERVER]
     app.config.last_api_update = NOW  # recent: nothing to download after the conversion
-    save_data({"A": {"sell_price": 3000, "time_updated": ts(1)}}, get_profession_path(OLD_SERVER, "ferreiro"))
+    save_data({"A": {"sell_price": 3000, "time_updated": ts(1)}}, get_profession_path(OLD_SERVER, "smith"))
     save_data({"Ferro": {"price": 2, "time_updated": ts(1)}, "Fero": {"price": 1}}, get_resources_path(OLD_SERVER))
 
 

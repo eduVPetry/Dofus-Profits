@@ -37,18 +37,18 @@ from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
-NO_BLACKLISTS: dict[str, list[str]] = {"equipamentos": [], "recursos": [], "consumíveis": []}
+NO_BLACKLISTS: dict[str, list[str]] = {"equipment": [], "resources": [], "consumables": []}
 
 # The items' ids in the game
 ESPADA, MACHADO, PAO, FERRO, MADEIRA = 1, 2, 3, 11, 12
 MANY = 100  # the first of many resources, "Recurso 00" onwards
 ITEMS: dict[ItemId, GameItem] = {
-    ESPADA: {"name": "Espada", "market": "equipamentos", "level": 10},
-    MACHADO: {"name": "Machado", "market": "equipamentos", "level": 20},
-    PAO: {"name": "Pão", "market": "consumíveis", "level": 1},
-    FERRO: {"name": "Ferro", "market": "recursos", "level": 1},
-    MADEIRA: {"name": "Madeira", "market": "recursos", "level": 1},
-    **{MANY + i: {"name": f"Recurso {i:02}", "market": "recursos"} for i in range(50)},
+    ESPADA: {"name": "Espada", "market": "equipment", "level": 10},
+    MACHADO: {"name": "Machado", "market": "equipment", "level": 20},
+    PAO: {"name": "Pão", "market": "consumables", "level": 1},
+    FERRO: {"name": "Ferro", "market": "resources", "level": 1},
+    MADEIRA: {"name": "Madeira", "market": "resources", "level": 1},
+    **{MANY + i: {"name": f"Recurso {i:02}", "market": "resources"} for i in range(50)},
 }
 CATALOGUE = GameItems(ITEMS)
 
@@ -66,15 +66,15 @@ def _ago(hours: float) -> str:
 
 @pytest.fixture
 def data(tmp_path: Path) -> Profession:
-    """ferreiro with one recent item price and one recent resource price."""
-    save_by_id({ESPADA: {"sell_price": 900, "time_updated": _ago(1)}}, tmp_path / "ferreiro.json")
-    save_by_id({FERRO: {"price": 100, "time_updated": _ago(1)}}, tmp_path / "recursos.json")
+    """The smith, with one recent item price and one recent resource price."""
+    save_by_id({ESPADA: {"sell_price": 900, "time_updated": _ago(1)}}, tmp_path / "smith.json")
+    save_by_id({FERRO: {"price": 100, "time_updated": _ago(1)}}, tmp_path / "resources.json")
     recipes: dict[ItemId, IdRecipeEntry] = {item: {"recipe": {FERRO: 2, MADEIRA: 1}} for item in (ESPADA, MACHADO, PAO)}
     return Profession(
-        name="ferreiro",
-        items=PriceBook.items(tmp_path / "ferreiro.json"),
+        name="smith",
+        items=PriceBook.items(tmp_path / "smith.json"),
         recipes=recipes,
-        resources=PriceBook.resources(tmp_path / "recursos.json"),
+        resources=PriceBook.resources(tmp_path / "resources.json"),
         catalogue=CATALOGUE,
         recipes_path=tmp_path / "recipes.json",
     )
@@ -149,7 +149,7 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
 
     report = update_market(
         data.resources,
-        "recursos",
+        "resources",
         [MADEIRA, FERRO],
         catalogue=CATALOGUE,
         label="Preço de compra",
@@ -159,10 +159,10 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
     )
 
     assert fake.steps == [
-        ("market", "recursos"),
-        ("read", "recursos", "Ferro"),
-        ("read", "recursos", "Madeira"),
-        ("offer", "recursos"),  # only once the whole market is read
+        ("market", "resources"),
+        ("read", "resources", "Ferro"),
+        ("read", "resources", "Madeira"),
+        ("offer", "resources"),  # only once the whole market is read
         ("typed", "Madeira"),
     ]
     assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (110, 40)
@@ -175,26 +175,26 @@ def test_declining_to_type_keeps_the_stored_price(data: Profession) -> None:
 
     _reread_resources(data, [FERRO], fake)
 
-    assert fake.steps[-1] == ("offer", "recursos")
+    assert fake.steps[-1] == ("offer", "resources")
     assert data.resources.price(FERRO) == 100
 
 
 def test_nothing_is_offered_when_every_price_was_read(data: Profession) -> None:
     fake = FakeUpdateIO({"Ferro": 110})
     _reread_resources(data, [FERRO], fake)
-    assert ("offer", "recursos") not in fake.steps
+    assert ("offer", "resources") not in fake.steps
 
 
 # ---------------------------------------------------------------- prices typed by hand
 def test_items_of_a_blacklisted_name_or_of_a_name_shared_in_their_market_are_typed() -> None:
     catalogue = GameItems(
         {
-            1: {"name": "Gultar", "market": "equipamentos", "level": 30},
-            2: {"name": "Gultar", "market": "equipamentos", "level": 60},  # the market's search shows either
-            3: {"name": "Pá", "market": "equipamentos"},
-            4: {"name": "Pá", "market": "recursos"},  # each market's search shows its own
-            5: {"name": "Espada", "market": "equipamentos"},
-            6: {"name": "Machado", "market": "equipamentos"},
+            1: {"name": "Gultar", "market": "equipment", "level": 30},
+            2: {"name": "Gultar", "market": "equipment", "level": 60},  # the market's search shows either
+            3: {"name": "Pá", "market": "equipment"},
+            4: {"name": "Pá", "market": "resources"},  # each market's search shows its own
+            5: {"name": "Espada", "market": "equipment"},
+            6: {"name": "Machado", "market": "equipment"},
         }
     )
 
@@ -203,12 +203,12 @@ def test_items_of_a_blacklisted_name_or_of_a_name_shared_in_their_market_are_typ
 
 
 def test_a_shared_name_is_typed_without_reading_the_market(data: Profession) -> None:
-    catalogue = GameItems({**ITEMS, 13: {"name": "Ferro", "market": "recursos", "level": 50}})
+    catalogue = GameItems({**ITEMS, 13: {"name": "Ferro", "market": "resources", "level": 50}})
     fake = FakeUpdateIO({"Ferro": 110, "Madeira": 60}, typed=[120])
 
     update_resources(data.resources, [FERRO, MADEIRA], catalogue=catalogue, blacklist=[], io=fake.io())
 
-    assert fake.steps == [("market", "recursos"), ("typed", "Ferro"), ("read", "recursos", "Madeira")]
+    assert fake.steps == [("market", "resources"), ("typed", "Ferro"), ("read", "resources", "Madeira")]
     assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (120, 60)
 
 
@@ -232,7 +232,7 @@ def _reread_resources(
     """Read the resources' prices again in their market, as rereading resources does."""
     return update_market(
         data.resources,
-        "recursos",
+        "resources",
         items,
         catalogue=CATALOGUE,
         label="L",
@@ -363,13 +363,13 @@ def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(da
 
     assert fake.steps == [
         Stage.ITEMS,
-        ("market", "equipamentos"),
-        ("read", "equipamentos", "Machado"),  # Espada and Ferro are recent: kept
-        ("market", "consumíveis"),  # no resource is an item here: that market is skipped
-        ("read", "consumíveis", "Pão"),
+        ("market", "equipment"),
+        ("read", "equipment", "Machado"),  # Espada and Ferro are recent: kept
+        ("market", "consumables"),  # no resource is an item here: that market is skipped
+        ("read", "consumables", "Pão"),
         Stage.INGREDIENTS,
-        ("market", "recursos"),
-        ("read", "recursos", "Madeira"),
+        ("market", "resources"),
+        ("read", "resources", "Madeira"),
     ]
     assert (data.items.price(ESPADA), data.items.price(MACHADO), data.resources.price(MADEIRA)) == (900, 700, 60)
 
@@ -421,10 +421,10 @@ def test_option4_reads_each_item_again_in_one_market_and_never_e_mails(
     update_items(data, [PAO, ESPADA], blacklists=NO_BLACKLISTS, io=fake.io())
 
     assert fake.steps == [
-        ("market", "equipamentos"),  # the markets in the price update's order, whatever the order given
-        ("read", "equipamentos", "Espada"),  # recent, read again
-        ("market", "consumíveis"),
-        ("read", "consumíveis", "Pão"),
+        ("market", "equipment"),  # the markets in the price update's order, whatever the order given
+        ("read", "equipment", "Espada"),  # recent, read again
+        ("market", "consumables"),
+        ("read", "consumables", "Pão"),
     ]
     assert data.items.price(ESPADA) == 950
 
@@ -434,7 +434,7 @@ def test_option5_reads_the_resources_again_in_the_resources_market(data: Profess
 
     update_resources(data.resources, [FERRO], catalogue=CATALOGUE, blacklist=[], io=fake.io())
 
-    assert fake.steps == [("market", "recursos"), ("read", "recursos", "Ferro")]  # recent, read again
+    assert fake.steps == [("market", "resources"), ("read", "resources", "Ferro")]  # recent, read again
     assert data.resources.price(FERRO) == 130
 
 

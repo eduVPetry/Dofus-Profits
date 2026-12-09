@@ -48,9 +48,9 @@ def category_urls(language: str) -> dict[str, str]:
 
 # The market of each category's items, as the rest of the program names it
 CATEGORY_MARKETS: dict[str, str] = {
-    "equipments": "equipamentos",
-    "resources": "recursos",
-    "consumables": "consumíveis",
+    "equipments": "equipment",
+    "resources": "resources",
+    "consumables": "consumables",
 }
 
 
@@ -87,16 +87,16 @@ def fetch_json(session: requests.Session, url: str, params: dict[str, Any]) -> o
 def validate_payload(category: str, payload: object) -> dict[str, Any]:
     """Reject a response that cannot be a full item list, so it never replaces local data."""
     if not isinstance(payload, dict):
-        raise ApiError(_("resposta inesperada da API para {category}: esperado um objeto").format(category=category))
+        raise ApiError(_("unexpected answer from the API for {category}: expected an object").format(category=category))
     items = payload.get("items")
     if not isinstance(items, list) or not items:
         raise ApiError(
-            _("resposta inesperada da API para {category}: lista de itens ausente ou vazia").format(category=category)
+            _("unexpected answer from the API for {category}: item list missing or empty").format(category=category)
         )
     unnamed = sum(1 for item in items if not (isinstance(item, dict) and isinstance(item.get("name"), str)))
     if unnamed:
         raise ApiError(
-            _("resposta inesperada da API para {category}: {count} item(ns) sem nome").format(
+            _("unexpected answer from the API for {category}: {count} item(s) without a name").format(
                 category=category, count=unnamed
             )
         )
@@ -112,12 +112,12 @@ def download_all(session: requests.Session, language: str = GAME_LANGUAGE_DEFAUL
             payload = fetch_json(session, url, PARAMS)
         except requests.RequestException as exc:
             raise ApiError(
-                _("falha ao baixar {category} ({kind}: {error})").format(
+                _("failed to download {category} ({kind}: {error})").format(
                     category=category, kind=exc.__class__.__name__, error=exc
                 )
             ) from exc
         except ValueError as exc:  # the body is not JSON
-            raise ApiError(_("resposta da API para {category} não é JSON válido").format(category=category)) from exc
+            raise ApiError(_("the API's answer for {category} is not valid JSON").format(category=category)) from exc
         data[category] = validate_payload(category, payload)
     return data
 
@@ -179,29 +179,29 @@ def download_from_api() -> None:  # pragma: no mutate
     replacing the files of the last download (``data/game/``). The recipes are the same in every
     language (sorted by the type's id): they are built from the Portuguese download. The old files
     by name (``data/recipes/``, ``data/game_data/``) are no longer written: nothing reads them."""
-    print(_("Atualizando as receitas pela API."))
+    print(_("Updating the recipes from the API."))
 
     session = make_session()
 
     # Fetch and validate every category of every language before writing anything: a failure
     # halfway must not leave a mix of new and old files
-    print(_("→ Baixando categorias..."))
+    print(_("→ Downloading categories..."))
     data = {language: download_all(session, language) for language in GAME_LANGUAGES}
 
-    print(_("→ Construindo mapa de IDs e receitas..."))
+    print(_("→ Building the map of IDs and recipes..."))
     catalogues = {language: build_game_items(payloads) for language, payloads in data.items()}
     default = data[GAME_LANGUAGE_DEFAULT]
     recipes = build_recipes_by_id(catalogues[GAME_LANGUAGE_DEFAULT], *default.values())
     if not any(recipes.values()):
-        raise ApiError(_("a API não retornou nenhuma receita reconhecível"))
+        raise ApiError(_("the API returned no recipe it could read"))
 
-    print(_("→ Salvando arquivos..."))
+    print(_("→ Saving files..."))
     for profession, by_id in recipes.items():
         save_by_id(by_id, get_game_recipes_path(profession))
     for language, items in catalogues.items():
         save_by_id(items, get_game_items_path(language))
 
-    print(_("Receitas atualizadas pela API."), end="\n\n")
+    print(_("Recipes updated from the API."), end="\n\n")
 
 
 if __name__ == "__main__":

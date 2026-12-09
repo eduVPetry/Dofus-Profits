@@ -17,10 +17,10 @@ from flow_harness import (
     NOW,
     TYPED_PRICES,
     App,
+    numbers_in,
     parse_items,
     pseudo_language,
     split_ranking,
-    translate_to,
     ts,
     unknown_level_names,
     untranslated,
@@ -40,11 +40,11 @@ from app.views import terminal_options
 
 # ----------------------------------------------------------------------------- fixtures
 
-FERREIRO_RECIPES = {
+SMITH_RECIPES = {
     "Espada": {"level": 10, "recipe": {"Ferro": 3, "Madeira": 2}},
     "Machado": {"level": 20, "recipe": {"Ferro": 1, "Couro": 1}},
 }
-ALFAIATE_RECIPES = {"Chapéu": {"level": 15, "recipe": {"Madeira": 5}}}
+TAILOR_RECIPES = {"Chapéu": {"level": 15, "recipe": {"Madeira": 5}}}
 
 
 @pytest.fixture
@@ -55,8 +55,8 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
         equipment=["Espada", "Machado", "Lança", "Chapéu"],
         resources=["Ferro", "Madeira", "Couro"],
     )
-    app.write_recipes("ferreiro", FERREIRO_RECIPES)
-    app.write_recipes("alfaiate", ALFAIATE_RECIPES)
+    app.write_recipes("smith", SMITH_RECIPES)
+    app.write_recipes("tailor", TAILOR_RECIPES)
     return app
 
 
@@ -70,15 +70,15 @@ def test_option1_fetches_item_and_ingredient_prices(app: App) -> None:
 
     app.run(terminal_options.option1, OPTION1_ESPADA)
 
-    assert app.market.names("equipamentos") == {"Espada"}
-    assert app.market.names("recursos") == {"Ferro", "Madeira"}
+    assert app.market.names("equipment") == {"Espada"}
+    assert app.market.names("resources") == {"Ferro", "Madeira"}
     assert set(app.clipboard.copied) == {"Espada", "Ferro", "Madeira"}
     shown = parse_items(app.displayed[-1])
     assert list(shown) == ["Espada"]
     assert (shown["Espada"].level, shown["Espada"].sell_price, shown["Espada"].craft_cost) == (10, 1000, 400)
     assert app.resources()["Ferro"] == {"price": 100, "time_updated": NOW.isoformat()}
-    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
-    assert app.items("ferreiro")["Espada"]["time_updated"] == NOW.isoformat()
+    assert app.items("smith")["Espada"]["sell_price"] == 1000
+    assert app.items("smith")["Espada"]["time_updated"] == NOW.isoformat()
     assert app.notifications == []
 
 
@@ -93,18 +93,17 @@ def test_prices_are_typed_and_shown_as_each_language_writes_them(
     refused: str,
     typed: str,
 ) -> None:
-    # The window types the same texts alike (tests/test_window.py). The texts stay as written: only
+    # The window types the same texts alike (tests/test_window.py). The texts stay in Portuguese: only
     # the numbers are this test's
-    translate_to(monkeypatch, tmp_path / "locale", interface, {})
+    numbers_in(monkeypatch, interface)
     app.config.automation = False
     app.config.game_language = game
     app.name_in(game, {"Espada": "Espada", "Ferro": "Ferro", "Madeira": "Madeira"})
-    i18n.set_language(interface)
     grouped = format_kamas(1500)
 
     app.run(terminal_options.option1, ["1", "1", "[Espada]", "s", refused, typed, "s", typed, "50"])
 
-    assert app.items("ferreiro")["Espada"]["sell_price"] == 1500  # the refused text asked again
+    assert app.items("smith")["Espada"]["sell_price"] == 1500  # the refused text asked again
     assert app.resources()["Ferro"]["price"] == 1500
     out = capsys.readouterr().out
     assert f"(ex.: 1500 ou {grouped})" in out  # an example in the interface's language
@@ -122,7 +121,7 @@ def test_option1_with_reading_off_asks_every_price_and_touches_no_game(
 
     assert app.market.calls == [] and app.desktop.sessions == 0
     assert app.clipboard.copied == ["Espada", "Ferro", "Madeira"]
-    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
+    assert app.items("smith")["Espada"]["sell_price"] == 1000
     assert {name: record["price"] for name, record in app.resources().items()} == {"Ferro": 100, "Madeira": 50}
     out = capsys.readouterr().out
     assert "Leitura automática de preços desligada: digite os preços dos equipamentos." in out
@@ -152,7 +151,7 @@ def test_option1_reuses_fresh_prices_without_ocr(app: App) -> None:
     app.write_resources(
         {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
     )
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
 
     app.run(terminal_options.option1, OPTION1_ESPADA)
 
@@ -166,7 +165,7 @@ def test_option1_refetches_only_stale_prices(app: App) -> None:
     app.write_resources(
         {"Ferro": {"price": 100, "time_updated": ts(3)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
     )
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(13)}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(13)}})
     app.market.prices = {"Espada": 1100, "Ferro": 120}
 
     app.run(terminal_options.option1, OPTION1_ESPADA)
@@ -226,7 +225,7 @@ def test_option1_prompts_for_and_saves_a_missing_recipe(app: App) -> None:
 
     shown = parse_items(app.displayed[-1])["Lança"]
     assert (shown.level, shown.sell_price, shown.craft_cost) == (35, 900, 230)
-    assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
+    assert app.recipes("smith")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
 
     # used as before on the next run: no recipe prompt
     app.run(terminal_options.option1, ["1", "1", "[Lança]", "s", "s"])
@@ -243,7 +242,7 @@ def test_option1_recipe_ingredients_must_be_items_of_the_catalogue(
         ["1", "1", "[Lança]", "[Ferro] [Cobre]", "[Ferro] [ferro]", "[ferro] [couro]", "2 1", "s", "s"],
     )
 
-    assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
+    assert app.recipes("smith")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
     out = capsys.readouterr().out
     assert "[Cobre] não está no catálogo do jogo" in out
     assert out.count("Cada recurso da receita deve ser um item do catálogo, uma vez só.") == 2
@@ -253,7 +252,7 @@ def test_option1_skips_names_not_in_the_catalogue(app: App, capsys: pytest.Captu
     app.run(terminal_options.option1, ["1", "1", "[Espadaa]"])
 
     assert "[Espadaa] não está no catálogo do jogo: confira o nome. Ignorado." in capsys.readouterr().out
-    assert app.market.calls == [] and app.displayed == [] and app.items("ferreiro") == {}
+    assert app.market.calls == [] and app.displayed == [] and app.items("smith") == {}
 
 
 def test_option1_recipe_entry_survives_bad_quantities(app: App) -> None:
@@ -262,11 +261,11 @@ def test_option1_recipe_entry_survives_bad_quantities(app: App) -> None:
     # "2 x" must not crash the whole flow: it is explained and asked again
     app.run(terminal_options.option1, ["1", "1", "[Lança]", "[Ferro] [Couro]", "2 x", "2", "2  1", "s", "s"])
 
-    assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
+    assert app.recipes("smith")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
 
 
 def test_option1_level_range_skips_recipes_without_a_level(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.write_recipes("ferreiro", {**FERREIRO_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
+    app.write_recipes("smith", {**SMITH_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
     app.market.prices = {"Espada": 1000, "Machado": 500, "Ferro": 100, "Madeira": 50, "Couro": 30}
 
     app.run(terminal_options.option1, ["1", "2", "1-200", "s", "s", "s"])
@@ -279,7 +278,7 @@ def test_option1_level_range_skips_recipes_without_a_level(app: App, capsys: pyt
 def test_option1_notifies_when_more_than_20_names_were_read(app: App) -> None:
     ingredients = [f"Recurso {i:02d}" for i in range(21)]
     app.write_catalogue(equipment=["Martelo"], resources=ingredients)
-    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.write_recipes("smith", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
     app.market.prices = {"Martelo": 5000, **dict.fromkeys(ingredients, 10)}
 
     app.run(terminal_options.option1, ["1", "1", "[Martelo]", "s", "s"])
@@ -293,7 +292,7 @@ def _martelo_with_ingredients(app: App, count: int) -> None:
     """Martelo (level 50), made of ``count`` resources that all read 10 kamas."""
     ingredients = [f"Recurso {i:02d}" for i in range(count)]
     app.write_catalogue(equipment=["Martelo"], resources=ingredients)
-    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.write_recipes("smith", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
     app.market.prices = {"Martelo": 5000, **dict.fromkeys(ingredients, 10)}
 
 
@@ -330,8 +329,8 @@ def test_option1_without_a_topic_sends_no_notification(app: App, capsys: pytest.
     app.config.notifications = None  # no config/local.yaml: there is no default topic
     names = [f"Recurso {i:02}" for i in range(21)]
     app.write_catalogue(["Espada"], names)
-    app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": dict.fromkeys(names, 1)}})
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_recipes("smith", {"Espada": {"level": 10, "recipe": dict.fromkeys(names, 1)}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
     app.market.prices = dict.fromkeys(names, 10)
 
     app.run(terminal_options.option1, OPTION1_ESPADA)
@@ -343,8 +342,8 @@ def test_option1_without_a_topic_sends_no_notification(app: App, capsys: pytest.
 def test_prices_reused_from_the_cache_do_not_count_for_the_notification(app: App) -> None:
     ingredients = [f"Recurso {i:02d}" for i in range(25)]
     app.write_catalogue(equipment=["Martelo"], resources=ingredients)
-    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
-    app.write_items("ferreiro", {"Martelo": {"sell_price": 5000, "time_updated": ts(0)}})
+    app.write_recipes("smith", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.write_items("smith", {"Martelo": {"sell_price": 5000, "time_updated": ts(0)}})
     app.write_resources({n: {"price": 10, "time_updated": ts(0)} for n in ingredients[1:]})
     app.market.prices = {ingredients[0]: 10}
 
@@ -354,7 +353,7 @@ def test_prices_reused_from_the_cache_do_not_count_for_the_notification(app: App
 
 
 def test_option1_recomputes_items_of_other_professions(app: App) -> None:
-    app.write_items("alfaiate", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
+    app.write_items("tailor", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
     app.write_resources(
         {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(3)}}
     )
@@ -399,12 +398,12 @@ def test_option1_declined_item_ocr_failure_is_not_stored_as_a_price(app: App) ->
 
     app.run(terminal_options.option1, ["1", "1", "[Espada]", "s", "n", "s"])
 
-    assert app.items("ferreiro").get("Espada", {}).get("sell_price") is None
+    assert app.items("smith").get("Espada", {}).get("sell_price") is None
 
 
 def test_option1_legacy_zero_price_is_refetched(app: App) -> None:
     app.write_resources({"Ferro": {"price": 0, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}})
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
     app.market.prices = {"Ferro": 100}
 
     app.run(terminal_options.option1, OPTION1_ESPADA)
@@ -415,7 +414,7 @@ def test_option1_legacy_zero_price_is_refetched(app: App) -> None:
 def test_option1_recomputes_other_items_of_the_same_profession(app: App) -> None:
     # Machado as the current code stores it: derived values computed with Ferro at 100
     app.write_items(
-        "ferreiro",
+        "smith",
         {"Machado": {"sell_price": 500, "craft_cost": 110, "profit": 390, "roi": 354.5, "time_updated": ts(1)}},
     )
     app.write_resources(
@@ -439,7 +438,7 @@ def test_option1_interrupt_keeps_prices_already_read(app: App) -> None:
     with contextlib.suppress(KeyboardInterrupt):
         app.run(terminal_options.option1, OPTION1_ESPADA)
 
-    assert app.items("ferreiro").get("Espada", {}).get("sell_price") == 1000
+    assert app.items("smith").get("Espada", {}).get("sell_price") == 1000
 
 
 def test_option1_shows_incomplete_calculation_when_an_ingredient_price_is_unknown(app: App) -> None:
@@ -458,7 +457,7 @@ def test_option1_skipped_blacklisted_price_stays_unknown(app: App) -> None:
 
     app.run(terminal_options.option1, ["1", "1", "[Espada]", "s", "", "s"])  # empty answer = skip
 
-    assert app.items("ferreiro")["Espada"] == {}  # still listed, no price stored: an unknown price is never written
+    assert app.items("smith")["Espada"] == {}  # still listed, no price stored: an unknown price is never written
     assert parse_items(app.displayed[-1])["Espada"].missing == ["preço de venda"]
 
 
@@ -470,7 +469,7 @@ def mixed(app: App) -> App:
         {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
     )
     app.write_items(
-        "ferreiro",
+        "smith",
         {
             "Machado": {"sell_price": 5000, "time_updated": ts(1)},
             "Espada": {"sell_price": 1000, "time_updated": ts(1)},
@@ -512,8 +511,8 @@ def test_option3_lists_unknown_prices_last(app: App, capsys: pytest.CaptureFixtu
 @pytest.mark.parametrize("sort_option, extra", [("1", "1-200"), ("2", "1-200"), ("7", "25")])
 def test_option2_items_with_unknown_level_get_their_own_block(mixed: App, sort_option: str, extra: str) -> None:
     # No level prompt; the calculation is not blocked, only level placement is
-    mixed.write_recipes("ferreiro", {**FERREIRO_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
-    mixed.write_items("ferreiro", {**mixed.items("ferreiro"), "Lança": {"sell_price": 300, "time_updated": ts(1)}})
+    mixed.write_recipes("smith", {**SMITH_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})
+    mixed.write_items("smith", {**mixed.items("smith"), "Lança": {"sell_price": 300, "time_updated": ts(1)}})
 
     mixed.run(terminal_options.option2, ["1", sort_option, extra])
 
@@ -524,7 +523,7 @@ def test_option2_items_with_unknown_level_get_their_own_block(mixed: App, sort_o
 
 
 def test_option2_does_not_ask_for_missing_levels(mixed: App) -> None:
-    mixed.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 3, "Madeira": 2}}})
+    mixed.write_recipes("smith", {"Espada": {"recipe": {"Ferro": 3, "Madeira": 2}}})
     mixed.run(terminal_options.option2, ["1", "1", "1-200"])  # would fail on an unexpected "Nível de [...]" prompt
     assert unknown_level_names(mixed.displayed[-1]) == ["Espada"]
     # The level is the item's, in the catalogue: an item without a recipe keeps it, and is incomplete
@@ -566,7 +565,7 @@ def priced(app: App) -> App:
     app.write_resources(
         {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
     )
-    app.write_items("ferreiro", {"Espada": {"sell_price": 900, "time_updated": ts(1)}})
+    app.write_items("smith", {"Espada": {"sell_price": 900, "time_updated": ts(1)}})
     return app
 
 
@@ -577,8 +576,8 @@ def test_option4_reads_price_even_when_fresh(priced: App) -> None:
     priced.run(terminal_options.option4, OPTION4_ESPADA)
 
     assert priced.market.names() == {"Espada"}
-    assert priced.items("ferreiro")["Espada"]["sell_price"] == 1000
-    assert priced.items("ferreiro")["Espada"]["time_updated"] == NOW.isoformat()
+    assert priced.items("smith")["Espada"]["sell_price"] == 1000
+    assert priced.items("smith")["Espada"]["time_updated"] == NOW.isoformat()
     shown = parse_items(priced.displayed[-1])["Espada"]
     assert (shown.sell_price, shown.craft_cost) == (1000, 400)
 
@@ -589,7 +588,7 @@ def test_option4_blacklisted_item_is_priced_manually(priced: App) -> None:
     priced.run(terminal_options.option4, [*OPTION4_ESPADA, priced.price_from_clipboard({"Espada": 1234})])
 
     assert priced.market.calls == []
-    assert priced.items("ferreiro")["Espada"]["sell_price"] == 1234
+    assert priced.items("smith")["Espada"]["sell_price"] == 1234
 
 
 def test_option4_prices_an_item_without_a_record(app: App) -> None:
@@ -600,17 +599,17 @@ def test_option4_prices_an_item_without_a_record(app: App) -> None:
 
     app.run(terminal_options.option4, OPTION4_ESPADA)
 
-    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000
+    assert app.items("smith")["Espada"]["sell_price"] == 1000
 
 
 def test_option4_saves_a_recipe_entered_by_the_user(priced: App) -> None:
-    priced.write_items("ferreiro", {"Lança": {"sell_price": 800, "time_updated": ts(1)}})
+    priced.write_items("smith", {"Lança": {"sell_price": 800, "time_updated": ts(1)}})
     priced.market.prices = {"Lança": 900}
     priced.run(
         terminal_options.option4, ["1", "[Lança]", "[Ferro] [Madeira]", "2 1", "s"]
     )  # recipe saved; no level prompt
 
-    assert priced.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Madeira": 1}}
+    assert priced.recipes("smith")["Lança"] == {"recipe": {"Ferro": 2, "Madeira": 1}}
     shown = parse_items(priced.displayed[-1])["Lança"]
     assert (shown.level, shown.craft_cost) == (None, 2 * 100 + 50)  # the catalogue gives Lança no level
 
@@ -622,15 +621,15 @@ def test_option4_ocr_failure_keeps_existing_price_when_skipped(priced: App) -> N
     # Report the failure, offer manual entry at the end; an empty answer keeps the previous valid price
     priced.run(terminal_options.option4, [*OPTION4_ESPADA, "s", ""])  # Espada cannot be read
 
-    assert priced.items("ferreiro")["Espada"]["sell_price"] == 900
-    assert priced.items("ferreiro")["Espada"]["time_updated"] == ts(1)  # not touched
+    assert priced.items("smith")["Espada"]["sell_price"] == 900
+    assert priced.items("smith")["Espada"]["time_updated"] == ts(1)  # not touched
     assert parse_items(priced.displayed[-1])["Espada"].sell_price == 900
 
 
 def test_option4_ocr_failure_saves_the_manual_price(priced: App) -> None:
     priced.run(terminal_options.option4, [*OPTION4_ESPADA, "s", "1.250"])
 
-    assert priced.items("ferreiro")["Espada"] == {"sell_price": 1250, "time_updated": NOW.isoformat()}
+    assert priced.items("smith")["Espada"] == {"sell_price": 1250, "time_updated": NOW.isoformat()}
 
 
 def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> None:
@@ -641,7 +640,7 @@ def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> No
     # zero and a decimal are rejected (not stored); then the user skips
     app.run(terminal_options.option4, [*OPTION4_ESPADA, "s", "0", "1.5", ""])
 
-    assert app.items("ferreiro")["Espada"] == {}  # listed, price unknown
+    assert app.items("smith")["Espada"] == {}  # listed, price unknown
     shown = parse_items(app.displayed[-1])["Espada"]
     assert (shown.sell_price, shown.craft_cost, shown.profit) == (None, 400, None)
     assert shown.missing == ["preço de venda"]
@@ -650,24 +649,24 @@ def test_option4_ocr_failure_without_record_leaves_price_unknown(app: App) -> No
 def test_option4_ocr_failure_without_record_saves_the_manual_price(app: App) -> None:
     app.run(terminal_options.option4, [*OPTION4_ESPADA, "s", "800"])
 
-    assert app.items("ferreiro")["Espada"]["sell_price"] == 800
+    assert app.items("smith")["Espada"]["sell_price"] == 800
 
 
 def test_option4_manual_entry_may_be_declined(priced: App) -> None:
     priced.run(terminal_options.option4, [*OPTION4_ESPADA, "n"])  # Espada cannot be read; no price asked
 
-    assert priced.items("ferreiro")["Espada"] == {"sell_price": 900, "time_updated": ts(1)}
+    assert priced.items("smith")["Espada"] == {"sell_price": 900, "time_updated": ts(1)}
 
 
 def test_option4_asks_for_unread_prices_after_each_market_as_option1(app: App) -> None:
     # Rereading items asks for the unread prices the same way as the other updates
     app.write_catalogue(equipment=["Espada"], resources=["Tábua"])
-    app.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 1}}, "Tábua": {"recipe": {"Ferro": 1}}})
+    app.write_recipes("smith", {"Espada": {"recipe": {"Ferro": 1}}, "Tábua": {"recipe": {"Ferro": 1}}})
     # neither price can be read: each market is confirmed ("s"), read, then its question answered
     app.run(terminal_options.option4, ["1", "[Espada] [Tábua]", "s", "s", "950", "s", "s", "30"])
 
-    assert app.market.calls == [("equipamentos", "Espada"), ("recursos", "Tábua")]
-    assert {name: record["sell_price"] for name, record in app.items("ferreiro").items()} == {
+    assert app.market.calls == [("equipment", "Espada"), ("resources", "Tábua")]
+    assert {name: record["sell_price"] for name, record in app.items("smith").items()} == {
         "Espada": 950,
         "Tábua": 30,
     }
@@ -689,7 +688,7 @@ def test_option4_does_not_notify(priced: App) -> None:
 def test_option4_reads_each_item_in_its_own_market(app: App) -> None:
     app.write_catalogue(equipment=["Espada"], resources=["Tábua"], consumables=["Pão"])
     names = ["Pão", "Espada", "Tábua"]
-    app.write_recipes("ferreiro", {n: {"recipe": {"Ferro": 1}} for n in names})
+    app.write_recipes("smith", {n: {"recipe": {"Ferro": 1}} for n in names})
     app.config.blacklists = {"pt": Blacklists(consumables=["Pão"])}
     app.market.prices = {"Espada": 1000, "Tábua": 30}
 
@@ -697,31 +696,31 @@ def test_option4_reads_each_item_in_its_own_market(app: App) -> None:
     app.run(terminal_options.option4, ["1", typed, "s", "s", "s", app.price_from_clipboard({"Pão": 15})])
 
     # The markets in the order they are read: equipment, resources, consumables
-    assert app.market.calls == [("equipamentos", "Espada"), ("recursos", "Tábua")]
-    stored = app.items("ferreiro")
+    assert app.market.calls == [("equipment", "Espada"), ("resources", "Tábua")]
+    stored = app.items("smith")
     assert {n: stored[n]["sell_price"] for n in names} == {"Pão": 15, "Espada": 1000, "Tábua": 30}
     assert list(parse_items(app.displayed[-1])) == names
 
 
 def test_a_name_of_two_items_means_the_one_the_profession_crafts(app: App) -> None:
     # Gultar is an equipment and a consumable; ferreiro crafts the consumable one
-    equipment = app.add_item("Gultar", "equipamentos", level=30)
-    consumable = app.add_item("Gultar", "consumíveis", level=60)
-    app.write_recipes("ferreiro", {**FERREIRO_RECIPES, consumable: {"level": 60, "recipe": {"Ferro": 1}}})
+    equipment = app.add_item("Gultar", "equipment", level=30)
+    consumable = app.add_item("Gultar", "consumables", level=60)
+    app.write_recipes("smith", {**SMITH_RECIPES, consumable: {"level": 60, "recipe": {"Ferro": 1}}})
     app.market.prices = {"Gultar": 2000}
 
     app.run(terminal_options.option4, ["1", "[Gultar]", "s"])  # nothing asked about which Gultar
 
-    assert app.market.calls == [("consumíveis", "Gultar")]
-    assert app.items_by_id("ferreiro") == {consumable: {"sell_price": 2000, "time_updated": NOW.isoformat()}}
-    assert equipment not in app.items_by_id("ferreiro")
+    assert app.market.calls == [("consumables", "Gultar")]
+    assert app.items_by_id("smith") == {consumable: {"sell_price": 2000, "time_updated": NOW.isoformat()}}
+    assert equipment not in app.items_by_id("smith")
 
 
 def test_a_name_of_two_items_the_profession_crafts_asks_which_one(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    low = app.add_item("Gultar", "equipamentos", level=30, kind="Espada")
-    high = app.add_item("Gultar", "equipamentos", level=60, kind="Espada")
+    low = app.add_item("Gultar", "equipment", level=30, kind="Espada")
+    high = app.add_item("Gultar", "equipment", level=60, kind="Espada")
     app.write_recipes(
-        "ferreiro", {low: {"level": 30, "recipe": {"Ferro": 1}}, high: {"level": 60, "recipe": {"Ferro": 2}}}
+        "smith", {low: {"level": 30, "recipe": {"Ferro": 1}}, high: {"level": 60, "recipe": {"Ferro": 2}}}
     )
     app.write_resources({"Ferro": {"price": 10, "time_updated": ts(1)}})
 
@@ -735,24 +734,24 @@ def test_a_name_of_two_items_the_profession_crafts_asks_which_one(app: App, caps
         "3. Nenhum (ignorar [gultar])\n"
     ) in capsys.readouterr().out
     assert app.market.calls == []
-    assert app.items_by_id("ferreiro") == {high: {"sell_price": 900, "time_updated": NOW.isoformat()}}
+    assert app.items_by_id("smith") == {high: {"sell_price": 900, "time_updated": NOW.isoformat()}}
     assert "[Gultar (nível 60)]" in app.displayed[-1]  # its level tells it from the other
 
 
 def test_choosing_none_of_the_items_of_a_name_leaves_it_out(app: App) -> None:
     for level in (30, 60):
-        app.add_item("Gultar", "equipamentos", level=level)
+        app.add_item("Gultar", "equipment", level=level)
 
     app.run(terminal_options.option4, ["1", "[Gultar]", "3"])
 
-    assert app.market.calls == [] and app.displayed == [] and app.items("ferreiro") == {}
+    assert app.market.calls == [] and app.displayed == [] and app.items("smith") == {}
 
 
 def test_items_of_the_same_name_level_and_type_are_told_apart_by_id(
     app: App, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    first = app.add_item("Crocálibur", "equipamentos", level=100, kind="Espada")
-    second = app.add_item("Crocálibur", "equipamentos", level=100, kind="Espada")
+    first = app.add_item("Crocálibur", "equipment", level=100, kind="Espada")
+    second = app.add_item("Crocálibur", "equipment", level=100, kind="Espada")
 
     app.run(terminal_options.option4, ["1", "[Crocálibur]", "3"])
 
@@ -762,14 +761,14 @@ def test_items_of_the_same_name_level_and_type_are_told_apart_by_id(
 
 # ============================================================================= option5: Reler preços de compra de recursos
 def test_option5_updates_resources_and_dependent_items_in_all_professions(app: App) -> None:
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
-    app.write_items("alfaiate", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_items("tailor", {"Chapéu": {"sell_price": 400, "time_updated": ts(1)}})
     app.write_resources({"Ferro": {"price": 100, "time_updated": ts(1)}})  # fresh, still re-read (no freshness rule)
     app.market.prices = {"Ferro": 120, "Madeira": 60}
 
     app.run(terminal_options.option5, ["[Ferro] [Madeira]"])
 
-    assert app.market.names("recursos") == {"Ferro", "Madeira"}
+    assert app.market.names("resources") == {"Ferro", "Madeira"}
     assert app.resources()["Ferro"] == {"price": 120, "time_updated": NOW.isoformat()}
     assert app.view("1")["Espada"].craft_cost == 3 * 120 + 2 * 60
     assert app.view("2")["Chapéu"].craft_cost == 5 * 60
@@ -848,7 +847,7 @@ def test_option5_a_name_like_two_reads_the_one_chosen(app: App, capsys: pytest.C
     app.run(terminal_options.option5, ["[pa]", "2"])  # case and accents aside, it is Pa or Pá
 
     assert "1. Pa (nível desconhecido)\n2. Pá (nível desconhecido)\n" in capsys.readouterr().out
-    assert app.market.calls == [("recursos", "Pá")]
+    assert app.market.calls == [("resources", "Pá")]
     assert {name: record["price"] for name, record in app.resources().items()} == {"Pá": 25}
 
 
@@ -914,11 +913,11 @@ def test_option4_unavailable_automation_offers_each_price(priced: App) -> None:
     priced.run(terminal_options.option4, [*OPTION4_ESPADA, "s", "1.100"])
 
     assert priced.market.calls == []
-    assert priced.items("ferreiro")["Espada"]["sell_price"] == 1100
+    assert priced.items("smith")["Espada"]["sell_price"] == 1100
 
 
 def test_option4_asks_only_after_reading_every_item(priced: App) -> None:
-    priced.write_recipes("ferreiro", {**FERREIRO_RECIPES})
+    priced.write_recipes("smith", {**SMITH_RECIPES})
     priced.market.prices = {"Machado": 700}  # Espada, read first, cannot be read
 
     def offered_after_both_were_read(prompt: str) -> str:
@@ -929,8 +928,8 @@ def test_option4_asks_only_after_reading_every_item(priced: App) -> None:
 
     priced.run(terminal_options.option4, ["1", "[Espada] [Machado]", "s", offered_after_both_were_read, "950"])
 
-    assert priced.items("ferreiro")["Espada"]["sell_price"] == 950
-    assert priced.items("ferreiro")["Machado"]["sell_price"] == 700
+    assert priced.items("smith")["Espada"]["sell_price"] == 950
+    assert priced.items("smith")["Machado"]["sell_price"] == 700
 
 
 def test_abort_mid_batch_keeps_prices_already_read(app: App) -> None:
@@ -962,7 +961,7 @@ def test_fresh_prices_start_no_automation(app: App) -> None:
     app.write_resources(
         {"Ferro": {"price": 100, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}}
     )
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
 
     app.run(terminal_options.option1, OPTION1_ESPADA)
 
@@ -973,7 +972,7 @@ def test_no_success_notification_when_nothing_could_be_read(app: App) -> None:
     app.desktop.problem_list = ["sem DISPLAY"]
     ingredients = [f"Recurso {i:02d}" for i in range(21)]
     app.write_catalogue(equipment=["Martelo"], resources=ingredients)
-    app.write_recipes("ferreiro", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
+    app.write_recipes("smith", {"Martelo": {"level": 50, "recipe": dict.fromkeys(ingredients, 1)}})
 
     app.run(terminal_options.option1, ["1", "1", "[Martelo]", "s", "n", "s", "n"])  # decline manual entry twice
 
@@ -1144,12 +1143,12 @@ def test_changing_the_game_language_keeps_every_price_and_the_names_follow(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(main, "download_from_api", lambda: pytest.fail("nothing may be downloaded"))
-    app.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 3}, "level": 10}})
-    app.write_items("ferreiro", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
+    app.write_recipes("smith", {"Espada": {"recipe": {"Ferro": 3}, "level": 10}})
+    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
     app.write_resources({"Ferro": {"price": 100, "time_updated": ts(1)}})
     app.name_in("en", {"Espada": "Sword", "Ferro": "Iron"})  # as the last download brought them
     before = app.view()
-    prices = (app.items_by_id("ferreiro"), app.resources_by_id())
+    prices = (app.items_by_id("smith"), app.resources_by_id())
 
     app.run(main.choose_game_language, ["2"])  # English
 
@@ -1167,7 +1166,7 @@ def test_changing_the_game_language_keeps_every_price_and_the_names_follow(
     app.run(main.choose_game_language, ["1"])  # and back
 
     assert app.view() == before
-    assert (app.items_by_id("ferreiro"), app.resources_by_id()) == prices  # never written
+    assert (app.items_by_id("smith"), app.resources_by_id()) == prices  # never written
 
 
 def test_in_another_game_language_prices_are_searched_and_typed_by_its_names(app: App) -> None:
@@ -1178,17 +1177,17 @@ def test_in_another_game_language_prices_are_searched_and_typed_by_its_names(app
 
     app.run(terminal_options.option1, [*OPTION1_ESPADA[:2], "[Sword]", *OPTION1_ESPADA[3:]])
 
-    assert app.market.names("equipamentos") == {"Sword"}  # the market's search, in the game's language
-    assert app.market.names("recursos") == {"Iron", "Wood"}
+    assert app.market.names("equipment") == {"Sword"}  # the market's search, in the game's language
+    assert app.market.names("resources") == {"Iron", "Wood"}
     assert app.market.languages == {"en"}  # the titles and notices read in it
     assert list(parse_items(app.displayed[-1])) == ["Sword"]
-    assert app.items_by_id("ferreiro")[espada]["sell_price"] == 1000  # saved by id, as in every language
+    assert app.items_by_id("smith")[espada]["sell_price"] == 1000  # saved by id, as in every language
     assert app.resources_by_id()[ferro]["price"] == 100
 
     app.market.prices = {"Sword": 1200}
     app.run(terminal_options.option4, ["1", "[sword]", "s"])  # rereading, by the English name
 
-    assert app.items_by_id("ferreiro")[espada]["sell_price"] == 1200
+    assert app.items_by_id("smith")[espada]["sell_price"] == 1200
 
 
 def test_choosing_the_same_game_language_or_back_changes_nothing(
@@ -1215,30 +1214,21 @@ def test_a_game_language_never_downloaded_is_not_chosen(app: App, capsys: pytest
 
 
 # ----------------------------------------------------------------------------- the interface's language
-ENGLISH = {
-    "Idioma do programa: {language}.": "Interface language: {language}.",
-    "Idioma do programa: {language}": "Interface language: {language}",
-    "Encerrar": "Quit",
-    "Ver preços de recursos": "See resource prices",
-}
-
-
 def test_the_program_speaks_the_language_chosen_at_once_and_next_time(
     app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
     app.write_config()
 
     app.run(main.choose_interface_language, ["2"])  # English
 
-    assert "Interface language: English." in capsys.readouterr().out
+    assert "Program language: English." in capsys.readouterr().out
     assert (app.config.interface_language, i18n.language()) == ("en", "en")
     assert app.config.game_language == "pt"  # the game's language is another setting
     app.input.push(["10"])
     main.menu(app.config)
     out = capsys.readouterr().out
-    assert "3. See resource prices\n" in out and "9. Interface language: English\n10. Quit\n" in out
-    assert "1. Atualizar preços e calcular lucros\n" in out  # a text not translated yet: as written
+    assert "3. See resource prices\n" in out and "9. Program language: English\n10. Quit\n" in out
+    assert "1. Update prices and work out profits\n" in out
     # Kept for the next runs, read before the rest
     assert "interface_language: en\n" in get_state_path().read_text(encoding="utf-8")
     assert load_config().interface_language == "en" and saved_interface_language() == "en"
@@ -1276,8 +1266,8 @@ def test_every_text_of_the_terminal_is_translated(
     app.run(terminal_options.option2, ["1", "1", "1-200"])  # incomplete items too
     app.run(terminal_options.option2, ["1", "7", "200"])  # the XP sort asks for the level
     app.clock.advance(hours=24)  # every price old: each one asked
-    app.run(terminal_options.option1, ["1", "2", "1-200", "s", "s", "1500", "", "s", "", "", "120"])
-    app.run(terminal_options.option4, ["1", "[espada]", "s", "1600"])
+    app.run(terminal_options.option1, ["1", "2", "1-200", "y", "y", "1500", "", "y", "", "", "120"])  # English letters
+    app.run(terminal_options.option4, ["1", "[espada]", "y", "1600"])
     app.run(terminal_options.option5, ["[Ouro] [Ferro]", "90"])
     shown = "\n".join([capsys.readouterr().out, *app.displayed, *app.input.prompts])  # the questions too
 

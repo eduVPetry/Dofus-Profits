@@ -61,7 +61,7 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
 
     recipes = tmp_path / "data" / "game" / "recipes"
     assert sorted(path.stem for path in recipes.glob("*.json")) == sorted(PROFESSION_TO_ITEM_TYPE)
-    assert load_game_recipes(recipes / "alfaiate.json") == {1: {"recipe": {10: 3}}}
+    assert load_game_recipes(recipes / "tailor.json") == {1: {"recipe": {10: 3}}}
     # The old form by name is no longer written
     assert not (tmp_path / "data" / "recipes").exists() and not (tmp_path / "data" / "game_data").exists()
 
@@ -94,13 +94,13 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
     }
 
     assert game_api.build_game_items(data) == {
-        44: {"name": "Espada de graveto", "market": "equipamentos", "level": 7, "type": "Espada"},
+        44: {"name": "Espada de graveto", "market": "equipment", "level": 7, "type": "Espada"},
         # Two items sharing a name are both kept: by name, one would replace the other
-        45: {"name": "Astuto", "market": "equipamentos", "level": 59, "type": "Varinha"},
-        46: {"name": "Astuto", "market": "equipamentos", "level": 100, "type": "Troféu"},
-        303: {"name": "Ferro", "market": "recursos"},
-        305: {"name": "Nível inválido", "market": "recursos"},
-        900: {"name": "Pão", "market": "consumíveis", "level": 1, "type": "Pão"},
+        45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha"},
+        46: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},
+        303: {"name": "Ferro", "market": "resources"},
+        305: {"name": "Nível inválido", "market": "resources"},
+        900: {"name": "Pão", "market": "consumables", "level": 1, "type": "Pão"},
     }
 
 
@@ -165,8 +165,8 @@ def test_build_recipes_by_id_keeps_each_crafted_item_with_its_known_ingredients(
     recipes = game_api.build_recipes_by_id(items, equipments, resources, consumables)
 
     assert set(recipes) == set(PROFESSION_TO_ITEM_TYPE)
-    assert recipes["ferreiro"] == {1: {"recipe": {303: 3, 900: 0}}, 2: {"recipe": {303: 5}}, 6: {"recipe": {303: 0}}}
-    assert not any(recipes[p] for p in recipes if p != "ferreiro")
+    assert recipes["smith"] == {1: {"recipe": {303: 3, 900: 0}}, 2: {"recipe": {303: 5}}, 6: {"recipe": {303: 0}}}
+    assert not any(recipes[p] for p in recipes if p != "smith")
 
 
 # ---------------------------------------------------------------- refresh safety: a failure writes nothing
@@ -241,11 +241,11 @@ def test_one_download_brings_every_language(monkeypatch: pytest.MonkeyPatch) -> 
     ]
     for language in ("pt", "en", "fr", "es", "de"):
         catalogue = load_game_items(get_game_items_path(language))
-        assert catalogue[629] == {"name": HAT[language], "market": "equipamentos", "type": f"type-{language}"}
+        assert catalogue[629] == {"name": HAT[language], "market": "equipment", "type": f"type-{language}"}
         assert catalogue[10]["name"] == WOOL[language]
     assert get_game_items_path("pt").name == "items.json"  # Portuguese keeps the name it always had
     # The recipes are the same in every language: written once
-    assert load_game_recipes(Path("data/game/recipes/alfaiate.json")) == {629: {"recipe": {10: 2}}}
+    assert load_game_recipes(Path("data/game/recipes/tailor.json")) == {629: {"recipe": {10: 2}}}
 
 
 @pytest.mark.parametrize(
@@ -289,12 +289,12 @@ def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPat
 
     assert {path: path.read_bytes() for path in old} == old  # left as they are
     assert load_game_items(Path("data/game/items.json")) == {
-        1: {"name": "Espada", "market": "equipamentos", "level": 10, "type": "Espada"},
-        2: {"name": "Ferro", "market": "recursos"},
-        3: {"name": "Pão", "market": "consumíveis"},
+        1: {"name": "Espada", "market": "equipment", "level": 10, "type": "Espada"},
+        2: {"name": "Ferro", "market": "resources"},
+        3: {"name": "Pão", "market": "consumables"},
     }
-    assert load_game_recipes(Path("data/game/recipes/ferreiro.json")) == {1: {"recipe": {2: 3}}}
-    assert load_game_recipes(Path("data/game/recipes/alfaiate.json")) == {}
+    assert load_game_recipes(Path("data/game/recipes/smith.json")) == {1: {"recipe": {2: 3}}}
+    assert load_game_recipes(Path("data/game/recipes/tailor.json")) == {}
 
 
 @pytest.mark.parametrize(
@@ -346,5 +346,5 @@ def test_the_recipes_are_sorted_alike_whatever_the_language_of_the_download() ->
     by_language = [
         game_api.build_recipes_by_id(game_api.build_game_items(data), *data.values()) for data in (portuguese, english)
     ]
-    assert by_language[0] == by_language[1] and by_language[0]["ferreiro"] == {1: {"recipe": {2: 3}}}
+    assert by_language[0] == by_language[1] and by_language[0]["smith"] == {1: {"recipe": {2: 3}}}
     assert game_api.build_game_items(english)[1]["type"] == "Sword"  # the type's name, in the game's language

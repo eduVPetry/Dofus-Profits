@@ -8,7 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from app.models.config import Blacklists, Config, NotificationSettings, Thresholds, load_config, save_state
+from app.models.config import (
+    Blacklists,
+    Config,
+    NotificationSettings,
+    Thresholds,
+    load_config,
+    save_state,
+    saved_interface_language,
+)
 from app.models.io_utils import CorruptDataFileError, DataFileReadError, DataFileWriteError, InvalidDataError
 
 SHARED = """\
@@ -16,8 +24,8 @@ servers:
   - talkasha
   - rafal
 professions:
-  - alfaiate
-  - ferreiro
+  - tailor
+  - smith
 thresholds:
   item_update_hours: 12
   resource_update_hours: 24
@@ -51,12 +59,19 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     cfg = load_config()
 
     assert cfg.servers == ["talkasha", "rafal"]
-    assert cfg.professions == ["alfaiate", "ferreiro"]
+    assert cfg.professions == ["tailor", "smith"]
     assert cfg.thresholds == Thresholds(12, 24, 6)
     assert cfg.blacklist == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
-    assert cfg.game_language == "pt"
+    assert cfg.game_language == "pt" and cfg.interface_language == "en"  # English until the player chooses
+    assert saved_interface_language() == "en"
     assert cfg.current_server == ""
     assert cfg.last_api_update is None and cfg.notifications is None
+
+
+def test_the_professions_of_older_files_are_portuguese(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED.replace("  - tailor\n  - smith\n", "  - alfaiate\n  - ferreiro\n"))
+
+    assert load_config().professions == ["tailor", "smith"]
 
 
 def test_blacklists_are_optional(tmp_path: Path) -> None:
@@ -115,14 +130,14 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
     "old, new, message",
     [
         ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' deve ser uma lista não vazia"),
-        ("  - ferreiro\n", "  - ferreiro\n  - ourives\n", "profissões sem receitas conhecidas: ourives"),
+        ("  - smith\n", "  - smith\n  - goldsmith\n", "profissões sem receitas conhecidas: goldsmith"),
         ("  api_update_hours: 6\n", "", "'thresholds.api_update_hours' deve ser"),
         ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' deve ser"),
         ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' deve ser"),
         ("  api_update_hours: 6\n", "  api_update_hours: 6\n  extra_hours: 1\n", "chaves desconhecidas: extra_hours"),
         ("thresholds:", "thresholds_old:", "'thresholds' deve ser um mapeamento"),
         ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' deve ser"),
-        ("professions:\n  - alfaiate\n  - ferreiro\n", "professions: []\n", "'professions' deve ser uma lista não vazia de textos"),
+        ("professions:\n  - tailor\n  - smith\n", "professions: []\n", "'professions' deve ser uma lista não vazia de textos"),
         ("  - madeira-podrë", "  - '  '", "'blacklists.pt.resources' deve ser uma lista de textos"),
         ("  - chapéu-rüim", "  - 5", "'blacklists.pt.equipment' deve ser uma lista de textos"),
         ("  - poção-estragada", "  - [poção]", "'blacklists.pt.consumables' deve ser uma lista de textos"),
@@ -159,11 +174,11 @@ def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
     _write(
         tmp_path,
         "config.yaml",
-        SHARED.replace("servers:\n  - talkasha\n  - rafal\n", "").replace("  - ferreiro", "  - ourives"),
+        SHARED.replace("servers:\n  - talkasha\n  - rafal\n", "").replace("  - smith", "  - goldsmith"),
     )
     with pytest.raises(InvalidDataError) as excinfo:
         load_config()
-    assert "'servers'" in excinfo.value.detail and "ourives" in excinfo.value.detail
+    assert "'servers'" in excinfo.value.detail and "goldsmith" in excinfo.value.detail
 
 
 # ---------------------------------------------------------------- state

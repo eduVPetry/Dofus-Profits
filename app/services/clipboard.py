@@ -18,8 +18,8 @@ from ..models.i18n import N_, _
 from .display_server import wayland_session
 
 XCLIP_MISSING = N_(
-    "área de transferência: em Wayland o jogo (XWayland) só cola texto da área de transferência do X. "
-    "Instale o xclip (Fedora: sudo dnf install xclip)"
+    "clipboard: on Wayland the game (XWayland) pastes text only from the X clipboard. Install "
+    "xclip (Fedora: sudo dnf install xclip)"
 )
 
 _configured = False

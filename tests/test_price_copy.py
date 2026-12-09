@@ -35,25 +35,25 @@ SERVER = "draco"
 T1, T2 = "2026-12-01T10:00:00", "2026-12-02T11:00:00"
 
 CATALOGUE: dict[ItemId, GameItem] = {
-    10: {"name": "Espada", "market": "equipamentos", "level": 10},
-    11: {"name": "Machado", "market": "equipamentos", "level": 20},
-    12: {"name": "Machado", "market": "equipamentos", "level": 120},  # the same name, both crafted by ferreiro
-    20: {"name": "Astuto", "market": "equipamentos", "level": 59},  # a wand (escultor)
-    21: {"name": "Astuto", "market": "equipamentos", "level": 100},  # a trophy (fabricante)
-    30: {"name": "Anel", "market": "equipamentos", "level": 5},  # crafted by no profession in the files
-    100: {"name": "Ferro", "market": "recursos"},
-    101: {"name": "Cobre", "market": "recursos"},
-    102: {"name": "Sortudo", "market": "recursos"},  # an ingredient
-    103: {"name": "Sortudo", "market": "consumíveis"},  # the same name, used by no recipe
-    104: {"name": "Pó", "market": "recursos"},
-    105: {"name": "Pó", "market": "consumíveis"},  # the same name, both ingredients
-    106: {"name": "Lã", "market": "recursos"},  # in the catalogue, used by no recipe
+    10: {"name": "Espada", "market": "equipment", "level": 10},
+    11: {"name": "Machado", "market": "equipment", "level": 20},
+    12: {"name": "Machado", "market": "equipment", "level": 120},  # the same name, both crafted by ferreiro
+    20: {"name": "Astuto", "market": "equipment", "level": 59},  # a wand (escultor)
+    21: {"name": "Astuto", "market": "equipment", "level": 100},  # a trophy (fabricante)
+    30: {"name": "Anel", "market": "equipment", "level": 5},  # crafted by no profession in the files
+    100: {"name": "Ferro", "market": "resources"},
+    101: {"name": "Cobre", "market": "resources"},
+    102: {"name": "Sortudo", "market": "resources"},  # an ingredient
+    103: {"name": "Sortudo", "market": "consumables"},  # the same name, used by no recipe
+    104: {"name": "Pó", "market": "resources"},
+    105: {"name": "Pó", "market": "consumables"},  # the same name, both ingredients
+    106: {"name": "Lã", "market": "resources"},  # in the catalogue, used by no recipe
 }
 
 RECIPES: dict[str, dict[ItemId, IdRecipeEntry]] = {
-    "ferreiro": {10: {"recipe": {100: 3}}, 11: {"recipe": {100: 1, 102: 1}}, 12: {"recipe": {101: 5}}},
-    "escultor": {20: {"recipe": {104: 2}}},
-    "fabricante": {21: {"recipe": {105: 1}}},
+    "smith": {10: {"recipe": {100: 3}}, 11: {"recipe": {100: 1, 102: 1}}, 12: {"recipe": {101: 5}}},
+    "carver": {20: {"recipe": {104: 2}}},
+    "artificer": {21: {"recipe": {105: 1}}},
 }
 
 
@@ -81,7 +81,7 @@ def test_every_price_is_copied_with_its_time_and_suspicious_mark() -> None:
     _write_game()
     before = _write_old(
         {
-            "ferreiro": {
+            "smith": {
                 "Espada": {"sell_price": 1500, "time_updated": T1, "craft_cost": 30, "profit": 1440, "roi": 48.0},
                 "Anel": {},  # kept listed with no price yet
             },
@@ -96,7 +96,7 @@ def test_every_price_is_copied_with_its_time_and_suspicious_mark() -> None:
 
     assert left_out == []
     # The fields older versions stored but nothing reads are not copied
-    assert load_item_prices(get_item_prices_path(SERVER, "ferreiro")) == {
+    assert load_item_prices(get_item_prices_path(SERVER, "smith")) == {
         10: {"sell_price": 1500, "time_updated": T1},
         30: {},
     }
@@ -111,21 +111,19 @@ def test_an_items_name_means_the_item_its_profession_crafts() -> None:
     _write_game()
     _write_old(
         {
-            "escultor": {"Astuto": {"sell_price": 900, "time_updated": T1}},
-            "fabricante": {"Astuto": {"sell_price": 5000, "time_updated": T1}},
-            "ferreiro": {"Machado": {"sell_price": 70, "time_updated": T1}, "Inexistente": {"sell_price": 1}},
+            "carver": {"Astuto": {"sell_price": 900, "time_updated": T1}},
+            "artificer": {"Astuto": {"sell_price": 5000, "time_updated": T1}},
+            "smith": {"Machado": {"sell_price": 70, "time_updated": T1}, "Inexistente": {"sell_price": 1}},
         },
         {},
     )
 
     left_out = copy_server(SERVER, GameItems.load())
 
-    assert load_item_prices(get_item_prices_path(SERVER, "escultor")) == {20: {"sell_price": 900, "time_updated": T1}}
-    assert load_item_prices(get_item_prices_path(SERVER, "fabricante")) == {
-        21: {"sell_price": 5000, "time_updated": T1}
-    }
+    assert load_item_prices(get_item_prices_path(SERVER, "carver")) == {20: {"sell_price": 900, "time_updated": T1}}
+    assert load_item_prices(get_item_prices_path(SERVER, "artificer")) == {21: {"sell_price": 5000, "time_updated": T1}}
     # Two Machados crafted by ferreiro: which one was priced cannot be told
-    assert load_item_prices(get_item_prices_path(SERVER, "ferreiro")) == {}
+    assert load_item_prices(get_item_prices_path(SERVER, "smith")) == {}
     assert left_out == [LeftOut("ferreiro.json", "Machado", 2), LeftOut("ferreiro.json", "Inexistente", 0)]
 
 
@@ -153,15 +151,15 @@ def test_a_resources_name_means_the_ingredient_of_that_name() -> None:
 def test_the_names_are_matched_by_the_recipes_given_not_those_on_disk() -> None:
     # Nothing downloaded: only the recipes passed in say which items are crafted or ingredients
     copy = match_prices(
-        {"ferreiro": {"Espada": {"sell_price": 1500}}, "alfaiate": {"Anel": {"sell_price": 40}}},
+        {"smith": {"Espada": {"sell_price": 1500}}, "tailor": {"Anel": {"sell_price": 40}}},
         {"Sortudo": {"price": 300}},
         GameItems(CATALOGUE),
         RECIPES,
     )
 
     assert copy.items == {
-        "ferreiro": {10: {"sell_price": 1500}},
-        "alfaiate": {30: {"sell_price": 40}},  # no recipes for alfaiate: the only Anel in the catalogue
+        "smith": {10: {"sell_price": 1500}},
+        "tailor": {30: {"sell_price": 40}},  # no recipes for alfaiate: the only Anel in the catalogue
     }
     assert copy.resources == {102: {"price": 300}}  # the Sortudo a recipe given uses
     assert copy.left_out == []
@@ -171,7 +169,7 @@ def test_the_servers_still_to_copy() -> None:
     assert servers_to_copy() == []  # no prices at all
 
     _write_game()
-    _write_old({"ferreiro": {"Espada": {"sell_price": 1}}}, {})
+    _write_old({"smith": {"Espada": {"sell_price": 1}}}, {})
     (get_servers_dir() / "vazio").mkdir()  # a folder without prices: nothing to copy
     save_data({}, get_resources_path("tylezia"))
     assert servers_to_copy() == ["draco", "tylezia"]
@@ -182,7 +180,7 @@ def test_the_servers_still_to_copy() -> None:
 
 
 def test_nothing_is_copied_before_the_catalogue_by_id_is_downloaded() -> None:
-    _write_old({"ferreiro": {"Espada": {"sell_price": 1}}}, {})
+    _write_old({"smith": {"Espada": {"sell_price": 1}}}, {})
 
     with pytest.raises(CopyError, match="ainda não foi baixado"):
         copy_server(SERVER, GameItems.load())
@@ -192,20 +190,20 @@ def test_nothing_is_copied_before_the_catalogue_by_id_is_downloaded() -> None:
 
 def test_a_server_already_copied_is_never_copied_over() -> None:
     _write_game()
-    _write_old({"ferreiro": {"Espada": {"sell_price": 1}}}, {})
+    _write_old({"smith": {"Espada": {"sell_price": 1}}}, {})
     copy_server(SERVER, GameItems.load())
-    save_by_id({10: {"sell_price": 2}}, get_item_prices_path(SERVER, "ferreiro"))  # a price set since
+    save_by_id({10: {"sell_price": 2}}, get_item_prices_path(SERVER, "smith"))  # a price set since
 
     with pytest.raises(CopyError, match="já foram copiados"):
         copy_server(SERVER, GameItems.load())
 
-    assert load_item_prices(get_item_prices_path(SERVER, "ferreiro")) == {10: {"sell_price": 2}}
+    assert load_item_prices(get_item_prices_path(SERVER, "smith")) == {10: {"sell_price": 2}}
 
 
 def test_a_damaged_old_file_stops_the_copy_before_anything_is_written() -> None:
     _write_game()
-    _write_old({"ferreiro": {"Espada": {"sell_price": 1}}}, {})
-    get_profession_path(SERVER, "alfaiate").write_text("{not json", encoding="utf-8")
+    _write_old({"smith": {"Espada": {"sell_price": 1}}}, {})
+    get_profession_path(SERVER, "tailor").write_text("{not json", encoding="utf-8")
 
     with pytest.raises(CorruptDataFileError):
         copy_server(SERVER, GameItems.load())
@@ -215,7 +213,7 @@ def test_a_damaged_old_file_stops_the_copy_before_anything_is_written() -> None:
 
 def test_a_copy_stopped_halfway_leaves_no_server_half_copied(monkeypatch: pytest.MonkeyPatch) -> None:
     _write_game()
-    before = _write_old({"ferreiro": {"Espada": {"sell_price": 1}}}, {"Ferro": {"price": 10}})
+    before = _write_old({"smith": {"Espada": {"sell_price": 1}}}, {"Ferro": {"price": 10}})
     real_save = save_by_id
     saved: list[Path] = []
 

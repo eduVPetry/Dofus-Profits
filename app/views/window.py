@@ -10,10 +10,10 @@ the buy prices of the resources selected (``ResourcePriceDialog``), each saved a
 confirmed, as in the terminal. Each tab can also list what has no price yet: every item with a
 recipe, or every ingredient of every profession's recipes.
 
-Atualizar preços runs the terminal's price update for the profession and level range shown
-(``app/controllers/window_update.py``), or in the Recursos tab for every resource listed, and Reler preços rereads the prices of the items or
+Update prices runs the terminal's price update for the profession and level range shown
+(``app/controllers/window_update.py``), or in the Resources tab for every resource listed, and Reread selected prices rereads the prices of the items or
 resources selected: the items, then their ingredients, market by market, read from the game in
-a background thread or typed, as the switch Ler preços do jogo automaticamente says (the same
+a background thread or typed, as the switch Read prices from the game automatically says (the same
 setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
@@ -29,7 +29,7 @@ Items are known by their id (two may have the same name); the tables show each b
 brackets, as the terminal does, with its level when another item of the same market has that name too.
 
 Texts go through ``_`` (``app/models/i18n.py``), as the terminal's: the window is in the language
-chosen in Idioma do programa, and changing it there sets every text again at once.
+chosen in Program language, and changing it there sets every text again at once.
 """
 
 from __future__ import annotations
@@ -81,15 +81,17 @@ from ..controllers.window_update import (
 from ..models import backup
 from ..models.backup import BackupError
 from ..models.config import Config, load_config, save_state, saved_interface_language
-from ..models.dofus_types import ItemId
+from ..models.dofus_types import ItemId, market_label
+from ..models.english_names import rename_to_english
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
 from ..models.i18n import INTERFACE_LANGUAGES, _, set_language
 from ..models.io_utils import DataFileError
 from ..models.languages import GAME_LANGUAGES
-from ..models.path_utils import DataNotMovedError, check_data_moved
+from ..models.path_utils import DataLayoutError, check_data_moved
 from ..models.price_copy import CopyError, LeftOut
 from ..models.profession import Profession
+from ..models.professions import profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..models.servers import ServerRefused, server_label
 from ..services import automation
@@ -150,64 +152,64 @@ class StartDialogs:
 def conversion_text(conversion: Conversion) -> str:
     """What converting the prices means and involves, as the terminal says it."""
     servers = ", ".join(server_label(server) for server in conversion.servers)
-    steps = [_("fazer um backup dos seus dados em {0};").format(backup.DEFAULT_BACKUP_ROOT)]
+    steps = [_("make a backup of your data in {0};").format(backup.DEFAULT_BACKUP_ROOT)]
     if conversion.download:
-        steps.append(_("baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);"))
+        steps.append(_("download the game's item catalogue from the API (an internet connection is needed);"))
     steps.append(
-        _("copiar os preços para data/prices/. Os arquivos antigos, em data/servers/, não são alterados nem apagados.")
+        _("copy the prices to data/prices/. The old files, in data/servers/, are neither changed nor deleted.")
     )
     listed = "\n".join(f"  {number}. {step}" for number, step in enumerate(steps, start=1))
     return _(
-        "Os preços agora são guardados pelo código de cada item no jogo, e não mais pelo nome: "
-        "dois itens podem ter o mesmo nome, e os nomes mudam com o idioma do jogo.\n"
-        "Os preços destes servidores ainda estão guardados pelo nome: {0}.\n"
-        "Para continuar, o programa vai:\n{1}\n"
-        "Um preço cujo nome não está no catálogo do jogo, ou é o de mais de um item, não é copiado: "
-        "o programa diz quais, para você lê-los ou digitá-los de novo."
+        "Prices are now kept by each item's id in the game, no longer by name: two items may have "
+        "the same name, and names change with the game's language.\n"
+        "The prices of these servers are still kept by name: {0}.\n"
+        "To go on, the program will:\n"
+        "{1}\n"
+        "A price whose name is not in the game's catalogue, or is the name of more than one item, "
+        "is not copied: the program says which, so you can read or type them again."
     ).format(servers, listed)
 
 
 def _left_out_text(left: LeftOut) -> str:
     """Why a saved price was not copied: its name is no item's, or several items'."""
     if left.matches == 0:
-        return _("{0}: [{1}] não está no catálogo do jogo").format(left.file, left.name)
-    return _("{0}: [{1}] é o nome de {2} itens").format(left.file, left.name, left.matches)
+        return _("{0}: [{1}] is not in the game's catalogue").format(left.file, left.name)
+    return _("{0}: [{1}] is the name of {2} items").format(left.file, left.name, left.matches)
 
 
 def converted_text(converted: Converted) -> str:
     """How the conversion went, as the terminal says it: the backup, each server, the prices not copied."""
-    lines = [_("Backup feito em {0}.").format(converted.backup)]
+    lines = [_("Backup made in {0}.").format(converted.backup)]
     for server, left_out in converted.left_out.items():
         if not left_out:
-            lines.append(_("Preços de {0} convertidos.").format(server_label(server)))
+            lines.append(_("Prices of {0} converted.").format(server_label(server)))
             continue
         lines.append(
-            _("Preços de {0} convertidos, menos {1} que não puderam ser copiados:").format(
+            _("Prices of {0} converted, except {1} that could not be copied:").format(
                 server_label(server), len(left_out)
             )
         )
         lines.extend(f"  {_left_out_text(left)}" for left in left_out)
     if any(converted.left_out.values()):
-        lines.append(_("Leia ou digite esses preços de novo. Eles continuam nos arquivos antigos, em data/servers/."))
+        lines.append(_("Read or type these prices again. They are still in the old files, in data/servers/."))
     return "\n".join(lines)
 
 
 def not_converted_text(error: Exception) -> str:
     """Why the prices were not converted, as the terminal says it."""
     if isinstance(error, BackupError):
-        return _("Não foi possível fazer o backup: {0}\nNenhum preço foi convertido. Nada foi alterado.").format(error)
+        return _("The backup could not be made: {0}\nNo price was converted. Nothing was changed.").format(error)
     if isinstance(error, NeedsInternet):
         return _(
-            "É preciso estar conectado à internet uma vez para converter os preços: o catálogo de itens do jogo "
-            "não pôde ser baixado ({0}).\nNenhum preço foi convertido. Tente de novo com acesso à internet."
+            "An internet connection is needed once to convert the prices: the game's item catalogue "
+            "could not be downloaded ({0}).\n"
+            "No price was converted. Try again with internet access."
         ).format(error)
     if isinstance(error, CopyError):
-        return _("Não foi possível converter os preços: {0}. A conversão será tentada de novo na próxima vez.").format(
-            error
-        )
+        return _("The prices could not be converted: {0}. The conversion will be tried again next time.").format(error)
     if isinstance(error, DataFileError):
-        return data_file_error_text(error, _("A conversão dos preços foi interrompida"))
-    return _("Não foi possível converter os preços: erro inesperado. A conversão será tentada de novo na próxima vez.")
+        return data_file_error_text(error, _("The price conversion was interrupted"))
+    return _("The prices could not be converted: an unexpected error. The conversion will be tried again next time.")
 
 
 class RankingWindow(QMainWindow):
@@ -342,59 +344,53 @@ class RankingWindow(QMainWindow):
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
         What the log already says stays as it was written."""
-        self.server_label.setText(_("Servidor"))
-        self.add_server_button.setToolTip(_("Adicionar servidor"))
-        self.remove_server_button.setToolTip(
-            _("Remover o servidor escolhido da lista; os preços dele não são apagados")
-        )
-        self.game_language_label.setText(_("Idioma do jogo"))
+        self.server_label.setText(_("Server"))
+        self.add_server_button.setToolTip(_("Add server"))
+        self.remove_server_button.setToolTip(_("Remove the chosen server from the list; its prices are not deleted"))
+        self.game_language_label.setText(_("Game language"))
         self.game_language.setToolTip(
-            _("O idioma em que você joga: os nomes dos itens são baixados nele. Os preços são mantidos")
+            _("The language you play in: the item names are downloaded in it. The prices are kept")
         )
-        self.interface_language_label.setText(_("Idioma do programa"))
-        self.interface_language.setToolTip(_("O idioma dos textos do programa; o do jogo não muda"))
-        self.profession_label.setText(_("Profissão"))
+        self.interface_language_label.setText(_("Program language"))
+        self.interface_language.setToolTip(_("The language of the program's texts; the game's does not change"))
+        self.profession_label.setText(_("Profession"))
         for i in range(self.profession.count()):
-            self.profession.setItemText(i, _(self.profession.itemData(i)).capitalize())
-        self.sort_label.setText(_("Ordenar por"))
+            self.profession.setItemText(i, profession_label(self.profession.itemData(i)).capitalize())
+        self.sort_label.setText(_("Sort by"))
         self._box_labels = [_(sort_by_number(self.sort.itemData(i)).label) for i in range(self.sort.count())]
-        self.sort.setToolTip(_("Outras ordenações; para ordenar por uma coluna, clique no título dela"))
-        self.levels_label.setText(_("Níveis"))
-        self.to_label.setText(_("a"))
-        self.user_level_label.setText(_("Seu nível na profissão"))
-        self.reload.setText(_("Recarregar"))
-        self.reload.setToolTip(_("Lê os arquivos de novo, depois de atualizar preços pelo terminal"))
-        self.edit_prices.setText(_("Editar preços…"))
-        self.edit_prices.setToolTip(
-            _("Preço de venda do item e preços dos ingredientes (ou clique duas vezes no item)")
-        )
-        self.item_search.setPlaceholderText(_("Buscar item"))
-        self.resource_search.setPlaceholderText(_("Buscar recurso"))
-        self.every_item.setText(_("Todos os itens da profissão"))
-        self.every_item.setToolTip(_("Lista também os itens com receita que ainda não têm preço"))
-        self.update_selected.setText(_("Atualizar selecionados"))
+        self.sort.setToolTip(_("Other orders; to sort by a column, click its title"))
+        self.levels_label.setText(_("Levels"))
+        self.to_label.setText(_("to"))
+        self.user_level_label.setText(_("Your level in the profession"))
+        self.reload.setText(_("Reload"))
+        self.reload.setToolTip(_("Reads the files again, after updating prices in the terminal"))
+        self.edit_prices.setText(_("Edit prices…"))
+        self.edit_prices.setToolTip(_("The item's sell price and its ingredients' prices (or double-click the item)"))
+        self.item_search.setPlaceholderText(_("Search item"))
+        self.resource_search.setPlaceholderText(_("Search resource"))
+        self.every_item.setText(_("Every item of the profession"))
+        self.every_item.setToolTip(_("Also lists the items with a recipe that have no price yet"))
+        self.update_selected.setText(_("Update selected"))
         self.update_selected.setToolTip(
-            _(
-                "Atualiza o preço de venda dos itens selecionados e os preços dos seus ingredientes; os recentes são mantidos"
-            )
+            _("Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept")
         )
-        self.reread_items.setText(_("Reler preços selecionados"))
-        self.reread_items.setToolTip(_("Lê de novo o preço de venda dos itens selecionados, mesmo os recentes"))
-        self.every_resource.setText(_("Todos os recursos"))
-        self.every_resource.setToolTip(_("Lista também os ingredientes das receitas que ainda não têm preço"))
-        self.edit_resources.setText(_("Editar preços…"))
-        self.edit_resources.setToolTip(_("Preço de compra dos recursos selecionados (ou clique duas vezes no recurso)"))
-        self.reread_resources.setText(_("Reler preços selecionados"))
-        self.reread_resources.setToolTip(_("Lê de novo o preço de compra dos recursos selecionados, mesmo os recentes"))
-        self.update_prices.setText(_("Atualizar preços…"))
+        self.reread_items.setText(_("Reread selected prices"))
+        self.reread_items.setToolTip(_("Reads the sell price of the selected items again, even recent ones"))
+        self.every_resource.setText(_("Every resource"))
+        self.every_resource.setToolTip(_("Also lists the recipes' ingredients that have no price yet"))
+        self.edit_resources.setText(_("Edit prices…"))
+        self.edit_resources.setToolTip(_("Buy price of the selected resources (or double-click the resource)"))
+        self.reread_resources.setText(_("Reread selected prices"))
+        self.reread_resources.setToolTip(_("Reads the buy price of the selected resources again, even recent ones"))
+        self.update_prices.setText(_("Update prices…"))
         self._explain_update()
-        self.stop.setText(_("Parar"))
-        self.reading.setText(_("Ler preços do jogo automaticamente"))
+        self.stop.setText(_("Stop"))
+        self.reading.setText(_("Read prices from the game automatically"))
         self._explain_reading()
-        self.progress.setFormat(_("%v de %m"))
-        self.log.setPlaceholderText(_("O andamento das atualizações de preços aparece aqui."))
-        self.tabs.setTabText(0, _("Itens"))
-        self.tabs.setTabText(1, _("Recursos"))
+        self.progress.setFormat(_("%v of %m"))
+        self.log.setPlaceholderText(_("The progress of price updates shows here."))
+        self.tabs.setTabText(0, _("Items"))
+        self.tabs.setTabText(1, _("Resources"))
         self.table.retranslate()
         self.resources.retranslate()
         self._show_sort_arrow()  # the box's entries, one of them maybe marked as turned around
@@ -586,7 +582,7 @@ class RankingWindow(QMainWindow):
         header = self.table.header()
         for i, label in enumerate(self._box_labels):  # a box's sort has no arrow: its text says it
             turned = i == self.sort.currentIndex() and self._turned
-            self.sort.setItemText(i, label + _(" (invertida)") if turned else label)
+            self.sort.setItemText(i, label + _(" (reversed)") if turned else label)
         if not self._by_column():
             header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
             return
@@ -608,14 +604,14 @@ class RankingWindow(QMainWindow):
         self._ingredients = None  # the recipes may have changed too: read again when listed
         server, profession = self.server.currentData(), self.profession.currentData()
         if server is None or profession is None:
-            self.statusBar().showMessage(_("Nenhum servidor ou profissão em config/config.yaml."))
+            self.statusBar().showMessage(_("No server or profession in config/config.yaml."))
         else:
             try:
                 self._data = self._load(server, profession, GameItems.load(self._config.game_language))
             except DataFileError as error:
                 # The file is never written: it may still be recovered
-                self.log.appendPlainText(data_file_error_text(error, _("Os dados não foram carregados")))
-                self.statusBar().showMessage(_("Erro em um arquivo de dados: {0}").format(error))
+                self.log.appendPlainText(data_file_error_text(error, _("The data was not loaded")))
+                self.statusBar().showMessage(_("Error in a data file: {0}").format(error))
         self.show_prices()
 
     def start_up(self) -> bool:
@@ -628,7 +624,7 @@ class RankingWindow(QMainWindow):
             return True
         if not self._start_dialogs.convert(conversion_text(conversion)):
             return False
-        self._busy(_("Convertendo os preços…"), _("A janela fecha quando a conversão dos preços terminar."))
+        self._busy(_("Converting the prices…"), _("The window closes when the price conversion ends."))
         self._start(partial(self._convert, conversion))
         return True
 
@@ -685,13 +681,13 @@ class RankingWindow(QMainWindow):
         if not recipes_outdated(self._config):
             return
         self._busy(
-            _("Atualizando as receitas pela API…"),
-            _("A janela fecha quando a atualização das receitas terminar."),
+            _("Updating the recipes from the API…"),
+            _("The window closes when the recipe update ends."),
         )
         self._start(self._download_recipes)
 
     def choose_game_language(self) -> None:
-        """The same setting as the terminal's "Idioma do jogo": another language is saved for the
+        """The same setting as the terminal's "Game language": another language is saved for the
         next runs (state.yaml) and its names shown. Nothing is downloaded: every language's names
         came with the last download. Prices are kept, by item id."""
         language = self.game_language.currentData()
@@ -702,16 +698,16 @@ class RankingWindow(QMainWindow):
         try:
             changed = change_game_language(self._config, language)
         except DataFileError as error:
-            text = data_file_error_text(error, _("A troca de idioma foi interrompida"))
+            text = data_file_error_text(error, _("The language change was interrupted"))
         else:
             if changed:
-                text = _(
-                    "Idioma do jogo: {0}. Os nomes dos itens estão nesse idioma; os preços foram mantidos."
-                ).format(chosen)
+                text = _("Game language: {0}. The item names are in that language; the prices were kept.").format(
+                    chosen
+                )
             else:
                 text = _(
-                    "Os nomes em {0} ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
-                    "ao iniciar com internet. O idioma continua {1}."
+                    "The names in {0} have not been downloaded yet: they come with the next recipe update, when "
+                    "starting with internet. The language stays {1}."
                 ).format(chosen, GAME_LANGUAGES[self._config.game_language])
         # The language saved, or the last one when it could not be
         self.game_language.setCurrentIndex(self.game_language.findData(self._config.game_language))
@@ -722,7 +718,7 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(text.splitlines()[0])
 
     def choose_interface_language(self) -> None:
-        """The same setting as the terminal's "Idioma do programa": every text of the window in the
+        """The same setting as the terminal's "Program language": every text of the window in the
         language chosen, at once, saved for the next runs (state.yaml). The game's language does not
         change; what the log already says stays as it was written."""
         language = self.interface_language.currentData()
@@ -736,11 +732,9 @@ class RankingWindow(QMainWindow):
         try:
             save_state(self._config)
         except DataFileError as error:
-            self.statusBar().showMessage(_("A escolha não foi salva para as próximas vezes: {0}").format(error))
+            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
             return
-        self.statusBar().showMessage(
-            _("Idioma do programa: {language}.").format(language=INTERFACE_LANGUAGES[language])
-        )
+        self.statusBar().showMessage(_("Program language: {language}.").format(language=INTERFACE_LANGUAGES[language]))
 
     def choose_new_server(self) -> None:
         """The terminal's "Adicionar servidor": a name asked until one can be added, or none is given;
@@ -756,12 +750,12 @@ class RankingWindow(QMainWindow):
                 problem = str(refused)
                 continue
             except DataFileError as error:
-                self.statusBar().showMessage(_("A lista de servidores não foi salva: {0}").format(error))
+                self.statusBar().showMessage(_("The server list was not saved: {0}").format(error))
                 return
             break
         self.server.addItem(server_label(name), name)
         self.server.setCurrentIndex(self.server.count() - 1)  # its prices, if it had some, are shown
-        self.statusBar().showMessage(_("Servidor {0} adicionado.").format(server_label(name)))
+        self.statusBar().showMessage(_("Server {0} added.").format(server_label(name)))
 
     def remove_chosen_server(self) -> None:
         """The terminal's "Remover servidor", for the server chosen: confirmed, taken off the list and
@@ -770,34 +764,34 @@ class RankingWindow(QMainWindow):
         if server is None:
             return
         if len(self._config.servers) <= 1:
-            self.statusBar().showMessage(_("O único servidor da lista não pode ser removido."))
+            self.statusBar().showMessage(_("The only server on the list cannot be removed."))
             return
         question = _(
-            "Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for "
-            "adicionado de novo."
+            "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if "
+            "it is added again."
         ).format(server_label(server), server_prices_dir(server))
         if not self.confirm_server_removal(question):
             return
         try:
             remove_server(self._config, server)
         except (ServerRefused, DataFileError) as error:
-            self.statusBar().showMessage(_("A lista de servidores não foi salva: {0}").format(error))
+            self.statusBar().showMessage(_("The server list was not saved: {0}").format(error))
             return
         self.server.removeItem(self.server.currentIndex())  # the next one is chosen and shown
-        self.statusBar().showMessage(_("Servidor {0} removido da lista.").format(server_label(server)))
+        self.statusBar().showMessage(_("Server {0} removed from the list.").format(server_label(server)))
 
     # ---- the servers' questions, as dialogs (tests answer them)
     def ask_server_name(self, problem: str | None) -> str | None:
         """Ask a new server's name, saying first why the last one was refused; None when cancelled."""
-        label = _("Nome do servidor:")
+        label = _("Server name:")
         if problem:
             label = problem + "\n\n" + label
-        text, given = QInputDialog.getText(self, _("Adicionar servidor"), label)
+        text, given = QInputDialog.getText(self, _("Add server"), label)
         return text if given else None
 
     def confirm_server_removal(self, text: str) -> bool:
         """Ask the player to confirm taking a server off the list."""
-        answer = QMessageBox.question(self, _("Remover servidor"), text)
+        answer = QMessageBox.question(self, _("Remove server"), text)
         return answer == QMessageBox.StandardButton.Yes
 
     def _download_recipes(self) -> None:
@@ -815,19 +809,17 @@ class RankingWindow(QMainWindow):
     def _recipes_updated(self, outcome: Exception | None) -> None:
         """Say how the download went, unlock the window and read the files again."""
         if outcome is None:
-            text = _("Receitas atualizadas pela API.")
+            text = _("Recipes updated from the API.")
         elif isinstance(outcome, ApiError):
             text = _(
-                "Aviso: não foi possível atualizar as receitas pela API: {0}.\n"
-                "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução."
+                "Warning: the recipes could not be updated from the API: {0}.\n"
+                "The local data was kept and will be used. It will be tried again next time the program "
+                "starts."
             ).format(outcome)
         elif isinstance(outcome, DataFileError):
-            text = data_file_error_text(outcome, _("A atualização das receitas foi interrompida"))
+            text = data_file_error_text(outcome, _("The recipe update was interrupted"))
         else:
-            text = _(
-                "Não foi possível atualizar as receitas: erro inesperado. "
-                "Os dados locais foram mantidos e serão usados."
-            )
+            text = _("The recipes could not be updated: an unexpected error. The local data was kept and will be used.")
         self.updating_recipes = False
         self._lock(False)
         self.log.appendPlainText(text)
@@ -843,8 +835,8 @@ class RankingWindow(QMainWindow):
         self.show_resources()
 
     def show_resources(self) -> None:
-        """Every resource of the server with its buy price, in the order chosen; with Todos os
-        recursos, also every ingredient of the recipes that has no price yet."""
+        """Every resource of the server with its buy price, in the order chosen; with Every
+        resource ticked, also every ingredient of the recipes that has no price yet."""
         every = self._data is not None and self.every_resource.isChecked()
         self.resources.fill(self._data, self._every_ingredient() if every else ())
         if self._data is not None:
@@ -857,8 +849,8 @@ class RankingWindow(QMainWindow):
             try:
                 self._ingredients = every_ingredient()
             except DataFileError as error:
-                self.log.appendPlainText(data_file_error_text(error, _("Os recursos sem preço não foram listados")))
-                self.statusBar().showMessage(_("Erro em um arquivo de dados: {0}").format(error))
+                self.log.appendPlainText(data_file_error_text(error, _("Resources without a price were not listed")))
+                self.statusBar().showMessage(_("Error in a data file: {0}").format(error))
                 self._ingredients = set()
         return self._ingredients
 
@@ -886,7 +878,7 @@ class RankingWindow(QMainWindow):
             return
         if backwards:
             self.statusBar().showMessage(
-                _("Intervalo de níveis inválido: o primeiro nível deve ser menor ou igual ao último.")
+                _("Invalid level range: the first level must be lower than or equal to the last.")
             )
             return
         every = self.every_item.isChecked()
@@ -897,7 +889,7 @@ class RankingWindow(QMainWindow):
         self.table.fill(ranking, turned=self.turned_around())
         self._search_items()
         self.statusBar().showMessage(
-            _("Classificados: {0} · Cálculo incompleto: {1} · Nível desconhecido: {2}").format(
+            _("Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}").format(
                 len(ranking.ranked), len(ranking.incomplete), len(ranking.unknown_level)
             )
         )
@@ -947,27 +939,25 @@ class RankingWindow(QMainWindow):
         """The tooltip says what the switch does as it is now: a single tooltip read as if the
         switch were off even when it was on."""
         if self.reading.isChecked():
-            tip = _("Ligado: o programa abre o mercado no jogo e lê os preços na tela")
+            tip = _("On: the program opens the market in the game and reads the prices on screen")
         else:
-            tip = _("Desligado: nenhum clique ou tecla é enviado ao jogo; você digita os preços")
+            tip = _("Off: no click or key is sent to the game; you type the prices")
         self.reading.setToolTip(tip)
 
     def switch_reading(self, on: bool) -> None:
-        """The same setting as the terminal's "Leitura automática de preços", saved for the next runs (state.yaml)."""
+        """The same setting as the terminal's "Automatic price reading", saved for the next runs (state.yaml)."""
         self._explain_reading()
         self._config.automation = on
         try:
             save_state(self._config)
         except DataFileError as error:
-            self.statusBar().showMessage(_("A escolha não foi salva para as próximas vezes: {0}").format(error))
+            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
             return
         if on:
-            self.statusBar().showMessage(_("Leitura automática de preços ligada: os preços são lidos do jogo."))
+            self.statusBar().showMessage(_("Automatic price reading is on: the prices are read from the game."))
         else:
             self.statusBar().showMessage(
-                _(
-                    "Leitura automática de preços desligada: os preços serão digitados. Nenhum clique ou tecla é enviado."
-                )
+                _("Automatic price reading is off: the prices will be typed. No click or key is sent.")
             )
 
     # ---- updating prices (the terminal's price update, on what is shown)
@@ -980,20 +970,20 @@ class RankingWindow(QMainWindow):
         return self.chosen_levels()
 
     def _on_resources_tab(self) -> bool:
-        """True when the Recursos tab is the one shown."""
+        """True when the Resources tab is the one shown."""
         return self.tabs.currentIndex() == 1
 
     def _explain_update(self) -> None:
-        """The tooltip of Atualizar preços says what it updates in the tab shown."""
+        """The tooltip of Update prices says what it updates in the tab shown."""
         if self._on_resources_tab():
-            tip = _("Atualiza os preços de compra dos recursos listados; os recentes são mantidos")
+            tip = _("Updates the buy prices of the resources listed; recent ones are kept")
         else:
-            tip = _("Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes")
+            tip = _("Updates the prices of the profession's items at the chosen levels, and of their ingredients")
         self.update_prices.setToolTip(tip)
 
     def start_tab_update(self) -> None:
-        """Atualizar preços: the items of the levels shown in the Itens tab, the resources listed in
-        the Recursos tab."""
+        """Update prices: the items of the levels shown in the Items tab, the resources listed in
+        the Resources tab."""
         if self._on_resources_tab():
             self.start_resources_update()
         else:
@@ -1006,10 +996,10 @@ class RankingWindow(QMainWindow):
         if self._data is None or self.running is not None:
             return
         if not items:
-            self.statusBar().showMessage(_("Não há recursos listados."))
+            self.statusBar().showMessage(_("No resources are listed."))
             return
-        question = _("Atualizar os preços de compra de {0} recurso(s) listado(s)?").format(len(items))
-        question += "\n\n" + _("Os preços recentes são mantidos.") + " " + self._how_prices_come()
+        question = _("Update the buy prices of {0} listed resource(s)?").format(len(items))
+        question += "\n\n" + _("Recent prices are kept.") + " " + self._how_prices_come()
         if not self._prompts.confirm_update(question):
             return
         book, catalogue = self._data.resources, self._data.catalogue
@@ -1029,14 +1019,14 @@ class RankingWindow(QMainWindow):
         profession = self.profession.currentText()
         items, unknown = data.recipes_in_levels(*levels)
         if not items:
-            self.statusBar().showMessage(_("Não há itens de {0} de nível {1}-{2}.").format(profession, *levels))
+            self.statusBar().showMessage(_("There are no {0} items of level {1}-{2}.").format(profession, *levels))
             return
-        question = _("Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?").format(
+        question = _("Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?").format(
             len(items), profession, *levels
         )
-        question += "\n\n" + _("Os preços recentes são mantidos.") + " " + self._how_prices_come()
+        question += "\n\n" + _("Recent prices are kept.") + " " + self._how_prices_come()
         if unknown:
-            question += "\n\n" + _("{0} receita(s) de {1} sem nível conhecido não entram no intervalo.").format(
+            question += "\n\n" + _("{0} {1} recipe(s) without a known level are left out of the range.").format(
                 unknown, profession
             )
         if not self._prompts.confirm_update(question) or not self._keep_listed(items):
@@ -1054,8 +1044,8 @@ class RankingWindow(QMainWindow):
         items = self.table.selected_items()
         if self._data is None or not items or self.running is not None:
             return
-        question = _("Atualizar os preços de {0} item(ns) selecionado(s) e dos seus ingredientes?").format(len(items))
-        question += "\n\n" + _("Os preços recentes são mantidos.") + " " + self._how_prices_come()
+        question = _("Update the prices of {0} selected item(s) and of their ingredients?").format(len(items))
+        question += "\n\n" + _("Recent prices are kept.") + " " + self._how_prices_come()
         if not self._prompts.confirm_update(question) or not self._keep_listed(items):
             return
         data, config = self._data, self._config
@@ -1068,7 +1058,7 @@ class RankingWindow(QMainWindow):
         items = self.table.selected_items()
         if self._data is None or not items or self.running is not None:
             return
-        question = _("Reler o preço de venda de {0} item(ns) selecionado(s), mesmo os recentes?").format(len(items))
+        question = _("Read the sell price of {0} selected item(s) again, even recent ones?").format(len(items))
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
             return
         if not self._keep_listed(items):
@@ -1081,7 +1071,7 @@ class RankingWindow(QMainWindow):
         items = self.resources.selected()
         if self._data is None or not items or self.running is not None:
             return
-        question = _("Reler o preço de compra de {0} recurso(s) selecionado(s), mesmo os recentes?").format(len(items))
+        question = _("Read the buy price of {0} selected resource(s) again, even recent ones?").format(len(items))
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
             return
         book, catalogue, blacklist = self._data.resources, self._data.catalogue, self._config.blacklist.resources
@@ -1095,24 +1085,25 @@ class RankingWindow(QMainWindow):
             for item in items:
                 self._data.items.ensure_record(item)
         except DataFileError as error:
-            self.log.appendPlainText(data_file_error_text(error, _("A atualização não começou")))
-            self.statusBar().showMessage(_("Erro em um arquivo de dados: {0}").format(error))
+            self.log.appendPlainText(data_file_error_text(error, _("The update did not start")))
+            self.statusBar().showMessage(_("Error in a data file: {0}").format(error))
             return False
         return True
 
     def _how_prices_come(self) -> str:
         """What the update confirmation says about how the prices are obtained (read or typed)."""
-        text = _("O programa diz qual mercado abrir no jogo.")
+        text = _("The program says which market to open in the game.")
         if self._config.automation:
             return (
                 text
                 + " "
                 + _(
-                    "Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, "
-                    "mouse no canto superior esquerdo da tela, clicar em outra janela ou o botão Parar."
+                    "The prices are read from the game when you click the Dofus window. To stop: the F8 key, "
+                    "the mouse in the top left corner of the screen, a click on another window, or the Stop "
+                    "button."
                 )
             )
-        return text + " " + _("A leitura automática está desligada: você digita os preços.")
+        return text + " " + _("Automatic reading is off: you type the prices.")
 
     def _run(self, work: Callable[[UpdateIO], None]) -> None:
         """Run one of the shared update steps in the background, the window locked meanwhile."""
@@ -1134,14 +1125,14 @@ class RankingWindow(QMainWindow):
         self._start(self.running.run)
 
     def stop_update(self) -> None:
-        """Ask the running update to stop at its next step (Parar)."""
+        """Ask the running update to stop at its next step (Stop)."""
         if self.running is not None:
             self.running.stop()
             self.stop.setEnabled(False)
-            self.statusBar().showMessage(_("Parando a atualização…"))
+            self.statusBar().showMessage(_("Stopping the update…"))
 
     def _lock(self, locked: bool, *, stoppable: bool = True) -> None:
-        """Lock the window while an update runs, or unlock it; only Parar works meanwhile, when
+        """Lock the window while an update runs, or unlock it; only Stop works meanwhile, when
         the update can be stopped."""
         for widget in self._locked:
             widget.setEnabled(not locked)
@@ -1187,7 +1178,7 @@ class RankingWindow(QMainWindow):
     # ---- the start's question and message, as dialogs (tests answer them through ``start_dialogs``)
     def confirm_conversion(self, text: str) -> bool:
         """Ask the player to convert the prices before the window can be used."""
-        answer = QMessageBox.question(self, "Dofus Profits", text + "\n\n" + _("Converter os preços agora?"))
+        answer = QMessageBox.question(self, "Dofus Profits", text + "\n\n" + _("Convert the prices now?"))
         return answer == QMessageBox.StandardButton.Yes
 
     def conversion_failed(self, text: str) -> None:
@@ -1197,20 +1188,20 @@ class RankingWindow(QMainWindow):
     # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
     def confirm_update(self, text: str) -> bool:
         """Ask the user to confirm an update before it starts."""
-        answer = QMessageBox.question(self, _("Atualizar preços"), text)
+        answer = QMessageBox.question(self, _("Update prices"), text)
         return answer == QMessageBox.StandardButton.Yes
 
     def ask_market_open(self, category: str) -> bool:
         """Ask the user to open a market in the game; False when they stop instead."""
         QApplication.alert(self)
         box = QMessageBox(self)
-        box.setWindowTitle(_("Atualizar preços"))
-        text = _("Abra o mercado de {0} no jogo e clique em Pronto.").format(_(category))
+        box.setWindowTitle(_("Update prices"))
+        text = _("Open the {0} market in the game and click Ready.").format(market_label(category))
         if self.running is not None and self.running.automated:
-            text += " " + _("Depois clique na janela do Dofus: a leitura começa.")
+            text += " " + _("Then click the Dofus window: the reading starts.")
         box.setText(text)
-        ready = box.addButton(_("Pronto"), QMessageBox.ButtonRole.AcceptRole)
-        box.addButton(_("Parar"), QMessageBox.ButtonRole.RejectRole)
+        ready = box.addButton(_("Ready"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(_("Stop"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
         return box.clickedButton() is ready
 
@@ -1219,8 +1210,8 @@ class RankingWindow(QMainWindow):
         QApplication.alert(self)
         answer = QMessageBox.question(
             self,
-            _("Atualizar preços"),
-            _("Os preços de alguns {0} não foram lidos. Deseja digitá-los?").format(_(category)),
+            _("Update prices"),
+            _("The prices of some {0} were not read. Type them?").format(market_label(category)),
         )
         return answer == QMessageBox.StandardButton.Yes
 
@@ -1235,11 +1226,13 @@ class RankingWindow(QMainWindow):
         """Warn that the focused window cannot be checked here, and ask whether to go on."""
         answer = QMessageBox.warning(
             self,
-            _("Atualizar preços"),
+            _("Update prices"),
             _(
-                "Neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
-                "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: "
-                "tecla F8 ou mouse no canto superior esquerdo da tela.\n\nDeseja continuar mesmo assim?"
+                "On this system the window in focus cannot be checked (on Wayland, for example).\n"
+                "The automation will send clicks and keys to whichever window is in focus. To stop it: the "
+                "F8 key, or the mouse in the top left corner of the screen.\n"
+                "\n"
+                "Continue anyway?"
             ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -1254,12 +1247,13 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     translate_qt(language)
     try:
         check_data_moved()  # before anything is read: data left in app/ would not be seen
+        rename_to_english()  # files older versions named in Portuguese, before anything reads them
         config = load_config()
-    except DataNotMovedError as error:
+    except DataLayoutError as error:
         QMessageBox.critical(None, "Dofus Profits", str(error))
         return 1
     except DataFileError as error:
-        QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, _("A janela não foi aberta")))
+        QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, _("The window was not opened")))
         return 1
     window = RankingWindow(config)
     window.show()

@@ -8,7 +8,7 @@ asked in the window's thread while the update waits for the answer (``Bridge``).
 the rest of the window is locked: only the update writes the price files (``PriceBook`` is not
 thread-safe).
 
-Stopping: the window's Parar stops the update at its next step (before the next reading, market
+Stopping: the window's Stop stops the update at its next step (before the next reading, market
 or question; prices already typed in a form are saved first). During the automatic reading,
 clicking the window already takes the focus from the game, which stops the reading at once, as
 F8 and the screen corner do. Every price obtained until then is kept.
@@ -27,6 +27,7 @@ from typing import Any, TypeVar, cast
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..models.config import Config
+from ..models.dofus_types import market_label
 from ..models.i18n import N_, _
 from ..models.io_utils import DataFileError
 from ..services import automation, clipboard
@@ -44,7 +45,7 @@ Reader = Callable[[str], Reading]  # reads one name's price in the open market (
 
 
 class UpdateStopped(StoppedByPlayer):
-    """The player stopped the update (Parar, or a market not opened)."""
+    """The player stopped the update (Stop, or a market not opened)."""
 
 
 # ---------------------------------------------------------------- calls between threads
@@ -131,22 +132,23 @@ class View:
     finished: Callable[[str], None]  # the update is over; the text says how
 
 
-PRICES_SAVED = N_("Os preços obtidos até aqui foram salvos.")
+PRICES_SAVED = N_("The prices obtained so far were saved.")
 
 
 def data_file_error_text(error: DataFileError, stopped: str) -> str:
     """A data-file error as the terminal explains it: the file, the problem and how to restore a
     backup. ``stopped`` says what did not happen; the file itself was not written."""
     return _(
-        "Erro em um arquivo de dados. {0} e o arquivo abaixo não foi alterado.\n"
-        "Arquivo: {1}\nProblema: {2}\n"
-        "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
+        "Error in a data file. {0}, and the file below was not changed.\n"
+        "File: {1}\n"
+        "Problem: {2}\n"
+        "Fix the file or restore it from a backup (scripts/backup_data.py)."
     ).format(stopped, error.path, error.detail)
 
 
 STAGE_TEXT = {
-    Stage.ITEMS: N_("Iniciando a extração de preços de itens craftáveis."),
-    Stage.INGREDIENTS: N_("Iniciando a extração de preços de recursos para o craft."),
+    Stage.ITEMS: N_("Starting to read the prices of craftable items."),
+    Stage.INGREDIENTS: N_("Starting to read the prices of resources for crafting."),
 }
 
 
@@ -156,9 +158,9 @@ def game_readers(language: str) -> dict[str, Reader]:
     from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 
     return {
-        "equipamentos": partial(fetch_equipment_price, language=language),
-        "recursos": partial(fetch_resource_price, language=language),
-        "consumíveis": partial(fetch_consumable_price, language=language),
+        "equipment": partial(fetch_equipment_price, language=language),
+        "resources": partial(fetch_resource_price, language=language),
+        "consumables": partial(fetch_consumable_price, language=language),
     }
 
 
@@ -194,17 +196,17 @@ class PriceUpdate:
 
     def run(self) -> None:
         """The whole update. Always ends with ``view.finished``, so the window is unlocked."""
-        message = _("Atualização interrompida por um erro. {0}").format(_(PRICES_SAVED))
+        message = _("Update interrupted by an error. {0}").format(_(PRICES_SAVED))
         try:
             self.work(self._io())
-            message = _("Atualização concluída.")
+            message = _("Update finished.")
         except UpdateStopped:
-            message = _("Atualização interrompida. {0}").format(_(PRICES_SAVED))
+            message = _("Update interrupted. {0}").format(_(PRICES_SAVED))
         except AutomationAborted as abort:
-            message = _("Automação interrompida: {0}. {1}").format(abort.reason, _(PRICES_SAVED))
+            message = _("Automation stopped: {0}. {1}").format(abort.reason, _(PRICES_SAVED))
         except DataFileError as error:
             # The damaged file is never written over: it may still be recovered
-            message = data_file_error_text(error, _("A atualização foi interrompida"))
+            message = data_file_error_text(error, _("The update was interrupted"))
         except Exception:
             logger.exception("the price update failed")
         finally:
@@ -222,7 +224,7 @@ class PriceUpdate:
         )
 
     def _refresh(self, category: str) -> RefreshIO:
-        """The reading loop's side of the window for one market; each reading first checks for Parar."""
+        """The reading loop's side of the window for one market; each reading first checks for Stop."""
         read = self.readers[category]
 
         def read_price(name: str) -> Reading:
@@ -240,7 +242,7 @@ class PriceUpdate:
         )
 
     def _check(self) -> None:
-        """Stop here when Parar was clicked."""
+        """Stop here when Stop was clicked."""
         if self._stop.is_set():
             raise UpdateStopped
 
@@ -251,7 +253,7 @@ class PriceUpdate:
     def _go_to_market(self, category: str) -> None:
         """Ask the user to open the market; declining stops the update."""
         self._check()
-        self._say(_("Mercado de {0}.").format(_(category)))
+        self._say(_("{0} market.").format(market_label(category)))
         if not self.bridge.call(self.prompts.go_to_market, category):
             raise UpdateStopped
 
@@ -267,14 +269,14 @@ class PriceUpdate:
             return []
         answers = self.bridge.call(self.prompts.ask_prices, label, category, list(requests))
         typed = sum(answer is not None for answer in answers)
-        self._say(_("{0}: {1} de {2} preços digitados.").format(label, typed, len(answers)))
+        self._say(_("{0}: {1} of {2} prices typed.").format(label, typed, len(answers)))
         return answers
 
     def _notify(self, notification: Notification) -> None:
         """Send the notification in the background, or log why none is sent."""
         settings = self.config.notifications
         if settings is None:
-            self._say(_("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
+            self._say(_("(Notification not sent: no ntfy topic set in config/local.yaml.)"))
             return
         send_notification_in_background(
             settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
@@ -295,10 +297,10 @@ class PriceUpdate:
 
     def _report_unavailable(self, error: AutomationUnavailable) -> None:
         """Log why reading from the game is not possible; the prices can still be typed."""
-        self._say(_("A leitura automática de preços não está disponível:"))
+        self._say(_("Automatic price reading is not available:"))
         for problem in error.problems:
             self._say(f"  - {problem}")
-        self._say(_("Nenhum clique ou tecla foi enviado. Os preços podem ser digitados."))
+        self._say(_("No click or key was sent. The prices can be typed."))
 
     def _progress(self, event: Event) -> None:
         """Each step, for the view to show (``app/views/update_log.py`` writes it as the terminal does)."""

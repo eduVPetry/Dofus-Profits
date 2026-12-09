@@ -25,19 +25,19 @@ HIGH_ASTUTO, LOW_ASTUTO = 52, 53
 FERRO, MADEIRA, COURO = 311, 312, 313
 
 CATALOGUE: dict[int, GameItem] = {
-    ESPADA: {"name": "Espada", "market": "equipamentos", "level": 10},
-    MACHADO: {"name": "Machado", "market": "equipamentos", "level": 20},
-    FACA: {"name": "Faca", "market": "equipamentos"},  # the game gives it no level
-    ARCO: {"name": "Arco", "market": "equipamentos"},
-    MARTELO: {"name": "Martelo", "market": "equipamentos", "level": 50},
-    ADAGA: {"name": "Adaga", "market": "equipamentos", "level": 20},
-    LOW_GULTAR: {"name": "Gultar", "market": "equipamentos", "level": 30},
-    HIGH_GULTAR: {"name": "Gultar", "market": "equipamentos", "level": 60},
-    HIGH_ASTUTO: {"name": "Astuto", "market": "equipamentos", "level": 100},
-    LOW_ASTUTO: {"name": "Astuto", "market": "equipamentos", "level": 59},
-    FERRO: {"name": "Ferro", "market": "recursos", "level": 1},
-    MADEIRA: {"name": "Madeira", "market": "recursos", "level": 1},
-    COURO: {"name": "Couro", "market": "recursos", "level": 1},
+    ESPADA: {"name": "Espada", "market": "equipment", "level": 10},
+    MACHADO: {"name": "Machado", "market": "equipment", "level": 20},
+    FACA: {"name": "Faca", "market": "equipment"},  # the game gives it no level
+    ARCO: {"name": "Arco", "market": "equipment"},
+    MARTELO: {"name": "Martelo", "market": "equipment", "level": 50},
+    ADAGA: {"name": "Adaga", "market": "equipment", "level": 20},
+    LOW_GULTAR: {"name": "Gultar", "market": "equipment", "level": 30},
+    HIGH_GULTAR: {"name": "Gultar", "market": "equipment", "level": 60},
+    HIGH_ASTUTO: {"name": "Astuto", "market": "equipment", "level": 100},
+    LOW_ASTUTO: {"name": "Astuto", "market": "equipment", "level": 59},
+    FERRO: {"name": "Ferro", "market": "resources", "level": 1},
+    MADEIRA: {"name": "Madeira", "market": "resources", "level": 1},
+    COURO: {"name": "Couro", "market": "resources", "level": 1},
 }
 
 
@@ -51,10 +51,10 @@ def _setup(
 ) -> Profession:
     """Write the catalogue and ferreiro's three files on the test server, and load them."""
     _write(get_game_items_path(), dict(CATALOGUE))
-    _write(get_game_recipes_path("ferreiro"), recipes)
-    _write(get_item_prices_path(SERVER, "ferreiro"), items or {})
+    _write(get_game_recipes_path("smith"), recipes)
+    _write(get_item_prices_path(SERVER, "smith"), items or {})
     _write(get_resource_prices_path(SERVER), resources or {})
-    return Profession.load(SERVER, "ferreiro")
+    return Profession.load(SERVER, "smith")
 
 
 def test_load_reads_the_three_files_of_the_profession_and_server() -> None:
@@ -64,7 +64,7 @@ def test_load_reads_the_three_files_of_the_profession_and_server() -> None:
         {FERRO: {"price": 100}},
     )
 
-    assert data.name == "ferreiro"
+    assert data.name == "smith"
     assert data.items.price(ESPADA) == 1000
     assert data.resources.price(FERRO) == 100
     assert data.has_recipe(ESPADA)
@@ -116,7 +116,7 @@ def test_add_recipe_is_saved_at_once() -> None:
     data.add_recipe(ESPADA, {"recipe": {FERRO: 2}})
 
     assert data.has_recipe(ESPADA)
-    saved = json.loads(get_game_recipes_path("ferreiro").read_text(encoding="utf-8"))
+    saved = json.loads(get_game_recipes_path("smith").read_text(encoding="utf-8"))
     assert saved == {"44": {"recipe": {"311": 2}}}
 
 

@@ -56,11 +56,21 @@ from app.services.automation import Window
 from app.services.market_reading import NOT_FOUND, Reading, price
 from app.views import terminal_options, terminal_update
 
-
 # ---------------------------------------------------------------- the interface's language
+# The tests read the program in Portuguese: every text they check then also goes through a
+# translation, where a text left out of the catalogue would show. English is the default
+TESTS_LANGUAGE = "pt"
+
+
 def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, texts: Mapping[str, str]) -> None:
-    """Give ``language`` the translations ``texts`` (Portuguese -> translated), in a folder of the
-    test's own, instead of the program's files. The language is not chosen yet."""
+    """Give ``language`` the translations ``texts`` (English -> translated), in a folder of the
+    test's own, instead of the program's file; the other languages keep theirs. The language is not
+    chosen yet. English, the language the texts are written in, has no translations to give."""
+    assert language != i18n.SOURCE_LANGUAGE, "English is written in the code: choose it to see it"
+    for real in i18n.LOCALE_DIR.glob(f"*/LC_MESSAGES/{i18n.DOMAIN}.mo"):
+        copy = folder / real.relative_to(i18n.LOCALE_DIR)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(real.read_bytes())
     catalog = Catalog(locale=language, charset="utf-8")
     for text, translation in texts.items():
         catalog.add(text, translation)
@@ -72,6 +82,12 @@ def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, t
     monkeypatch.setattr(i18n, "LOCALE_DIR", folder)  # each test's own folder: gettext reads its file anew
 
 
+def numbers_in(monkeypatch: pytest.MonkeyPatch, language: str) -> None:
+    """Show the texts in Portuguese, as the tests read them, and the numbers as ``language`` writes them."""
+    i18n.set_language("pt")
+    monkeypatch.setattr(i18n, "_language", language)
+
+
 # Around every translated text: what is left outside them was never translated
 OPEN, CLOSE = "⟪", "⟫"
 # Around what fills a text's placeholder: a value from elsewhere, which must be translated too
@@ -79,8 +95,8 @@ FILL_OPEN, FILL_CLOSE = "⟦", "⟧"
 
 
 class Pseudo(gettext.NullTranslations):
-    """A language that marks every text it translates, ``⟪Encerrar⟫``, and what fills each of its
-    placeholders, ``⟪Mercado de ⟦{0}⟧.⟫``. The letters typed as answers (``pgettext``) stay as they
+    """A language that marks every text it translates, ``⟪Quit⟫``, and what fills each of its
+    placeholders, ``⟪Open the ⟦{0}⟧ market⟫``. The letters typed as answers (``pgettext``) stay as they
     are, so the answers still work."""
 
     def gettext(self, message: str) -> str:
@@ -377,8 +393,9 @@ class App:
         self.config = Config(
             servers=[SERVER],
             default_servers=[SERVER],
-            professions=["ferreiro", "alfaiate"],
+            professions=["smith", "tailor"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
+            interface_language=TESTS_LANGUAGE,
         )
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
         self.config.current_server = SERVER
@@ -395,9 +412,9 @@ class App:
         monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
         monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
         for reader, category in [
-            ("fetch_equipment_price", "equipamentos"),
-            ("fetch_resource_price", "recursos"),
-            ("fetch_consumable_price", "consumíveis"),
+            ("fetch_equipment_price", "equipment"),
+            ("fetch_resource_price", "resources"),
+            ("fetch_consumable_price", "consumables"),
         ]:
             # Looked up when called: tests replace the market's reader afterwards
             monkeypatch.setattr(terminal_update, reader, partial(self._read, category))
@@ -419,7 +436,7 @@ class App:
 
     # ---- the catalogue: each name the test uses is an item with an id
     def add_item(
-        self, name: str, market: str = "equipamentos", *, level: int | None = None, kind: str | None = None
+        self, name: str, market: str = "equipment", *, level: int | None = None, kind: str | None = None
     ) -> ItemId:
         """Add an item to the catalogue, even when another item has its name; returns its id."""
         item_id = self._next_id
@@ -484,7 +501,7 @@ class App:
     def write_catalogue(self, equipment: list[str], resources: list[str], consumables: Iterable[str] = ()) -> None:
         """Put names in the game's catalogue, each in the market that sells it. A name the test used
         before without saying its market moves there; a name in two markets is two items."""
-        for market, names in (("equipamentos", equipment), ("recursos", resources), ("consumíveis", consumables)):
+        for market, names in (("equipment", equipment), ("resources", resources), ("consumables", consumables)):
             for name in names:
                 ids = [i for i, item in self.game.items() if item["name"] == name]
                 if any(self.game[i]["market"] == market for i in ids):
@@ -521,25 +538,23 @@ class App:
         item's level is unknown."""
         by_id: dict[ItemId, IdRecipeEntry] = {}
         for name, entry in recipes.items():
-            item_id = self._item(name, "equipamentos")
+            item_id = self._item(name, "equipment")
             level = entry.get("level")
             if level is None:
                 self.game[item_id].pop("level", None)
             else:
                 self.game[item_id]["level"] = level
-            by_id[item_id] = {"recipe": {self._item(n, "recursos"): q for n, q in entry["recipe"].items()}}
+            by_id[item_id] = {"recipe": {self._item(n, "resources"): q for n, q in entry["recipe"].items()}}
         self._save_game()
         save_by_id(by_id, get_game_recipes_path(profession))
 
     def write_items(self, profession: str, items: Records) -> None:
         """Write a profession's item prices on the test server, given by name."""
-        save_by_id(
-            {self._item(n, "equipamentos"): e for n, e in items.items()}, get_item_prices_path(SERVER, profession)
-        )
+        save_by_id({self._item(n, "equipment"): e for n, e in items.items()}, get_item_prices_path(SERVER, profession))
 
     def write_resources(self, resources: Records) -> None:
         """Write the test server's resource prices, given by name."""
-        save_by_id({self._item(n, "recursos"): e for n, e in resources.items()}, get_resource_prices_path(SERVER))
+        save_by_id({self._item(n, "resources"): e for n, e in resources.items()}, get_resource_prices_path(SERVER))
 
     # ---- data inspection
     def _by_name(self, by_id: dict[str, Any]) -> dict[str, Any]:

@@ -118,7 +118,7 @@ def test_the_script_backs_up_to_the_folder_given(
     assert backup_script.main(["--dest", str(tmp_path / "chosen")]) == 0
 
     assert (tmp_path / "chosen" / "data/servers/draco/recursos.json").is_file()
-    assert "Backup concluído: 4 arquivo(s) verificados" in capsys.readouterr().out
+    assert "Backup made: 4 files checked" in capsys.readouterr().out  # in English, with no language chosen
 
 
 def test_the_script_backs_up_under_the_default_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -138,7 +138,20 @@ def test_the_script_reports_a_refused_backup(
 
     assert backup_script.main(["--dest", str(repo / "inside")]) == 1
 
-    assert "Backup não realizado: O destino do backup não pode ficar dentro do repositório" in capsys.readouterr().err
+    assert "Backup not made: The backup's destination cannot be inside the repository" in capsys.readouterr().err
+
+
+def test_the_script_speaks_the_language_the_player_chose(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _make_repo(tmp_path)
+    (repo / "config").mkdir(exist_ok=True)
+    (repo / "config" / "state.yaml").write_text("interface_language: pt\n", encoding="utf-8")
+    monkeypatch.setenv("DOFUS_PROFITS_DATA", str(repo))
+
+    assert backup_script.main(["--dest", str(tmp_path / "chosen")]) == 0
+
+    assert "Backup concluído: 5 arquivos conferidos" in capsys.readouterr().out
 
 
 def test_a_copy_that_does_not_match_its_original_fails_the_backup(
@@ -155,3 +168,18 @@ def test_a_copy_that_does_not_match_its_original_fails_the_backup(
 
     with pytest.raises(backup_data.BackupError, match="Falha na verificação do arquivo copiado"):
         backup_data.backup(repo, dest)
+
+
+def test_the_script_explains_itself_and_refuses_what_it_does_not_take(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DOFUS_PROFITS_DATA", str(_make_repo(tmp_path)))
+
+    assert backup_script.main(["--help"]) == 0
+    assert "Usage: python scripts/backup_data.py [--dest FOLDER]" in capsys.readouterr().out
+    assert backup_script.main(["--dest"]) == 2
+    assert "--dest needs a folder" in capsys.readouterr().err
+    assert backup_script.main(["--everything"]) == 2
+    assert "unexpected arguments: --everything" in capsys.readouterr().err
+    assert backup_script.main([f"--dest={tmp_path / 'chosen'}"]) == 0
+    assert (tmp_path / "chosen").is_dir()
