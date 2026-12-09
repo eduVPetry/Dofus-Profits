@@ -15,10 +15,10 @@ import pytest
 from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
 
 import main
-from app.models import catalogue
 from app.models.config import Config
+from app.models.game_items import GameItems
 from app.models.io_utils import load_data
-from app.models.path_utils import get_resources_path, get_state_path
+from app.models.path_utils import get_resource_prices_path, get_state_path
 from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import Reading
 from app.views import terminal_options
@@ -175,17 +175,42 @@ def test_option1_level_range_selects_items_from_recipes(app: App) -> None:
 
 
 def test_option1_prompts_for_and_saves_a_missing_recipe(app: App) -> None:
+    app.set_level("Lança", 35)
     app.market.prices = {"Lança": 900, "Ferro": 100, "Couro": 30}
 
-    # The recipe is asked for and saved; the level is not asked: it stays unknown rather than guessed
+    # The recipe is asked for and saved; the level is not asked: it is the item's, in the catalogue
     app.run(terminal_options.option1, ["1", "1", "[Lança]", "[Ferro] [Couro]", "2 1", "s", "s"])
 
     shown = parse_items(app.displayed[-1])["Lança"]
-    assert (shown.level, shown.sell_price, shown.craft_cost) == (None, 900, 230)
+    assert (shown.level, shown.sell_price, shown.craft_cost) == (35, 900, 230)
     assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
 
     # used as before on the next run: no recipe prompt
     app.run(terminal_options.option1, ["1", "1", "[Lança]", "s", "s"])
+
+
+def test_option1_recipe_ingredients_must_be_items_of_the_catalogue(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.market.prices = {"Lança": 900, "Ferro": 100, "Couro": 30}
+
+    # An unknown ingredient, then one typed twice: the ingredients are asked again each time
+    app.run(
+        terminal_options.option1,
+        ["1", "1", "[Lança]", "[Ferro] [Cobre]", "[Ferro] [ferro]", "[ferro] [couro]", "2 1", "s", "s"],
+    )
+
+    assert app.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Couro": 1}}
+    out = capsys.readouterr().out
+    assert "[Cobre] não está no catálogo do jogo" in out
+    assert out.count("Cada recurso da receita deve ser um item do catálogo, uma vez só.") == 2
+
+
+def test_option1_skips_names_not_in_the_catalogue(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.run(terminal_options.option1, ["1", "1", "[Espadaa]"])
+
+    assert "[Espadaa] não está no catálogo do jogo: confira o nome. Ignorado." in capsys.readouterr().out
+    assert app.market.calls == [] and app.displayed == [] and app.items("ferreiro") == {}
 
 
 def test_option1_recipe_entry_survives_bad_quantities(app: App) -> None:
@@ -203,7 +228,8 @@ def test_option1_level_range_skips_recipes_without_a_level(app: App, capsys: pyt
 
     app.run(terminal_options.option1, ["1", "2", "1-200", "s", "s", "s"])
 
-    assert list(parse_items(app.displayed[-1])) == ["Espada", "Machado"]
+    # The highest level first, as the API lists the recipes
+    assert list(parse_items(app.displayed[-1])) == ["Machado", "Espada"]
     assert "1 receita(s) de ferreiro sem nível conhecido" in capsys.readouterr().out
 
 
@@ -457,8 +483,10 @@ def test_option2_items_with_unknown_level_get_their_own_block(mixed: App, sort_o
 def test_option2_does_not_ask_for_missing_levels(mixed: App) -> None:
     mixed.write_recipes("ferreiro", {"Espada": {"recipe": {"Ferro": 3, "Madeira": 2}}})
     mixed.run(terminal_options.option2, ["1", "1", "1-200"])  # would fail on an unexpected "Nível de [...]" prompt
-    # Machado has no recipe at all here, so its level is unknown too
-    assert unknown_level_names(mixed.displayed[-1]) == ["Machado", "Espada"]
+    assert unknown_level_names(mixed.displayed[-1]) == ["Espada"]
+    # The level is the item's, in the catalogue: an item without a recipe keeps it, and is incomplete
+    assert split_ranking(mixed.displayed[-1]) == ([], ["Machado"])
+    assert parse_items(mixed.displayed[-1])["Machado"].missing == ["receita"]
 
 
 # ============================================================================= option3: Ver preços de recursos
@@ -541,7 +569,7 @@ def test_option4_saves_a_recipe_entered_by_the_user(priced: App) -> None:
 
     assert priced.recipes("ferreiro")["Lança"] == {"recipe": {"Ferro": 2, "Madeira": 1}}
     shown = parse_items(priced.displayed[-1])["Lança"]
-    assert (shown.level, shown.craft_cost) == (None, 2 * 100 + 50)
+    assert (shown.level, shown.craft_cost) == (None, 2 * 100 + 50)  # the catalogue gives Lança no level
 
     # second run: no recipe prompt expected
     priced.run(terminal_options.option4, ["1", "[Lança]", "s"])
@@ -616,20 +644,77 @@ def test_option4_does_not_notify(priced: App) -> None:
 
 
 def test_option4_reads_each_item_in_its_own_market(app: App) -> None:
-    app.write_catalogue(equipment=["Espada", "Gultar"], resources=["Tábua"], consumables=["Pão", "Gultar"])
-    names = ["Pão", "Espada", "Tábua", "Gultar"]
+    app.write_catalogue(equipment=["Espada"], resources=["Tábua"], consumables=["Pão"])
+    names = ["Pão", "Espada", "Tábua"]
     app.write_recipes("ferreiro", {n: {"recipe": {"Ferro": 1}} for n in names})
     app.config.consumables_blacklist = ["Pão"]
-    app.market.prices = {"Espada": 1000, "Gultar": 2000, "Tábua": 30}
+    app.market.prices = {"Espada": 1000, "Tábua": 30}
 
-    typed = "[pao] [Espada] [Tábua] [Gultar]"
-    app.run(terminal_options.option4, ["1", typed, "s", app.price_from_clipboard({"Pão": 15}), "s", "s"])
+    typed = "[pao] [Espada] [Tábua]"
+    app.run(terminal_options.option4, ["1", typed, "s", "s", "s", app.price_from_clipboard({"Pão": 15})])
 
-    # a name sold in two markets is read once, as equipment
-    assert app.market.calls == [("equipamentos", "Espada"), ("equipamentos", "Gultar"), ("recursos", "Tábua")]
+    # The markets in the order they are read: equipment, resources, consumables
+    assert app.market.calls == [("equipamentos", "Espada"), ("recursos", "Tábua")]
     stored = app.items("ferreiro")
-    assert {n: stored[n]["sell_price"] for n in names} == {"Pão": 15, "Espada": 1000, "Tábua": 30, "Gultar": 2000}
+    assert {n: stored[n]["sell_price"] for n in names} == {"Pão": 15, "Espada": 1000, "Tábua": 30}
     assert list(parse_items(app.displayed[-1])) == names
+
+
+def test_a_name_of_two_items_means_the_one_the_profession_crafts(app: App) -> None:
+    # Gultar is an equipment and a consumable; ferreiro crafts the consumable one
+    equipment = app.add_item("Gultar", "equipamentos", level=30)
+    consumable = app.add_item("Gultar", "consumíveis", level=60)
+    app.write_recipes("ferreiro", {**FERREIRO_RECIPES, consumable: {"level": 60, "recipe": {"Ferro": 1}}})
+    app.market.prices = {"Gultar": 2000}
+
+    app.run(terminal_options.option4, ["1", "[Gultar]", "s"])  # nothing asked about which Gultar
+
+    assert app.market.calls == [("consumíveis", "Gultar")]
+    assert app.items_by_id("ferreiro") == {consumable: {"sell_price": 2000, "time_updated": NOW.isoformat()}}
+    assert equipment not in app.items_by_id("ferreiro")
+
+
+def test_a_name_of_two_items_the_profession_crafts_asks_which_one(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    low = app.add_item("Gultar", "equipamentos", level=30, kind="Espada")
+    high = app.add_item("Gultar", "equipamentos", level=60, kind="Espada")
+    app.write_recipes(
+        "ferreiro", {low: {"level": 30, "recipe": {"Ferro": 1}}, high: {"level": 60, "recipe": {"Ferro": 2}}}
+    )
+    app.write_resources({"Ferro": {"price": 10, "time_updated": ts(1)}})
+
+    # The second one; shared by two equipments, its price is typed: the market's search would show either
+    app.run(terminal_options.option4, ["1", "[gultar]", "2", "s", "900"])
+
+    assert (
+        "[gultar] é o nome de 2 itens. Qual deles?\n"
+        "1. Gultar (nível 30, Espada)\n"
+        "2. Gultar (nível 60, Espada)\n"
+        "3. Nenhum (ignorar [gultar])\n"
+    ) in capsys.readouterr().out
+    assert app.market.calls == []
+    assert app.items_by_id("ferreiro") == {high: {"sell_price": 900, "time_updated": NOW.isoformat()}}
+    assert "[Gultar (nível 60)]" in app.displayed[-1]  # its level tells it from the other
+
+
+def test_choosing_none_of_the_items_of_a_name_leaves_it_out(app: App) -> None:
+    for level in (30, 60):
+        app.add_item("Gultar", "equipamentos", level=level)
+
+    app.run(terminal_options.option4, ["1", "[Gultar]", "3"])
+
+    assert app.market.calls == [] and app.displayed == [] and app.items("ferreiro") == {}
+
+
+def test_items_of_the_same_name_level_and_type_are_told_apart_by_id(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = app.add_item("Crocálibur", "equipamentos", level=100, kind="Espada")
+    second = app.add_item("Crocálibur", "equipamentos", level=100, kind="Espada")
+
+    app.run(terminal_options.option4, ["1", "[Crocálibur]", "3"])
+
+    out = capsys.readouterr().out
+    assert f"1. Crocálibur (nível 100, Espada, id {first})\n2. Crocálibur (nível 100, Espada, id {second})\n" in out
 
 
 # ============================================================================= option5: Reler preços de compra de recursos
@@ -697,17 +782,31 @@ def test_option5_blacklist_applies_however_the_name_is_typed(app: App) -> None:
     assert app.market.calls == [] and app.resources()["Ferro"]["price"] == 120
 
 
-@pytest.mark.parametrize(("typed", "message"), [("[Fero]", "não está no catálogo"), ("[pa]", "pode ser [Pá], [Pa]")])
-def test_option5_skips_unknown_and_ambiguous_names(
-    app: App, capsys: pytest.CaptureFixture[str], typed: str, message: str
+@pytest.mark.parametrize(
+    ("answers", "message"),
+    [(["[Fero]"], "[Fero] não está no catálogo do jogo"), (["[pa]", "3"], "[pa] é o nome de 2 itens")],
+    ids=["unknown", "none-of-two"],
+)
+def test_option5_skips_unknown_names_and_names_whose_item_is_not_chosen(
+    app: App, capsys: pytest.CaptureFixture[str], answers: list[str], message: str
 ) -> None:
     app.write_catalogue(equipment=["Espada"], resources=["Ferro", "Pá", "Pa"])
 
-    app.run(terminal_options.option5, [typed])
+    app.run(terminal_options.option5, answers)
 
     assert app.desktop.sessions == 0 and app.resources() == {}
-    out = capsys.readouterr().out
-    assert message in out or message.replace("[Pá], [Pa]", "[Pa], [Pá]") in out
+    assert message in capsys.readouterr().out
+
+
+def test_option5_a_name_like_two_reads_the_one_chosen(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.write_catalogue(equipment=["Espada"], resources=["Ferro", "Pá", "Pa"])
+    app.market.prices = {"Pá": 25}
+
+    app.run(terminal_options.option5, ["[pa]", "2"])  # case and accents aside, it is Pa or Pá
+
+    assert "1. Pa (nível desconhecido)\n2. Pá (nível desconhecido)\n" in capsys.readouterr().out
+    assert app.market.calls == [("recursos", "Pá")]
+    assert {name: record["price"] for name, record in app.resources().items()} == {"Pá": 25}
 
 
 def test_option5_blacklisted_resource_is_priced_manually(app: App) -> None:
@@ -868,8 +967,8 @@ def test_prices_are_saved_for_the_chosen_server(app: App, answer: str, chosen: s
     app.run(terminal_options.option5, ["[Ferro]"])
 
     assert app.config.current_server == chosen
-    assert load_data(get_resources_path(chosen))["Ferro"]["price"] == 120
-    assert not get_resources_path(other).exists()  # the other server's prices are not touched
+    assert load_data(get_resource_prices_path(chosen))[str(app.id("Ferro"))]["price"] == 120
+    assert not get_resource_prices_path(other).exists()  # the other server's prices are not touched
 
 
 def test_the_option_after_the_servers_ends_the_program(app: App) -> None:
@@ -930,12 +1029,20 @@ def test_option2_asks_for_a_level_from_1_to_200(app: App, capsys: pytest.Capture
 
 def test_the_exact_catalogue_spelling_wins_over_a_lookalike(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     app.write_catalogue(equipment=["Espada"], resources=["Pá", "Pa"])
+    app.input.push(["1"])  # "pa" is Pa or Pá: the first
 
-    assert terminal_options.catalogue_spelling(["Pá", "pa"]) == ["Pá"]
-    assert "[pa] pode ser [Pa], [Pá]" in capsys.readouterr().out
+    assert terminal_options.choose_items(["Pá", "pa", "Pá"], GameItems.load()) == [app.id("Pá"), app.id("Pa")]
+    out = capsys.readouterr().out
+    assert "[Pá]" not in out  # spelled as in the catalogue: nothing to ask or say
+    assert "[pa] é o nome de 2 itens" in out
 
 
-def test_without_a_catalogue_names_are_kept_as_typed() -> None:
+def test_a_name_spelled_otherwise_is_the_catalogues(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    assert terminal_options.choose_items(["ESPADA"], GameItems.load()) == [app.id("Espada")]
+    assert "[ESPADA] está no catálogo como [Espada]." in capsys.readouterr().out
+
+
+def test_without_a_catalogue_no_name_can_be_chosen(capsys: pytest.CaptureFixture[str]) -> None:
     # No app fixture: the game catalogue was never downloaded
-    assert terminal_options.catalogue_spelling(["Ferro", "ferro", "Ferro"]) == ["Ferro", "ferro"]
-    assert catalogue.one_market_per_name(["Ferro", "Espada"]) == {"equipamentos": ["Ferro", "Espada"]}
+    assert terminal_options.choose_items(["Ferro"], GameItems.load()) == []
+    assert "O catálogo do jogo ainda não foi baixado" in capsys.readouterr().out

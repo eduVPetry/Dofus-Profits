@@ -63,18 +63,22 @@ python main.py                 # with the environment activated
 
 At start, the recipes are updated from the API (at most once every `api_update_hours`). Without internet, a warning is shown and the local data is used.
 
+**The first start after upgrading** converts your prices: they are now saved by the game's item id instead of the item's name (see [Where the data is kept](#where-the-data-is-kept)). The program explains what it will do and asks before changing anything.
+
 | Option | What it does |
 |---|---|
 | 1. Atualizar preços e calcular lucros (update prices and calculate profits) | Choose items (by name or by level range); the prices that are out of date are read, then cost, profit and ROI are shown |
 | 2. Ver classificação de itens (item ranking) | Lists a profession's items, sorted by profit, level, ROI, cost, min(sell, cost), cost/XP or profit×XP |
 | 3. Ver preços de recursos (resource prices) | Lists the resources, in alphabetical order (ignoring case and accents) or by price |
 | 4. Reler preços de venda de itens (read item sell prices again) | **Manual correction**: reads the given items' prices again, even recent ones |
-| 5. Reler preços de compra de recursos (read resource buy prices again) | Reads the given resources' prices again, even recent ones. Each name is matched to the catalogue's spelling (case, accents); names that are not in it are skipped with a warning |
+| 5. Reler preços de compra de recursos (read resource buy prices again) | Reads the given resources' prices again, even recent ones |
 | 6. Escolher servidor (choose server) | Changes the server |
 | 7. Leitura automática de preços (automatic price reading) | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
 | 8. Encerrar (quit) | Quits |
 
 Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept `1500` or `1.500` (a dot separates thousands); leave a price empty to skip it.
+
+Each name typed is looked up in the game's catalogue: as written, or else ignoring case, accents and punctuation (`[espada]` is Espada). A name that is not in it is skipped with a warning. Some items share a name, such as two equipment items called "Astuto". The program then keeps those the chosen profession crafts (options 1 and 4) or that some recipe uses (option 5, and the resources of a typed recipe). If several are left, it asks which one, by level and type, with a last choice to skip the name.
 
 **Ctrl+C** during an operation returns to the menu. The prices already obtained stay saved.
 
@@ -105,7 +109,7 @@ When the dialog closes, the ranking updates. The window and the terminal can be 
 
 - The window says which market to open in the game; click **Pronto** (ready) when it is open, or **Parar** (stop).
 - With **Ler preços do jogo automaticamente** (read prices from the game automatically) ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). Unticked, no click or key is sent and you type the prices. It is the same setting as the terminal's option 7, and it is saved.
-- The prices to type come in **one list per market**, with a field per name: the blacklisted names (before reading), the names that could not be read (at the end of the market, if you want), or every name when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
+- The prices to type come in **one list per market**, with a field per item: the blacklisted names and the [names two items share](#-blacklist) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
 - The progress appears below the table, one line per name, as in the terminal.
 - **Parar** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
@@ -116,7 +120,9 @@ When the dialog closes, the ranking updates. The window and the terminal can be 
 
 **Todos os itens da profissão** (all the profession's items) also lists the items that have a recipe but no price yet; this is the terminal's "choose items by name" in options 1 and 4. Search for the item, select it and click **Atualizar selecionados** (update selected; option 1: its sell price and its ingredients' prices, keeping recent ones) or **Reler preços selecionados** (option 4). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
-At start, the window updates the recipes from the API as the terminal does (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
+At start, the window converts your prices to item ids, if they are still saved by name, with the terminal's question and words (see [Where the data is kept](#where-the-data-is-kept)): answering no closes it. Then it updates the recipes from the API as the terminal does (at most once every `api_update_hours`). The window is locked and empty until the conversion and the download end; without internet, the download's warning appears below the table and the local data is used. A conversion that fails is explained, and the window closes. Closing the window during the conversion or the download closes it once they end.
+
+Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Astuto (nível 59)" and "Astuto (nível 100)".
 
 A damaged data file is explained below the table: the file, the problem and how to restore it from a backup. The file is not changed, and the window stays open, so you can choose another server or profession.
 
@@ -140,13 +146,15 @@ A damaged data file is explained below the table: the file, the problem and how 
 
 Some names cannot be searched for safely at the market. For example, searching for "Astuto" also shows "Astuto maior", and the first result may be the wrong item. The prices of the names in `equipment_blacklist`, `resources_blacklist` and `consumables_blacklist` (in `config/config.yaml`) **are always typed by hand**. The name is copied to the clipboard to make the search easier.
 
+**Names that two items of the same market share** (about 35 in the game, such as the two equipment items called "Astuto": a wand of level 59 and a trophy of level 100) are typed by hand too, without being on the blacklist: the market's search would show either of them. They are shown with the item's level, so you know which one's price to type.
+
 ## ✏️ Option 4: manual correction
 
 Use option 4 when a saved price is wrong. It reads the price of each given item again, even a recent one, and sends no notifications. The program asks you to open the market for each kind of item (equipment, resources or consumables), as the catalogue says. If a reading fails, the program says so and **keeps the previous price**. As in options 1 and 5, the prices that could not be read are only asked for **after every item of the market has been read**; the program asks whether you want to type them:
 - a positive integer is saved;
 - an empty answer keeps the previous price (or leaves the price unknown, if there was none).
 
-If an item has no recipe, options 1 and 4 ask for its resources and quantities and save the recipe. A later API update may replace it.
+If an item has no recipe, options 1 and 4 ask for its resources and quantities and save the recipe. Each resource must be an item of the game's catalogue, typed once; the item's level is the catalogue's. A later API update may replace the recipe.
 
 ---
 
@@ -227,10 +235,16 @@ Without `local.yaml`, nothing is sent. Notifications pass through the ntfy serve
 ### Where the data is kept
 
 The data is in the repository's `data/` folder, whatever folder the program is started from:
-- `data/servers/<server>/`: prices;
-- `data/recipes/`: recipes;
-- `data/game_data/`: the item catalogue;
-- `data/game/`: the catalogue and the recipes again, by the game's item id. Downloaded with the recipes, not used yet: prices will move to item ids, so they survive a change of the game's language.
+- `data/prices/<server>/`: prices, by the game's item id;
+- `data/game/`: the item catalogue (each item's name, market, level and type) and the recipes, by item id;
+- `data/servers/`, `data/recipes/`, `data/game_data/`: the same data in the old form, by item name. The program no longer uses them: `data/servers/` is only read once, to convert your prices, and the download still writes the other two for now. They are never changed or deleted.
+
+**Upgrading to prices by item id:** the prices used to be saved by the item's name, but two items may have the same name, and the names change with the game's language. The first start of this version (in the terminal or the window) finds the servers whose prices are still saved by name, says what it will do and asks first. On yes, it:
+1. backs up your data in `~/DofusProfits-backups/<date-time>` (as `scripts/backup_data.py` does);
+2. downloads the item catalogue by id, if it was never downloaded. **This needs the internet once**; without it, nothing is converted and the next start asks again;
+3. copies each server's prices to `data/prices/<server>/`, and lists the prices it could not copy: a name that is no item's, or that several items have (when the profession's recipes, or the ingredients, do not say which). Read or type those prices again.
+
+Answering no changes nothing and closes the program; the next start asks again. The old files stay as they were.
 
 **Upgrading from an earlier version:** until December 2026 these folders were in `app/`. If there is still data there, the program does not open and says which folders to move. Make a backup (`python scripts/backup_data.py`), then move each folder to `data/`:
 
@@ -279,16 +293,17 @@ The backup copies the prices (both forms), recipes, catalogue and settings, chec
 ## ✅ Manual test (before using a new version)
 
 1. Make a backup (`python scripts/backup_data.py`).
-2. Start the program and choose the server. Check that the menu appears.
-3. **Option 5** with a resource you know, with the resources market open:
+2. **The first time with prices still saved by name:** answer yes to the conversion. Check the backup folder it names, and that option 2 shows the same items and prices as before. Read or type again the prices it lists as not copied.
+3. Start the program and choose the server. Check that the menu appears.
+4. **Option 5** with a resource you know, with the resources market open:
    - click the game when asked;
    - compare the price read with the game.
-4. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
+5. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
    - "Automação interrompida" (automation stopped) should appear;
    - the prices already read stay saved.
-5. Do it again with **F8**, and by clicking the terminal during the reading.
-6. **Option 4** with an item whose price cannot be read, followed by one that can: the program reads both, and only then asks whether you want to type the missing price.
-7. **Option 2**, sorted by profit: incomplete items appear in the separate block.
+6. Do it again with **F8**, and by clicking the terminal during the reading.
+7. **Option 4** with an item whose price cannot be read, followed by one that can: the program reads both, and only then asks whether you want to type the missing price.
+8. **Option 2**, sorted by profit: incomplete items appear in the separate block.
 
 ---
 
@@ -324,10 +339,10 @@ Dofus-Profits/
 │   │   ├── names.py         # Names compared ignoring case, accents and punctuation (search and order)
 │   │   ├── professions.py   # Each profession's item types
 │   │   ├── profession.py    # A profession's data on a server, and its ranking
-│   │   ├── price_book.py    # Saved prices (each price written at once)
-│   │   ├── catalogue.py     # The game's catalogue: the market that sells each name
+│   │   ├── price_book.py    # Saved prices, by item id (each price written at once)
 │   │   ├── dofus_types.py   # The format of the saved records
-│   │   ├── game_items.py    # The game's catalogue by item id: name, market, level
+│   │   ├── game_items.py    # The game's catalogue by item id: name, market, level; how each item is shown
+│   │   ├── game_recipes.py  # Every profession's recipes by item id, and their ingredients
 │   │   ├── price_copy.py    # The copy of the prices to the form keyed by item id
 │   │   ├── backup.py        # Backups of the data, each file checked
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
@@ -347,6 +362,8 @@ Dofus-Profits/
 │   │   ├── game_api.py      # Recipes and catalogue from the API
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
+│   │   ├── conversion.py    # The conversion of the prices to item ids, at start (terminal and window)
+│   │   ├── recipes.py       # The recipe update at start (terminal and window)
 │   │   ├── refresh.py       # The price update (the rules of options 1, 4 and 5)
 │   │   ├── updates.py       # The steps of options 1, 4 and 5, market by market (terminal and window)
 │   │   └── window_update.py # The window's price update, in the background
@@ -360,10 +377,11 @@ Dofus-Profits/
 │       ├── ui.py            # Reading and checking the user's input
 │       ├── render.py        # Formatting the terminal's output
 │       ├── refresh_cli.py   # Shows an update's progress in the terminal
-│       ├── terminal_options.py # The terminal menu's options
+│       ├── terminal_conversion.py # The terminal's question and report for the conversion to item ids
+│       ├── terminal_options.py # The terminal menu's options, and the item a typed name means
 │       └── terminal_update.py  # The terminal's side of price updates
 ├── config/              # Configuration (see above)
-├── data/                # Your data: servers/, recipes/, game_data/ (not tracked; see DOFUS_PROFITS_DATA)
+├── data/                # Your data: prices/ and game/; servers/, recipes/, game_data/ in the old form (not tracked; see DOFUS_PROFITS_DATA)
 ├── docs/                # ARCHITECTURE.md (how the code fits together), the code audit and the implementation plan
 ├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
 ├── scripts/             # backup_data.py (backs up the data), check_stubs.py (checks typings/)

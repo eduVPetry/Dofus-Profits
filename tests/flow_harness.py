@@ -10,8 +10,13 @@ Seams (all patched per test via ``monkeypatch``):
                    session runs (focus wait, checkpoints, clipboard restore) on fake windows
 * notifications -> ``terminal_update.send_notification_in_background`` records calls
 * time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
-* persistence   -> the real JSON/CSV code, inside the per-test CWD (``tmp_path``)
+* persistence   -> the real JSON code, inside the per-test CWD (``tmp_path``)
 * output        -> ``terminal_options.display_items`` captured and parsed (``parse_items``)
+
+The program keeps items by the game's id. Tests write and read the data by name, as the player
+sees it: the harness gives each name an id in the catalogue it writes (``data/game/items.json``),
+writes the files by id, and turns them back into names. Items that share a name are added with
+``add_item`` and given by their ids wherever a name is (``Key``), and read back with ``*_by_id``.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ from __future__ import annotations
 import builtins
 import re
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -28,15 +33,14 @@ import pytest
 
 from app.models import clock
 from app.models.config import Config, NotificationSettings, Thresholds, save_state
-from app.models.io_utils import atomic_write_text, load_data, save_csv_data, save_data
+from app.models.dofus_types import GameItem, IdRecipeEntry, ItemId
+from app.models.io_utils import atomic_write_text, load_data, save_by_id
 from app.models.path_utils import (
     get_config_path,
-    get_game_data_consumables_path,
-    get_game_data_equipment_path,
-    get_game_data_resources_path,
-    get_profession_path,
-    get_recipes_path,
-    get_resources_path,
+    get_game_items_path,
+    get_game_recipes_path,
+    get_item_prices_path,
+    get_resource_prices_path,
 )
 from app.services import automation
 from app.services.automation import Window
@@ -47,6 +51,8 @@ NOW = datetime(2026, 12, 7, 12, 0, 0)
 SERVER = "draco"
 
 Step = str | Callable[[str], str]
+Key = str | ItemId  # an item given by its name, or by its id when another item has the name
+Records = Mapping[Any, Any]  # records of items given as a Key each: by name, or by id
 
 
 class ScriptedInput:
@@ -275,6 +281,10 @@ class App:
         )
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
         self.config.current_server = SERVER
+        self.game: dict[ItemId, GameItem] = {}  # the catalogue the test wrote, by id
+        self._placed: set[ItemId] = set()  # items whose market the test said (write_catalogue, add_item)
+        self._next_id = 1001
+        self._save_game()  # downloaded, as on any computer the program ran on: tests add the items they use
 
         monkeypatch.setattr(builtins, "input", self.input)
         monkeypatch.setattr(terminal_update, "copy", self.clipboard)
@@ -296,16 +306,74 @@ class App:
         """An input answer that types the price of the name last copied."""
         return lambda prompt: str(prices[self.clipboard.last])
 
+    # ---- the catalogue: each name the test uses is an item with an id
+    def add_item(
+        self, name: str, market: str = "equipamentos", *, level: int | None = None, kind: str | None = None
+    ) -> ItemId:
+        """Add an item to the catalogue, even when another item has its name; returns its id."""
+        item_id = self._next_id
+        self._next_id += 1
+        entry: GameItem = {"name": name, "market": market}
+        if level is not None:
+            entry["level"] = level
+        if kind is not None:
+            entry["type"] = kind
+        self.game[item_id] = entry
+        self._placed.add(item_id)
+        self._save_game()
+        return item_id
+
+    def id(self, name: str, market: str | None = None) -> ItemId:
+        """The id of the one item named ``name`` (in ``market``, when given)."""
+        ids = [i for i, item in self.game.items() if item["name"] == name and market in (None, item["market"])]
+        assert len(ids) == 1, f"{len(ids)} items named {name!r}: use their ids"
+        return ids[0]
+
+    def name(self, item_id: ItemId) -> str:
+        """The name of an item of the catalogue."""
+        return self.game[item_id]["name"]
+
+    def _item(self, name: Key, market: str) -> ItemId:
+        """The item named ``name`` (or with that id); one is added in ``market`` when there is none yet."""
+        if isinstance(name, int):
+            return name
+        ids = [i for i, item in self.game.items() if item["name"] == name]
+        if not ids:
+            item_id = self.add_item(name, market)
+            self._placed.discard(item_id)  # its market was not said: write_catalogue may still say it
+            return item_id
+        assert len(ids) == 1, f"{len(ids)} items named {name!r}: use their ids"
+        return ids[0]
+
+    def _save_game(self) -> None:
+        """Write the catalogue as a download would."""
+        save_by_id(self.game, get_game_items_path())
+
+    def set_level(self, name: str, level: int | None) -> None:
+        """Give an item its level in the catalogue (None: the API gives none)."""
+        item = self.game[self.id(name)]
+        if level is None:
+            item.pop("level", None)
+        else:
+            item["level"] = level
+        self._save_game()
+
     # ---- data setup
     def write_catalogue(self, equipment: list[str], resources: list[str], consumables: Iterable[str] = ()) -> None:
-        """Write the game's catalogue: which market sells each name."""
-        # save_csv_data writes nothing for an empty list, so use a placeholder name no test uses
-        for names, path in (
-            (equipment, get_game_data_equipment_path()),
-            (resources, get_game_data_resources_path()),
-            (list(consumables) or ["(nenhum consumível)"], get_game_data_consumables_path()),
-        ):
-            save_csv_data([{"name": n} for n in names], path, fields=["name"])
+        """Put names in the game's catalogue, each in the market that sells it. A name the test used
+        before without saying its market moves there; a name in two markets is two items."""
+        for market, names in (("equipamentos", equipment), ("recursos", resources), ("consumíveis", consumables)):
+            for name in names:
+                ids = [i for i, item in self.game.items() if item["name"] == name]
+                if any(self.game[i]["market"] == market for i in ids):
+                    continue
+                unplaced = [i for i in ids if i not in self._placed]
+                if unplaced:
+                    self.game[unplaced[0]]["market"] = market
+                    self._placed.add(unplaced[0])
+                    self._save_game()
+                else:
+                    self.add_item(name, market)
 
     def write_config(self) -> None:
         """config.yaml from ``self.config`` (shared settings), plus state.yaml with ``last_api_update``."""
@@ -324,30 +392,59 @@ class App:
         atomic_write_text(get_config_path(), text)
         save_state(c)
 
-    def write_recipes(self, profession: str, recipes: dict[str, Any]) -> None:
-        """Write a profession's recipes."""
-        save_data(recipes, get_recipes_path(profession))
+    def write_recipes(self, profession: str, recipes: Records) -> None:
+        """Write a profession's recipes, given as name -> {"recipe": {ingredient: quantity}, "level": …}.
+        The level goes to the item in the catalogue, where the program finds it; without one, the
+        item's level is unknown."""
+        by_id: dict[ItemId, IdRecipeEntry] = {}
+        for name, entry in recipes.items():
+            item_id = self._item(name, "equipamentos")
+            level = entry.get("level")
+            if level is None:
+                self.game[item_id].pop("level", None)
+            else:
+                self.game[item_id]["level"] = level
+            by_id[item_id] = {"recipe": {self._item(n, "recursos"): q for n, q in entry["recipe"].items()}}
+        self._save_game()
+        save_by_id(by_id, get_game_recipes_path(profession))
 
-    def write_items(self, profession: str, items: dict[str, Any]) -> None:
-        """Write a profession's item prices on the test server."""
-        save_data(items, get_profession_path(SERVER, profession))
+    def write_items(self, profession: str, items: Records) -> None:
+        """Write a profession's item prices on the test server, given by name."""
+        save_by_id(
+            {self._item(n, "equipamentos"): e for n, e in items.items()}, get_item_prices_path(SERVER, profession)
+        )
 
-    def write_resources(self, resources: dict[str, Any]) -> None:
-        """Write the test server's resource prices."""
-        save_data(resources, get_resources_path(SERVER))
+    def write_resources(self, resources: Records) -> None:
+        """Write the test server's resource prices, given by name."""
+        save_by_id({self._item(n, "recursos"): e for n, e in resources.items()}, get_resource_prices_path(SERVER))
 
     # ---- data inspection
+    def _by_name(self, by_id: dict[str, Any]) -> dict[str, Any]:
+        """Records saved by id, by the items' names."""
+        named = {self.name(int(item_id)): entry for item_id, entry in by_id.items()}
+        assert len(named) == len(by_id), "two items with one name: read them by id"
+        return named
+
     def items(self, profession: str) -> dict[str, Any]:
-        """The profession's item prices as saved."""
-        return load_data(get_profession_path(SERVER, profession))
+        """The profession's item prices as saved, by name."""
+        return self._by_name(load_data(get_item_prices_path(SERVER, profession)))
+
+    def items_by_id(self, profession: str) -> dict[ItemId, Any]:
+        """The profession's item prices as saved, by id."""
+        return {int(item_id): entry for item_id, entry in load_data(get_item_prices_path(SERVER, profession)).items()}
 
     def recipes(self, profession: str) -> dict[str, Any]:
-        """The profession's recipes as saved."""
-        return load_data(get_recipes_path(profession))
+        """The profession's recipes as saved, by name."""
+        recipes = self._by_name(load_data(get_game_recipes_path(profession)))
+        return {name: {"recipe": self._by_name(entry["recipe"])} for name, entry in recipes.items()}
 
     def resources(self) -> dict[str, Any]:
-        """The test server's resource prices as saved."""
-        return load_data(get_resources_path(SERVER))
+        """The test server's resource prices as saved, by name."""
+        return self._by_name(load_data(get_resource_prices_path(SERVER)))
+
+    def resources_by_id(self) -> dict[ItemId, Any]:
+        """The test server's resource prices as saved, by id."""
+        return {int(item_id): entry for item_id, entry in load_data(get_resource_prices_path(SERVER)).items()}
 
     # ---- running flows
     def run(self, handler: Callable[[Config], None], steps: Iterable[Step]) -> None:

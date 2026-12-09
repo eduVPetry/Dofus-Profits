@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from .dofus_types import ItemId
 from .names import name_order
 from .pricing import Valuation
 
@@ -42,8 +43,9 @@ XP_TABLE_LEVELS = (50, 100, 150)
 
 @dataclass(frozen=True)
 class Entry:
-    """One item to rank: its name, its level and its valuation at current prices."""
+    """One item to rank: its id, its name in the game, its level and its valuation at current prices."""
 
+    item: ItemId
     name: str
     level: int
     valuation: Valuation
@@ -61,9 +63,12 @@ def xp_factor(item_level: int, user_level: int) -> float:
     return table[user_level - item_level] * (user_level * 20)
 
 
+# The value a sort orders by: a number, or the alphabetical place of the item's name
+SortValue = float | tuple[tuple[str, str], int, ItemId]
+
 # A sort key: the value to order by, or None when the item lacks what it needs (then not ranked).
 # The second argument is the user's profession level, used only by the XP sorts.
-SortKey = Callable[[Entry, int], float | int | tuple[str, str] | None]
+SortKey = Callable[[Entry, int], SortValue | None]
 
 
 @dataclass(frozen=True)
@@ -106,9 +111,10 @@ SORTS: tuple[Sort, ...] = (
 )
 
 
-def _alphabetical(e: Entry, _: int) -> tuple[str, str]:
-    """The name as compared alphabetically (case and accents do not count)."""
-    return name_order(e.name)
+def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
+    """The name as compared alphabetically (case and accents do not count); items of the same name
+    by level, then by id (as ``GameItems.order``)."""
+    return name_order(e.name), e.level, e.item
 
 
 # In the window, the columns Item and Preço de venda sort too. They are not in the terminal's
@@ -140,7 +146,7 @@ def rank(entries: Sequence[Entry], sort: Sort, user_level: int | None = None) ->
         level = user_level
         entries = [e for e in entries if in_xp_window(e.level, level)]
 
-    rankable: list[tuple[Entry, float | tuple[str, str]]] = []
+    rankable: list[tuple[Entry, SortValue]] = []
     unrankable: list[Entry] = []
     for entry in entries:
         value = sort.key(entry, level)

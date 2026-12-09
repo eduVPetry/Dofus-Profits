@@ -13,6 +13,7 @@ from flow_harness import NOW, App
 
 import main
 from app.models.config import load_config
+from app.models.path_utils import get_game_recipes_path
 from app.services import game_api
 from app.services.automation import AutomationAborted, StopCause
 
@@ -69,7 +70,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
 ) -> None:
     app.clock.advance(hours=25)
     app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": {"Ferro": 3}}})
-    before = Path("data/recipes/ferreiro.json").read_bytes()
+    before = get_game_recipes_path("ferreiro").read_bytes()
 
     def offline(session: object, url: str, params: object) -> None:
         raise requests.ConnectionError("no network")
@@ -83,7 +84,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
 
     assert excinfo.value.code == 0  # reached the menu and quit normally
     assert load_config().last_api_update == NOW  # unchanged: retried on the next start
-    assert Path("data/recipes/ferreiro.json").read_bytes() == before
+    assert get_game_recipes_path("ferreiro").read_bytes() == before
     assert "não foi possível atualizar as receitas" in capsys.readouterr().out
 
 

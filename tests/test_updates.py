@@ -12,20 +12,23 @@ import pytest
 from flow_harness import FakeDesktop
 
 from app.controllers import updates
-from app.controllers.refresh import OPTION5_POLICY, Event, PriceRequest, RefreshIO, StepEnded
+from app.controllers.refresh import OPTION5_POLICY, Event, PriceRequest, RefreshIO, RefreshReport, StepEnded
 from app.controllers.updates import (
     Notification,
     Stage,
     StoppedByPlayer,
     UpdateIO,
+    typed_by_hand,
     update_items,
     update_market,
     update_profits,
     update_resources,
 )
-from app.models import catalogue, clock
+from app.models import clock
 from app.models.config import Thresholds
-from app.models.io_utils import save_data
+from app.models.dofus_types import GameItem, IdRecipeEntry, ItemId
+from app.models.game_items import GameItems
+from app.models.io_utils import save_by_id
 from app.models.price_book import PriceBook
 from app.models.profession import Profession
 from app.services import automation
@@ -35,14 +38,25 @@ from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
 NO_BLACKLISTS: dict[str, list[str]] = {"equipamentos": [], "recursos": [], "consumíveis": []}
-CATALOGUE = {"equipamentos": {"Espada", "Machado"}, "recursos": {"Ferro", "Madeira"}, "consumíveis": {"Pão"}}
+
+# The items' ids in the game
+ESPADA, MACHADO, PAO, FERRO, MADEIRA = 1, 2, 3, 11, 12
+MANY = 100  # the first of many resources, "Recurso 00" onwards
+ITEMS: dict[ItemId, GameItem] = {
+    ESPADA: {"name": "Espada", "market": "equipamentos", "level": 10},
+    MACHADO: {"name": "Machado", "market": "equipamentos", "level": 20},
+    PAO: {"name": "Pão", "market": "consumíveis", "level": 1},
+    FERRO: {"name": "Ferro", "market": "recursos", "level": 1},
+    MADEIRA: {"name": "Madeira", "market": "recursos", "level": 1},
+    **{MANY + i: {"name": f"Recurso {i:02}", "market": "recursos"} for i in range(50)},
+}
+CATALOGUE = GameItems(ITEMS)
 
 
 @pytest.fixture(autouse=True)
 def frozen(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every test runs at the same instant, with a fixed catalogue."""
+    """Every test runs at the same instant."""
     monkeypatch.setattr(clock, "now", lambda: NOW)
-    monkeypatch.setattr(catalogue, "names_by_market", lambda: {m: set(n) for m, n in CATALOGUE.items()})
 
 
 def _ago(hours: float) -> str:
@@ -53,14 +67,15 @@ def _ago(hours: float) -> str:
 @pytest.fixture
 def data(tmp_path: Path) -> Profession:
     """ferreiro with one recent item price and one recent resource price."""
-    save_data({"Espada": {"sell_price": 900, "time_updated": _ago(1)}}, tmp_path / "ferreiro.json")
-    save_data({"Ferro": {"price": 100, "time_updated": _ago(1)}}, tmp_path / "recursos.json")
-    recipes = {name: {"recipe": {"Ferro": 2, "Madeira": 1}} for name in ("Espada", "Machado", "Pão")}
+    save_by_id({ESPADA: {"sell_price": 900, "time_updated": _ago(1)}}, tmp_path / "ferreiro.json")
+    save_by_id({FERRO: {"price": 100, "time_updated": _ago(1)}}, tmp_path / "recursos.json")
+    recipes: dict[ItemId, IdRecipeEntry] = {item: {"recipe": {FERRO: 2, MADEIRA: 1}} for item in (ESPADA, MACHADO, PAO)}
     return Profession(
         name="ferreiro",
         items=PriceBook.items(tmp_path / "ferreiro.json"),
-        recipes=recipes,  # type: ignore[arg-type]  # RecipeEntry is a TypedDict; this is its shape
+        recipes=recipes,
         resources=PriceBook.resources(tmp_path / "recursos.json"),
+        catalogue=CATALOGUE,
         recipes_path=tmp_path / "recipes.json",
     )
 
@@ -135,7 +150,8 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
     report = update_market(
         data.resources,
         "recursos",
-        ["Madeira", "Ferro"],
+        [MADEIRA, FERRO],
+        catalogue=CATALOGUE,
         label="Preço de compra",
         policy=OPTION5_POLICY,
         blacklist=[],
@@ -149,24 +165,51 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         ("offer", "recursos"),  # only once the whole market is read
         ("typed", "Madeira"),
     ]
-    assert (data.resources.price("Ferro"), data.resources.price("Madeira")) == (110, 40)
-    assert report.not_found == ["Madeira"] and report.manual == ["Madeira"]
+    assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (110, 40)
+    assert report.not_found == [MADEIRA] and report.manual == [MADEIRA]
     assert fake.events[-1] == StepEnded()  # the typing step ends like a reading step
 
 
 def test_declining_to_type_keeps_the_stored_price(data: Profession) -> None:
     fake = FakeUpdateIO({}, accept_manual=False)  # nothing can be read; any typing would fail
 
-    update_market(data.resources, "recursos", ["Ferro"], label="L", policy=OPTION5_POLICY, blacklist=[], io=fake.io())
+    _reread_resources(data, [FERRO], fake)
 
     assert fake.steps[-1] == ("offer", "recursos")
-    assert data.resources.price("Ferro") == 100
+    assert data.resources.price(FERRO) == 100
 
 
 def test_nothing_is_offered_when_every_price_was_read(data: Profession) -> None:
     fake = FakeUpdateIO({"Ferro": 110})
-    update_market(data.resources, "recursos", ["Ferro"], label="L", policy=OPTION5_POLICY, blacklist=[], io=fake.io())
+    _reread_resources(data, [FERRO], fake)
     assert ("offer", "recursos") not in fake.steps
+
+
+# ---------------------------------------------------------------- prices typed by hand
+def test_items_of_a_blacklisted_name_or_of_a_name_shared_in_their_market_are_typed() -> None:
+    catalogue = GameItems(
+        {
+            1: {"name": "Gultar", "market": "equipamentos", "level": 30},
+            2: {"name": "Gultar", "market": "equipamentos", "level": 60},  # the market's search shows either
+            3: {"name": "Pá", "market": "equipamentos"},
+            4: {"name": "Pá", "market": "recursos"},  # each market's search shows its own
+            5: {"name": "Espada", "market": "equipamentos"},
+            6: {"name": "Machado", "market": "equipamentos"},
+        }
+    )
+
+    assert typed_by_hand(catalogue, [1, 2, 3, 4, 5, 6], ["Machado"]) == {1, 2, 6}
+    assert typed_by_hand(catalogue, [1, 3], []) == {1}  # only the items given
+
+
+def test_a_shared_name_is_typed_without_reading_the_market(data: Profession) -> None:
+    catalogue = GameItems({**ITEMS, 13: {"name": "Ferro", "market": "recursos", "level": 50}})
+    fake = FakeUpdateIO({"Ferro": 110, "Madeira": 60}, typed=[120])
+
+    update_resources(data.resources, [FERRO, MADEIRA], catalogue=catalogue, blacklist=[], io=fake.io())
+
+    assert fake.steps == [("market", "recursos"), ("typed", "Ferro"), ("read", "recursos", "Madeira")]
+    assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (120, 60)
 
 
 # ---------------------------------------------------------------- the notification after a long run
@@ -174,8 +217,30 @@ NOTE = Notification(subject="assunto", text="texto")
 
 
 def _many(count: int) -> dict[str, int | Reading]:
-    """``count`` resources with prices, to pass the notification threshold."""
+    """``count`` resources with prices in the market, to pass the notification threshold."""
     return {f"Recurso {i:02}": 10 + i for i in range(count)}
+
+
+def _ids(market: Mapping[str, object]) -> list[ItemId]:
+    """The resources of the market, by id."""
+    return [item for name in market for item in CATALOGUE.ids_named(name)]
+
+
+def _reread_resources(
+    data: Profession, items: list[ItemId], fake: FakeUpdateIO, notification: updates.NotificationFor | None = None
+) -> RefreshReport:
+    """Read the resources' prices again in their market, as rereading resources does."""
+    return update_market(
+        data.resources,
+        "recursos",
+        items,
+        catalogue=CATALOGUE,
+        label="L",
+        policy=OPTION5_POLICY,
+        blacklist=[],
+        io=fake.io(),
+        notification=notification,
+    )
 
 
 @pytest.mark.parametrize("count, sent", [(updates.NOTIFY_AFTER_READS, False), (updates.NOTIFY_AFTER_READS + 1, True)])
@@ -183,16 +248,7 @@ def test_the_notification_goes_after_more_than_20_readings(data: Profession, cou
     market = _many(count)
     fake = FakeUpdateIO(market)
 
-    update_market(
-        data.resources,
-        "recursos",
-        market,
-        label="L",
-        policy=OPTION5_POLICY,
-        blacklist=[],
-        io=fake.io(),
-        notification=lambda report: NOTE,
-    )
+    _reread_resources(data, _ids(market), fake, notification=lambda report: NOTE)
 
     assert (NOTE in fake.steps) is sent
 
@@ -202,16 +258,7 @@ def test_no_notification_when_nothing_was_really_read(data: Profession) -> None:
     fake = FakeUpdateIO(market, accept_manual=False)
     fake.desktop.problem_list = ["sem Tesseract"]  # automation unavailable: every name goes to typing
 
-    update_market(
-        data.resources,
-        "recursos",
-        market,
-        label="L",
-        policy=OPTION5_POLICY,
-        blacklist=[],
-        io=fake.io(),
-        notification=lambda report: NOTE,
-    )
+    _reread_resources(data, _ids(market), fake, notification=lambda report: NOTE)
 
     assert NOTE not in fake.steps and "unavailable" in fake.steps
 
@@ -219,7 +266,7 @@ def test_no_notification_when_nothing_was_really_read(data: Profession) -> None:
 def test_no_notification_without_a_builder(data: Profession) -> None:
     market = _many(updates.NOTIFY_AFTER_READS + 1)
     fake = FakeUpdateIO(market)
-    update_market(data.resources, "recursos", market, label="L", policy=OPTION5_POLICY, blacklist=[], io=fake.io())
+    _reread_resources(data, _ids(market), fake)
     assert not [step for step in fake.steps if isinstance(step, Notification)]
 
 
@@ -239,7 +286,7 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
     fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
 
     update_profits(
-        data, ["Espada", "Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50)
+        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50)
     )
 
     first = _notifications(fake)[0]
@@ -255,7 +302,7 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
 def test_the_last_notification_names_the_most_profitable_items(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
 
-    update_profits(data, ["Espada", "Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
 
     # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1860 %)
     assert _notifications(fake)[-1] == Notification(
@@ -272,7 +319,7 @@ def test_the_notification_says_when_prices_wait_to_be_typed(data: Profession) ->
     fake = FakeUpdateIO({"Espada": 950, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(data, ["Espada", "Machado"], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first = _notifications(fake)[0]
     assert first.text == (
@@ -286,7 +333,7 @@ def test_the_notification_counts_suspicious_readings(data: Profession) -> None:
     fake = FakeUpdateIO({"Espada": 950, "Machado": SUSPICIOUS, "Madeira": 50})
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(data, ["Espada", "Machado"], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first, last = _notifications(fake)
     assert first.text.splitlines()[0] == "Equipamentos craftáveis de ferreiro: 1 preço lido, 1 suspeito."
@@ -298,7 +345,7 @@ def test_the_last_notification_says_when_nothing_is_profitable(data: Profession)
     fake = FakeUpdateIO({"Espada": 100, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(data, ["Espada", "Machado"], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
 
     last = _notifications(fake)[-1]
     assert last.text.splitlines()[1:] == [
@@ -312,7 +359,7 @@ def test_the_last_notification_says_when_nothing_is_profitable(data: Profession)
 def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 700, "Pão": 15, "Madeira": 60})
 
-    update_profits(data, ["Espada", "Machado", "Pão"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [ESPADA, MACHADO, PAO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
 
     assert fake.steps == [
         Stage.ITEMS,
@@ -324,7 +371,7 @@ def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(da
         ("market", "recursos"),
         ("read", "recursos", "Madeira"),
     ]
-    assert (data.items.price("Espada"), data.items.price("Machado"), data.resources.price("Madeira")) == (900, 700, 60)
+    assert (data.items.price(ESPADA), data.items.price(MACHADO), data.resources.price(MADEIRA)) == (900, 700, 60)
 
 
 def test_option1_notifications_name_the_profession_and_the_levels(
@@ -333,7 +380,7 @@ def test_option1_notifications_name_the_profession_and_the_levels(
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
     fake = FakeUpdateIO({"Machado": 700, "Madeira": 60})
 
-    update_profits(data, ["Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50))
+    update_profits(data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50))
 
     assert [step for step in fake.steps if isinstance(step, Notification)] == [
         Notification(
@@ -358,7 +405,7 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
     fake = FakeUpdateIO({"Machado": 700, "Madeira": 60})
 
-    update_profits(data, ["Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
     assert first.text.splitlines()[0] == "Equipamentos craftáveis de ferreiro: 1 preço lido."
@@ -371,24 +418,24 @@ def test_option4_reads_each_item_again_in_one_market_and_never_e_mails(
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
     fake = FakeUpdateIO({"Espada": 950, "Pão": 15})
 
-    update_items(data, ["Pão", "Espada"], blacklists=NO_BLACKLISTS, io=fake.io())
+    update_items(data, [PAO, ESPADA], blacklists=NO_BLACKLISTS, io=fake.io())
 
     assert fake.steps == [
-        ("market", "consumíveis"),  # in the order the names were given
-        ("read", "consumíveis", "Pão"),
-        ("market", "equipamentos"),
+        ("market", "equipamentos"),  # the markets in the price update's order, whatever the order given
         ("read", "equipamentos", "Espada"),  # recent, read again
+        ("market", "consumíveis"),
+        ("read", "consumíveis", "Pão"),
     ]
-    assert data.items.price("Espada") == 950
+    assert data.items.price(ESPADA) == 950
 
 
 def test_option5_reads_the_resources_again_in_the_resources_market(data: Profession) -> None:
     fake = FakeUpdateIO({"Ferro": 130})
 
-    update_resources(data.resources, ["Ferro"], blacklist=[], io=fake.io())
+    update_resources(data.resources, [FERRO], catalogue=CATALOGUE, blacklist=[], io=fake.io())
 
     assert fake.steps == [("market", "recursos"), ("read", "recursos", "Ferro")]  # recent, read again
-    assert data.resources.price("Ferro") == 130
+    assert data.resources.price(FERRO) == 130
 
 
 # ---------------------------------------------------------------- a reading that stops while the player may be away
@@ -402,7 +449,7 @@ def _read_ferro_then(stop: Exception) -> FakeUpdateIO:
 
 def _reread(fake: FakeUpdateIO, data: Profession) -> None:
     """Read Ferro and Madeira again, in that order."""
-    update_resources(data.resources, ["Ferro", "Madeira"], blacklist=[], io=fake.io())
+    update_resources(data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklist=[], io=fake.io())
 
 
 def test_a_reading_that_loses_the_focus_is_notified_and_still_stops(data: Profession) -> None:
@@ -421,7 +468,7 @@ def test_a_reading_that_loses_the_focus_is_notified_and_still_stops(data: Profes
             waiting=True,
         )
     ]
-    assert data.resources.price("Ferro") == 110  # saved before the stop
+    assert data.resources.price(FERRO) == 110  # saved before the stop
 
 
 @pytest.mark.parametrize(
@@ -462,4 +509,6 @@ def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profe
         raise RuntimeError("the notifier broke")
 
     with pytest.raises(AutomationAborted, match="perdeu o foco"):
-        update_resources(data.resources, ["Ferro", "Madeira"], blacklist=[], io=replace(io, notify=broken))
+        update_resources(
+            data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklist=[], io=replace(io, notify=broken)
+        )

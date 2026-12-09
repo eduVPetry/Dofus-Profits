@@ -1,4 +1,4 @@
-"""One profession's prices and recipes, loaded together and valued at current prices."""
+"""One profession's prices and recipes, loaded together with the game's catalogue and valued at current prices."""
 
 from __future__ import annotations
 
@@ -6,123 +6,198 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.models.path_utils import get_profession_path, get_recipes_path, get_resources_path
-from app.models.profession import Profession
-from app.models.ranking import Entry
+from app.models.dofus_types import GameItem
+from app.models.io_utils import save_by_id
+from app.models.path_utils import (
+    get_game_items_path,
+    get_game_recipes_path,
+    get_item_prices_path,
+    get_resource_prices_path,
+)
+from app.models.profession import Profession, Row
+from app.models.ranking import Entry, sort_by_number
 
 SERVER = "dakal"
 
+# The items' ids in the game
+ESPADA, MACHADO, FACA, ARCO, MARTELO, ADAGA, LOW_GULTAR, HIGH_GULTAR = 44, 45, 46, 47, 48, 49, 50, 51
+HIGH_ASTUTO, LOW_ASTUTO = 52, 53
+FERRO, MADEIRA, COURO = 311, 312, 313
 
-def _write(path: Path, data: dict[str, Any]) -> None:
-    """Write a JSON data file, creating its folder."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data), encoding="utf-8")
+CATALOGUE: dict[int, GameItem] = {
+    ESPADA: {"name": "Espada", "market": "equipamentos", "level": 10},
+    MACHADO: {"name": "Machado", "market": "equipamentos", "level": 20},
+    FACA: {"name": "Faca", "market": "equipamentos"},  # the game gives it no level
+    ARCO: {"name": "Arco", "market": "equipamentos"},
+    MARTELO: {"name": "Martelo", "market": "equipamentos", "level": 50},
+    ADAGA: {"name": "Adaga", "market": "equipamentos", "level": 20},
+    LOW_GULTAR: {"name": "Gultar", "market": "equipamentos", "level": 30},
+    HIGH_GULTAR: {"name": "Gultar", "market": "equipamentos", "level": 60},
+    HIGH_ASTUTO: {"name": "Astuto", "market": "equipamentos", "level": 100},
+    LOW_ASTUTO: {"name": "Astuto", "market": "equipamentos", "level": 59},
+    FERRO: {"name": "Ferro", "market": "recursos", "level": 1},
+    MADEIRA: {"name": "Madeira", "market": "recursos", "level": 1},
+    COURO: {"name": "Couro", "market": "recursos", "level": 1},
+}
+
+
+def _write(path: Path, data: dict[int, Any]) -> None:
+    """Write a data file by item id, as the program does."""
+    save_by_id(data, path)
 
 
 def _setup(
-    recipes: dict[str, Any], items: dict[str, Any] | None = None, resources: dict[str, Any] | None = None
+    recipes: dict[int, Any], items: dict[int, Any] | None = None, resources: dict[int, Any] | None = None
 ) -> Profession:
-    """Write ferreiro's three files on the test server, and load them."""
-    _write(get_recipes_path("ferreiro"), recipes)
-    _write(get_profession_path(SERVER, "ferreiro"), items or {})
-    _write(get_resources_path(SERVER), resources or {})
+    """Write the catalogue and ferreiro's three files on the test server, and load them."""
+    _write(get_game_items_path(), dict(CATALOGUE))
+    _write(get_game_recipes_path("ferreiro"), recipes)
+    _write(get_item_prices_path(SERVER, "ferreiro"), items or {})
+    _write(get_resource_prices_path(SERVER), resources or {})
     return Profession.load(SERVER, "ferreiro")
 
 
 def test_load_reads_the_three_files_of_the_profession_and_server() -> None:
     data = _setup(
-        {"Espada": {"recipe": {"Ferro": 2}, "level": 10}},
-        {"Espada": {"sell_price": 1000}},
-        {"Ferro": {"price": 100}},
+        {ESPADA: {"recipe": {FERRO: 2}}},
+        {ESPADA: {"sell_price": 1000}},
+        {FERRO: {"price": 100}},
     )
 
     assert data.name == "ferreiro"
-    assert data.items.price("Espada") == 1000
-    assert data.resources.price("Ferro") == 100
-    assert data.has_recipe("Espada")
-    assert not data.has_recipe("Machado")
+    assert data.items.price(ESPADA) == 1000
+    assert data.resources.price(FERRO) == 100
+    assert data.has_recipe(ESPADA)
+    assert not data.has_recipe(MACHADO)
+    assert data.recipe(ESPADA) == {FERRO: 2}
+    assert data.recipe(MACHADO) == {}
 
 
 def test_valuation_uses_current_prices() -> None:
-    data = _setup({"Espada": {"recipe": {"Ferro": 2}, "level": 10}}, {"Espada": {"sell_price": 1000}})
-    assert data.valuation("Espada").craft_cost is None  # Ferro has no price yet
+    data = _setup({ESPADA: {"recipe": {FERRO: 2}}}, {ESPADA: {"sell_price": 1000}})
+    assert data.valuation(ESPADA).craft_cost is None  # Ferro has no price yet
+    assert data.valuation(ESPADA).missing_ingredients == ("Ferro",)  # named as the player sees it
 
-    data.resources.set_price("Ferro", 100)
+    data.resources.set_price(FERRO, 100)
 
-    assert data.valuation("Espada").craft_cost == 200
+    assert data.valuation(ESPADA).craft_cost == 200
 
 
-def test_an_item_without_recipe_is_valued_as_incomplete() -> None:
-    data = _setup({}, {"Espada": {"sell_price": 1000}})
+def test_an_item_without_recipe_is_valued_as_incomplete_and_keeps_its_level() -> None:
+    data = _setup({}, {ESPADA: {"sell_price": 1000}})
 
-    valuation = data.valuation("Espada")
+    valuation = data.valuation(ESPADA)
 
     assert valuation.recipe_unknown
     assert valuation.profit is None
-    assert data.level("Espada") is None
+    assert data.level(ESPADA) == 10  # the level is the item's, in the catalogue
+    assert data.level(FACA) is None
 
 
-def test_recipes_in_levels_keeps_recipe_order_and_counts_unknown_levels() -> None:
+def test_recipes_in_levels_go_from_the_highest_level_and_count_unknown_levels() -> None:
     data = _setup(
         {
-            "Machado": {"recipe": {"Ferro": 1}, "level": 20},
-            "Espada": {"recipe": {"Ferro": 1}, "level": 10},
-            "Faca": {"recipe": {"Ferro": 1}},  # typed by the user: no level
-            "Arco": {"recipe": {"Ferro": 1}, "level": None},  # older files store null
-            "Martelo": {"recipe": {"Ferro": 1}, "level": 50},
+            ESPADA: {"recipe": {FERRO: 1}},
+            MACHADO: {"recipe": {FERRO: 1}},
+            FACA: {"recipe": {FERRO: 1}},  # no level in the catalogue
+            ARCO: {"recipe": {FERRO: 1}},
+            MARTELO: {"recipe": {FERRO: 1}},
+            ADAGA: {"recipe": {FERRO: 1}},
         }
     )
 
-    assert data.recipes_in_levels(10, 20) == (["Machado", "Espada"], 2)
+    assert data.recipes_in_levels(10, 20) == ([ADAGA, MACHADO, ESPADA], 2)  # by name within a level
     assert data.recipes_in_levels(60, 70) == ([], 2)
 
 
 def test_add_recipe_is_saved_at_once() -> None:
     data = _setup({})
 
-    data.add_recipe("Espada", {"recipe": {"Ferro": 2}})
+    data.add_recipe(ESPADA, {"recipe": {FERRO: 2}})
 
-    assert data.has_recipe("Espada")
-    saved = json.loads(get_recipes_path("ferreiro").read_text(encoding="utf-8"))
-    assert saved == {"Espada": {"recipe": {"Ferro": 2}}}
+    assert data.has_recipe(ESPADA)
+    saved = json.loads(get_game_recipes_path("ferreiro").read_text(encoding="utf-8"))
+    assert saved == {"44": {"recipe": {"311": 2}}}
 
 
 def test_ingredients_of_several_items_are_merged() -> None:
     data = _setup(
         {
-            "Espada": {"recipe": {"Ferro": 2, "Madeira": 1}, "level": 10},
-            "Machado": {"recipe": {"Ferro": 3, "Couro": 1}, "level": 20},
+            ESPADA: {"recipe": {FERRO: 2, MADEIRA: 1}},
+            MACHADO: {"recipe": {FERRO: 3, COURO: 1}},
         }
     )
 
-    assert data.ingredients(["Espada", "Machado"]) == {"Ferro", "Madeira", "Couro"}
+    assert data.ingredients([ESPADA, MACHADO]) == {FERRO, MADEIRA, COURO}
 
 
-def test_rows_give_name_level_and_valuation_in_order() -> None:
+def test_rows_give_item_name_level_and_valuation_in_order() -> None:
     data = _setup(
-        {"Espada": {"recipe": {"Ferro": 2}, "level": 10}, "Faca": {"recipe": {"Ferro": 1}}},
-        {"Espada": {"sell_price": 1000}},
-        {"Ferro": {"price": 100}},
+        {ESPADA: {"recipe": {FERRO: 2}}, FACA: {"recipe": {FERRO: 1}}},
+        {ESPADA: {"sell_price": 1000}},
+        {FERRO: {"price": 100}},
     )
 
-    rows = data.rows(["Faca", "Espada"])
+    rows = data.rows([FACA, ESPADA])
 
-    assert [(name, level) for name, level, _ in rows] == [("Faca", None), ("Espada", 10)]
-    assert rows[1][2] == data.valuation("Espada")
+    assert [(row.item, row.name, row.level) for row in rows] == [(FACA, "Faca", None), (ESPADA, "Espada", 10)]
+    assert rows[1].valuation == data.valuation(ESPADA)
+
+
+def test_items_of_one_name_are_shown_with_their_level() -> None:
+    data = _setup({LOW_GULTAR: {"recipe": {FERRO: 1}}, HIGH_GULTAR: {"recipe": {FERRO: 2}}})
+
+    assert [row.name for row in data.rows([LOW_GULTAR, HIGH_GULTAR, ESPADA])] == [
+        "Gultar (nível 30)",
+        "Gultar (nível 60)",
+        "Espada",
+    ]
+
+
+def test_the_item_sort_puts_items_of_one_name_by_level_as_numbers() -> None:
+    same = {"recipe": {FERRO: 1}}
+    data = _setup({HIGH_ASTUTO: same, LOW_ASTUTO: same, ESPADA: same}, {}, {FERRO: {"price": 1}})
+
+    ranking = data.ranking(sort_by_number(8), every_recipe=True)  # the window's Item column
+
+    # 59 before 100, though "100" comes first as text; and Astuto before Espada
+    assert [row.name for row in reversed(ranking.ranked)] == ["Astuto (nível 59)", "Astuto (nível 100)", "Espada"]
+
+
+def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
+    data = _setup({}, {999: {"sell_price": 10}})
+
+    assert data.row(999) == Row(999, "Item 999 (fora do catálogo)", None, data.valuation(999))
 
 
 def test_ranking_entries_list_stored_items_and_set_apart_unknown_levels() -> None:
     data = _setup(
         {
-            "Espada": {"recipe": {"Ferro": 2}, "level": 10},
-            "Faca": {"recipe": {"Ferro": 1}},
-            "Machado": {"recipe": {"Ferro": 3}, "level": 20},  # no price record: not listed
+            ESPADA: {"recipe": {FERRO: 2}},
+            FACA: {"recipe": {FERRO: 1}},
+            MACHADO: {"recipe": {FERRO: 3}},  # no price record: not listed
         },
-        {"Espada": {"sell_price": 1000}, "Faca": {"sell_price": 300}},
-        {"Ferro": {"price": 100}},
+        {ESPADA: {"sell_price": 1000}, FACA: {"sell_price": 300}},
+        {FERRO: {"price": 100}},
     )
 
     entries, unknown_level = data.ranking_entries()
 
-    assert entries == [Entry("Espada", 10, data.valuation("Espada"))]
-    assert unknown_level == [("Faca", None, data.valuation("Faca"))]
+    assert entries == [Entry(ESPADA, "Espada", 10, data.valuation(ESPADA))]
+    assert unknown_level == [Row(FACA, "Faca", None, data.valuation(FACA))]
+
+
+def test_items_of_equal_value_are_ranked_from_a_to_z_read_from_the_best() -> None:
+    same = {"recipe": {FERRO: 1}}
+    price = {"sell_price": 1000}
+    data = _setup(
+        {item: same for item in (MARTELO, ADAGA, MACHADO, LOW_GULTAR, ESPADA, FACA, ARCO)},
+        {MARTELO: price, ADAGA: price, MACHADO: price, FACA: price, ARCO: price},
+        {FERRO: {"price": 100}},
+    )
+
+    ranking = data.ranking(sort_by_number(1), every_recipe=True)
+
+    assert [row.name for row in reversed(ranking.ranked)] == ["Adaga", "Machado", "Martelo"]  # the best is last
+    assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (nível 30)"]  # no sell price yet
+    assert [row.name for row in ranking.unknown_level] == ["Arco", "Faca"]

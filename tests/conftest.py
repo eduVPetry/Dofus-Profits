@@ -1,4 +1,5 @@
-"""Fixtures for every test: each runs in its own data folder, and the real data is watched."""
+"""Fixtures for every test: each runs in its own data folder and backs up into its own folder, and the
+real data and backups are watched."""
 
 import sys
 from collections.abc import Iterator
@@ -9,11 +10,17 @@ import pytest
 project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
 
+from app.models import backup  # noqa: E402 (needs the project root on the path)
+
 # Real runtime data locations. Tests must never touch them: they hold the player's own prices.
-# Both the data folders and where they were before they moved to data/ (a copy may still be there).
-_REAL_DATA_DIRS = [project_root / base / d for base in ("data", "app") for d in ("servers", "recipes", "game_data")] + [
-    project_root / "config"
+# The data folders, by item id and by name, and where they were before they moved to data/ (a copy may
+# still be there).
+_REAL_DATA_DIRS = [
+    *(project_root / "data" / d for d in ("game", "prices")),
+    *(project_root / base / d for base in ("data", "app") for d in ("servers", "recipes", "game_data")),
+    project_root / "config",
 ]
+_REAL_BACKUP_ROOT = backup.DEFAULT_BACKUP_ROOT  # the player's backups: no test adds one
 
 
 def _snapshot() -> dict[str, tuple[int, int]]:
@@ -25,6 +32,11 @@ def _snapshot() -> dict[str, tuple[int, int]]:
                 st = p.stat()
                 snap[str(p)] = (st.st_size, st.st_mtime_ns)
     return snap
+
+
+def _backups() -> set[str]:
+    """The backup folders in the player's backup folder (each named after the time it was made)."""
+    return {p.name for p in _REAL_BACKUP_ROOT.iterdir()} if _REAL_BACKUP_ROOT.is_dir() else set()
 
 
 @pytest.fixture(autouse=True)
@@ -40,10 +52,20 @@ def _isolated_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
 
 
+@pytest.fixture(autouse=True)
+def _isolated_backups(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Back up into a folder of the test's own, outside its data root (a backup inside it is refused)
+    instead of the player's backup folder. Returned for tests that look at the backups."""
+    root = tmp_path_factory.mktemp("backups")
+    monkeypatch.setattr(backup, "DEFAULT_BACKUP_ROOT", root)
+    return root
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _real_data_untouched() -> Iterator[None]:
-    """Fail the run if any test created, modified or deleted real runtime data."""
-    before = _snapshot()
+    """Fail the run if any test created, modified or deleted real runtime data, or made a backup in the
+    player's backup folder."""
+    before, backups_before = _snapshot(), _backups()
     yield
     after = _snapshot()
     assert after == before, (
@@ -51,3 +73,4 @@ def _real_data_untouched() -> Iterator[None]:
         f"added={sorted(set(after) - set(before))} removed={sorted(set(before) - set(after))} "
         f"changed={sorted(k for k in set(before) & set(after) if before[k] != after[k])}"
     )
+    assert _backups() <= backups_before, f"Tests made backups in {_REAL_BACKUP_ROOT}"

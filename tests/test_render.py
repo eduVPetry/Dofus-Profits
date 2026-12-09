@@ -5,7 +5,13 @@ from __future__ import annotations
 from rich.console import Console
 
 from app.models.pricing import Valuation, format_kamas, value_item
+from app.models.profession import Row
 from app.views.render import format_price, missing_inputs, render_item, render_items, render_ranking
+
+
+def _row(name: str, level: int | None, valuation: Valuation) -> Row:
+    """An item's row, by the name it is shown with: the terminal shows no id."""
+    return Row(1, name, level, valuation)
 
 
 def _plain(markup: str) -> str:
@@ -75,11 +81,11 @@ def test_names_that_look_like_markup_stay_visible() -> None:
 
 def test_multiple_items_are_separated_by_a_blank_line() -> None:
     v = Valuation(sell_price=10, craft_cost=1)
-    assert render_items([("a", 1, v), ("b", 2, v)]) == render_item("a", 1, v) + "\n\n" + render_item("b", 2, v)
+    assert render_items([_row("a", 1, v), _row("b", 2, v)]) == render_item("a", 1, v) + "\n\n" + render_item("b", 2, v)
 
 
 def test_with_nothing_ranked_the_listing_starts_with_the_incomplete_block() -> None:
-    incomplete = [("b", 1, Valuation(None, 1))]
+    incomplete = [_row("b", 1, Valuation(None, 1))]
     assert render_ranking([], incomplete) == "========== Cálculo incompleto (fora da classificação) ==========\n\n" + (
         render_items(incomplete)
     )
@@ -89,7 +95,7 @@ def test_ranking_puts_unrankable_items_in_a_separate_block() -> None:
     complete = Valuation(sell_price=10, craft_cost=1)
     incomplete = Valuation(sell_price=None, craft_cost=1)
 
-    s = render_ranking([("a", 1, complete)], [("b", 1, incomplete)])
+    s = render_ranking([_row("a", 1, complete)], [_row("b", 1, incomplete)])
 
     head, _, tail = s.partition("Cálculo incompleto")
     assert "a" in head and "[b]" not in head
@@ -97,14 +103,14 @@ def test_ranking_puts_unrankable_items_in_a_separate_block() -> None:
 
 
 def test_ranking_without_unrankable_items_has_no_header() -> None:
-    s = render_ranking([("a", 1, Valuation(10, 1))], [])
+    s = render_ranking([_row("a", 1, Valuation(10, 1))], [])
     assert "Cálculo incompleto" not in s
     assert "Nível desconhecido" not in s
 
 
 def test_unknown_level_items_come_last_in_their_own_block() -> None:
     v = Valuation(10, 1)
-    s = render_ranking([("a", 1, v)], [("b", 1, Valuation(None, 1))], [("c", None, v)])
+    s = render_ranking([_row("a", 1, v)], [_row("b", 1, Valuation(None, 1))], [_row("c", None, v)])
     assert (
         s.index("[a]") < s.index("Cálculo incompleto") < s.index("[b]") < s.index("Nível desconhecido") < s.index("[c]")
     )
