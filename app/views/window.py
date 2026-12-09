@@ -57,6 +57,7 @@ from ..controllers.window_update import Bridge, PriceUpdate, Prompts, Reader, Vi
 from ..models.config import Config, load_config, save_state
 from ..models.io_utils import DataFileError
 from ..models.names import normalize_name
+from ..models.path_utils import DataNotMovedError, check_data_moved
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession, Ranking, Row
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
@@ -1114,7 +1115,11 @@ class PriceListDialog(QDialog):
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
     app = QApplication(sys.argv)
     try:
+        check_data_moved()  # before anything is read (D-32)
         config = load_config()
+    except DataNotMovedError as error:
+        QMessageBox.critical(None, "Dofus Profits", str(error))
+        return 1
     except DataFileError as error:
         QMessageBox.critical(None, "Dofus Profits", tr("Erro em um arquivo de configuração: {0}").format(error))
         return 1

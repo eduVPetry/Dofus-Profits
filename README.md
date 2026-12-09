@@ -201,10 +201,19 @@ Sem `local.yaml`, nenhum e-mail é enviado. Falhas no envio aparecem como aviso 
 
 ### Onde ficam os dados
 
-Os dados ficam no próprio repositório, seja qual for a pasta de onde o programa é iniciado:
-- `app/servers/<servidor>/`: preços;
-- `app/recipes/`: receitas;
-- `app/game_data/`: catálogo de itens.
+Os dados ficam na pasta `data/` do repositório, seja qual for a pasta de onde o programa é iniciado:
+- `data/servers/<servidor>/`: preços;
+- `data/recipes/`: receitas;
+- `data/game_data/`: catálogo de itens.
+
+**Atualizando de uma versão anterior:** até dezembro de 2026 essas pastas ficavam em `app/`. Se ainda houver dados lá, o programa não abre e diz quais pastas mover. Faça um backup (`python scripts/backup_data.py`) e mova cada pasta para `data/`:
+
+```bash
+mkdir -p data && mv app/servers app/recipes app/game_data data/      # Linux
+```
+```powershell
+New-Item -ItemType Directory -Force data; Move-Item app\servers, app\recipes, app\game_data data\   # Windows (PowerShell)
+```
 
 Para usar outra pasta (com a mesma estrutura, incluindo `config/`), defina `DOFUS_PROFITS_DATA`:
 
@@ -318,8 +327,8 @@ Dofus-Profits/
 │   │   ├── clipboard.py     # Área de transferência (xclip em Wayland)
 │   │   ├── game_api.py      # Receitas e catálogo pela API
 │   │   └── mailer.py        # Notificações por e-mail
-│   └── recipes/, servers/, game_data/  # Seus dados (não versionados; ver DOFUS_PROFITS_DATA)
 ├── config/              # Configuração (ver acima)
+├── data/                # Seus dados: servers/, recipes/, game_data/ (não versionados; ver DOFUS_PROFITS_DATA)
 ├── docs/                # Auditoria do código e plano de implementação
 ├── scripts/             # backup_data.py (backup dos dados), check_stubs.py (checa typings/)
 ├── tests/

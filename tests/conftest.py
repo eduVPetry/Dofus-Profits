@@ -8,7 +8,10 @@ project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
 
 # Real runtime data locations. Tests must never touch them (TST-01).
-_REAL_DATA_DIRS = [project_root / "app" / d for d in ("servers", "recipes", "game_data")] + [project_root / "config"]
+# Both the data folders and where they were before D-32 (a copy may still be there).
+_REAL_DATA_DIRS = [project_root / base / d for base in ("data", "app") for d in ("servers", "recipes", "game_data")] + [
+    project_root / "config"
+]
 
 
 def _snapshot() -> dict[str, tuple[int, int]]:
