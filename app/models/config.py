@@ -35,6 +35,7 @@ from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, In
 from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import PROFESSION_TO_ITEM_TYPE
+from .servers import ServerRefused, server_name
 
 # Notifications go to ntfy's public server unless the player names their own
 DEFAULT_NTFY_SERVER = "https://ntfy.sh"
@@ -87,7 +88,8 @@ AUTOMATION_DEFAULT = True
 class Config:
     """Every setting the program uses, gathered from config.yaml, local.yaml and state.yaml."""
 
-    servers: list[str] = field(default_factory=list)
+    servers: list[str] = field(default_factory=list)  # the player's (state.yaml), else config.yaml's
+    default_servers: list[str] = field(default_factory=list)  # config.yaml's: a new player's list
     professions: list[str] = field(default_factory=list)
     thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))
     last_api_update: datetime | None = None
@@ -284,6 +286,7 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
         )
     config = Config(
         servers=servers,
+        default_servers=list(servers),
         professions=professions,
         thresholds=_thresholds(raw, problems),
         blacklists=_blacklists(raw, problems),
@@ -333,6 +336,24 @@ def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
     return language
 
 
+def _servers(state: dict[str, Any], problems: list[str]) -> list[str] | None:
+    """The player's own list of servers in state.yaml, None when they never changed config.yaml's;
+    a wrong value is added to ``problems``."""
+    value = state.get("servers")
+    if value is None:
+        return None
+    names: list[str] = []
+    if isinstance(value, list) and value and all(isinstance(v, str) for v in value):
+        try:
+            names = [server_name(v) for v in value]
+        except ServerRefused:
+            names = []
+    if not names or len(set(names)) != len(names):
+        problems.append(_("'servers' deve ser uma lista não vazia de nomes de servidor diferentes"))
+        return None
+    return names
+
+
 def load_config() -> Config:
     """Read and check the three files. A missing config.yaml or any invalid value raises
     ``InvalidDataError`` naming the file; local.yaml and state.yaml are optional.
@@ -353,6 +374,7 @@ def load_config() -> Config:
     if not isinstance(automation, bool):
         problems.append(_("'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)"))
     game_language = _language(state, "game_language", problems)
+    servers = _servers(state, problems)
     interface_language = state.get("interface_language", INTERFACE_LANGUAGE_DEFAULT)
     if interface_language not in INTERFACE_LANGUAGES:
         problems.append(
@@ -366,6 +388,8 @@ def load_config() -> Config:
     config.automation = automation
     config.game_language = game_language
     config.interface_language = interface_language
+    if servers is not None:
+        config.servers = servers
 
     return config
 
@@ -391,13 +415,14 @@ def save_state(config: Config) -> None:
     stream.write(
         "# Estado gravado pelo programa (não versionado). Pode ser apagado com segurança: os valores padrão voltam.\n"
     )
-    yaml.dump(
-        {
-            "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,
-            "automation": config.automation,  # read prices from the game; switched in the menu
-            "game_language": config.game_language,  # switched in the menu
-            "interface_language": config.interface_language,  # switched in the menu
-        },
-        stream,
-    )
+    state: dict[str, Any] = {
+        "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,
+        "automation": config.automation,  # read prices from the game; switched in the menu
+        "game_language": config.game_language,  # switched in the menu
+        "interface_language": config.interface_language,  # switched in the menu
+    }
+    # Only once the player added or removed one: until then, config.yaml's list is followed
+    if config.servers != config.default_servers:
+        state["servers"] = list(config.servers)
+    yaml.dump(state, stream)
     atomic_write_text(get_state_path(), stream.getvalue())
