@@ -8,7 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from app.models.config import Blacklists, Config, NotificationSettings, Thresholds, load_config, save_state
+from app.models.config import (
+    Blacklists,
+    Config,
+    NotificationSettings,
+    Thresholds,
+    load_config,
+    save_state,
+    saved_interface_language,
+)
 from app.models.io_utils import CorruptDataFileError, DataFileReadError, DataFileWriteError, InvalidDataError
 
 SHARED = """\
@@ -54,7 +62,8 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.professions == ["tailor", "smith"]
     assert cfg.thresholds == Thresholds(12, 24, 6)
     assert cfg.blacklist == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
-    assert cfg.game_language == "pt"
+    assert cfg.game_language == "pt" and cfg.interface_language == "en"  # English until the player chooses
+    assert saved_interface_language() == "en"
     assert cfg.current_server == ""
     assert cfg.last_api_update is None and cfg.notifications is None
 

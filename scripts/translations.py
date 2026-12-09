@@ -44,8 +44,8 @@ HEADER = (
 FIXED_DATE = datetime(2026, 1, 1, tzinfo=UTC)
 # Lines of the files' headers that change on every run: left out, so the files change only with the texts
 UNSTABLE_HEADERS = (b'"POT-Creation-Date: ', b'"PO-Revision-Date: ', b'"Last-Translator: ', b'"Language-Team: ')
-# The program's code: the app package and the two ways to start it
-SOURCES = (REPO_ROOT / "app", REPO_ROOT / "main.py", REPO_ROOT / "window.py")
+# The program's code: the app package, the two ways to start it, and the backup the player runs
+SOURCES = (REPO_ROOT / "app", REPO_ROOT / "main.py", REPO_ROOT / "window.py", REPO_ROOT / "scripts" / "backup_data.py")
 # Comments for translators, put just before the text: "# TRANSLATORS: ..."
 COMMENT_TAGS = ("TRANSLATORS:",)
 TEMPLATE = LOCALE_DIR / f"{DOMAIN}.pot"

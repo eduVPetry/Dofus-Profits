@@ -75,7 +75,7 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 6. Choose, add or remove a server | Changes the server. **Add server** asks for its name: letters and digits, with a space or hyphen between words. **Remove server** takes a server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time |
 | 7. Automatic price reading | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
 | 8. Game language | The language you play the game in: Portuguese, English, French, Spanish or German. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
-| 9. Program language | The language of the program's own menus and messages: Portuguese, English, French, Spanish or German, apart from the game's. It changes at once and is saved for next time |
+| 9. Program language | The language of the program's own menus and messages: Portuguese, English, French, Spanish or German, apart from the game's. It is English until you choose another; it changes at once and is saved for next time |
 | 10. Quit | Quits |
 
 Item names are typed in square brackets, as the game's language writes them: `[Caracape] [Twiggy Sword]`. Prices accept plain digits (`1500`) or thousands grouped as the program's language or the game's writes them: `1.500` in Portuguese, Spanish and German, `1,500` in English, `1 500` in French. Leave a price empty to skip it. Prices and ROI are shown in the program's language.
@@ -273,9 +273,10 @@ $env:DOFUS_PROFITS_DATA = "C:\path\to\data"; python main.py   # Windows (PowerSh
 ```bash
 python scripts/backup_data.py                # creates ~/DofusProfits-backups/<date-time>
 python scripts/backup_data.py --dest /another/place
+python scripts/backup_data.py --help              # how to run it
 ```
 
-The backup copies the prices (both forms), recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
+The backup speaks the program language you chose. It copies the prices (both forms), recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
 
 ---
 
