@@ -56,14 +56,15 @@ from ..controllers.updates import UpdateIO, blacklists, update_items, update_pro
 from ..controllers.window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
 from ..models.config import Config, load_config, save_state
 from ..models.io_utils import DataFileError
+from ..models.names import normalize_name
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession, Ranking, Row
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..services import automation, clipboard
 from ..services.mailer import wait_for_pending_emails
-from ..services.market_reading import normalize_name
 from .render import format_kamas, format_price, missing_inputs
 from .ui import parse_price
+from .update_log import UpdateLog
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
 
@@ -740,7 +741,11 @@ class RankingWindow(QMainWindow):
             config=self._config,
             work=work,
             prompts=self._prompts,
-            view=View(say=self.log.appendPlainText, progress=self._show_progress, finished=self._update_finished),
+            view=View(
+                say=self.log.appendPlainText,
+                event=UpdateLog(self.log.appendPlainText, self._show_progress).show,
+                finished=self._update_finished,
+            ),
             bridge=self._bridge,
             backend=self._backend,
             readers=self._readers(),

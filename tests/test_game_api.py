@@ -9,6 +9,7 @@ import pytest
 import requests
 
 from app.models.io_utils import load_csv_data, load_data
+from app.models.professions import PROFESSION_TO_ITEM_TYPE
 from app.services import game_api
 
 
@@ -102,7 +103,7 @@ def test_build_recipes_skips_items_with_unknown_type() -> None:
     recipes = game_api.build_recipes(id_to_name, equipments)
 
     # all professions should still exist (the function pre-fills them)
-    for prof in game_api.PROFESSION_TO_ITEM_TYPE:
+    for prof in PROFESSION_TO_ITEM_TYPE:
         assert prof in recipes
 
     # but no recipe was actually added, because profession lookup failed

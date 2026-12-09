@@ -22,6 +22,7 @@ from app.models.catalogue import names_by_market
 from app.models.config import Config, load_config, save_state
 from app.models.dofus_types import RecipeEntry
 from app.models.io_utils import DataFileError
+from app.models.names import normalize_name
 from app.models.path_utils import get_resources_path
 from app.models.price_book import PriceBook
 from app.models.pricing import is_fresh
@@ -33,7 +34,7 @@ from app.services.automation import AutomationAborted, AutomationUnavailable
 from app.services.clipboard import copy
 from app.services.game_api import ApiError, download_from_api
 from app.services.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
-from app.services.market_reading import Reading, normalize_name
+from app.services.market_reading import Reading
 from app.views import refresh_cli
 from app.views.render import format_price, render_items, render_ranking
 from app.views.ui import (

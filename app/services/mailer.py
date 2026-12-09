@@ -14,10 +14,9 @@ from email.utils import formataddr
 import keyring
 from keyring.errors import KeyringError
 
-log = logging.getLogger(__name__)
+from ..models.config import SENDER
 
-# The notification account (owner decision D-12): every installation sends from it.
-SENDER = "dofusprofits@gmail.com"
+log = logging.getLogger(__name__)
 
 # Where its SMTP password is kept: the OS keyring, never a file. These names must stay
 # stable (D-12): changing them would make every machine store the password again.
