@@ -74,7 +74,7 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 5. Reread resource buy prices | Reads the given resources' prices again, even recent ones |
 | 6. Choose, add or remove a server | Changes the server. **Add server** asks for its name: letters and digits, with a space or hyphen between words. **Remove server** takes a server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time |
 | 7. Automatic price reading | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
-| 8. Game language | The language you play the game in: Portuguese, English, French, Spanish or German. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
+| 8. Game language | The language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
 | 9. Program language | The language of the program's own menus and messages: Portuguese, English, French, Spanish or German, apart from the game's. It is English until you choose another; it changes at once and is saved for next time |
 | 10. Quit | Quits |
 

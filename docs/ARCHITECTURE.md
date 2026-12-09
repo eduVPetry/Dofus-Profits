@@ -210,7 +210,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 - **Portuguese, in the code only:** the old names of the professions and markets, to rename the files older versions wrote and to read an older `config.yaml`; the old files by item name keep them.
 - **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`INTERFACE_LANGUAGE_DEFAULT`). `scripts/backup_data.py`, which players run, speaks the language saved, with its own help and errors instead of Python's argument parser, which only speaks English. `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
 - **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. Both interfaces show and read numbers only through it.
-- **The game's language** (`models/languages.py`) is a separate setting: the names downloaded, typed and read on screen.
+- **The game's language** (`models/languages.py`) is a separate setting: the names downloaded, typed and read on screen. A new player plays in English (`GAME_LANGUAGE_DEFAULT`); Portuguese, the only language before the setting (`ORIGINAL_GAME_LANGUAGE`), is still what a `state.yaml` without one, the old files by name and the old blacklists mean, and its catalogue keeps the name `items.json`.
 
 ## Glossary
 
@@ -282,3 +282,4 @@ The decisions that shape the code:
 | D-49 | The code, the settings and the data files name professions and markets in English; files with the old Portuguese names are renamed at start |
 | D-50 | The interface's texts are written in English in the code; Portuguese is a translation like the others |
 | D-51 | English is the interface's default language; every text a player reads is translated, the backup script's too |
+| D-52 | English is the game's default language too, and the tests read the program in English |

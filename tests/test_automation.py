@@ -42,14 +42,14 @@ def _never() -> bool:
 
 # ---------------------------------------------------------------- start
 def test_unavailable_system_sends_nothing_and_touches_nothing() -> None:
-    desktop = FakeDesktop(problem_list=["Tesseract OCR não encontrado", "sem DISPLAY"])
+    desktop = FakeDesktop(problem_list=["Tesseract OCR not found", "sem DISPLAY"])
     session, _ = _session(desktop)
 
     with pytest.raises(AutomationUnavailable) as excinfo:
         session.start(_never)
 
-    assert excinfo.value.problems == ["Tesseract OCR não encontrado", "sem DISPLAY"]
-    assert str(excinfo.value) == "Tesseract OCR não encontrado; sem DISPLAY"  # as a traceback shows it
+    assert excinfo.value.problems == ["Tesseract OCR not found", "sem DISPLAY"]
+    assert str(excinfo.value) == "Tesseract OCR not found; sem DISPLAY"  # as a traceback shows it
     assert not desktop.listening and desktop.clipboard_writes == []
 
 
@@ -60,7 +60,7 @@ def test_waits_until_the_user_clicks_the_game() -> None:
     session.start(_never)
 
     assert session.focus_verifiable
-    assert "Clique na janela do Dofus" in said[0]
+    assert "Click the Dofus window" in said[0]
     session.checkpoint()  # game focused: input allowed
 
 
@@ -133,7 +133,7 @@ def test_gives_up_when_the_game_never_gets_the_focus() -> None:
     time = FakeTime()
     session, _ = _session(desktop, time)
 
-    with pytest.raises(AutomationAborted, match="não recebeu o foco") as stopped:
+    with pytest.raises(AutomationAborted, match="did not get the focus") as stopped:
         session.start(_never)
     assert stopped.value.cause is StopCause.FOCUS_NOT_GIVEN
     assert time.now >= automation.FOCUS_WAIT_SECONDS
@@ -143,7 +143,7 @@ def test_unverifiable_focus_needs_confirmation() -> None:
     desktop = FakeDesktop(focus_script=[None], focused=None)  # e.g. native Wayland
     session, _ = _session(desktop)
 
-    with pytest.raises(AutomationUnavailable, match="não foi confirmado"):
+    with pytest.raises(AutomationUnavailable, match="was not confirmed"):
         session.start(lambda: False)
     assert not desktop.listening
 
@@ -157,7 +157,7 @@ def test_unverifiable_focus_confirmed_gives_time_to_switch_windows() -> None:
 
     assert not session.focus_verifiable
     assert time.now >= automation.UNVERIFIED_START_DELAY_SECONDS
-    assert "começa em" in said[-1]
+    assert "starts in" in said[-1]
     session.checkpoint()  # no focus check possible; the abort signals still apply
 
 
@@ -183,7 +183,7 @@ def test_abort_key_stops_at_the_next_checkpoint(running: tuple[Session, FakeDesk
 def test_mouse_in_the_corner_aborts(running: tuple[Session, FakeDesktop], position: tuple[int, int]) -> None:
     session, desktop = running
     desktop.position = position
-    with pytest.raises(AutomationAborted, match="canto") as stopped:
+    with pytest.raises(AutomationAborted, match="corner") as stopped:
         session.checkpoint()
     assert stopped.value.cause is StopCause.CORNER
 
@@ -200,7 +200,7 @@ def test_mouse_near_but_outside_the_corner_does_not_abort(running: tuple[Session
 def test_losing_the_game_focus_aborts(running: tuple[Session, FakeDesktop], focused: Window | None) -> None:
     session, desktop = running
     desktop.focused = focused
-    with pytest.raises(AutomationAborted, match="perdeu o foco") as stopped:
+    with pytest.raises(AutomationAborted, match="lost the focus") as stopped:
         session.checkpoint()
     assert stopped.value.cause is StopCause.FOCUS_LOST
 
@@ -262,7 +262,7 @@ def test_the_backend_is_released_after_every_session() -> None:
         assert desktop.closed == 0
     assert desktop.closed == 1
 
-    unavailable = FakeDesktop(problem_list=["Tesseract OCR não encontrado"])
+    unavailable = FakeDesktop(problem_list=["Tesseract OCR not found"])
     with pytest.raises(AutomationUnavailable), automation.session(unavailable, _never):
         pass
     assert unavailable.closed == 1  # also when it could not start
@@ -294,7 +294,7 @@ def test_unsupported_abort_key_is_announced() -> None:
 
     session, said = _session(NoKey())
     session.start(_never)
-    assert any("F8 não pode ser monitorada" in line for line in said)
+    assert any("F8 key cannot be watched" in line for line in said)
 
 
 def test_input_outside_a_session_is_refused() -> None:

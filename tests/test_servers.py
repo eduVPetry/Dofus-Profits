@@ -42,13 +42,13 @@ def test_a_name_is_kept_in_lower_case_without_the_spaces_around_it(typed: str, k
     ],
 )
 def test_a_name_that_cannot_name_a_folder_is_refused(typed: str) -> None:
-    with pytest.raises(ServerRefused, match="Nome de servidor inválido"):
+    with pytest.raises(ServerRefused, match="Invalid server name"):
         server_name(typed)
 
 
 @pytest.mark.parametrize("typed", ["CON", "nul", "Com1", "LPT9", "aux"])
 def test_a_name_windows_reserves_is_refused(typed: str) -> None:
-    with pytest.raises(ServerRefused, match="o Windows o reserva"):
+    with pytest.raises(ServerRefused, match="Windows reserves it"):
         server_name(typed)
 
 

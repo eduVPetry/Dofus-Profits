@@ -148,8 +148,8 @@ def test_items_of_one_name_are_shown_with_their_level() -> None:
     data = _setup({LOW_GULTAR: {"recipe": {FERRO: 1}}, HIGH_GULTAR: {"recipe": {FERRO: 2}}})
 
     assert [row.name for row in data.rows([LOW_GULTAR, HIGH_GULTAR, ESPADA])] == [
-        "Gultar (nível 30)",
-        "Gultar (nível 60)",
+        "Gultar (level 30)",
+        "Gultar (level 60)",
         "Espada",
     ]
 
@@ -161,13 +161,13 @@ def test_the_item_sort_puts_items_of_one_name_by_level_as_numbers() -> None:
     ranking = data.ranking(sort_by_number(8), every_recipe=True)  # the window's Item column
 
     # 59 before 100, though "100" comes first as text; and Astuto before Espada
-    assert [row.name for row in reversed(ranking.ranked)] == ["Astuto (nível 59)", "Astuto (nível 100)", "Espada"]
+    assert [row.name for row in reversed(ranking.ranked)] == ["Astuto (level 59)", "Astuto (level 100)", "Espada"]
 
 
 def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
     data = _setup({}, {999: {"sell_price": 10}})
 
-    assert data.row(999) == Row(999, "Item 999 (fora do catálogo)", None, data.valuation(999))
+    assert data.row(999) == Row(999, "Item 999 (not in the catalogue)", None, data.valuation(999))
 
 
 def test_ranking_entries_list_stored_items_and_set_apart_unknown_levels() -> None:
@@ -212,5 +212,5 @@ def test_items_of_equal_value_are_ranked_from_a_to_z_read_from_the_best() -> Non
     ranking = data.ranking(sort_by_number(1), every_recipe=True)
 
     assert [row.name for row in reversed(ranking.ranked)] == ["Adaga", "Machado", "Martelo"]  # the best is last
-    assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (nível 30)"]  # no sell price yet
+    assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (level 30)"]  # no sell price yet
     assert [row.name for row in ranking.unknown_level] == ["Arco", "Faca"]

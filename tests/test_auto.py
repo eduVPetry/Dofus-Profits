@@ -274,7 +274,7 @@ def test_stops_before_the_first_capture_when_the_game_lost_the_focus(monkeypatch
     rig.show(_screen(market=False))
     rig.desktop.focused = Window(handle=1, title="Administrador: Windows PowerShell")
 
-    with pytest.raises(AutomationAborted, match="perdeu o foco"):
+    with pytest.raises(AutomationAborted, match="lost the focus"):
         auto.fetch_resource_price("Osso de Chafer")
     assert rig.screen.captures == 0 and rig.actions() == []
 
@@ -436,7 +436,7 @@ def test_unreadable_equipment_price(monkeypatch: pytest.MonkeyPatch) -> None:
 
     reading = auto.fetch_equipment_price("Pá de graveto")
 
-    assert reading == Reading(Outcome.NOT_FOUND, note="preço ilegível ou de um dígito")
+    assert reading == Reading(Outcome.NOT_FOUND, note="price unreadable or of one digit")
     assert rig.actions()[-1] == "esc"
 
 

@@ -55,10 +55,10 @@ def test_an_item_is_shown_with_its_level_when_its_market_has_another_of_its_name
 
     assert [items.label(item) for item in (44, 45, 46, 47, 48)] == [
         "Espada",
-        "Astuto (nível 59)",
-        "Astuto (nível 100, id 46)",  # the same name and level: only the id tells them apart
-        "Astuto (nível 100, id 47)",
-        "Astuto (nível desconhecido)",
+        "Astuto (level 59)",
+        "Astuto (level 100, id 46)",  # the same name and level: only the id tells them apart
+        "Astuto (level 100, id 47)",
+        "Astuto (unknown level)",
     ]
     assert items.label(500) == "Sortudo"  # the other Sortudo is in another market: its search is its own
 
@@ -76,7 +76,7 @@ def test_items_are_ordered_by_level_from_the_highest_and_the_unknown_last() -> N
 def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
     items = GameItems(CATALOGUE)
 
-    assert items.name(999) == items.label(999) == "Item 999 (fora do catálogo)"
+    assert items.name(999) == items.label(999) == "Item 999 (not in the catalogue)"
     assert (items.market(999), items.level(999), items.type(999)) == (None, None, None)
     assert items.type(45) == "Varinha"
 

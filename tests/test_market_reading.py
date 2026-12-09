@@ -157,8 +157,8 @@ def test_normalize_name() -> None:
 
 
 def test_wrong_item_is_not_found_and_says_what_opened() -> None:
-    assert wrong_item("Astuto  maior") == Reading(Outcome.NOT_FOUND, note='item aberto: "Astuto maior"')
-    assert wrong_item(" ") == Reading(Outcome.NOT_FOUND, note="título do item ilegível")
+    assert wrong_item("Astuto  maior") == Reading(Outcome.NOT_FOUND, note='item opened: "Astuto maior"')
+    assert wrong_item(" ") == Reading(Outcome.NOT_FOUND, note="item title unreadable")
 
 
 @pytest.mark.parametrize(

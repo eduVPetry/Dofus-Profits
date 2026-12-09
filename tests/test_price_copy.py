@@ -182,7 +182,7 @@ def test_the_servers_still_to_copy() -> None:
 def test_nothing_is_copied_before_the_catalogue_by_id_is_downloaded() -> None:
     _write_old({"smith": {"Espada": {"sell_price": 1}}}, {})
 
-    with pytest.raises(CopyError, match="ainda não foi baixado"):
+    with pytest.raises(CopyError, match="has not been downloaded yet"):
         copy_server(SERVER, GameItems.load())
 
     assert not get_prices_dir().exists()
@@ -194,7 +194,7 @@ def test_a_server_already_copied_is_never_copied_over() -> None:
     copy_server(SERVER, GameItems.load())
     save_by_id({10: {"sell_price": 2}}, get_item_prices_path(SERVER, "smith"))  # a price set since
 
-    with pytest.raises(CopyError, match="já foram copiados"):
+    with pytest.raises(CopyError, match="were already copied"):
         copy_server(SERVER, GameItems.load())
 
     assert load_item_prices(get_item_prices_path(SERVER, "smith")) == {10: {"sell_price": 2}}
