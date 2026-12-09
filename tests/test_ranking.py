@@ -82,12 +82,21 @@ def test_the_window_only_sorts_are_not_in_the_terminal_menu() -> None:
 
 
 def test_the_item_sort_ignores_case_and_accents() -> None:
-    names = ["bota", "Água", "Zarabatana", "Anel", "Écharpe"]
+    names = ["bota", "Água", "Zarabatana", "Anel", "Écharpe", "Poção-Ácida", "Poção de Cura"]
     entries = [Entry(name, 1, Valuation(sell_price=None, craft_cost=None)) for name in names]
 
     ranked, _ = rank(entries, sort_by_number(8))
 
-    assert _names(list(reversed(ranked))) == ["Água", "Anel", "bota", "Écharpe", "Zarabatana"]  # as the window shows
+    shown = _names(list(reversed(ranked)))  # as the window shows
+    assert shown == [
+        "Água",
+        "Anel",
+        "bota",
+        "Écharpe",
+        "Poção-Ácida",
+        "Poção de Cura",
+        "Zarabatana",
+    ]  # "acida" < "de cura"
 
 
 def test_sorts_are_numbered_1_to_7_in_menu_order() -> None:
