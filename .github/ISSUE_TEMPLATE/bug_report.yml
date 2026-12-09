@@ -1,0 +1,69 @@
+name: Bug report
+description: Something the program does wrong, such as a wrong price, a wrong ranking or a crash.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. You may write in English or in Portuguese.
+
+        Do not paste your `config/local.yaml`, e-mail addresses or passwords. Before attaching a game capture, crop out the chat and your character's name.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, step by step, and what the program did.
+      placeholder: |
+        1. In the terminal, option 1, profession ferreiro, levels 1–50
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Interface
+      options:
+        - Terminal (main.py)
+        - Window (window.py)
+        - Both
+    validations:
+      required: true
+  - type: dropdown
+    id: reading
+    attributes:
+      label: Reading prices from the game
+      description: The "Leitura automática de preços" setting.
+      options:
+        - "On"
+        - "Off (prices typed)"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and desktop
+      placeholder: "Windows 11 / Fedora 45, KDE on Wayland / Ubuntu 26.04, GNOME on X11"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The commit you run, from `git log --oneline -1`.
+  - type: textarea
+    id: output
+    attributes:
+      label: Output or error
+      description: The terminal's output, the error, or the window's update log. Remove anything personal first.
+      render: text
+  - type: textarea
+    id: capture
+    attributes:
+      label: Game capture
+      description: For a price read wrong, the image and text saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's "Automação" section), cropped.

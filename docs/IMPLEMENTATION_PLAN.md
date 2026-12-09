@@ -884,6 +884,17 @@ Checked before the change, in a fresh environment per job: each job's command pa
 
 Checked: every line of the old `main.py` is in one of its three modules. The tables' methods keep the window's statements; what they read from the window before (the search text, whether the order is turned around, the resources' price book) is now passed to them, and the window still enables its buttons after a search. The same 17 lines are left uncovered as before (99.47 %); 825 tests pass (the six more are the layer test's checks of the new modules).
 
+#### A guide for contributors (owner, 2026-12-08) — done (this pull request)
+
+Before the repository is opened, a contributor needs to know how to set up, what a change must pass and which rules the code keeps. The documents for contributors are in English, as the code is (Q-11).
+
+| Change | Files |
+|---|---|
+| **`CONTRIBUTING.md`**: setting up with uv, running without game data (a fresh checkout, the API at start, typed prices, a separate `DOFUS_PROFITS_DATA`), the checks CI runs, the rules (layers, the window and the terminal alike, comments, docstrings, LF, prices, automation safety), the tests' guard on real data, and what never to commit | `CONTRIBUTING.md` |
+| Issue forms for a bug (interface, reading on or off, system, a cropped capture) and a suggestion; links to the architecture and the guide | `.github/ISSUE_TEMPLATE/` |
+| A pull request template: what and why, how it was checked, and a checklist of the rules above | `.github/pull_request_template.md` |
+| The README links the guide | `README.md` |
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |
