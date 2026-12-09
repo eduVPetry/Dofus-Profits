@@ -1,8 +1,8 @@
-"""JSON/CSV persistence with atomic writes and explicit failure modes.
+"""JSON persistence with atomic writes and explicit failure modes.
 
 Reading never creates files. The outcomes are kept distinct:
 
-* file does not exist          -> empty result (``{}`` / ``[]``)
+* file does not exist          -> empty result (``{}``)
 * JSON file empty or invalid   -> ``CorruptDataFileError`` (a truncated write looks like this)
 * JSON content has wrong shape -> ``InvalidDataError``
 * file cannot be read (OSError)-> ``DataFileReadError``
@@ -16,8 +16,6 @@ previous file intact.
 from __future__ import annotations
 
 import contextlib
-import csv
-import io
 import json
 import os
 import stat
@@ -28,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 
-from .dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemEntry, ItemId, RecipeEntry, ResourceEntry
+from .dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemEntry, ItemId, ResourceEntry
 
 
 # ------------ Errors ------------
@@ -89,18 +87,17 @@ def _fsync_directory(directory: Path) -> None:
             os.close(fd)
 
 
-def atomic_write_text(path: Path, text: str, *, newline: str | None = None) -> None:
+def atomic_write_text(path: Path, text: str) -> None:
     """Atomically replace ``path`` with ``text`` (UTF-8).
 
-    ``newline`` has the same meaning as in ``open()``. Raises ``DataFileWriteError``
-    on failure; the previous content of ``path`` is never truncated.
+    Raises ``DataFileWriteError`` on failure; the previous content of ``path`` is never truncated.
     """
     path = Path(path)
     tmp_name: str | None = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-        with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
@@ -235,17 +232,6 @@ _RESOURCE_RULES: Rules = {
 }
 
 
-def _is_recipe(value: object) -> bool:
-    """True for a mapping of ingredient names to whole quantities."""
-    return isinstance(value, dict) and all(isinstance(k, str) and _is_int(q) for k, q in value.items())
-
-
-_RECIPE_RULES: Rules = {
-    "recipe": (_is_recipe, "objeto {recurso: quantidade inteira}"),
-    "level": (lambda v: v is None or _is_int(v), "inteiro ou null"),
-}
-
-
 def load_items(path: Path) -> dict[str, ItemEntry]:
     """A profession's item prices, every record checked; a wrong file raises naming it."""
     data = load_data(path)
@@ -254,16 +240,6 @@ def load_items(path: Path) -> dict[str, ItemEntry]:
         _check_fields(name, entry, _ITEM_RULES, problems)
     _raise_if_problems(Path(path), problems)
     return cast(dict[str, ItemEntry], data)
-
-
-def load_recipes(path: Path) -> dict[str, RecipeEntry]:
-    """A profession's recipes, every record checked; a wrong file raises naming it."""
-    data = load_data(path)
-    problems: list[str] = []
-    for name, entry in data.items():
-        _check_fields(name, entry, _RECIPE_RULES, problems, required=RecipeEntry.__required_keys__)
-    _raise_if_problems(Path(path), problems)
-    return cast(dict[str, RecipeEntry], data)
 
 
 def load_resources(path: Path) -> dict[str, ResourceEntry]:
@@ -332,43 +308,3 @@ def load_item_prices(path: Path) -> dict[ItemId, ItemEntry]:
 def load_resource_prices(path: Path) -> dict[ItemId, ResourceEntry]:
     """A server's resource prices by item id, every record checked as ``load_resources`` does."""
     return _load_by_id(path, _RESOURCE_RULES, frozenset())
-
-
-# ------------ CSV ------------
-def load_csv_data(filename: Path) -> list[str]:
-    """
-    Load the first column of a CSV file (with header) as a list of strings.
-    Returns [] if the file does not exist (without creating it) or is empty.
-    """
-    path = Path(filename)
-    text = _read_text(path)
-    if text is None:
-        return []
-
-    reader = csv.DictReader(io.StringIO(text, newline=""))
-    fieldnames = reader.fieldnames
-    if not fieldnames:
-        return []
-
-    column = fieldnames[0]
-    try:
-        return [row[column] for row in reader if row.get(column)]
-    except csv.Error as exc:
-        raise CorruptDataFileError(path, f"CSV inválido ({exc})") from exc
-
-
-def save_csv_data(items: list[dict[str, Any]], filename: Path, *, fields: list[str] | None = None) -> None:
-    """Write ``items`` as CSV atomically, with ``fields`` as the columns (default: the first row's keys)."""
-    if not items:
-        print(f"No data to write for {filename}")
-        return
-
-    fieldnames = fields or list(items[0].keys())
-
-    buffer = io.StringIO(newline="")
-    writer = csv.DictWriter(buffer, fieldnames=fieldnames)
-    writer.writeheader()
-    for item in items:
-        writer.writerow({k: item.get(k, "") for k in fieldnames})
-
-    atomic_write_text(Path(filename), buffer.getvalue(), newline="")

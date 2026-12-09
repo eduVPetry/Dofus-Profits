@@ -58,10 +58,10 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `backup.py` | Backups of the data and settings to a new folder, each file checked (`scripts/backup_data.py` and the program call it) |
 | `professions.py` | Which item types each profession crafts |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
-| `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `GameItem`, `IdRecipeEntry`; `RecipeEntry`, the old form by name) |
+| `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `GameItem`, `IdRecipeEntry`) |
 | `game_items.py` | `GameItems`: the game's catalogue by item id (name, market, level, type); how each item is shown (`label`) and ordered (`order`), the items a typed name may mean (`matching`), and the names one market's search cannot tell apart (`shared_in_market`) |
 | `game_recipes.py` | Every profession's recipes by item id, and every ingredient some recipe uses |
-| `io_utils.py` | Reading and writing JSON and CSV safely: atomic writes, and a clear error instead of an empty file when one is damaged |
+| `io_utils.py` | Reading and writing JSON safely: atomic writes, and a clear error instead of an empty file when one is damaged |
 | `config.py` | `Config`: the settings from `config/*.yaml` |
 | `path_utils.py` | Where each data file is |
 | `clock.py` | The current time, replaceable in tests |
@@ -176,7 +176,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 | `data/prices/<server>/recursos.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
 | `data/game/items.json` | The game's catalogue: every item's id → name, market, level and type (`GameItem`), from the API | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API or typed | No |
-| `data/servers/`, `data/recipes/`, `data/game_data/` | The old form, keyed by item name. `data/servers/` is only read, to convert a server's prices at start (`price_copy.py`); the download still writes the other two until the plan's Phase 14 (e). None is ever deleted | No |
+| `data/servers/`, `data/recipes/`, `data/game_data/` | The old form, keyed by item name. `data/servers/` is only read, to convert a server's prices at start (`price_copy.py`); the other two are no longer read or written (Phase 14 e). None is ever deleted | No |
 | `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
 | `config/state.yaml` | When the recipes were last downloaded, and the reading switch | No |

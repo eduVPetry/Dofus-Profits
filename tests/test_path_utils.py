@@ -22,7 +22,7 @@ def test_without_override_the_root_is_the_repository_whatever_the_cwd(
     monkeypatch.chdir(elsewhere)
 
     assert path_utils.data_root() == REPO
-    assert path_utils.get_recipes_path("ferreiro") == REPO / "data" / "recipes" / "ferreiro.json"
+    assert path_utils.get_game_recipes_path("ferreiro") == REPO / "data" / "game" / "recipes" / "ferreiro.json"
     assert path_utils.get_config_path() == REPO / "config" / "config.yaml"
 
 
@@ -32,7 +32,7 @@ def test_override_points_every_path_at_the_data_directory(monkeypatch: pytest.Mo
 
     assert path_utils.get_profession_path("draco", "caçador") == data / "data" / "servers" / "draco" / "caçador.json"
     assert path_utils.get_resources_path("draco") == data / "data" / "servers" / "draco" / "recursos.json"
-    assert path_utils.get_game_data_resources_path() == data / "data" / "game_data" / "resources.csv"
+    assert path_utils.get_resource_prices_path("draco") == data / "data" / "prices" / "draco" / "recursos.json"
     assert path_utils.get_local_config_path() == data / "config" / "local.yaml"
     assert path_utils.get_state_path() == data / "config" / "state.yaml"
 
@@ -49,13 +49,10 @@ def test_relative_override_is_resolved_once(monkeypatch: pytest.MonkeyPatch, tmp
     [
         (lambda: path_utils.get_absolute_path(Path("some/dir/file.json")), "some/dir/file.json"),
         (lambda: path_utils.get_profession_path("talkasha", "alfaiate"), "data/servers/talkasha/alfaiate.json"),
-        (lambda: path_utils.get_recipes_path("joalheiro"), "data/recipes/joalheiro.json"),
+        (lambda: path_utils.get_game_recipes_path("joalheiro"), "data/game/recipes/joalheiro.json"),
+        (path_utils.get_game_items_path, "data/game/items.json"),
+        (lambda: path_utils.get_item_prices_path("talkasha", "alfaiate"), "data/prices/talkasha/alfaiate.json"),
         (lambda: path_utils.get_resources_path("talkasha"), "data/servers/talkasha/recursos.json"),
-        (path_utils.get_recipes_dir, "data/recipes"),
-        (path_utils.get_game_data_dir, "data/game_data"),
-        (path_utils.get_game_data_equipment_path, "data/game_data/equipments.csv"),
-        (path_utils.get_game_data_resources_path, "data/game_data/resources.csv"),
-        (path_utils.get_game_data_consumables_path, "data/game_data/consumables.csv"),
         (path_utils.get_config_path, "config/config.yaml"),
         (path_utils.get_local_config_path, "config/local.yaml"),
         (path_utils.get_state_path, "config/state.yaml"),
