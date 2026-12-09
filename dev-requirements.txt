@@ -6,4 +6,8 @@ pytest
 pytest-cov
 pytest-mock
 ruff
+types-pyautogui
+types-pynput
+types-pyperclip
+types-python-xlib
 types-requests

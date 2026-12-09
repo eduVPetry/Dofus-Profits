@@ -47,9 +47,8 @@ jobs:
       - name: Run Mypy
         run: mypy --platform ${{ matrix.platform }} .
       - name: Check typings/ against the libraries
-        # pyautogui and pynput need a display to be imported: checked locally (scripts/check_stubs.py)
         if: matrix.platform == 'linux'
-        run: python scripts/check_stubs.py --headless
+        run: python scripts/check_stubs.py
 
   deptry:
     runs-on: ubuntu-latest

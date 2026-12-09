@@ -821,17 +821,20 @@ No behaviour changes: the loaders check the same fields with the same messages. 
 
 **Not done, decided (owner, 2026-12-08): the API's payload stays untyped.** The download checks only that each item has a name, and reads every other field defensively: an item with a missing or odd field is skipped, not fatal. Typing the payload would either state types nobody checks or need a stricter check under which one odd item fails the whole recipe download and the program starts offline. The owner rejected the latter, so the payload stays `dict[str, Any]`, checked where it is read.
 
-#### The stubs in `typings/` checked against the libraries (owner, 2026-12-08) — done (this pull request)
+#### The library types: typeshed's packages, and the rest checked (owner, 2026-12-08) — done (this pull request)
 
-`typings/` holds hand-written types for the libraries that ship none. Nothing compared them with the libraries, and mypy's `stubtest` found them drifted: unused functions with wrong parameters (`pyautogui.click`, `Controller.type`), pynput's `Key` and `Button` declared as plain classes (they are enums), `image_to_string`'s defaults wrong, and `pyautogui.size()` returning `Any`, so the screen size reached the code unchecked. None was a bug, since the wrong parts were the unused ones; nothing kept the next update from making one.
+`typings/` held hand-written types for six libraries that ship none. Nothing compared them with the libraries, and mypy's `stubtest` found them drifted: unused functions with wrong parameters (`pyautogui.click`, pynput's `Controller.type`), pynput's `Key` and `Button` declared as plain classes (they are enums), `image_to_string`'s defaults wrong, and `pyautogui.size()` returning `Any`, so the screen size reached the code unchecked. None was a bug, since the wrong parts were the unused ones; nothing kept the next update from making one.
+
+**Decided (owner, 2026-12-08): typeshed's packages where they exist.** typeshed (the stubs mypy and the other checkers share) publishes types for pyautogui, pynput, pyperclip and python-xlib, kept up to date and checked against each library with the same `stubtest`. Only what has none is written here.
 
 | Change | Files |
 |---|---|
+| `types-pyautogui`, `types-pynput`, `types-pyperclip`, `types-python-xlib` added as dev dependencies (pinned; `types-pyscreeze` comes with `types-pyautogui`); our stubs for the first three deleted. mypy passes with no other change | `dev-requirements.txt`, `constraints.txt`, `typings/` |
 | `pytest_mock.pyi` deleted: pytest-mock ships its own types, which the stub hid (every `mocker.patch` was `Any`) | `typings/` |
-| Each stub holds only what the application calls, as the library has it: `size()` gives a typed width and height, `Key` and `Button` are enums, `get_tesseract_version()` gives a `Version` | `typings/` |
-| **`scripts/check_stubs.py`** runs `stubtest` on the five libraries (`--headless` without pyautogui and pynput, which need a display to be imported); intended differences are in `typings/stubtest_allowlist.txt`, each with its reason. CI runs the headless check | `scripts/check_stubs.py`, `.github/workflows/ci.yml` |
+| `pytesseract.pyi` (no typeshed package) holds only what the application calls, as the library has it; `get_tesseract_version()` gives a `Version` | `typings/` |
+| **`scripts/check_stubs.py`** runs `stubtest` on what `typings/` holds; CI runs it | `scripts/check_stubs.py`, `.github/workflows/ci.yml` |
 
-Six planted mistakes (a renamed parameter, a wrong default, a misspelt function, an enum declared as a class, a parameter added) are each refused. Under the project's mypy settings `stubtest` passed all of them, so the script gives it settings of its own. **Next (its own pull request):** `app/services/desktop.py` loads Xlib, jeepney and pygetwindow with `import_module`; none ships types, so about ten calls there are unchecked, in a module only a real desktop runs. Small typed interfaces for those calls would let mypy check them.
+Planted mistakes (a renamed parameter, a wrong default, a misspelt function, an enum declared as a class, a parameter added) were each refused. Under the project's mypy settings `stubtest` passed all of them, so the script gives it settings of its own. **Next (its own pull request):** `app/services/desktop.py` loads Xlib, jeepney and pygetwindow with `import_module`, so about ten calls there are unchecked, in a module only a real desktop runs. Xlib now has types; jeepney and pygetwindow need stubs here.
 
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
