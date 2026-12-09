@@ -30,6 +30,11 @@ def data_root() -> Path:
 
 # Paths relative to the data root that hold user data.
 DATA_PATHS: tuple[str, ...] = (
+    "data/servers",
+    "data/recipes",
+    "data/game_data",
+    # Where the data folders were before D-32: backed up too while they exist, so a backup
+    # made before moving them (or on a machine not yet moved) has everything
     "app/servers",
     "app/recipes",
     "app/game_data",

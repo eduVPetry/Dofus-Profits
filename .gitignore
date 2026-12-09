@@ -131,11 +131,12 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
-# JSON files
+# The player's data: prices, recipes and the game's catalogue (D-32)
+data/
+
+# Where that data was before D-32: still ignored, so a copy left there is never committed
 app/recipes/*.json
 app/servers/*/*.json
-
-# Game data (CSV files)
 app/game_data/
 
 # Per-user settings: e-mail addresses (see config/local.example.yaml)

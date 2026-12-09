@@ -1,10 +1,10 @@
-"""Where the application keeps its data (PER-05, D-4).
+"""Where the application keeps its data (PER-05, D-4, D-32).
 
 Everything lives under one *data root* with the repository layout:
 
-    <root>/app/servers/<server>/<profession>.json, recursos.json
-    <root>/app/recipes/<profession>.json
-    <root>/app/game_data/*.csv
+    <root>/data/servers/<server>/<profession>.json, recursos.json
+    <root>/data/recipes/<profession>.json
+    <root>/data/game_data/*.csv
     <root>/config/config.yaml, local.yaml, state.yaml
 
 The root is the repository that contains this code, found from the code's own
@@ -12,6 +12,10 @@ location, so the program behaves the same whichever directory it is started
 from. Setting the environment variable ``DOFUS_PROFITS_DATA`` to a directory
 with the same layout uses that directory instead. Nothing is moved or copied
 automatically.
+
+The data folders were inside the source package (``app/``) until D-32. Data still there
+would not be seen, and the program would carry on as if it had none, so both interfaces
+refuse to start until it is moved (``check_data_moved``).
 """
 
 import os
@@ -26,29 +30,62 @@ def data_root() -> Path:
     return Path(override).expanduser().resolve() if override else REPOSITORY_ROOT
 
 
+DATA_DIR = Path("data")
+OLD_DATA_DIR = Path("app")  # where the data folders were before D-32
+DATA_FOLDERS = ("servers", "recipes", "game_data")
+
+
+class DataNotMovedError(Exception):
+    """Data is still where it was before D-32 (``app/``), where the program no longer looks."""
+
+    def __init__(self, folders: list[Path]) -> None:
+        self.folders = folders
+        listed = "\n".join(f"  {folder}" for folder in folders)
+        super().__init__(
+            "Os dados do programa agora ficam na pasta data/ (antes ficavam em app/), "
+            f"mas ainda há dados no lugar antigo:\n{listed}\n"
+            "Mova cada uma dessas pastas para data/ (por exemplo, app/servers para data/servers) "
+            "e abra o programa de novo. Nenhum arquivo foi alterado. "
+            "Se quiser, faça antes um backup: python scripts/backup_data.py"
+        )
+
+
+def data_left_behind() -> list[Path]:
+    """The old data folders (``app/servers``, …) that still hold a file."""
+    old = data_root() / OLD_DATA_DIR
+    return [old / name for name in DATA_FOLDERS if any(path.is_file() for path in (old / name).rglob("*"))]
+
+
+def check_data_moved() -> None:
+    """Refuse to start while data is left in the old folders. Run first by both interfaces."""
+    left = data_left_behind()
+    if left:
+        raise DataNotMovedError(left)
+
+
 def get_absolute_path(relative: Path) -> Path:
     """Absolute path of a file given relative to the data root."""
     return data_root() / relative
 
 
 def get_profession_path(server: str, profession: str) -> Path:
-    return get_absolute_path(Path(f"app/servers/{server}/{profession}.json"))
+    return get_absolute_path(DATA_DIR / "servers" / server / f"{profession}.json")
 
 
 def get_recipes_path(profession: str) -> Path:
-    return get_absolute_path(Path(f"app/recipes/{profession}.json"))
+    return get_absolute_path(DATA_DIR / "recipes" / f"{profession}.json")
 
 
 def get_resources_path(server: str) -> Path:
-    return get_absolute_path(Path(f"app/servers/{server}/recursos.json"))
+    return get_absolute_path(DATA_DIR / "servers" / server / "recursos.json")
 
 
 def get_recipes_dir() -> Path:
-    return get_absolute_path(Path("app/recipes"))
+    return get_absolute_path(DATA_DIR / "recipes")
 
 
 def get_game_data_dir() -> Path:
-    return get_absolute_path(Path("app/game_data"))
+    return get_absolute_path(DATA_DIR / "game_data")
 
 
 def get_game_data_equipment_path() -> Path:
