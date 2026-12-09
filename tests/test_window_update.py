@@ -574,6 +574,8 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
         window.open_price_dialog()  # does nothing while the update writes the prices
         controls = (
             "server",
+            "add_server_button",
+            "remove_server_button",
             "profession",
             "sort",
             "first_level",

@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.controllers import recipes
+from app.controllers import servers as server_controller
 from app.controllers.conversion import Conversion, Converted, NeedsInternet
 from app.controllers.refresh import PriceRequest
 from app.models import backup, i18n, price_book
@@ -1567,6 +1568,113 @@ def test_a_longer_profession_name_still_fits_after_a_language_change(
     assert box.currentText() == "Forgeron au nom bien plus long"
     assert box.width() > box.fontMetrics().horizontalAdvance(box.currentText())
     window.close()
+
+
+# ---------------------------------------------------------------- adding and removing servers
+def _servers_shown(window: RankingWindow) -> list[str]:
+    return [window.server.itemText(i) for i in range(window.server.count())]
+
+
+def test_a_server_added_in_the_window_is_chosen_and_kept(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    asked: list[str | None] = []
+    names = iter(["a/b", "DRACO", "  Hell Mina "])
+
+    def answer(problem: str | None) -> str:
+        asked.append(problem)
+        return next(names)
+
+    monkeypatch.setattr(window, "ask_server_name", answer)
+
+    window.add_server_button.click()
+
+    # Each refused name asked again, saying why, in the terminal's words (tests/test_flows.py)
+    assert asked[0] is None
+    assert asked[1] is not None and asked[1].startswith("Nome de servidor inválido")
+    assert asked[2] == "Draco já está na lista de servidores."
+    assert _servers_shown(window) == ["Draco", "Hell Mina"] and window.server.currentData() == "hell mina"
+    assert window.statusBar().currentMessage() == "Servidor Hell Mina adicionado."
+    assert load_config().servers == [SERVER, "hell mina"]
+
+
+def test_adding_a_server_can_be_cancelled(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    monkeypatch.setattr(window, "ask_server_name", lambda problem: None)
+
+    window.add_server_button.click()
+
+    assert _servers_shown(window) == ["Draco"] and app.config.servers == [SERVER]
+
+
+def test_a_server_removed_in_the_window_keeps_its_prices(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.config.servers = [SERVER, "orukam"]
+    app.write_config()
+    window = _window(app)
+    before = get_resource_prices_path(SERVER).read_bytes()
+    questions: list[str] = []
+
+    def confirm(text: str) -> bool:
+        questions.append(text)
+        return True
+
+    monkeypatch.setattr(window, "confirm_server_removal", confirm)
+
+    window.remove_server_button.click()  # the server chosen: Draco
+
+    assert (
+        "Os preços dele não são apagados" in questions[0]
+        and str(server_controller.server_prices_dir(SERVER)) in questions[0]
+    )
+    assert _servers_shown(window) == ["Orukam"] and window.server.currentData() == "orukam"
+    assert window.statusBar().currentMessage() == "Servidor Draco removido da lista."
+    assert load_config().servers == ["orukam"]
+    assert get_resource_prices_path(SERVER).read_bytes() == before
+
+
+def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.config.servers = [SERVER, "orukam"]
+    window = _window(app)
+    monkeypatch.setattr(window, "confirm_server_removal", lambda text: False)
+
+    window.remove_server_button.click()
+
+    assert _servers_shown(window) == ["Draco", "Orukam"] and app.config.servers == [SERVER, "orukam"]
+
+    app.config.servers = [SERVER]
+    window = _window(app)
+    monkeypatch.setattr(window, "confirm_server_removal", lambda text: pytest.fail("not asked"))
+
+    window.remove_server_button.click()
+
+    assert window.statusBar().currentMessage() == "O único servidor da lista não pode ser removido."
+    assert _servers_shown(window) == ["Draco"]
+
+
+def test_a_server_list_that_cannot_be_saved_is_not_changed_in_the_window(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disco cheio")
+
+    app.config.servers = [SERVER, "orukam"]
+    window = _window(app)
+    monkeypatch.setattr(server_controller, "save_state", full_disk)
+    monkeypatch.setattr(window, "ask_server_name", lambda problem: "Hell Mina")
+    monkeypatch.setattr(window, "confirm_server_removal", lambda text: True)
+
+    window.add_server_button.click()
+    assert window.statusBar().currentMessage().startswith("A lista de servidores não foi salva")
+    window.remove_server_button.click()
+
+    assert window.statusBar().currentMessage().startswith("A lista de servidores não foi salva")
+    assert _servers_shown(window) == ["Draco", "Orukam"] and app.config.servers == [SERVER, "orukam"]
 
 
 def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, app: App) -> None:
