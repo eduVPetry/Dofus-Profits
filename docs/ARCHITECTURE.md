@@ -258,3 +258,7 @@ The decisions that shape the code:
 | D-37 | A saved price whose name matches several items is not converted, but listed |
 | D-38 | Names shared by two items of one market are always typed, shown with the item's level |
 | D-39 | The first start after the change needs the internet once; without it nothing is converted |
+| D-41 | English, French and Spanish texts drafted in the project, reviewed by the owner |
+| D-42 | The interface's language and the game's language are two settings |
+| D-43 | The game's language is done before the interface's |
+| D-44 | A blacklist per game language, editable by the player |
