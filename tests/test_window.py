@@ -497,6 +497,21 @@ def test_the_resources_tab_lists_them_as_option_3_does(
         assert [name for name, _ in shown] == ["Couro", "Ferro", "Lã", "Madeira"]
 
 
+def test_names_are_sorted_as_option_3_ignoring_case_and_accents(
+    qt: QApplication, app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    names = ["ferro", "Água", "Couro", "Ébano", "asa", "Zinco"]
+    app.write_resources({name: {} for name in names})
+    window = _window(app)
+
+    shown = window.shown_resources()
+
+    assert shown == _terminal_order(app, capsys, "1")  # the terminal's option 3 the same (D-23)
+    assert [name for name, _ in shown] == ["Água", "asa", "Couro", "Ébano", "ferro", "Zinco"]
+    window.sort_resources_by_column(RESOURCE_NAME)
+    assert [name for name, _ in window.shown_resources()] == ["Zinco", "ferro", "Ébano", "Couro", "asa", "Água"]
+
+
 def _resource_arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder]:
     header = window.resources.header()
     return header.sortIndicatorSection(), header.sortIndicatorOrder()
@@ -597,7 +612,7 @@ def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: 
     window = _window(app)
 
     window.resource_search.setText("LA")
-    assert [n for n, _ in _visible_resources(window)] == ["Lâmina", "Lã de Rama"]
+    assert [n for n, _ in _visible_resources(window)] == ["Lã de Rama", "Lâmina"]  # "la de rama" < "lamina"
     window.resource_search.setText("pocao acida")
     assert [n for n, _ in _visible_resources(window)] == ["Poção-Ácida"]
 

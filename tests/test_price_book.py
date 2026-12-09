@@ -157,3 +157,13 @@ def test_a_record_already_on_disk_is_not_written_again(tmp_path: Path) -> None:
     book.ensure_record("Espada")
 
     assert (path.stat().st_mtime_ns, path.read_bytes()) == before
+
+
+def test_names_are_listed_ignoring_case_accents_and_punctuation(tmp_path: Path) -> None:
+    path = tmp_path / "recursos.json"
+    _write(path, {name: {} for name in ("Poção-Ácida", "bota", "La", "Água", "Lã", "Poção de Cura")})
+    book = PriceBook.resources(path)
+
+    # "La" and "Lã" are the same for the order: the names themselves break the tie, whatever the file says
+    assert book.listing(by_price=False) == ["Água", "bota", "La", "Lã", "Poção-Ácida", "Poção de Cura"]
+    assert book.listing(by_price=False, reverse=True) == ["Poção de Cura", "Poção-Ácida", "Lã", "La", "bota", "Água"]
