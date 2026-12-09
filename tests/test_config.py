@@ -69,12 +69,6 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.last_api_update is None and cfg.notifications is None
 
 
-def test_the_professions_of_older_files_are_portuguese(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED.replace("  - tailor\n  - smith\n", "  - alfaiate\n  - ferreiro\n"))
-
-    assert load_config().professions == ["tailor", "smith"]
-
-
 def test_blacklists_are_optional(tmp_path: Path) -> None:
     text = SHARED.split("blacklists:")[0]
     _write(tmp_path, "config.yaml", text)
@@ -96,19 +90,8 @@ def test_a_language_listed_without_names_types_none(tmp_path: Path) -> None:
     assert load_config().blacklist == Blacklists()
 
 
-def test_the_blacklists_of_older_files_are_portugueses(tmp_path: Path) -> None:
-    old = "resources_blacklist:\n  - madeira-podrë\nequipment_blacklist:\n  - chapéu-rüim\n"
-    _write(tmp_path, "config.yaml", SHARED.split("blacklists:")[0] + old)
-    cfg = load_config()
-    cfg.game_language = "pt"
-
-    assert cfg.blacklist == Blacklists(resources=["madeira-podrë"], equipment=["chapéu-rüim"])
-    cfg.game_language = "en"
-    assert cfg.blacklist == Blacklists()
-
-
 def test_the_real_repository_config_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Read-only: the tracked config.yaml must pass the new validation (legacy config still loads).
+    # Read-only: the tracked config.yaml must pass the validation.
     real_root = Path(__file__).resolve().parents[1]
     monkeypatch.setenv("DOFUS_PROFITS_DATA", str(real_root))
     cfg = load_config()
@@ -147,13 +130,12 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("    consumables:", "    potions:", "'blacklists.pt' has unknown keys: potions"),
         ("  fr:\n    resources:\n      - bois-pourri\n", "  fr: bois-pourri\n", "'blacklists.fr' must be a mapping"),
         ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' must be a mapping by game language"),
-        ("blacklists:\n", "resources_blacklist: [Ferro]\nblacklists:\n", "'blacklists' replaces"),
     ],
     ids=[
         "no-servers", "unknown-profession", "threshold-missing",
         "threshold-text", "threshold-zero", "threshold-unknown-key", "thresholds-missing", "blacklist-not-list",
         "no-professions", "blank-name", "name-not-text", "consumable-not-text", "unknown-language",
-        "unknown-market", "language-not-mapping", "blacklists-not-mapping", "old-and-new-blacklists",
+        "unknown-market", "language-not-mapping", "blacklists-not-mapping",
     ],
 )  # fmt: skip
 def test_invalid_config_is_reported(tmp_path: Path, old: str, new: str, message: str) -> None:
@@ -184,56 +166,6 @@ def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------- state
-def test_a_time_left_in_config_yaml_by_an_old_version_is_ignored(tmp_path: Path) -> None:
-    # Older versions kept the time in config.yaml; only state.yaml has it now, since config.yaml is never written
-    _write(tmp_path, "config.yaml", SHARED + "last_scraped: '2026-03-29T13:06:46.355855'\n")
-    assert load_config().last_api_update is None
-
-    _write(tmp_path, "state.yaml", "last_api_update: '2026-12-08T13:56:27'\n")
-    assert load_config().last_api_update == datetime(2026, 12, 8, 13, 56, 27)
-
-
-# ---------------------------------------------------------------- the old names, still read
-def test_the_old_names_are_still_read(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED.replace("api_update_hours", "scraping_update_hours"))
-    _write(tmp_path, "state.yaml", "last_scraped: '2026-12-08T13:56:27'\n")
-
-    cfg = load_config()
-
-    assert cfg.thresholds.api_update_hours == 6
-    assert cfg.last_api_update == datetime(2026, 12, 8, 13, 56, 27)
-
-
-def test_with_both_names_the_new_one_is_used(tmp_path: Path) -> None:
-    shared = SHARED.replace("  api_update_hours: 6\n", "  api_update_hours: 6\n  scraping_update_hours: 99\n")
-    _write(tmp_path, "config.yaml", shared)
-    _write(tmp_path, "state.yaml", "last_scraped: '2026-01-01T00:00:00'\nlast_api_update: '2026-12-08T00:00:00'\n")
-
-    cfg = load_config()
-
-    assert cfg.thresholds.api_update_hours == 6  # no "unknown key" either
-    assert cfg.last_api_update == datetime(2026, 12, 8)
-
-
-def test_the_state_is_written_with_the_new_name(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED)
-    state = _write(tmp_path, "state.yaml", "last_scraped: '2026-12-08T13:56:27'\nautomation: false\n")
-
-    save_state(load_config())  # e.g. the reading switch turned
-
-    text = state.read_text(encoding="utf-8")
-    assert "last_api_update: '2026-12-08T13:56:27'\n" in text and "last_scraped" not in text
-    assert "automation: false\n" in text  # nothing else lost
-    assert load_config().last_api_update == datetime(2026, 12, 8, 13, 56, 27)
-
-
-def test_an_old_name_with_a_wrong_value_is_reported(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "state.yaml", "last_scraped: ontem\n")
-    with pytest.raises(InvalidDataError, match="ISO 8601 date"):
-        load_config()
-
-
 def test_unquoted_timestamp_is_accepted(tmp_path: Path) -> None:
     # YAML turns an unquoted ISO timestamp into a datetime itself
     _write(tmp_path, "config.yaml", SHARED)
@@ -282,7 +214,7 @@ def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Pat
     assert load_config().automation is True  # no state.yaml: the default (on until the first release)
 
     _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\n")
-    assert load_config().automation is True  # a state.yaml from before the setting
+    assert load_config().automation is True  # a state.yaml without the setting
 
     cfg = load_config()
     cfg.automation = False
@@ -307,11 +239,11 @@ def test_a_new_player_plays_in_english(tmp_path: Path) -> None:
     assert load_config().game_language == "en"  # no state.yaml
 
 
-def test_the_game_language_of_an_older_state_is_portuguese_until_the_player_changes_it(tmp_path: Path) -> None:
+def test_the_game_language_is_kept_until_the_player_changes_it(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\nautomation: false\n")
     cfg = load_config()
-    assert cfg.game_language == "pt"  # a state.yaml from before the setting
+    assert cfg.game_language == "en"  # unset: English
 
     cfg.game_language = "es"
     save_state(cfg)
@@ -359,31 +291,6 @@ def test_the_player_may_name_their_own_ntfy_server(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "local.yaml", "notifications:\n  topic: t\n  server: https://ntfy.example.com/\n")
     assert load_config().notifications == NotificationSettings(topic="t", server="https://ntfy.example.com")
-
-
-@pytest.mark.parametrize(
-    "local",
-    [
-        "notifications:\n  recipients: [b@example.com]\n",
-        "notifications:\n  sender: dofusprofits@gmail.com\n  recipients: [b@example.com]\n",
-        "notifications:\n  topic: t\n  recipients: [b@example.com]\n",
-    ],
-    ids=["recipients", "old-template", "both"],
-)
-def test_a_local_file_from_the_e_mail_notifications_says_what_to_change(tmp_path: Path, local: str) -> None:
-    # Ignoring it would leave the player waiting for notifications that never come
-    _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "local.yaml", local)
-    with pytest.raises(InvalidDataError) as excinfo:
-        load_config()
-    assert "ntfy" in excinfo.value.detail and "'topic'" in excinfo.value.detail
-
-
-def test_city_settings_left_in_old_files_are_ignored(tmp_path: Path) -> None:
-    # Prices are per server: the city settings were removed, and files that still have them load
-    _write(tmp_path, "config.yaml", SHARED + "cities:\n  - Bonta\ndefault_city: Bonta\n")
-    _write(tmp_path, "local.yaml", "default_city: Brakmar\n")
-    assert load_config().servers == ["talkasha", "rafal"]
 
 
 @pytest.mark.parametrize(

@@ -401,22 +401,8 @@ def test_option1_declined_item_ocr_failure_is_not_stored_as_a_price(app: App) ->
     assert app.items("smith").get("Espada", {}).get("sell_price") is None
 
 
-def test_option1_legacy_zero_price_is_refetched(app: App) -> None:
-    app.write_resources({"Ferro": {"price": 0, "time_updated": ts(1)}, "Madeira": {"price": 50, "time_updated": ts(1)}})
-    app.write_items("smith", {"Espada": {"sell_price": 1000, "time_updated": ts(1)}})
-    app.market.prices = {"Ferro": 100}
-
-    app.run(terminal_options.option1, OPTION1_ESPADA)
-
-    assert app.market.names() == {"Ferro"}
-
-
 def test_option1_recomputes_other_items_of_the_same_profession(app: App) -> None:
-    # Machado as the current code stores it: derived values computed with Ferro at 100
-    app.write_items(
-        "smith",
-        {"Machado": {"sell_price": 500, "craft_cost": 110, "profit": 390, "roi": 354.5, "time_updated": ts(1)}},
-    )
+    app.write_items("smith", {"Machado": {"sell_price": 500, "time_updated": ts(1)}})
     app.write_resources(
         {
             "Ferro": {"price": 100, "time_updated": ts(3)},  # stale -> refetched at 200
@@ -1202,7 +1188,7 @@ def test_choosing_the_same_game_language_or_back_changes_nothing(
 
 
 def test_a_game_language_never_downloaded_is_not_chosen(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    get_game_items_path("fr").unlink()  # downloaded by an older version, and no internet since
+    get_game_items_path("fr").unlink()  # never downloaded
 
     app.run(main.choose_game_language, ["3"])  # Français
 
@@ -1328,18 +1314,18 @@ def test_the_exact_catalogue_spelling_wins_over_a_lookalike(app: App, capsys: py
     app.write_catalogue(equipment=["Espada"], resources=["Pá", "Pa"])
     app.input.push(["1"])  # "pa" is Pa or Pá: the first
 
-    assert terminal_options.choose_items(["Pá", "pa", "Pá"], GameItems.load()) == [app.id("Pá"), app.id("Pa")]
+    assert terminal_options.choose_items(["Pá", "pa", "Pá"], GameItems.load("pt")) == [app.id("Pá"), app.id("Pa")]
     out = capsys.readouterr().out
     assert "[Pá]" not in out  # spelled as in the catalogue: nothing to ask or say
     assert "[pa] is the name of 2 items" in out
 
 
 def test_a_name_spelled_otherwise_is_the_catalogues(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    assert terminal_options.choose_items(["ESPADA"], GameItems.load()) == [app.id("Espada")]
+    assert terminal_options.choose_items(["ESPADA"], GameItems.load("pt")) == [app.id("Espada")]
     assert "[ESPADA] is in the catalogue as [Espada]." in capsys.readouterr().out
 
 
 def test_without_a_catalogue_no_name_can_be_chosen(capsys: pytest.CaptureFixture[str]) -> None:
     # No app fixture: the game catalogue was never downloaded
-    assert terminal_options.choose_items(["Ferro"], GameItems.load()) == []
+    assert terminal_options.choose_items(["Ferro"], GameItems.load("pt")) == []
     assert "The game's catalogue has not been downloaded yet" in capsys.readouterr().out

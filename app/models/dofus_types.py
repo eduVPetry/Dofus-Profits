@@ -10,13 +10,6 @@ from .i18n import N_, _
 # with ``market_label``, in the interface's language
 MARKETS = (N_("equipment"), N_("resources"), N_("consumables"))
 
-# The Portuguese names older versions gave the markets in the catalogue, renamed at start
-LEGACY_MARKET_NAMES: dict[str, str] = {
-    "equipamentos": "equipment",
-    "recursos": "resources",
-    "consumíveis": "consumables",
-}
-
 # The game's id of an item (``ankama_id``): the same in every language, and never shared by two items
 ItemId = int
 
@@ -32,10 +25,6 @@ class ItemEntry(PriceEntry, total=False):
     """An item's record in a profession's price file."""
 
     sell_price: int
-    # Stored by older versions, left as they are and never read: always computed from current prices
-    craft_cost: int
-    profit: int
-    roi: float
 
 
 class ResourceEntry(PriceEntry, total=False):
@@ -53,7 +42,7 @@ class _GameItemRequired(TypedDict):
 
 
 class GameItem(_GameItemRequired, total=False):
-    """An item of the game's catalogue (``data/game/items.json``), by its id."""
+    """An item of the game's catalogue (``data/game/items.<language>.json``), by its id."""
 
     level: int  # absent when the API gives none
     type: str  # the item's type in the game's language ("Sword", "Hat"…), absent when the API gives none

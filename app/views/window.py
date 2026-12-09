@@ -17,9 +17,7 @@ a background thread or typed, as the switch Read prices from the game automatica
 setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
-At start, as in the terminal, prices still saved by item name are converted to the files by item
-id once the player agrees (``app/controllers/conversion.py``): the window opens only after a yes.
-Then the recipes are downloaded again from the game's API when the last download is older than the
+At start, as in the terminal, the recipes are downloaded again from the game's API when the last download is older than the
 threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
 game language at the top downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
 are read. A data-file error is shown in the log with the file, the problem and how to restore a
@@ -38,8 +36,6 @@ import logging
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
-from functools import partial
 
 from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
 from PySide6.QtGui import QCloseEvent
@@ -63,7 +59,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..controllers.conversion import Conversion, Converted, NeedsInternet, conversion_needed, convert
 from ..controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from ..controllers.refresh import PriceRequest
 from ..controllers.servers import add_server, remove_server, server_prices_dir
@@ -78,18 +73,13 @@ from ..controllers.window_update import (
     desktop_backend,
     game_readers,
 )
-from ..models import backup
-from ..models.backup import BackupError
 from ..models.config import Config, load_config, save_state, saved_interface_language
 from ..models.dofus_types import ItemId, market_label
-from ..models.english_names import rename_to_english
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
 from ..models.i18n import INTERFACE_LANGUAGES, _, set_language
 from ..models.io_utils import DataFileError
 from ..models.languages import GAME_LANGUAGES
-from ..models.path_utils import DataLayoutError, check_data_moved
-from ..models.price_copy import CopyError, LeftOut
 from ..models.profession import Profession
 from ..models.professions import profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
@@ -141,77 +131,6 @@ def in_background(work: Callable[[], None]) -> None:
     threading.Thread(target=work, name="price-update", daemon=True).start()
 
 
-@dataclass(frozen=True)
-class StartDialogs:
-    """The question and the message of the start, before the window can be used (tests answer them)."""
-
-    convert: Callable[[str], bool]  # convert the prices as this text describes?
-    failed: Callable[[str], None]  # the conversion did not happen, for the reason in this text; the window closes
-
-
-def conversion_text(conversion: Conversion) -> str:
-    """What converting the prices means and involves, as the terminal says it."""
-    servers = ", ".join(server_label(server) for server in conversion.servers)
-    steps = [_("make a backup of your data in {0};").format(backup.DEFAULT_BACKUP_ROOT)]
-    if conversion.download:
-        steps.append(_("download the game's item catalogue from the API (an internet connection is needed);"))
-    steps.append(
-        _("copy the prices to data/prices/. The old files, in data/servers/, are neither changed nor deleted.")
-    )
-    listed = "\n".join(f"  {number}. {step}" for number, step in enumerate(steps, start=1))
-    return _(
-        "Prices are now kept by each item's id in the game, no longer by name: two items may have "
-        "the same name, and names change with the game's language.\n"
-        "The prices of these servers are still kept by name: {0}.\n"
-        "To go on, the program will:\n"
-        "{1}\n"
-        "A price whose name is not in the game's catalogue, or is the name of more than one item, "
-        "is not copied: the program says which, so you can read or type them again."
-    ).format(servers, listed)
-
-
-def _left_out_text(left: LeftOut) -> str:
-    """Why a saved price was not copied: its name is no item's, or several items'."""
-    if left.matches == 0:
-        return _("{0}: [{1}] is not in the game's catalogue").format(left.file, left.name)
-    return _("{0}: [{1}] is the name of {2} items").format(left.file, left.name, left.matches)
-
-
-def converted_text(converted: Converted) -> str:
-    """How the conversion went, as the terminal says it: the backup, each server, the prices not copied."""
-    lines = [_("Backup made in {0}.").format(converted.backup)]
-    for server, left_out in converted.left_out.items():
-        if not left_out:
-            lines.append(_("Prices of {0} converted.").format(server_label(server)))
-            continue
-        lines.append(
-            _("Prices of {0} converted, except {1} that could not be copied:").format(
-                server_label(server), len(left_out)
-            )
-        )
-        lines.extend(f"  {_left_out_text(left)}" for left in left_out)
-    if any(converted.left_out.values()):
-        lines.append(_("Read or type these prices again. They are still in the old files, in data/servers/."))
-    return "\n".join(lines)
-
-
-def not_converted_text(error: Exception) -> str:
-    """Why the prices were not converted, as the terminal says it."""
-    if isinstance(error, BackupError):
-        return _("The backup could not be made: {0}\nNo price was converted. Nothing was changed.").format(error)
-    if isinstance(error, NeedsInternet):
-        return _(
-            "An internet connection is needed once to convert the prices: the game's item catalogue "
-            "could not be downloaded ({0}).\n"
-            "No price was converted. Try again with internet access."
-        ).format(error)
-    if isinstance(error, CopyError):
-        return _("The prices could not be converted: {0}. The conversion will be tried again next time.").format(error)
-    if isinstance(error, DataFileError):
-        return data_file_error_text(error, _("The price conversion was interrupted"))
-    return _("The prices could not be converted: an unexpected error. The conversion will be tried again next time.")
-
-
 class RankingWindow(QMainWindow):
     """The main window: the ranking tab, the resources tab, and the price updates.
 
@@ -229,7 +148,6 @@ class RankingWindow(QMainWindow):
         backend: Callable[[], automation.Backend] = desktop_backend,
         readers: Callable[[str], Mapping[str, Reader]] = game_readers,  # by game language
         download: Callable[[], None] = download_from_api,
-        start_dialogs: StartDialogs | None = None,
     ) -> None:
         super().__init__()
         self._config = config
@@ -243,17 +161,13 @@ class RankingWindow(QMainWindow):
             ask_prices=self.ask_price_list,
             confirm_unverifiable=self.confirm_unverifiable_focus,
         )
-        self._start_dialogs = start_dialogs or StartDialogs(
-            convert=self.confirm_conversion, failed=self.conversion_failed
-        )
         self._start = start
         self._backend = backend
         self._readers = readers
         self._download = download
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
-        self.updating_recipes = False  # the prices being converted, or the recipes downloaded, at start
-        self._closing_note = ""  # what closing the window waits for, meanwhile
+        self.updating_recipes = False  # the recipes being downloaded, at start
         self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
@@ -614,76 +528,20 @@ class RankingWindow(QMainWindow):
                 self.statusBar().showMessage(_("Error in a data file: {0}").format(error))
         self.show_prices()
 
-    def start_up(self) -> bool:
-        """At start, as in the terminal: convert the prices still saved by item name, once the player
-        agrees, then download the recipes when old. False when the player said no: the window is
-        not used, and the next start asks again."""
-        conversion = conversion_needed()
-        if conversion is None:
-            self.update_recipes_if_old()
-            return True
-        if not self._start_dialogs.convert(conversion_text(conversion)):
-            return False
-        self._busy(_("Converting the prices…"), _("The window closes when the price conversion ends."))
-        self._start(partial(self._convert, conversion))
-        return True
-
-    def _busy(self, text: str, closing_note: str) -> None:
-        """Lock the window, empty, while the prices are converted or the recipes downloaded, so
-        nothing is ranked or saved with the files being replaced. ``closing_note`` says, if the
-        window is closed meanwhile, that it closes once they are done."""
-        self.updating_recipes = True
-        self._closing_note = closing_note
-        self._data = None
-        self.show_prices()
-        self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
-        self.progress.setRange(0, 0)  # busy: there is no count to show
-        self.log.appendPlainText(text)
-        self.statusBar().showMessage(text)
-
-    def _convert(self, conversion: Conversion) -> None:
-        """The conversion, in the background; its outcome goes back to the window's thread."""
-        outcome: Converted | Exception
-        try:
-            outcome = convert(self._config, conversion, self._download)
-        except (BackupError, NeedsInternet, CopyError, DataFileError) as error:
-            outcome = error
-        except Exception as error:
-            logger.exception("the conversion of the prices failed")
-            outcome = error
-        self._bridge.post(self._converted, outcome)
-
-    def _converted(self, outcome: Converted | Exception) -> None:
-        """Say how the conversion went. Converted: go on as at any start; not: say why and close, as
-        the terminal ends, so the next start tries again."""
-        self.updating_recipes = False
-        self._lock(False)
-        if not isinstance(outcome, Converted):
-            text = not_converted_text(outcome)
-            self.log.appendPlainText(text)
-            self._start_dialogs.failed(text)
-            self.close()
-            return
-        text = converted_text(outcome)
-        self.log.appendPlainText(text)
-        if self._close_when_done:
-            self.close()
-            return
-        self.load_data()
-        if self._data is not None:  # else the status bar keeps why the files could not be read
-            self.statusBar().showMessage(text.splitlines()[0])
-        self.update_recipes_if_old()
-
     def update_recipes_if_old(self) -> None:
         """At start, as in the terminal: download the recipes again when the last download is older
         than the threshold, then read the files again. The window is locked and empty meanwhile,
         so nothing is ranked or saved with the recipes being replaced."""
         if not recipes_outdated(self._config):
             return
-        self._busy(
-            _("Updating the recipes from the API…"),
-            _("The window closes when the recipe update ends."),
-        )
+        text = _("Updating the recipes from the API…")
+        self.updating_recipes = True
+        self._data = None
+        self.show_prices()
+        self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
+        self.progress.setRange(0, 0)  # busy: there is no count to show
+        self.log.appendPlainText(text)
+        self.statusBar().showMessage(text)
         self._start(self._download_recipes)
 
     def choose_game_language(self) -> None:
@@ -1161,11 +1019,10 @@ class RankingWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         """Closing during an update stops it first, so the automation ends cleanly (the clipboard
         restored, the focus tracker released); the window closes when it has stopped. During the
-        conversion of the prices or the recipe download, it closes when they end, so their files are
-        not left half replaced."""
+        recipe download, it closes when the download ends, so its files are not left half replaced."""
         if self.updating_recipes:
             self._close_when_done = True
-            self.statusBar().showMessage(self._closing_note)
+            self.statusBar().showMessage(_("The window closes when the recipe update ends."))
             event.ignore()
             return
         if self.running is None:
@@ -1174,16 +1031,6 @@ class RankingWindow(QMainWindow):
         self._close_when_done = True
         self.stop_update()
         event.ignore()
-
-    # ---- the start's question and message, as dialogs (tests answer them through ``start_dialogs``)
-    def confirm_conversion(self, text: str) -> bool:
-        """Ask the player to convert the prices before the window can be used."""
-        answer = QMessageBox.question(self, "Dofus Profits", text + "\n\n" + _("Convert the prices now?"))
-        return answer == QMessageBox.StandardButton.Yes
-
-    def conversion_failed(self, text: str) -> None:
-        """Say why the prices were not converted: the window closes after it."""
-        QMessageBox.critical(self, "Dofus Profits", text)
 
     # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
     def confirm_update(self, text: str) -> bool:
@@ -1240,25 +1087,19 @@ class RankingWindow(QMainWindow):
 
 
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
-    """Open the window. Returns the exit code; data left in app/ or a bad config file stops it with a message."""
+    """Open the window. Returns the exit code; a bad config file stops it with a message."""
     app = QApplication(sys.argv)
     language = saved_interface_language()  # first, so that even a problem with the files is told in it
     set_language(language)
     translate_qt(language)
     try:
-        check_data_moved()  # before anything is read: data left in app/ would not be seen
-        rename_to_english()  # files older versions named in Portuguese, before anything reads them
         config = load_config()
-    except DataLayoutError as error:
-        QMessageBox.critical(None, "Dofus Profits", str(error))
-        return 1
     except DataFileError as error:
         QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, _("The window was not opened")))
         return 1
     window = RankingWindow(config)
     window.show()
-    if not window.start_up():  # the player would not convert the prices: nothing was changed
-        return 0
+    window.update_recipes_if_old()
     try:
         return app.exec()
     finally:

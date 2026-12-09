@@ -137,11 +137,7 @@ NOT_TRANSLATED = {
     ("app/models/languages.py", "Français"),
     ("app/models/languages.py", "Español"),
     ("app/models/languages.py", "Deutsch"),
-    ("app/models/config.py", None),
-    (
-        "app/models/dofus_types.py",
-        "consumíveis",
-    ),  # the markets' old names, to rename the files  # the comment on top of state.yaml, a file, not the interface
+    ("app/models/config.py", None),  # the comment on top of state.yaml, a file, not the interface
     ("app/models/professions.py", None),  # the game's item types, kept only to be read in the code
     ("app/services/auto.py", "no offer"),  # the labels of the debug captures, for developers
     ("app/services/automation.py", "abort key"),  # names of the causes of a stop, for the code

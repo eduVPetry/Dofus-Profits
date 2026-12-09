@@ -3,8 +3,7 @@ API are sorted by it (``app/services/game_api.py``), and ``config.yaml``'s profe
 against it, so the list of professions is kept in one place.
 
 A type is known by its id in the API, the same in every language of the game; its English name is
-kept beside it, only to be read here. The handyman's "Crafting item" was listed by name before, but
-no item of the API has that type, so it has no id to keep."""
+kept beside it, only to be read here."""
 
 from .i18n import N_, _
 
@@ -85,24 +84,6 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
 }
 ITEM_TYPE_TO_PROFESSION: dict[int, str] = {
     type_id: profession for profession, types in PROFESSION_TO_ITEM_TYPE.items() for type_id in types
-}
-
-# The Portuguese names older versions gave the professions, in config.yaml and as the names of the
-# data files: still accepted in config.yaml, and used to find the files the program renames at start
-LEGACY_PROFESSION_NAMES: dict[str, str] = {
-    "alfaiate": "tailor",
-    "alquimista": "alchemist",
-    "caçador": "hunter",
-    "escultor": "carver",
-    "fabricante": "artificer",
-    "fazendeiro": "farmer",
-    "faz-tudo": "handyman",
-    "ferreiro": "smith",
-    "joalheiro": "jeweller",
-    "lenhador": "lumberjack",
-    "mineiro": "miner",
-    "pescador": "fisherman",
-    "sapateiro": "shoemaker",
 }
 
 

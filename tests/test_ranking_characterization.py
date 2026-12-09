@@ -26,20 +26,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     app = App(monkeypatch)
     app.write_recipes("smith", {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()})
     app.write_resources({"Ferro": {"price": 1, "time_updated": ts(1)}})
-    # Stored records as the current code writes them (derived fields included)
-    app.write_items(
-        "smith",
-        {
-            n: {
-                "sell_price": sell,
-                "craft_cost": cost,
-                "profit": sell - cost,
-                "roi": 100 * (sell - cost) / cost,
-                "time_updated": ts(1),
-            }
-            for n, (_, sell, cost) in ITEMS.items()
-        },
-    )
+    app.write_items("smith", {n: {"sell_price": sell, "time_updated": ts(1)} for n, (_, sell, _) in ITEMS.items()})
     return app
 
 
