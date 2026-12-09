@@ -1,6 +1,7 @@
 """Fixtures for every test: each runs in its own data folder and backs up into its own folder, and the
 real data and backups are watched."""
 
+import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -50,6 +51,15 @@ def _isolated_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setenv("DOFUS_PROFITS_DATA", str(tmp_path))
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def _no_fsync(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Skip the flush to disk of every save: the tests check what is written, not that it survives a
+    power cut. On Windows each flush takes milliseconds, and the window's and the flows' tests save
+    tens of thousands of times. A test that patches ``os.fsync`` itself (test_io_utils.py) replaces
+    this one."""
+    monkeypatch.setattr(os, "fsync", lambda fd: None)
 
 
 @pytest.fixture(autouse=True)
