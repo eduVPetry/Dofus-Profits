@@ -390,6 +390,12 @@ def test_an_items_file_that_cannot_be_written_starts_nothing(
     window.update_prices.click()
 
     assert window.statusBar().currentMessage().startswith("Erro em um arquivo de dados")
+    assert window.log.toPlainText().splitlines() == [
+        "Erro em um arquivo de dados. A atualização não começou e o arquivo abaixo não foi alterado.",
+        f"Arquivo: {Path('itens.json')}",
+        "Problema: disco cheio",
+        "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py).",
+    ]
     assert prompts.asked == [] and window.running is None and window.update_prices.isEnabled()
 
 

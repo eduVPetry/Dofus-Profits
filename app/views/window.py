@@ -15,11 +15,17 @@ a background thread or typed, as the switch Ler preços do jogo automaticamente 
 setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
+At start, as in the terminal, the recipes are downloaded again from the game's API when the last
+download is older than the threshold (``app/controllers/recipes.py``), the window locked and empty
+meanwhile; then the files are read. A data-file error is shown in the log with the file, the
+problem and how to restore a backup, and the file is left as it is.
+
 Texts go through Qt's ``tr`` so they can be translated later.
 """
 
 from __future__ import annotations
 
+import logging
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
@@ -44,21 +50,34 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..controllers.recipes import recipes_outdated, update_recipes
 from ..controllers.refresh import PriceRequest
 from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
-from ..controllers.window_update import Bridge, PriceUpdate, Prompts, Reader, View, desktop_backend, game_readers
+from ..controllers.window_update import (
+    Bridge,
+    PriceUpdate,
+    Prompts,
+    Reader,
+    View,
+    data_file_error_text,
+    desktop_backend,
+    game_readers,
+)
 from ..models.config import Config, load_config, save_state
 from ..models.io_utils import DataFileError
 from ..models.path_utils import DataNotMovedError, check_data_moved
 from ..models.profession import Profession
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..services import automation
+from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
 from .colors import LOSS_COLOR
 from .price_dialogs import PriceDialog, PriceListDialog
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .resource_table import ResourceTable
 from .update_log import UpdateLog
+
+logger = logging.getLogger(__name__)
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
 
@@ -95,6 +114,7 @@ class RankingWindow(QMainWindow):
         start: Starter = in_background,
         backend: Callable[[], automation.Backend] = desktop_backend,
         readers: Callable[[], Mapping[str, Reader]] = game_readers,
+        download: Callable[[], None] = download_from_api,
     ) -> None:
         super().__init__()
         self._config = config
@@ -110,8 +130,10 @@ class RankingWindow(QMainWindow):
         self._start = start
         self._backend = backend
         self._readers = readers
+        self._download = download
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
+        self.updating_recipes = False  # the recipes being downloaded at start
         self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
@@ -390,9 +412,63 @@ class RankingWindow(QMainWindow):
             try:
                 self._data = self._load(server, profession)
             except DataFileError as error:
-                # The file is never written: the terminal explains how to fix it
+                # The file is never written: it may still be recovered
+                self.log.appendPlainText(data_file_error_text(error, self.tr("Os dados não foram carregados")))
                 self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
         self.show_prices()
+
+    def update_recipes_if_old(self) -> None:
+        """At start, as in the terminal: download the recipes again when the last download is older
+        than the threshold, then read the files again. The window is locked and empty meanwhile,
+        so nothing is ranked or saved with the recipes being replaced."""
+        if not recipes_outdated(self._config):
+            return
+        self.updating_recipes = True
+        self._data = None
+        self.show_prices()
+        self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old recipes
+        self.progress.setRange(0, 0)  # busy: there is no count to show
+        text = self.tr("Atualizando as receitas pela API…")
+        self.log.appendPlainText(text)
+        self.statusBar().showMessage(text)
+        self._start(self._download_recipes)
+
+    def _download_recipes(self) -> None:
+        """The download, in the background; its outcome goes back to the window's thread."""
+        outcome: Exception | None
+        try:
+            outcome = update_recipes(self._config, self._download)
+        except DataFileError as error:
+            outcome = error
+        except Exception as error:
+            logger.exception("the recipe update failed")
+            outcome = error
+        self._bridge.post(self._recipes_updated, outcome)
+
+    def _recipes_updated(self, outcome: Exception | None) -> None:
+        """Say how the download went, unlock the window and read the files again."""
+        if outcome is None:
+            text = self.tr("Receitas atualizadas pela API.")
+        elif isinstance(outcome, ApiError):
+            text = self.tr(
+                "Aviso: não foi possível atualizar as receitas pela API: {0}.\n"
+                "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução."
+            ).format(outcome)
+        elif isinstance(outcome, DataFileError):
+            text = data_file_error_text(outcome, self.tr("A atualização das receitas foi interrompida"))
+        else:
+            text = self.tr(
+                "Não foi possível atualizar as receitas: erro inesperado. "
+                "Os dados locais foram mantidos e serão usados."
+            )
+        self.updating_recipes = False
+        self._lock(False)
+        self.log.appendPlainText(text)
+        self.load_data()
+        if self._data is not None:  # else the status bar keeps why the files could not be read
+            self.statusBar().showMessage(text.splitlines()[0])
+        if self._close_when_done:
+            self.close()
 
     def show_prices(self) -> None:
         """Show the ranking and the resources again: prices were read, saved or typed."""
@@ -592,6 +668,7 @@ class RankingWindow(QMainWindow):
             for name in names:
                 self._data.items.ensure_record(name)
         except DataFileError as error:
+            self.log.appendPlainText(data_file_error_text(error, self.tr("A atualização não começou")))
             self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
             return False
         return True
@@ -636,12 +713,13 @@ class RankingWindow(QMainWindow):
             self.stop.setEnabled(False)
             self.statusBar().showMessage(self.tr("Parando a atualização…"))
 
-    def _lock(self, locked: bool) -> None:
-        """Lock the window while an update runs, or unlock it; only Parar works meanwhile."""
+    def _lock(self, locked: bool, *, stoppable: bool = True) -> None:
+        """Lock the window while an update runs, or unlock it; only Parar works meanwhile, when
+        the update can be stopped."""
         for widget in self._locked:
             widget.setEnabled(not locked)
         self._enable_for_selection()  # what needs a selection, only when idle
-        self.stop.setEnabled(locked)
+        self.stop.setEnabled(locked and stoppable)
         self.progress.setVisible(locked)
         self.progress.reset()
 
@@ -664,7 +742,13 @@ class RankingWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         """Closing during an update stops it first, so the automation ends cleanly (the clipboard
-        restored, the focus tracker released); the window closes when it has stopped."""
+        restored, the focus tracker released); the window closes when it has stopped. During the
+        recipe download, it closes when the download ends, so its files are not left half replaced."""
+        if self.updating_recipes:
+            self._close_when_done = True
+            self.statusBar().showMessage(self.tr("A janela fecha quando a atualização das receitas terminar."))
+            event.ignore()
+            return
         if self.running is None:
             event.accept()
             return
@@ -734,10 +818,11 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         QMessageBox.critical(None, "Dofus Profits", str(error))
         return 1
     except DataFileError as error:
-        QMessageBox.critical(None, "Dofus Profits", tr("Erro em um arquivo de configuração: {0}").format(error))
+        QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, tr("A janela não foi aberta")))
         return 1
     window = RankingWindow(config)
     window.show()
+    window.update_recipes_if_old()
     try:
         return app.exec()
     finally:

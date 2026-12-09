@@ -116,7 +116,9 @@ When the dialog closes, the ranking updates. The window and the terminal can be 
 
 **Todos os itens da profissão** (all the profession's items) also lists the items that have a recipe but no price yet; this is the terminal's "choose items by name" in options 1 and 4. Search for the item, select it and click **Atualizar selecionados** (update selected; option 1: its sell price and its ingredients' prices, keeping recent ones) or **Reler preços selecionados** (option 4). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
-The window does not update the recipes from the API yet; `main.py` does so at start.
+At start, the window updates the recipes from the API as the terminal does (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
+
+A damaged data file is explained below the table: the file, the problem and how to restore it from a backup. The file is not changed, and the window stays open, so you can choose another server or profession.
 
 ---
 
