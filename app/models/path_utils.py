@@ -2,12 +2,12 @@
 
 Everything lives under one *data root* with the repository layout:
 
-    <root>/data/servers/<server>/<profession>.json, recursos.json
-    <root>/data/recipes/<profession>.json
-    <root>/data/game_data/*.csv
-    <root>/data/game/items.json, recipes/<profession>.json   (the same, keyed by the game's item id)
-    <root>/data/prices/<server>/<profession>.json, recursos.json   (the prices, keyed by item id)
+    <root>/data/game/items.json, recipes/<profession>.json   (the catalogue and recipes, by item id)
+    <root>/data/prices/<server>/<profession>.json, recursos.json   (the prices, by item id)
     <root>/config/config.yaml, local.yaml, state.yaml
+
+The old form, by item name, is never written: ``data/servers/`` is read only to convert a server's
+prices at start, and ``data/recipes/`` and ``data/game_data/`` are no longer read at all.
 
 The root is the repository that contains this code, found from the code's own
 location, so the program behaves the same whichever directory it is started
@@ -72,28 +72,13 @@ def get_absolute_path(relative: Path) -> Path:
 
 
 def get_profession_path(server: str, profession: str) -> Path:
-    """A profession's item prices on a server."""
+    """A profession's item prices on a server, by item name (the old form, read only to convert them)."""
     return get_absolute_path(DATA_DIR / "servers" / server / f"{profession}.json")
 
 
-def get_recipes_path(profession: str) -> Path:
-    """A profession's recipes (shared by every server)."""
-    return get_absolute_path(DATA_DIR / "recipes" / f"{profession}.json")
-
-
 def get_resources_path(server: str) -> Path:
-    """A server's resource prices."""
+    """A server's resource prices, by item name (the old form, read only to convert them)."""
     return get_absolute_path(DATA_DIR / "servers" / server / "recursos.json")
-
-
-def get_recipes_dir() -> Path:
-    """The folder holding every profession's recipes."""
-    return get_absolute_path(DATA_DIR / "recipes")
-
-
-def get_game_data_dir() -> Path:
-    """The folder holding the game's catalogue."""
-    return get_absolute_path(DATA_DIR / "game_data")
 
 
 def get_game_dir() -> Path:
@@ -134,21 +119,6 @@ def get_item_prices_path(server: str, profession: str) -> Path:
 def get_resource_prices_path(server: str) -> Path:
     """A server's resource prices, by item id."""
     return get_prices_dir() / server / "recursos.json"
-
-
-def get_game_data_equipment_path() -> Path:
-    """The catalogue's equipment names."""
-    return get_game_data_dir() / "equipments.csv"
-
-
-def get_game_data_resources_path() -> Path:
-    """The catalogue's resource names."""
-    return get_game_data_dir() / "resources.csv"
-
-
-def get_game_data_consumables_path() -> Path:
-    """The catalogue's consumable names."""
-    return get_game_data_dir() / "consumables.csv"
 
 
 def get_config_path() -> Path:
