@@ -216,7 +216,7 @@ def test_option1_notifies_when_more_than_20_names_were_read(app: App) -> None:
     app.run(terminal_options.option1, ["1", "1", "[Martelo]", "s", "s"])
 
     assert len(app.notifications) == 1
-    assert "recursos" in app.notifications[0]["title"]
+    assert app.notifications[0]["message"].startswith("Recursos de ferreiro: 21 preços lidos.")
     assert app.notifications[0]["settings"].topic == "dofus-profits-teste"
 
 
@@ -240,8 +240,8 @@ def test_option1_notifies_only_after_more_than_20_readings(app: App, read: int, 
 @pytest.mark.parametrize(
     "entry, text",
     [
-        (["1", "[Martelo]"], "Os preços dos recursos de ferreiro foram extraídos com sucesso."),
-        (["2", "40-60", "s"], "Os preços dos recursos de ferreiro dos níveis 40-60 foram extraídos com sucesso."),
+        (["1", "[Martelo]"], "Recursos de ferreiro: 21 preços lidos."),
+        (["2", "40-60", "s"], "Recursos de ferreiro dos níveis 40-60: 21 preços lidos."),
     ],
     ids=["names", "level-range"],
 )
@@ -251,8 +251,10 @@ def test_option1_notification_says_what_was_read(app: App, entry: list[str], tex
     app.run(terminal_options.option1, ["1", *entry, "s", "s"])
 
     (sent,) = app.notifications
-    assert sent["title"] == "[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso"
-    assert sent["message"] == text
+    # Martelo: 5000 - 100 tax - 210 cost = 4690 (ROI 2233 %)
+    assert sent["title"] == "Ferreiro: atualização concluída"
+    assert sent["message"] == f"{text}\nMais lucrativos:\n• Martelo: 4.690 de lucro (ROI 2233 %)"
+    assert sent["urgent"] is False  # nothing left for the player to do
 
 
 def test_option1_without_a_topic_sends_no_notification(app: App, capsys: pytest.CaptureFixture[str]) -> None:

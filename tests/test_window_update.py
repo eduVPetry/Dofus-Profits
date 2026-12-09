@@ -327,7 +327,7 @@ def test_an_unverifiable_focus_is_confirmed_in_the_window(app: App, qt: QApplica
     assert _log(window)[-1] == DONE
 
 
-def test_an_e_mail_is_sent_after_many_readings(
+def test_a_notification_is_sent_after_many_readings(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, notifications: list[dict[str, Any]]
 ) -> None:
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 1)
@@ -336,9 +336,9 @@ def test_an_e_mail_is_sent_after_many_readings(
     window = _window(app, FakePrompts())
     window.update_prices.click()
 
-    assert [n["title"] for n in notifications] == [
-        "[Dofus Profits] Preços de equipamentos craftáveis de ferreiro extraídos com sucesso",
-        "[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso",
+    assert [(n["title"], n["urgent"]) for n in notifications] == [
+        ("Ferreiro: equipamentos craftáveis lidos, aguardando você", True),  # the next market waits for the player
+        ("Ferreiro: atualização concluída", False),
     ]
     assert notifications[0]["settings"].topic == "dofus-profits-teste"
     assert "dos níveis 1-30" in notifications[0]["message"]

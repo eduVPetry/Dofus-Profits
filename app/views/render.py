@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from rich.markup import escape
 
-from ..models.pricing import Valuation
+from ..models.pricing import Valuation, format_kamas
 
 ITEM_COLOR = "#00AAFF"
 PROFIT_COLOR = "#00FF00"
@@ -15,11 +15,6 @@ INCOMPLETE_COLOR = "#FF8C00"
 UNKNOWN = "desconhecido"
 INCOMPLETE_HEADER = "========== Cálculo incompleto (fora da classificação) =========="
 UNKNOWN_LEVEL_HEADER = "========== Nível desconhecido (fora da classificação e do filtro de nível) =========="
-
-
-def format_kamas(value: int) -> str:
-    """1234567 -> '1.234.567' (Brazilian thousands separator)."""
-    return f"{value:,}".replace(",", ".")
 
 
 def format_price(value: int | None) -> str:

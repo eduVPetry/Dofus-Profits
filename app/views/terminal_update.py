@@ -86,7 +86,9 @@ def notify(config: Config, notification: Notification) -> None:
     if settings is None:
         print("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)")
         return
-    send_notification_in_background(settings=settings, title=notification.subject, message=notification.text)
+    send_notification_in_background(
+        settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
+    )
 
 
 STAGE_TEXT = {
