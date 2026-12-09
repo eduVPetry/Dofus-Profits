@@ -66,4 +66,4 @@ body:
     id: capture
     attributes:
       label: Game capture
-      description: For a price read wrong, the image and text saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's "Automação" section), cropped.
+      description: For a price read wrong, the image and text saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's "Automation" section), cropped.
