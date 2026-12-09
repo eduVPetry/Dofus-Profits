@@ -190,21 +190,24 @@ The files are in `config/`:
 | File | Contents | Tracked in Git |
 |---|---|---|
 | `config.yaml` | Servers, professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
-| `local.yaml` | Your personal settings: e-mail addresses | No (`.gitignore`) |
+| `local.yaml` | Your personal settings: the ntfy topic for notifications | No (`.gitignore`) |
 | `state.yaml` | Written by the program: the time of the last API update, and whether prices are read from the game | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
-### E-mail notifications (optional)
+### Notifications on your phone (optional)
 
-A price update (option 1, or **Atualizar preços…** in the window) can send an e-mail when it has read more than 20 prices in one market.
-1. Copy `config/local.example.yaml` to `config/local.yaml` and fill in `recipients`. The sender is always `dofusprofits@gmail.com`.
-2. Store that account's SMTP password (a Gmail *app password*) in the system keyring, once on each computer:
+A price update (option 1, or **Atualizar preços…** in the window) can notify your phone when it has read more than 20 prices in one market, so you can leave the program reading. Notifications go through [ntfy](https://ntfy.sh), which needs no account and no password:
+
+1. Install the ntfy app on your phone (Android or iOS; see [ntfy.sh](https://ntfy.sh)) and subscribe to a topic whose name nobody could guess: anyone who knows it can read your notifications. To make one up:
    ```bash
-   keyring set dofusprofits.smtp password
+   python -c "import secrets; print('dofus-profits-' + secrets.token_hex(8))"
    ```
+2. Copy `config/local.example.yaml` to `config/local.yaml` and set `topic` to that name. To use your own ntfy server instead of `ntfy.sh`, also set `server` (it must start with `https://`).
 
-Without `local.yaml`, no e-mail is sent. A failure to send is shown as a warning and does not stop the program.
+Without `local.yaml`, nothing is sent. A notification says which prices were read (for example, "Os preços dos recursos de ferreiro dos níveis 1-50 foram extraídos com sucesso"), and it passes through the ntfy server. A failure to send is shown as a warning and does not stop the program.
+
+**Upgrading from the e-mail notifications:** a `local.yaml` that still has `recipients` stops the program at start with a message saying what to change. Replace the `notifications` section as in `config/local.example.yaml`. The SMTP password stored in the system keyring (service `dofusprofits.smtp`) is no longer used, and you can delete it with your system's password manager.
 
 ### Where the data is kept
 
@@ -255,7 +258,7 @@ The backup copies the prices, recipes, catalogue and settings, checks each file 
 | "não encontrado (item aberto: …)" (not found, item opened: …) | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
 | "o item não está à venda no momento" (the item is not for sale right now) or "nenhuma oferta em nenhum lote" (no offer in any lot) | Nobody is selling the item now. Type a reference price, or read it again later: option 4 for craftable items, option 5 for resources (option 5 saves a **buy** price, even if the name is a piece of equipment) |
 | A price read wrong, or "não encontrado" (not found) with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |
-| No e-mail arrives | `config/local.yaml` or the password in the keyring is missing. See the warnings in the terminal |
+| No notification arrives | `config/local.yaml` is missing, or its `topic` differs from the one you subscribed to in the app. See the warnings in the terminal |
 
 ## ✅ Manual test (before using a new version)
 
@@ -312,7 +315,7 @@ Dofus-Profits/
 │   │   ├── io_utils.py      # Safe reading and writing of JSON and CSV
 │   │   ├── path_utils.py    # Where the data is
 │   │   └── clock.py         # The clock (replaced in the tests)
-│   ├── services/            # The outside world: the game, the API, e-mail, the clipboard; imports only models
+│   ├── services/            # The outside world: the game, the API, notifications, the clipboard; imports only models
 │   │   ├── auto.py          # Mouse, keyboard, screen capture and OCR
 │   │   ├── automation.py    # Automation safety (focus, F8, the mouse corner)
 │   │   ├── market_screen.py # Where the search, the result and the prices are in a capture
@@ -323,7 +326,7 @@ Dofus-Profits/
 │   │   ├── display_server.py # Detects a Wayland session
 │   │   ├── clipboard.py     # The clipboard (xclip on Wayland)
 │   │   ├── game_api.py      # Recipes and catalogue from the API
-│   │   └── mailer.py        # E-mail notifications
+│   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
 │   │   ├── refresh.py       # The price update (the rules of options 1, 4 and 5)
 │   │   ├── updates.py       # The steps of options 1, 4 and 5, market by market (terminal and window)

@@ -53,7 +53,7 @@ from ..models.path_utils import DataNotMovedError, check_data_moved
 from ..models.profession import Profession
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..services import automation
-from ..services.mailer import wait_for_pending_emails
+from ..services.notifier import wait_for_pending_notifications
 from .colors import LOSS_COLOR
 from .price_dialogs import PriceDialog, PriceListDialog
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
@@ -65,8 +65,8 @@ MIN_LEVEL, MAX_LEVEL = 1, 200
 Loader = Callable[[str, str], Profession]  # (server, profession) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
 
-# Time background e-mails get to finish when the window closes, as in the terminal
-EMAIL_EXIT_TIMEOUT_SECONDS = 15
+# Time background notifications get to finish when the window closes, as in the terminal
+NOTIFY_EXIT_TIMEOUT_SECONDS = 15
 
 
 def in_background(work: Callable[[], None]) -> None:
@@ -741,4 +741,4 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     try:
         return app.exec()
     finally:
-        wait_for_pending_emails(EMAIL_EXIT_TIMEOUT_SECONDS)
+        wait_for_pending_notifications(NOTIFY_EXIT_TIMEOUT_SECONDS)

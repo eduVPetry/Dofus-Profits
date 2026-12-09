@@ -8,7 +8,7 @@ Seams (all patched per test via ``monkeypatch``):
                    unknown names read as ``NOT_FOUND``; a value may also be a ``Reading``
 * desktop       -> ``terminal_update.automation_backend`` returns a ``FakeDesktop``: the real safety
                    session runs (focus wait, checkpoints, clipboard restore) on fake windows
-* notifications -> ``terminal_update.send_email_in_background`` records calls
+* notifications -> ``terminal_update.send_notification_in_background`` records calls
 * time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
 * persistence   -> the real JSON/CSV code, inside the per-test CWD (``tmp_path``)
 * output        -> ``terminal_options.display_items`` captured and parsed (``parse_items``)
@@ -273,7 +273,7 @@ class App:
             professions=["ferreiro", "alfaiate"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
         )
-        self.config.notifications = NotificationSettings(recipients=("dono@example.com",))
+        self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
         self.config.current_server = SERVER
 
         monkeypatch.setattr(builtins, "input", self.input)
@@ -285,7 +285,9 @@ class App:
         monkeypatch.setattr(terminal_update, "fetch_equipment_price", lambda n: self.market._fetch("equipamentos", n))
         monkeypatch.setattr(terminal_update, "fetch_resource_price", lambda n: self.market._fetch("recursos", n))
         monkeypatch.setattr(terminal_update, "fetch_consumable_price", lambda n: self.market._fetch("consumíveis", n))
-        monkeypatch.setattr(terminal_update, "send_email_in_background", lambda **kw: self.notifications.append(kw))
+        monkeypatch.setattr(
+            terminal_update, "send_notification_in_background", lambda **kw: self.notifications.append(kw)
+        )
         monkeypatch.setattr(terminal_options, "display_items", self.displayed.append)
         monkeypatch.setattr(clock, "now", self.clock)
 

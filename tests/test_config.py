@@ -257,7 +257,7 @@ def test_corrupt_state_is_reported(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------- per-user settings (local.yaml, never committed)
-def test_without_local_file_there_is_no_recipient(tmp_path: Path) -> None:
+def test_without_local_file_there_is_no_topic(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     assert load_config().notifications is None
 
@@ -268,17 +268,35 @@ def test_local_file_without_notifications_section(tmp_path: Path) -> None:
     assert load_config().notifications is None
 
 
-def test_notification_addresses_come_from_the_local_file(tmp_path: Path) -> None:
+def test_the_notification_topic_comes_from_the_local_file(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "local.yaml", "notifications:\n  recipients: [b@example.com, c@example.com]\n")
+    _write(tmp_path, "local.yaml", "notifications:\n  topic: dofus-profits-3f9a1c\n")
 
-    assert load_config().notifications == NotificationSettings(("b@example.com", "c@example.com"))
+    assert load_config().notifications == NotificationSettings(topic="dofus-profits-3f9a1c", server="https://ntfy.sh")
 
 
-def test_local_file_from_the_old_template_with_the_fixed_sender_still_loads(tmp_path: Path) -> None:
+def test_the_player_may_name_their_own_ntfy_server(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "local.yaml", "notifications:\n  sender: dofusprofits@gmail.com\n  recipients: [b@example.com]\n")
-    assert load_config().notifications == NotificationSettings(("b@example.com",))
+    _write(tmp_path, "local.yaml", "notifications:\n  topic: t\n  server: https://ntfy.example.com/\n")
+    assert load_config().notifications == NotificationSettings(topic="t", server="https://ntfy.example.com")
+
+
+@pytest.mark.parametrize(
+    "local",
+    [
+        "notifications:\n  recipients: [b@example.com]\n",
+        "notifications:\n  sender: dofusprofits@gmail.com\n  recipients: [b@example.com]\n",
+        "notifications:\n  topic: t\n  recipients: [b@example.com]\n",
+    ],
+    ids=["recipients", "old-template", "both"],
+)
+def test_a_local_file_from_the_e_mail_notifications_says_what_to_change(tmp_path: Path, local: str) -> None:
+    # Ignoring it would leave the player waiting for notifications that never come
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "local.yaml", local)
+    with pytest.raises(InvalidDataError) as excinfo:
+        load_config()
+    assert "ntfy" in excinfo.value.detail and "'topic'" in excinfo.value.detail
 
 
 def test_city_settings_left_in_old_files_are_ignored(tmp_path: Path) -> None:
@@ -291,13 +309,27 @@ def test_city_settings_left_in_old_files_are_ignored(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "local, message",
     [
-        ("notifications: [a@example.com]\n", "'notifications' deve ser um mapeamento"),
-        ("notifications:\n  sender: a@example.com\n  recipients: [b@example.com]\n", "o remetente é fixo"),
-        ("notifications:\n  recipients: []\n", "'notifications.recipients'"),
-        ("notifications:\n  recipients: [nao-e-email]\n", "'notifications.recipients'"),
-        ("notifications:\n  recipients: b@example.com\n", "'notifications.recipients'"),
+        ("notifications: [t]\n", "'notifications' deve ser um mapeamento"),
+        ("notifications:\n  server: https://ntfy.sh\n", "'notifications.topic'"),
+        ("notifications:\n  topic: ''\n", "'notifications.topic'"),
+        ("notifications:\n  topic: meu tópico\n", "'notifications.topic'"),
+        ("notifications:\n  topic: " + "a" * 65 + "\n", "'notifications.topic'"),
+        ("notifications:\n  topic: [t]\n", "'notifications.topic'"),
+        ("notifications:\n  topic: t\n  server: http://ntfy.sh\n", "'notifications.server'"),
+        ("notifications:\n  topic: t\n  server: ntfy.sh\n", "'notifications.server'"),
+        ("notifications:\n  topic: t\n  server: 443\n", "'notifications.server'"),
     ],
-    ids=["not-mapping", "other-sender", "no-recipient", "bad-address", "not-a-list"],
+    ids=[
+        "not-mapping",
+        "no-topic",
+        "empty-topic",
+        "spaces",
+        "too-long",
+        "not-text",
+        "unencrypted",
+        "no-scheme",
+        "number",
+    ],
 )
 def test_invalid_local_settings_are_reported(tmp_path: Path, local: str, message: str) -> None:
     _write(tmp_path, "config.yaml", SHARED)
@@ -315,11 +347,12 @@ def test_corrupt_local_file_is_reported(tmp_path: Path) -> None:
         load_config()
 
 
-def test_addresses_are_never_written_by_the_program(tmp_path: Path) -> None:
+def test_the_topic_is_never_written_by_the_program(tmp_path: Path) -> None:
+    # Whoever knows the topic can read the notifications: it stays in the git-ignored file
     shared = _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "local.yaml", "notifications:\n  recipients: [b@example.com]\n")
+    _write(tmp_path, "local.yaml", "notifications:\n  topic: segredo-3f9a1c\n")
 
     save_state(load_config())
 
-    assert "example.com" not in shared.read_text(encoding="utf-8")
-    assert "example.com" not in (tmp_path / "config" / "state.yaml").read_text(encoding="utf-8")
+    assert "segredo-3f9a1c" not in shared.read_text(encoding="utf-8")
+    assert "segredo-3f9a1c" not in (tmp_path / "config" / "state.yaml").read_text(encoding="utf-8")

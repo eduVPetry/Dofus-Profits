@@ -115,7 +115,7 @@ def get_config_path() -> Path:
 
 
 def get_local_config_path() -> Path:
-    """Per-user settings written by the user (git-ignored): e-mail addresses."""
+    """Per-user settings written by the user (git-ignored): the ntfy topic for notifications."""
     return get_absolute_path(Path("config/local.yaml"))
 
 

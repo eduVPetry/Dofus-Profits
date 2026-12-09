@@ -77,7 +77,7 @@ python scripts/check_stubs.py   # the hand-written types in typings/ match the l
 4. Run the checks above.
 5. Fill in the pull request template: what changed, why, and how you checked it.
 
-**Never commit** prices, recipes, game captures, `config/local.yaml`, `config/state.yaml`, e-mail addresses, passwords or other credentials. `.gitignore` covers the usual places; look at `git status` before each commit.
+**Never commit** prices, recipes, game captures, `config/local.yaml`, `config/state.yaml`, ntfy topics, e-mail addresses, passwords or other credentials. `.gitignore` covers the usual places; look at `git status` before each commit.
 
 ## Reporting a bug
 
