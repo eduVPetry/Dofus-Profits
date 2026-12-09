@@ -160,12 +160,12 @@ def test_nothing_is_offered_when_every_price_was_read(data: Profession) -> None:
     assert ("offer", "recursos") not in fake.steps
 
 
-# ---------------------------------------------------------------- the e-mail after a long run
+# ---------------------------------------------------------------- the notification after a long run
 NOTE = Notification(subject="assunto", text="texto")
 
 
 def _many(count: int) -> dict[str, int | Reading]:
-    """``count`` resources with prices, to pass the e-mail threshold."""
+    """``count`` resources with prices, to pass the notification threshold."""
     return {f"Recurso {i:02}": 10 + i for i in range(count)}
 
 

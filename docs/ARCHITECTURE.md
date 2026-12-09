@@ -17,7 +17,7 @@ main.py             Terminal menu: starts the program in the terminal
 window.py           Starts the desktop window
 app/
   models/           Data and rules: no screen, no game, no network
-  services/         The outside world: the game's screen, mouse and keyboard, the API, e-mail
+  services/         The outside world: the game's screen, mouse and keyboard, the API, notifications
   controllers/      The flow of a price update, shared by both interfaces
   views/            What the player sees: the window, and the terminal's input and output
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
@@ -36,7 +36,7 @@ packaging/          A proof that the window can be packaged with PyInstaller (it
 | Package | May use | Holds |
 |---|---|---|
 | `models` | nothing else in `app/` | Prices and recipes, the pricing and ranking rules, reading and writing the data files, configuration |
-| `services` | `models` | The game's screen, mouse, keyboard and clipboard, OCR, the recipe API, e-mail, which window has the focus |
+| `services` | `models` | The game's screen, mouse, keyboard and clipboard, OCR, the recipe API, notifications, which window has the focus |
 | `controllers` | `models`, `services` | The steps of a price update, and running them from the window in a background thread |
 | `views` | everything | The Qt window, the terminal's prompts and output |
 
@@ -75,7 +75,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `display_server.py` | Whether the session is Wayland |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
 | `game_api.py` | Downloading the recipes and the game's catalogue from the API |
-| `mailer.py` | E-mail notifications, sent in the background |
+| `notifier.py` | Notifications on the player's phone through ntfy, sent in the background |
 
 **controllers**
 
@@ -99,7 +99,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `render.py` | The terminal's output (Rich markup) and price formatting |
 | `refresh_cli.py` | The terminal's side of a price update: shows its events, asks for prices |
 | `terminal_options.py` | The terminal menu's options 1–5 |
-| `terminal_update.py` | The terminal's side of the update steps: questions, the game's readers, the desktop, e-mail |
+| `terminal_update.py` | The terminal's side of the update steps: questions, the game's readers, the desktop, notifications |
 
 ## Starting up
 
@@ -134,7 +134,7 @@ Options 1, 4 and 5 share one path, whichever interface starts them:
    - **Every other name** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`. Each price is saved the moment it is known.
    - **With reading off**, no session is opened and the whole market is typed.
 4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The terminal prints the events (`views/refresh_cli.py`), and the window writes them to its log (`views/update_log.py`) and progress bar.
-5. Names that could not be read are offered for typing at the end, once the whole market is done, so the player can leave the program reading and come back to it. Option 1 can also send an e-mail after many readings.
+5. Names that could not be read are offered for typing at the end, once the whole market is done, so the player can leave the program reading and come back to it. A price update (option 1) also notifies the player's phone after more than 20 prices read in one market.
 
 In the window, the update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Parar** stops the update at the next step.
 
@@ -169,7 +169,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 | `data/recipes/<profession>.json` | Item name → ingredients and quantities, and level (`RecipeEntry`), from the API or typed | No |
 | `data/game_data/*.csv` | The game's catalogue: every equipment, resource and consumable name, from the API | No |
 | `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
-| `config/local.yaml` | The player's e-mail recipients | No |
+| `config/local.yaml` | The player's ntfy topic for notifications | No |
 | `config/state.yaml` | When the recipes were last downloaded, and the reading switch | No |
 
 Until D-32 the data folders were inside `app/`. Data still found there would not be seen, so both interfaces refuse to start and name the folders to move (`path_utils.check_data_moved`), rather than carry on as if the player had no data. The backup script copies both places.
@@ -230,7 +230,6 @@ The decisions that shape the code:
 | D-8 | Prices that could not be read are offered for typing after the whole market is read |
 | D-9 | A missing recipe can be typed; a missing level is shown as unknown and never blocks a calculation |
 | D-10 | Esc is pressed only when an item window opened |
-| D-12 | E-mail is always sent from the project's account; its password is kept in the system keyring |
 | D-13 | Python 3.15 is the minimum |
 | D-20 | The interface will be translated (English, French, Spanish); Portuguese stays the default |
 | D-22 | Reading prices from the game is the player's choice; from the first release, typing the prices is the default |
@@ -243,3 +242,4 @@ The decisions that shape the code:
 | D-32 | The player's data is in `data/`, not inside `app/`; data left in the old place stops the program from starting |
 | D-33 | Comments and docstrings give the reason, not a code; every public name has a docstring |
 | D-34 | The README is in English; the interface stays in Portuguese |
+| D-35 | Notifications go to the player's phone through ntfy; there is no e-mail and no password |

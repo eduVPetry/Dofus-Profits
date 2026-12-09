@@ -29,8 +29,8 @@ from ..models.config import Config
 from ..models.io_utils import DataFileError
 from ..services import automation, clipboard
 from ..services.automation import AutomationAborted, AutomationUnavailable, Backend, Session
-from ..services.mailer import SMTPConfig, send_email_in_background
 from ..services.market_reading import Reading
+from ..services.notifier import send_notification_in_background
 from .refresh import Event, PriceRequest, RefreshIO
 from .updates import Notification, Stage, UpdateIO
 
@@ -266,14 +266,12 @@ class PriceUpdate:
         return answers
 
     def _notify(self, notification: Notification) -> None:
-        """Send the e-mail in the background, or log why none is sent."""
+        """Send the notification in the background, or log why none is sent."""
         settings = self.config.notifications
         if settings is None:
-            self._say(tr("(Notificação por e-mail não enviada: nenhum destinatário configurado em config/local.yaml.)"))
+            self._say(tr("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
             return
-        send_email_in_background(
-            config=SMTPConfig(), to=list(settings.recipients), subject=notification.subject, text=notification.text
-        )
+        send_notification_in_background(settings=settings, title=notification.subject, message=notification.text)
 
     def _stage(self, stage: Stage) -> None:
         """Log the stage that begins (the items, or their ingredients)."""

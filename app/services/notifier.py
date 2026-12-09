@@ -1,0 +1,64 @@
+"""Notifications on the player's phone, through ntfy (https://ntfy.sh).
+
+A long price update tells the player when it has finished, so they can leave the program reading.
+The player subscribes to a topic in the ntfy app and writes its name in ``config/local.yaml``;
+nothing else is needed: no account and no password. Whoever knows the topic can read what is sent
+to it, so the topic should be hard to guess.
+
+Failures are logged and never interrupt the application.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+
+import requests
+
+from ..models.config import NotificationSettings
+
+log = logging.getLogger(__name__)
+
+TIMEOUT_SECONDS = 15
+TAGS = ["moneybag"]  # the icon ntfy shows next to the message
+
+
+def send_notification(*, settings: NotificationSettings, title: str, message: str) -> bool:
+    """Publish one message to the topic. Returns True when the server accepted it; logs and returns False otherwise."""
+    # Published as JSON to the server's root, so the title and the message can hold any character
+    body = {"topic": settings.topic, "title": title, "message": message, "tags": TAGS}
+    try:
+        response = requests.post(f"{settings.server}/", json=body, timeout=TIMEOUT_SECONDS)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        log.warning("Notificação não enviada: %s: %s", exc.__class__.__name__, exc)
+        return False
+    return True
+
+
+_pending: list[threading.Thread] = []
+
+
+def send_notification_in_background(*, settings: NotificationSettings, title: str, message: str) -> threading.Thread:
+    """Send the notification in a background thread, so the update goes on meanwhile; failures are logged."""
+    t = threading.Thread(
+        target=send_notification,
+        kwargs={"settings": settings, "title": title, "message": message},
+        daemon=True,  # a hung server must not keep the process alive past wait_for_pending_notifications()
+        name="notifier",
+    )
+    _pending.append(t)
+    t.start()
+    return t
+
+
+def wait_for_pending_notifications(timeout: float) -> int:
+    """Give background sends up to ``timeout`` seconds in total. Returns how many are still running."""
+    deadline = time.monotonic() + timeout
+    for t in _pending:
+        t.join(max(0.0, deadline - time.monotonic()))
+    _pending[:] = [t for t in _pending if t.is_alive()]
+    if _pending:
+        log.warning("%d notificação(ões) ainda em envio foram abandonadas ao encerrar.", len(_pending))
+    return len(_pending)
