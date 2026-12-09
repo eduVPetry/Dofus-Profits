@@ -14,7 +14,7 @@ from app.models.path_utils import get_game_items_path
 
 CATALOGUE: dict[ItemId, GameItem] = {
     44: {"name": "Espada", "market": "equipment", "level": 7, "type": "Espada"},
-    45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha"},
+    45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha", "set": "Conjunto do Papatudo"},
     46: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},
     303: {"name": "Ferro", "market": "resources"},
     # The same name in two markets: each market's search finds only its own
@@ -28,6 +28,7 @@ def test_what_the_catalogue_says_about_an_item() -> None:
 
     assert (items.name(44), items.market(44), items.level(44)) == ("Espada", "equipment", 7)
     assert items.level(303) is None  # the API gave none
+    assert items.set_name(45) == "Conjunto do Papatudo" and items.set_name(44) is None and items.set_name(999) is None
     assert 44 in items and 999 not in items and len(items) == 6 and set(items) == set(CATALOGUE)
 
 

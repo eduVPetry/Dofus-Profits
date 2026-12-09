@@ -75,8 +75,21 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
         "equipments": {
             "items": [
                 {"ankama_id": 44, "name": "Espada de graveto", "level": 7, "type": {"name": "Espada", "id": 80}},
-                {"ankama_id": 45, "name": "Astuto", "level": 59, "type": {"name": "Varinha", "id": 65}},
-                {"ankama_id": 46, "name": "Astuto", "level": 100, "type": {"name": "Troféu", "id": 23}},
+                {
+                    "ankama_id": 45,
+                    "name": "Astuto",
+                    "level": 59,
+                    "type": {"name": "Varinha", "id": 65},
+                    "parent_set": {"id": 1, "name": "Conjunto do Papatudo"},
+                },
+                {
+                    "ankama_id": 46,
+                    "name": "Astuto",
+                    "level": 100,
+                    "type": {"name": "Troféu", "id": 23},
+                    "parent_set": None,
+                },
+                {"ankama_id": 47, "name": "Sem nome de conjunto", "parent_set": {"id": 2, "name": ""}},
             ]
         },
         "resources": {
@@ -94,8 +107,9 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
     assert game_api.build_game_items(data) == {
         44: {"name": "Espada de graveto", "market": "equipment", "level": 7, "type": "Espada"},
         # Two items sharing a name are both kept: by name, one would replace the other
-        45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha"},
-        46: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},
+        45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha", "set": "Conjunto do Papatudo"},
+        46: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},  # in no set
+        47: {"name": "Sem nome de conjunto", "market": "equipment"},
         303: {"name": "Ferro", "market": "resources"},
         305: {"name": "Nível inválido", "market": "resources"},
         900: {"name": "Pão", "market": "consumables", "level": 1, "type": "Pão"},

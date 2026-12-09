@@ -15,6 +15,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: app/views/terminal_settings.py
+msgid "  (no names)"
+msgstr "  (keine Namen)"
+
 #: main.py
 msgid " (current)"
 msgstr " (aktuell)"
@@ -31,6 +35,10 @@ msgstr "%d noch nicht gesendete Benachrichtigung(en) wurde(n) beim Beenden verwo
 #: app/views/window.py
 msgid "%v of %m"
 msgstr "%v von %m"
+
+#: app/views/window.py
+msgid "&Settings"
+msgstr "&Einstellungen"
 
 #: app/models/config.py
 msgid "'automation' must be true (read the prices from the game) or false (type them)"
@@ -89,8 +97,8 @@ msgstr "'thresholds' muss eine Zuordnung mit {keys} sein"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'thresholds.{key}' must be a whole number of hours greater than zero"
-msgstr "'thresholds.{key}' muss eine ganze Zahl von Stunden größer als null sein"
+msgid "'thresholds.{key}' must be a whole number of hours from {low} to {high}"
+msgstr "'thresholds.{key}' muss eine ganze Zahl von Stunden zwischen {low} und {high} sein"
 
 #: app/models/config.py
 #, python-brace-format
@@ -121,6 +129,11 @@ msgstr "(Stufe {level})"
 msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
 msgstr "(Benachrichtigung nicht gesendet: kein ntfy-Thema in config/local.yaml eingestellt.)"
 
+#: app/views/terminal_settings.py app/views/window.py
+#, python-brace-format
+msgid "(possible again in {wait})"
+msgstr "(wieder möglich in {wait})"
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid ", levels {first}-{last}"
@@ -139,6 +152,16 @@ msgstr "; und {count} weitere(s) Problem(e)"
 #, python-brace-format
 msgid "<Server: {server}>"
 msgstr "<Server: {server}>"
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "========== Blacklist ({language}) =========="
+msgstr "========== Blacklist ({language}) =========="
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "========== Blacklist: {market} ({language}) =========="
+msgstr "========== Blacklist: {market} ({language}) =========="
 
 #: app/views/ui.py
 msgid "========== Choose a profession =========="
@@ -172,6 +195,10 @@ msgstr "========== Server entfernen =========="
 msgid "========== Server =========="
 msgstr "========== Server =========="
 
+#: app/views/terminal_settings.py
+msgid "========== Settings =========="
+msgstr "========== Einstellungen =========="
+
 #: app/views/terminal_options.py
 msgid "========== Sort by =========="
 msgstr "========== Sortieren nach =========="
@@ -179,6 +206,23 @@ msgstr "========== Sortieren nach =========="
 #: app/views/render.py
 msgid "========== Unknown level (not ranked, not filtered by level) =========="
 msgstr "========== Unbekannte Stufe (nicht in der Rangliste, nicht nach Stufe gefiltert) =========="
+
+#: app/views/settings_dialog.py
+#, python-brace-format
+msgid ""
+"A price older than its threshold is read again in the next update. The recipes come from a free API shared by every "
+"player: they are never downloaded more often than every {hours} hours."
+msgstr ""
+"Ein Preis, der älter als sein Schwellenwert ist, wird bei der nächsten Aktualisierung neu gelesen. Die Rezepte kommen"
+" von einer kostenlosen API, die alle Spieler teilen: Sie werden höchstens alle {hours} Stunden heruntergeladen."
+
+#: app/views/settings_dialog.py
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: app/views/terminal_settings.py
+msgid "Add a name"
+msgstr "Namen hinzufügen"
 
 #: app/views/window.py main.py
 msgid "Add server"
@@ -236,7 +280,7 @@ msgstr "Automatisierung angehalten: {0}. {1}"
 msgid "Automation stopped: {reason}. {saved}"
 msgstr "Automatisierung angehalten: {reason}. {saved}"
 
-#: app/views/terminal_options.py app/views/ui.py main.py
+#: app/views/terminal_options.py app/views/terminal_settings.py app/views/ui.py main.py
 msgid "Back"
 msgstr "Zurück"
 
@@ -260,6 +304,19 @@ msgstr[1] "Sicherung erstellt: {n} Dateien geprüft in {folder}"
 #, python-brace-format
 msgid "Backup not made: {error}"
 msgstr "Sicherung nicht erstellt: {error}"
+
+#: app/views/settings_dialog.py
+msgid "Blacklist"
+msgstr "Blacklist"
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "Blacklist ({language})"
+msgstr "Blacklist ({language})"
+
+#: app/views/window.py
+msgid "Blacklist…"
+msgstr "Blacklist …"
 
 #: app/controllers/updates.py app/views/resource_table.py
 msgid "Buy price"
@@ -286,6 +343,10 @@ msgstr "Kaufpreise von {0} Ressourcen"
 #: app/views/terminal_options.py
 msgid "By name"
 msgstr "Nach Namen"
+
+#: app/views/settings_dialog.py
+msgid "Cancel"
+msgstr "Abbrechen"
 
 #: main.py
 msgid "Choose, add or remove a server"
@@ -340,6 +401,11 @@ msgstr "Preise bearbeiten …"
 msgid "Enter (or moving to another field) saves the price. Empty keeps the current price."
 msgstr "Enter (oder der Wechsel in ein anderes Feld) speichert den Preis. Leer behält den aktuellen Preis."
 
+#: app/controllers/settings.py app/views/terminal_settings.py
+#, python-brace-format
+msgid "Enter a whole number of hours from {low} to {high}."
+msgstr "Geben Sie eine ganze Zahl von Stunden zwischen {low} und {high} ein."
+
 #: app/views/ui.py
 msgid "Enter the level range (e.g. 1-200): "
 msgstr "Geben Sie den Stufenbereich ein (z. B. 1-200): "
@@ -393,6 +459,24 @@ msgstr "Alle Ressourcen"
 msgid "FOLDER"
 msgstr "ORDNER"
 
+#: app/views/settings_dialog.py
+msgid "Freshness thresholds"
+msgstr "Aktualitätsschwellen"
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "Freshness thresholds: {summary}"
+msgstr "Aktualitätsschwellen: {summary}"
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "Freshness thresholds: {summary}."
+msgstr "Aktualitätsschwellen: {summary}."
+
+#: app/views/window.py
+msgid "Freshness thresholds…"
+msgstr "Aktualitätsschwellen …"
+
 #: app/views/window.py
 msgid "Game language"
 msgstr "Spielsprache"
@@ -412,6 +496,10 @@ msgstr "Spielsprache: {language}"
 msgid "Game language: {language}. The item names are in that language; the prices were kept."
 msgstr "Spielsprache: {language}. Die Namen der Gegenstände sind in dieser Sprache; die Preise wurden behalten."
 
+#: app/views/terminal_settings.py
+msgid "Go back to the freshness thresholds and the blacklist of config/config.yaml? [Y/N] "
+msgstr "Zu den Aktualitätsschwellen und der Blacklist aus config/config.yaml zurückkehren? [J/N] "
+
 #: app/views/terminal_options.py
 msgid "Go on? [Y/N] "
 msgstr "Fortfahren? [J/N] "
@@ -420,6 +508,18 @@ msgstr "Fortfahren? [J/N] "
 #, python-brace-format
 msgid "Go to the {market} market."
 msgstr "Gehen Sie zum Verkaufsstand für {market}."
+
+#: app/controllers/settings.py
+msgid "Hours before a resource's buy price is updated again"
+msgstr "Stunden, bis der Kaufpreis einer Ressource erneut aktualisiert wird"
+
+#: app/controllers/settings.py
+msgid "Hours before an item's sell price is updated again"
+msgstr "Stunden, bis der Verkaufspreis eines Gegenstands erneut aktualisiert wird"
+
+#: app/controllers/settings.py
+msgid "Hours before the recipes are downloaded again at start"
+msgstr "Stunden, bis die Rezepte beim Start erneut heruntergeladen werden"
 
 #: app/models/io_utils.py
 msgid "ISO 8601 date"
@@ -482,6 +582,10 @@ msgstr ""
 msgid "Item"
 msgstr "Gegenstand"
 
+#: app/views/settings_dialog.py
+msgid "Item name, as the game writes it"
+msgstr "Name des Gegenstands, wie das Spiel ihn schreibt"
+
 #: app/models/game_items.py
 #, python-brace-format
 msgid "Item {id} (not in the catalogue)"
@@ -523,6 +627,10 @@ msgstr "Am profitabelsten:"
 msgid "Name of the new server (empty to go back): "
 msgstr "Name des neuen Servers (leer, um zurückzugehen): "
 
+#: app/views/terminal_settings.py
+msgid "Name to add, as the game writes it (empty to go back): "
+msgstr "Hinzuzufügender Name, wie das Spiel ihn schreibt (leer zum Zurückgehen): "
+
 #: app/views/terminal_update.py
 msgid "No click or key was sent. The prices can be typed by hand."
 msgstr "Es wurde kein Klick und keine Taste gesendet. Die Preise können von Hand eingegeben werden."
@@ -538,6 +646,11 @@ msgstr "Keine Daten zum Sichern gefunden."
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr "Kein Gegenstand bringt zu den aktuellen Preisen Gewinn."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "No item of the {market} market is called {name}."
+msgstr "Kein Gegenstand des Marktes {market} heißt {name}."
 
 #: app/views/window.py
 msgid "No resources are listed."
@@ -728,13 +841,21 @@ msgstr "Bereit, die Preise für {market} zu lesen? [Eingabe j/J] "
 msgid "Recent prices are kept."
 msgstr "Aktuelle Preise bleiben erhalten."
 
-#: app/services/game_api.py app/views/window.py
+#: app/services/game_api.py app/views/terminal_settings.py app/views/window.py
 msgid "Recipes updated from the API."
 msgstr "Rezepte über die API aktualisiert."
 
 #: app/views/window.py
 msgid "Reload"
 msgstr "Neu laden"
+
+#: app/views/terminal_settings.py
+msgid "Remove a name"
+msgstr "Namen entfernen"
+
+#: app/views/settings_dialog.py
+msgid "Remove selected"
+msgstr "Auswahl entfernen"
 
 #: app/views/window.py main.py
 msgid "Remove server"
@@ -791,17 +912,25 @@ msgstr "Ressourcen (\"[res1] [res2] [res3] ...\") zum Aktualisieren: "
 msgid "Resources without a price were not listed"
 msgstr "Ressourcen ohne Preis wurden nicht aufgelistet"
 
+#: app/views/settings_dialog.py
+msgid "Restore defaults"
+msgstr "Standardwerte wiederherstellen"
+
+#: app/views/terminal_settings.py
+msgid "Restore the default settings"
+msgstr "Standardeinstellungen wiederherstellen"
+
 #: app/models/ranking.py
 msgid "Return on investment (ROI)"
 msgstr "Kapitalrendite (ROI)"
 
-#: app/views/price_dialogs.py
+#: app/views/price_dialogs.py app/views/settings_dialog.py
 msgid "Save"
 msgstr "Speichern"
 
 #: app/views/window.py
-msgid "Search item"
-msgstr "Gegenstand suchen"
+msgid "Search item or set"
+msgstr "Gegenstand oder Set suchen"
 
 #: app/views/window.py
 msgid "Search resource"
@@ -846,6 +975,18 @@ msgstr "Server {0} hinzugefügt."
 #, python-brace-format
 msgid "Server {0} removed from the list."
 msgstr "Server {0} aus der Liste entfernt."
+
+#: app/views/settings_dialog.py
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: app/views/window.py
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#: main.py
+msgid "Settings: freshness thresholds, blacklist, recipe update"
+msgstr "Einstellungen: Aktualitätsschwellen, Blacklist, Rezeptaktualisierung"
 
 #: app/views/window.py
 msgid "Sort by"
@@ -912,6 +1053,10 @@ msgstr ""
 msgid "The data was not loaded"
 msgstr "Die Daten wurden nicht geladen"
 
+#: app/views/terminal_settings.py
+msgid "The default settings are back."
+msgstr "Die Standardeinstellungen sind wiederhergestellt."
+
 #: app/views/terminal_options.py
 msgid ""
 "The game's catalogue has not been downloaded yet, and names are looked up in it. Open the program with internet "
@@ -935,6 +1080,10 @@ msgstr "Die Sprache der Texte des Programms; die des Spiels ändert sich nicht"
 #: app/views/window.py
 msgid "The language you play in: the item names are downloaded in it. The prices are kept"
 msgstr "Die Sprache, in der Sie spielen: Die Namen der Gegenstände werden in ihr heruntergeladen. Die Preise bleiben erhalten"
+
+#: app/views/terminal_settings.py
+msgid "The list has no names."
+msgstr "Die Liste enthält keine Namen."
 
 #: app/views/price_dialogs.py
 #, python-brace-format
@@ -1007,6 +1156,15 @@ msgstr "Die Preise einiger Einträge aus {0} wurden nicht gelesen. Eingeben?"
 msgid "The prices of some {market} were not found. Type them by hand? [Y/N] "
 msgstr "Die Preise einiger Einträge aus {market} wurden nicht gefunden. Von Hand eingeben? [J/N] "
 
+#: app/views/settings_dialog.py
+#, python-brace-format
+msgid ""
+"The prices of these names are always typed, never read from the game: the market's search may open another item, or "
+"the name may be misread. The list is the game language's: {language}."
+msgstr ""
+"Die Preise dieser Namen werden immer eingegeben, nie aus dem Spiel gelesen: Die Marktsuche könnte einen anderen "
+"Gegenstand öffnen, oder der Name könnte falsch gelesen werden. Die Liste gehört zur Spielsprache: {language}."
+
 #: app/views/window.py
 msgid "The program says which market to open in the game."
 msgstr "Das Programm sagt, welchen Verkaufsstand Sie im Spiel öffnen sollen."
@@ -1033,6 +1191,16 @@ msgstr "Das Rezept von {item} fehlt. Sein Rezept muss hinzugefügt werden."
 msgid "The recipe update was interrupted"
 msgstr "Die Aktualisierung der Rezepte wurde unterbrochen"
 
+#: app/controllers/recipes.py app/views/window.py
+#, python-brace-format
+msgid "The recipes can be updated from the API again in {wait}."
+msgstr "Die Rezepte können in {wait} wieder über die API aktualisiert werden."
+
+#: app/views/terminal_settings.py app/views/window.py
+#, python-brace-format
+msgid "The recipes could not be updated from the API: {error}. The local data was kept."
+msgstr "Die Rezepte konnten nicht über die API aktualisiert werden: {error}. Die lokalen Daten wurden beibehalten."
+
 #: app/views/window.py
 msgid "The recipes could not be updated: an unexpected error. The local data was kept and will be used."
 msgstr ""
@@ -1043,6 +1211,15 @@ msgstr ""
 #, python-brace-format
 msgid "The server list was not saved: {0}"
 msgstr "Die Serverliste wurde nicht gespeichert: {0}"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The settings were not saved: {0}"
+msgstr "Die Einstellungen wurden nicht gespeichert: {0}"
+
+#: app/views/settings_dialog.py
+msgid "The thresholds and this game language's blacklist of config/config.yaml"
+msgstr "Die Schwellenwerte und die Blacklist dieser Spielsprache aus config/config.yaml"
 
 #: app/views/window.py
 msgid "The update did not start"
@@ -1059,6 +1236,10 @@ msgstr "Das Fenster schließt sich, wenn die Aktualisierung der Rezepte fertig i
 #: app/views/window.py
 msgid "The window was not opened"
 msgstr "Das Fenster wurde nicht geöffnet"
+
+#: app/views/terminal_settings.py
+msgid "Their prices are always typed, never read from the game."
+msgstr "Ihre Preise werden immer eingegeben, nie aus dem Spiel gelesen."
 
 #: app/views/window.py
 msgid "Then click the Dofus window: the reading starts."
@@ -1139,6 +1320,10 @@ msgstr "Die Preise von {0} ausgewählten Gegenstand/Gegenständen und ihren Zuta
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr "Die Preise von {0} Gegenständen für {1} der Stufe {2}-{3} und ihren Zutaten aktualisieren?"
 
+#: app/views/terminal_settings.py app/views/window.py
+msgid "Update the recipes from the API now"
+msgstr "Rezepte jetzt über die API aktualisieren"
+
 #: app/views/window.py
 msgid "Updates the buy prices of the resources listed; recent ones are kept"
 msgstr "Aktualisiert die Kaufpreise der aufgelisteten Ressourcen; aktuelle bleiben erhalten"
@@ -1155,7 +1340,7 @@ msgstr "Aktualisiert den Verkaufspreis der ausgewählten Gegenstände und die Pr
 msgid "Updating the recipes from the API."
 msgstr "Rezepte werden über die API aktualisiert."
 
-#: app/views/window.py
+#: app/views/terminal_settings.py app/views/window.py
 msgid "Updating the recipes from the API…"
 msgstr "Rezepte werden über die API aktualisiert …"
 
@@ -1388,6 +1573,11 @@ msgstr "geöffneter Gegenstand: \"{title}\""
 #: app/services/market_reading.py
 msgid "item title unreadable"
 msgstr "Titel des Gegenstands unlesbar"
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "items {items} h, resources {resources} h, recipes {recipes} h"
+msgstr "Gegenstände {items} h, Ressourcen {resources} h, Rezepte {recipes} h"
 
 #: app/models/professions.py
 msgid "jeweller"
@@ -1663,15 +1853,47 @@ msgstr "{0}: {1} von {2} Preisen eingegeben."
 msgid "{count} {profession} recipe(s) without a known level are left out of the range."
 msgstr "{count} Rezept(e) für {profession} ohne bekannte Stufe sind nicht im Bereich enthalten."
 
+#: app/controllers/recipes.py
+#, python-brace-format
+msgid "{hours} h {minutes:02d} min"
+msgstr "{hours} Std. {minutes:02d} Min."
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "{key} key pressed"
 msgstr "Taste {key} gedrückt"
 
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "{label} ({low} to {high}, now {current}; empty keeps it): "
+msgstr "{label} ({low} bis {high}, jetzt {current}; leer behält den Wert): "
+
 #: app/views/refresh_cli.py
 #, python-brace-format
 msgid "{label} of [{name}]"
 msgstr "{label} von [{name}]"
+
+#: app/controllers/recipes.py
+#, python-brace-format
+msgid "{minutes} minute"
+msgid_plural "{minutes} minutes"
+msgstr[0] "{minutes} Minute"
+msgstr[1] "{minutes} Minuten"
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "{name} added: its price will be typed."
+msgstr "{name} hinzugefügt: Sein Preis wird eingegeben."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "{name} is already on the list."
+msgstr "{name} steht bereits auf der Liste."
+
+#: app/views/terminal_settings.py
+#, python-brace-format
+msgid "{name} removed: its price will be read from the game again."
+msgstr "{name} entfernt: Sein Preis wird wieder aus dem Spiel gelesen."
 
 #: app/controllers/updates.py
 #, python-brace-format
