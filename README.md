@@ -237,7 +237,7 @@ Without `local.yaml`, nothing is sent. Notifications pass through the ntfy serve
 The data is in the repository's `data/` folder, whatever folder the program is started from:
 - `data/prices/<server>/`: prices, by the game's item id;
 - `data/game/`: the item catalogue (each item's name, market, level and type) and the recipes, by item id;
-- `data/servers/`, `data/recipes/`, `data/game_data/`: the same data in the old form, by item name. The program no longer uses them: `data/servers/` is only read once, to convert your prices, and the download still writes the other two for now. They are never changed or deleted.
+- `data/servers/`, `data/recipes/`, `data/game_data/`: the same data in the old form, by item name. The program no longer uses them: `data/servers/` is only read once, to convert your prices, and the other two are no longer read or written. They are never changed or deleted: you may keep them or delete them yourself.
 
 **Upgrading to prices by item id:** the prices used to be saved by the item's name, but two items may have the same name, and the names change with the game's language. The first start of this version (in the terminal or the window) finds the servers whose prices are still saved by name, says what it will do and asks first. On yes, it:
 1. backs up your data in `~/DofusProfits-backups/<date-time>` (as `scripts/backup_data.py` does);
@@ -346,7 +346,7 @@ Dofus-Profits/
 │   │   ├── price_copy.py    # The copy of the prices to the form keyed by item id
 │   │   ├── backup.py        # Backups of the data, each file checked
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
-│   │   ├── io_utils.py      # Safe reading and writing of JSON and CSV
+│   │   ├── io_utils.py      # Safe reading and writing of JSON
 │   │   ├── path_utils.py    # Where the data is
 │   │   └── clock.py         # The clock (replaced in the tests)
 │   ├── services/            # The outside world: the game, the API, notifications, the clipboard; imports only models
