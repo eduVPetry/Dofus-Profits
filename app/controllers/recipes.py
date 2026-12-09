@@ -7,14 +7,21 @@ downloaded. Each download brings every language's names, so changing the game's 
 reads the catalogue already there (``change_game_language``), and prices are kept, being by item id.
 When the API cannot be reached, the local files are kept and used, and the time of the last download
 is left as it was, so the next start tries again. Each interface words the outcome itself.
+
+The player may also ask for a download (``update_recipes_on_request``), as after a game update. The
+API is free and public, so a request is refused within ``API_COOLDOWN_HOURS`` of the last download,
+and within ``API_RETRY_MINUTES`` of a failed one; the threshold itself is never shorter than the
+cooldown (``app/models/config.py``).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime, timedelta
 
 from ..models import clock
-from ..models.config import Config, save_state
+from ..models.config import API_COOLDOWN_HOURS, API_RETRY_MINUTES, Config, save_state
+from ..models.i18n import _, ngettext
 from ..models.languages import GAME_LANGUAGES
 from ..models.path_utils import get_game_items_path
 from ..models.pricing import is_fresh
@@ -38,17 +45,68 @@ def recipes_outdated(config: Config) -> bool:
 
 def update_recipes(config: Config, download: Callable[[], None]) -> ApiError | None:
     """Download the recipes and record when, in state.yaml. Returns the API's error when it could
-    not be reached: the local files are kept and ``last_api_update`` is unchanged.
+    not be reached: the local files are kept and ``last_api_update`` is unchanged. The attempt is
+    recorded either way (``last_api_attempt``), for the wait before the next request.
 
     A file that cannot be written raises ``DataFileError``.
     """
+    config.last_api_attempt = clock.now()
     try:
         download()
     except ApiError as error:
+        save_state(config)
         return error
-    config.last_api_update = clock.now()
+    config.last_api_update = config.last_api_attempt
     save_state(config)
     return None
+
+
+def _wait_after(last: datetime | None, wait: timedelta) -> timedelta:
+    """What is left of ``wait`` after the time ``last``; never more than ``wait`` itself, even when
+    the computer's clock was set back."""
+    if last is None:
+        return timedelta(0)
+    left = last + wait - clock.now()
+    return max(timedelta(0), min(wait, left))
+
+
+def recipes_update_wait(config: Config) -> timedelta:
+    """How long until the player may ask for a download; zero when they may now. Never while the
+    catalogue is missing in some language: the program cannot work without it."""
+    if not catalogue_downloaded():
+        return timedelta(0)
+    return max(
+        _wait_after(config.last_api_update, timedelta(hours=API_COOLDOWN_HOURS)),
+        _wait_after(config.last_api_attempt, timedelta(minutes=API_RETRY_MINUTES)),
+    )
+
+
+class RecipesUpdateTooSoon(Exception):
+    """The player asked for a download before the wait was over; the message says how long is left."""
+
+    def __init__(self, wait: timedelta) -> None:
+        self.wait = wait
+        super().__init__(
+            _("The recipes can be updated from the API again in {wait}.").format(wait=duration_label(wait))
+        )
+
+
+def update_recipes_on_request(config: Config, download: Callable[[], None]) -> ApiError | None:
+    """The download the player asked for: ``update_recipes``, unless the wait since the last one is
+    not over (``recipes_update_wait``), which raises ``RecipesUpdateTooSoon`` and downloads nothing."""
+    wait = recipes_update_wait(config)
+    if wait > timedelta(0):
+        raise RecipesUpdateTooSoon(wait)
+    return update_recipes(config, download)
+
+
+def duration_label(wait: timedelta) -> str:
+    """A wait as the player reads it, rounded up to the minute: "3 h 05 min", "12 min"."""
+    minutes = max(1, -(-int(wait.total_seconds()) // 60))
+    hours, minutes = divmod(minutes, 60)
+    if not hours:
+        return ngettext("{minutes} minute", "{minutes} minutes", minutes).format(minutes=minutes)
+    return _("{hours} h {minutes:02d} min").format(hours=hours, minutes=minutes)
 
 
 def change_game_language(config: Config, language: str) -> bool:

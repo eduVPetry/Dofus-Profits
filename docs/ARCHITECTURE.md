@@ -62,7 +62,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `languages.py` | The game languages the program knows, and the default |
 | `i18n.py` | The interface's language: `_()`, `ngettext`, `pgettext` and `N_()` over Python's `gettext` |
 | `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `GameItem`, `IdRecipeEntry`) |
-| `game_items.py` | `GameItems`: the game's catalogue by item id (name, market, level, type); how each item is shown (`label`) and ordered (`order`), the items a typed name may mean (`matching`), and the names one market's search cannot tell apart (`shared_in_market`) |
+| `game_items.py` | `GameItems`: the game's catalogue by item id (name, market, level, type, set); how each item is shown (`label`) and ordered (`order`), the items a typed name may mean (`matching`), and the names one market's search cannot tell apart (`shared_in_market`) |
 | `game_recipes.py` | Every profession's recipes by item id, and every ingredient some recipe uses |
 | `io_utils.py` | Reading and writing JSON safely: atomic writes, and a clear error instead of an empty file when one is damaged |
 | `config.py` | `Config`: the settings from `config/*.yaml` |
@@ -90,7 +90,8 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`; returns the API's error, so each interface words it) and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, so each interface words it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
+| `settings.py` | The thresholds and the game language's blacklist the player sets, for both interfaces: `change_settings` (both at once), `change_thresholds`, `add_to_blacklist` (the name as the catalogue writes it: `blacklisted_name`), `remove_from_blacklist`, `restore_default_settings`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`, for both interfaces: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The interface supplies `UpdateIO` |
@@ -100,8 +101,9 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`), the choices at the top, the two tabs, and the price updates with their questions |
-| `ranking_table.py` | `RankingTable`: the ranked items in groups, their search and selection |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings, the choices at the top, the two tabs, and the price updates with their questions |
+| `settings_dialog.py` | `SettingsDialog`: the thresholds and the game language's blacklist, saved together with Save |
+| `ranking_table.py` | `RankingTable`: the ranked items in groups, their search (by the item's name or its set's) and selection |
 | `resource_table.py` | `ResourceTable`: the resource prices, in the order the headers choose |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `colors.py` | The window's colours |
@@ -110,6 +112,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `render.py` | The terminal's output (Rich markup) and price formatting |
 | `refresh_cli.py` | The terminal's side of a price update: shows its events, asks for prices |
 | `terminal_options.py` | The terminal menu's options 1–5, and the item a typed name means (`choose_item`: the player chooses when several items match) |
+| `terminal_settings.py` | The terminal menu's Settings (`settings_menu`): the thresholds, the blacklist, the recipe update asked for |
 | `terminal_update.py` | The terminal's side of the update steps: questions, the game's readers, the desktop, notifications |
 
 ## Starting up
@@ -118,9 +121,17 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 **Window** (`python window.py`): `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
+### The recipe API's cooldown
+
+One download asks the API for every game language's catalogue, page by page, so the player cannot make it run often:
+
+- `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field and the terminal's question refuse less.
+- A download the player asks for (Settings) is refused within `API_COOLDOWN_HOURS` of the last download that ended well, and within `API_RETRY_MINUTES` (30) of a failed one: the API may be refusing too many requests. The refusal says how long is left, and the window's menu entry is off until then.
+- The wait is never longer than the cooldown, even when the computer's clock was set back. It does not apply while some game language's catalogue is missing, since the program cannot work without it. The download at start follows the threshold only, as before: a failed one is tried again at the next start.
+
 ## The terminal menu
 
-The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation`, `choose_game_language`, `choose_interface_language` and `quit` (`main.py`). This is what each does, and where it is in the window:
+The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation`, `choose_game_language`, `choose_interface_language` (`main.py`), `settings_menu` (`app/views/terminal_settings.py`) and `quit` (`main.py`). This is what each does, and where it is in the window:
 
 | Option | Menu text (in English) | What it does | In the window |
 |---|---|---|---|
@@ -133,7 +144,8 @@ The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.p
 | 7 | Automatic price reading | Turns reading prices from the game on or off | The **Read prices from the game automatically** switch |
 | 8 | Game language | Chooses the game's language: its names are shown, from the catalogue the last download brought; nothing is downloaded, and the prices are kept (by item id) | The **Game language** list, next to the server |
 | 9 | Program language | Chooses the language of the program's own texts, apart from the game's: used at once, and saved | The **Program language** list, next to the game's |
-| 10 | Quit | Quits | Closing the window |
+| 10 | Settings: freshness thresholds, blacklist, recipe update | Changes the freshness thresholds and the game language's blacklist (saved in `state.yaml`), downloads the recipes now unless the last download is recent, or brings `config.yaml`'s values back | The menu bar's **Settings**: **Freshness thresholds…** and **Blacklist…** (one dialog, two tabs, with **Restore defaults**), and **Update the recipes from the API now** |
+| 11 | Quit | Quits | Closing the window |
 
 ## How a price update runs
 
@@ -183,7 +195,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API or typed | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
-| `config/state.yaml` | When the recipes were last downloaded, the reading switch, the game's and the interface's languages, and the player's servers once they changed `config.yaml`'s list | No |
+| `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages; and the player's servers, thresholds and blacklists (a game language's at a time) once they changed `config.yaml`'s | No |
 
 A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups.
 
@@ -251,7 +263,8 @@ The decisions that shape the code:
 - Prices are stored by the game's item id. Names shared by two items of one market are always typed, shown with the item's level.
 - The interface's language and the game's language are two settings: English (the default for both), Portuguese, French, Spanish and German. The interface's texts are written in English in the code; every other language is a translation, and every text a player reads is translated, the backup script's too. The tests read the program in English.
 - Every game language's names are downloaded at once, on the usual schedule; changing the language downloads nothing.
-- A blacklist per game language, editable by the player.
+- A blacklist per game language, editable by the player; its names are kept as the catalogue writes them.
+- The recipe API is free and shared: it is asked at most every 12 hours, whether the player asks for a download or sets a shorter threshold (see below).
 - The player adds and removes servers; a removed server's prices are kept.
 - The code, the settings and the data files name professions and markets in English.
 - No compatibility with older versions' files: every player starts from a fresh clone.

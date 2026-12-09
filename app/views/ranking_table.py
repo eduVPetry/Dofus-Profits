@@ -23,6 +23,11 @@ from .render import bracketed, format_price, missing_inputs
 
 # Columns of the table
 NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
+# The data each item's name cell keeps besides its text: the item's id (group headers have none), a
+# group header's title, and the set the item belongs to, normalized for the search ("" for none)
+ITEM_ROLE = Qt.ItemDataRole.UserRole
+TITLE_ROLE = Qt.ItemDataRole.UserRole + 1
+SET_ROLE = Qt.ItemDataRole.UserRole + 2
 NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
 # These sorts are chosen by clicking the column's header, the others in the window's box.
 # The first click shows the best on top; a second click on the same header turns it around.
@@ -79,7 +84,7 @@ class RankingTable(QTreeWidget):
         if not rows:
             return
         header = QTreeWidgetItem(self, [f"{title} ({len(rows)})"])
-        header.setData(NAME, Qt.ItemDataRole.UserRole + 1, title)  # the count changes with the search
+        header.setData(NAME, TITLE_ROLE, title)  # the count changes with the search
         header.setFirstColumnSpanned(True)
         font = header.font(NAME)
         font.setBold(True)
@@ -101,7 +106,10 @@ class RankingTable(QTreeWidget):
         cells[ROI] = "" if roi is None else _("{roi}%").format(roi=format_decimal(roi, 2))
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
-        item.setData(NAME, Qt.ItemDataRole.UserRole, row.item)  # group headers have none
+        item.setData(NAME, ITEM_ROLE, row.item)  # group headers have none
+        item.setData(NAME, SET_ROLE, normalize_name(row.set_name or ""))
+        if row.set_name:
+            item.setToolTip(NAME, row.set_name)  # why a search for the set shows it
         selected, current = self._kept
         if row.item == current:  # the item Edit prices acts on, without changing the selection
             self.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
@@ -115,9 +123,10 @@ class RankingTable(QTreeWidget):
         item.setForeground(PROFIT, QBrush(QColor(color)))
 
     def search(self, text: str) -> None:
-        """Hide the items whose name does not have ``text`` (the brackets do not count); a group without
-        one is hidden, and its count says how many are shown. Only what is shown changes, never what
-        is updated."""
+        """Hide the items whose name does not have ``text`` (the brackets do not count), unless the name
+        of their set has it: a set's name, or part of it, shows the set's items. A group without one is
+        hidden, and its count says how many are shown. Only what is shown changes, never what is
+        updated."""
         wanted = normalize_name(text)
         for i in range(self.topLevelItemCount()):
             header = self.topLevelItem(i)
@@ -126,10 +135,10 @@ class RankingTable(QTreeWidget):
             shown = 0
             for row in rows:
                 assert row is not None
-                row.setHidden(wanted not in normalize_name(row.text(NAME)))
+                row.setHidden(wanted not in normalize_name(row.text(NAME)) and wanted not in row.data(NAME, SET_ROLE))
                 shown += not row.isHidden()
             header.setHidden(shown == 0)
-            title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
+            title, total = header.data(NAME, TITLE_ROLE), len(rows)
             count = str(total) if shown == total else _("{shown} of {total}").format(shown=shown, total=total)
             header.setText(NAME, f"{title} ({count})")
 
@@ -137,13 +146,13 @@ class RankingTable(QTreeWidget):
         """The item of the selected row, or None (nothing selected, or a group header)."""
         row = self.currentItem()
         chosen = row is not None and row.isSelected() and not row.isHidden()
-        item = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and chosen else None
+        item = row.data(NAME, ITEM_ROLE) if row is not None and chosen else None
         return item if isinstance(item, int) else None
 
     def selected_items(self) -> list[ItemId]:
         """The items of the selected rows that are shown (group headers are not items). A row the search
         hides is left out: nothing hidden is updated."""
-        items = [row.data(NAME, Qt.ItemDataRole.UserRole) for row in self.selectedItems() if not row.isHidden()]
+        items = [row.data(NAME, ITEM_ROLE) for row in self.selectedItems() if not row.isHidden()]
         return [item for item in items if isinstance(item, int)]
 
     def shown(self) -> dict[str, list[str]]:

@@ -128,8 +128,9 @@ def _item_id(value: object) -> ItemId | None:
 
 
 def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
-    """Every item with an id and a name, by its id: its market (from its category), and its level
-    and type when the API gives them."""
+    """Every item with an id and a name, by its id: its market (from its category), and its level,
+    type and set when the API gives them. An item's set comes with it (``parent_set``), the same as
+    the API's set list (``/sets``) says, so the sets need no download of their own."""
     items: dict[ItemId, GameItem] = {}
     for category, payload in data.items():
         for item in payload.get("items", []):
@@ -143,6 +144,9 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
             item_type = (item.get("type") or {}).get("name")
             if isinstance(item_type, str) and item_type:
                 entry["type"] = item_type
+            item_set = (item.get("parent_set") or {}).get("name")  # only equipment belongs to sets
+            if isinstance(item_set, str) and item_set:
+                entry["set"] = item_set
             items[item_id] = entry
     return items
 

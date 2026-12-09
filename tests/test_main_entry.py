@@ -43,7 +43,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     refreshed: list[bool] = []
     monkeypatch.setattr(main, "download_from_api", lambda: refreshed.append(True))
-    app.input.push(["1", "10"])  # server draco, then "Encerrar"
+    app.input.push(["1", "11"])  # server draco, then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -57,7 +57,7 @@ def test_the_program_starts_in_the_language_saved_before_reading_anything(
 ) -> None:
     app.config.interface_language = "fr"
     app.write_config()
-    app.input.push(["1", "10"])
+    app.input.push(["1", "11"])
 
     with pytest.raises(SystemExit):
         main.run()
@@ -70,13 +70,13 @@ def test_a_new_player_starts_in_english(app: App, capsys: pytest.CaptureFixture[
     state = get_state_path()
     state.write_text(state.read_text(encoding="utf-8").replace("interface_language: en\n", ""), encoding="utf-8")
     assert "interface_language" not in state.read_text(encoding="utf-8")  # nothing chosen yet
-    app.input.push(["1", "10"])
+    app.input.push(["1", "11"])
 
     with pytest.raises(SystemExit):
         main.run()
 
     out = capsys.readouterr().out
-    assert "========== Server ==========" in out and "10. Quit\n" in out
+    assert "========== Server ==========" in out and "11. Quit\n" in out
     assert "Program language: English" in out
 
 
@@ -97,7 +97,7 @@ def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: py
     app.clock.advance(hours=25)
     refreshed: list[bool] = []
     monkeypatch.setattr(main, "download_from_api", lambda: refreshed.append(True))
-    app.input.push(["1", "10"])
+    app.input.push(["1", "11"])
 
     with pytest.raises(SystemExit):
         main.run()
@@ -118,7 +118,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
 
     monkeypatch.setattr(game_api, "make_session", lambda: object())
     monkeypatch.setattr(game_api, "fetch_json", offline)
-    app.input.push(["1", "10"])
+    app.input.push(["1", "11"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -150,7 +150,7 @@ def test_ctrl_c_during_an_operation_returns_to_the_menu(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(main, "option3", interrupted)
-    app.input.push(["1", "3", "10"])  # server, "View resource prices" (interrupted), then "Quit"
+    app.input.push(["1", "3", "11"])  # server, "View resource prices" (interrupted), then "Quit"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -179,7 +179,7 @@ def test_automation_abort_returns_to_the_menu(
         raise AutomationAborted("F8 key pressed", StopCause.ABORT_KEY)
 
     monkeypatch.setattr(main, "option5", aborted)
-    app.input.push(["1", "5", "10"])
+    app.input.push(["1", "5", "11"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()

@@ -21,7 +21,7 @@ professions:
 thresholds:
   item_update_hours: 12
   resource_update_hours: 2
-  api_update_hours: 24
+  api_update_hours: 24 # at least 12: the recipe API is free and shared by every player
 
 # The names always typed rather than read from the game, per game language (pt, en, fr, es):
 # the names OCR misreads differ by language. A language without a list types none.

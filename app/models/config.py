@@ -6,8 +6,9 @@ Three files under ``<data root>/config`` (see app/models/path_utils.py):
 * ``local.yaml``  — per-user settings written by the user, git-ignored: the ntfy topic
   that notifications go to. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
-  of the last API refresh, whether prices are read from the game, the game's language and
-  the interface's (the player's choices, switched in the menu). Optional.
+  of the last API refresh and of the last attempt, whether prices are read from the game, the
+  game's language and the interface's, and the player's own servers, thresholds and blacklists
+  once they changed config.yaml's (the player's choices, made in the menu). Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
 with the file it is in.
@@ -45,6 +46,18 @@ class Thresholds:
     item_update_hours: int
     resource_update_hours: int
     api_update_hours: int
+
+
+# The recipes come from a free public API, and one download asks it for every game language's
+# catalogue, page by page. It is never asked again within this many hours of the last download,
+# whether the player asks for it or sets a shorter threshold.
+API_COOLDOWN_HOURS = 12
+# A request after a failed download waits this long: the API may be refusing too many requests
+API_RETRY_MINUTES = 30
+# The longest a threshold may be: a month
+THRESHOLD_MAX_HOURS = 720
+# The fewest hours each threshold may be
+THRESHOLD_MIN_HOURS = {"item_update_hours": 1, "resource_update_hours": 1, "api_update_hours": API_COOLDOWN_HOURS}
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,9 +99,12 @@ class Config:
     servers: list[str] = field(default_factory=list)  # the player's (state.yaml), else config.yaml's
     default_servers: list[str] = field(default_factory=list)  # config.yaml's: a new player's list
     professions: list[str] = field(default_factory=list)
-    thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))
-    last_api_update: datetime | None = None
+    thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))  # the player's, else config.yaml's
+    default_thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))  # config.yaml's
+    last_api_update: datetime | None = None  # the last download that ended well
+    last_api_attempt: datetime | None = None  # the last download started, whether it ended well or not
     blacklists: dict[str, Blacklists] = field(default_factory=dict)  # per game language; none: nothing always typed
+    default_blacklists: dict[str, Blacklists] = field(default_factory=dict)  # config.yaml's
     notifications: NotificationSettings | None = None
     automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
     game_language: str = GAME_LANGUAGE_DEFAULT  # the game's language (state.yaml): the names shown, typed and read
@@ -177,7 +193,8 @@ _THRESHOLD_KEYS = ("item_update_hours", "resource_update_hours", "api_update_hou
 
 
 def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
-    """The ``thresholds`` section: each age must be a positive whole number of hours."""
+    """The ``thresholds`` section: each age a whole number of hours between its least
+    (``THRESHOLD_MIN_HOURS``: the API's at least its cooldown) and a month."""
     value = raw.get("thresholds")
     if not isinstance(value, dict):
         problems.append(_("'thresholds' must be a mapping with {keys}").format(keys=", ".join(_THRESHOLD_KEYS)))
@@ -188,8 +205,13 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     hours: list[int] = []
     for key in _THRESHOLD_KEYS:
         v = value.get(key)
-        if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
-            problems.append(_("'thresholds.{key}' must be a whole number of hours greater than zero").format(key=key))
+        low = THRESHOLD_MIN_HOURS[key]
+        if not isinstance(v, int) or isinstance(v, bool) or not low <= v <= THRESHOLD_MAX_HOURS:
+            problems.append(
+                _("'thresholds.{key}' must be a whole number of hours from {low} to {high}").format(
+                    key=key, low=low, high=THRESHOLD_MAX_HOURS
+                )
+            )
             v = 0
         hours.append(v)
     return Thresholds(*hours)
@@ -252,12 +274,16 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
                 unknown=", ".join(unknown), known=", ".join(PROFESSION_TO_ITEM_TYPE)
             )
         )
+    thresholds = _thresholds(raw, problems)
+    blacklists = _blacklists(raw, problems)
     config = Config(
         servers=servers,
         default_servers=list(servers),
         professions=professions,
-        thresholds=_thresholds(raw, problems),
-        blacklists=_blacklists(raw, problems),
+        thresholds=thresholds,
+        default_thresholds=thresholds,
+        blacklists=dict(blacklists),
+        default_blacklists=blacklists,
     )
     _raise_if_problems(path, problems)
     return config
@@ -328,6 +354,10 @@ def load_config() -> Config:
     state = _read_yaml_mapping(state_path, required=False) or {}
     problems: list[str] = []
     last_api_update = _timestamp(state, "last_api_update", problems)
+    last_api_attempt = _timestamp(state, "last_api_attempt", problems)
+    # The player's own, once they changed config.yaml's; a blacklist replaces only its language's
+    thresholds = _thresholds(state, problems) if "thresholds" in state else None
+    blacklists = _blacklists(state, problems)
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
         problems.append(_("'automation' must be true (read the prices from the game) or false (type them)"))
@@ -343,6 +373,10 @@ def load_config() -> Config:
         interface_language = INTERFACE_LANGUAGE_DEFAULT
     _raise_if_problems(state_path, problems)
     config.last_api_update = last_api_update
+    config.last_api_attempt = last_api_attempt
+    if thresholds is not None:
+        config.thresholds = thresholds
+    config.blacklists.update(blacklists)
     config.automation = automation
     config.game_language = game_language
     config.interface_language = interface_language
@@ -375,6 +409,7 @@ def save_state(config: Config) -> None:
     )
     state: dict[str, Any] = {
         "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,
+        "last_api_attempt": config.last_api_attempt.isoformat() if config.last_api_attempt else None,
         "automation": config.automation,  # read prices from the game; switched in the menu
         "game_language": config.game_language,  # switched in the menu
         "interface_language": config.interface_language,  # switched in the menu
@@ -382,5 +417,14 @@ def save_state(config: Config) -> None:
     # Only once the player added or removed one: until then, config.yaml's list is followed
     if config.servers != config.default_servers:
         state["servers"] = list(config.servers)
+    if config.thresholds != config.default_thresholds:
+        state["thresholds"] = {key: getattr(config.thresholds, key) for key in _THRESHOLD_KEYS}
+    changed = {
+        language: {market: list(getattr(names, market)) for market in BLACKLIST_MARKETS}
+        for language, names in config.blacklists.items()
+        if names != config.default_blacklists.get(language, Blacklists())
+    }
+    if changed:
+        state["blacklists"] = changed
     yaml.dump(state, stream)
     atomic_write_text(get_state_path(), stream.getvalue())
