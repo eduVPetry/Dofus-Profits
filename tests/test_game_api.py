@@ -49,7 +49,7 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
     # The autouse `_isolated_cwd` fixture makes tmp_path the CWD: data/ is written inside it, never in the real data
     def fake_fetch_json(session: object, url: str, params: object) -> dict[str, list[dict[str, Any]]]:
         if "equipment" in url:
-            hat = {"ankama_id": 1, "name": "Chapéu Teste", "level": 100, "type": {"name": "Chapéu"}}
+            hat = {"ankama_id": 1, "name": "Chapéu Teste", "level": 100, "type": {"name": "Chapéu", "id": 27}}
             return {"items": [{**hat, "recipe": [{"item_ankama_id": 10, "quantity": 3}]}]}
         return {"items": [{"ankama_id": 10, "name": "Lã de Papatudo"}]}
 
@@ -76,8 +76,8 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
         "equipments": {
             "items": [
                 {"ankama_id": 44, "name": "Espada de graveto", "level": 7, "type": {"name": "Espada", "id": 80}},
-                {"ankama_id": 45, "name": "Astuto", "level": 59, "type": {"name": "Varinha"}},
-                {"ankama_id": 46, "name": "Astuto", "level": 100, "type": {"name": "Troféu"}},
+                {"ankama_id": 45, "name": "Astuto", "level": 59, "type": {"name": "Varinha", "id": 65}},
+                {"ankama_id": 46, "name": "Astuto", "level": 100, "type": {"name": "Troféu", "id": 23}},
             ]
         },
         "resources": {
@@ -89,7 +89,7 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
                 {"ankama_id": 305, "name": "Nível inválido", "level": "1", "type": {"name": ""}},
             ]
         },
-        "consumables": {"items": [{"ankama_id": 900, "name": "Pão", "level": 1, "type": {"name": "Pão"}}]},
+        "consumables": {"items": [{"ankama_id": 900, "name": "Pão", "level": 1, "type": {"name": "Pão", "id": 88}}]},
     }
 
     assert game_api.build_game_items(data) == {
@@ -109,7 +109,7 @@ def test_build_recipes_by_id_keeps_each_crafted_item_with_its_known_ingredients(
             {
                 "ankama_id": 1,
                 "name": "Espada",
-                "type": {"name": "Espada"},
+                "type": {"name": "Espada", "id": 80},
                 "recipe": [
                     {"item_ankama_id": 303, "quantity": 3},
                     {"item_ankama_id": 999, "quantity": 1},  # not in the catalogue: left out, as an unnamed one is
@@ -120,25 +120,41 @@ def test_build_recipes_by_id_keeps_each_crafted_item_with_its_known_ingredients(
             {
                 "ankama_id": 2,
                 "name": "Espada",
-                "type": {"name": "Espada"},
+                "type": {"name": "Espada", "id": 80},
                 "recipe": [{"item_ankama_id": 303, "quantity": 5}],
             },
             {
                 "ankama_id": 3,
                 "name": "Sem profissão",
-                "type": {"name": "Tipo desconhecido"},
+                "type": {"name": "Tipo desconhecido", "id": 9999},
                 "recipe": [{"item_ankama_id": 303, "quantity": 1}],
             },
-            {"ankama_id": 4, "name": "Sem receita", "type": {"name": "Espada"}, "recipe": []},
+            {"ankama_id": 4, "name": "Sem receita", "type": {"name": "Espada", "id": 80}, "recipe": []},
             {
                 "ankama_id": 5,
                 "name": "Só desconhecidos",
-                "type": {"name": "Espada"},
+                "type": {"name": "Espada", "id": 80},
                 "recipe": [{"item_ankama_id": 999, "quantity": 1}],
             },
-            {"name": "Sem id", "type": {"name": "Espada"}, "recipe": [{"item_ankama_id": 303, "quantity": 1}]},
+            {
+                "name": "Sem id",
+                "type": {"name": "Espada", "id": 80},
+                "recipe": [{"item_ankama_id": 303, "quantity": 1}],
+            },
+            # A type given by name only: its profession is not known (the name depends on the language)
+            {
+                "ankama_id": 7,
+                "name": "Tipo só por nome",
+                "type": {"name": "Espada"},
+                "recipe": [{"item_ankama_id": 303}],
+            },
             # After every item left out, the next is still read
-            {"ankama_id": 6, "name": "Machado", "type": {"name": "Machado"}, "recipe": [{"item_ankama_id": 303}]},
+            {
+                "ankama_id": 6,
+                "name": "Machado",
+                "type": {"name": "Machado", "id": 73},
+                "recipe": [{"item_ankama_id": 303}],
+            },
         ]
     }
     resources = {"items": [{"ankama_id": 303, "name": "Ferro"}]}
@@ -160,7 +176,7 @@ GOOD_API: dict[str, Any] = {
                 "ankama_id": 1,
                 "name": "Espada",
                 "level": 10,
-                "type": {"name": "Espada"},
+                "type": {"name": "Espada", "id": 80},
                 "recipe": [{"item_ankama_id": 2, "quantity": 3}],
             }
         ]
@@ -246,3 +262,19 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
         game_api.download_from_api()
 
     assert not Path("data/game").exists()
+
+
+def test_the_recipes_are_sorted_alike_whatever_the_language_of_the_download() -> None:
+    # The API names a type in the game's language; its id is the same in every one
+    def payload(sword: str, iron: str, kind: str) -> dict[str, Any]:
+        recipe = [{"item_ankama_id": 2, "quantity": 3}]
+        weapon = {"ankama_id": 1, "name": sword, "type": {"name": kind, "id": 80}, "recipe": recipe}
+        return {"equipments": {"items": [weapon]}, "resources": {"items": [{"ankama_id": 2, "name": iron}]}}
+
+    portuguese, english = payload("Espada", "Ferro", "Espada"), payload("Sword", "Iron", "Sword")
+
+    by_language = [
+        game_api.build_recipes_by_id(game_api.build_game_items(data), *data.values()) for data in (portuguese, english)
+    ]
+    assert by_language[0] == by_language[1] and by_language[0]["ferreiro"] == {1: {"recipe": {2: 3}}}
+    assert game_api.build_game_items(english)[1]["type"] == "Sword"  # the type's name, in the game's language
