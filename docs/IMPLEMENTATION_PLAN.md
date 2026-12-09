@@ -836,6 +836,21 @@ No behaviour changes: the loaders check the same fields with the same messages. 
 
 Planted mistakes (a renamed parameter, a wrong default, a misspelt function, an enum declared as a class, a parameter added) were each refused. Under the project's mypy settings `stubtest` passed all of them, so the script gives it settings of its own. **Next (its own pull request):** `app/services/desktop.py` loads Xlib, jeepney and pygetwindow with `import_module`, so about ten calls there are unchecked, in a module only a real desktop runs. Xlib now has types; jeepney and pygetwindow need stubs here.
 
+#### The desktop adapter typed (`app/services/desktop.py`, owner, 2026-12-08) — done (this pull request)
+
+`desktop.py` asks the system which window has the focus: pygetwindow on Windows, Xlib on X11, jeepney (D-Bus, to KWin) on Wayland. It loaded the three with `import_module`, so every call on them was `Any`; the module runs only on a real desktop and is left out of coverage, so a typo there showed only in use.
+
+| Change | Files |
+|---|---|
+| Plain imports inside the same functions (as lazy as before, and failing the same way: the import of pygetwindow stays inside its `try`) | `app/services/desktop.py` |
+| Xlib through typeshed's `types-python-xlib`; the root window declared as Xlib's `Window`, since the screen's fields are untyped there | `app/services/desktop.py` |
+| Stubs for pygetwindow and jeepney (neither has a typeshed package), only what the module calls; enums in full | `typings/pygetwindow/`, `typings/jeepney/` |
+| `scripts/check_stubs.py` checks each library where it can be imported (pygetwindow on Windows, jeepney on Linux), and compares each enum, member by member, since stubtest does not; CI runs it on both systems | `scripts/check_stubs.py`, `.github/workflows/ci.yml` |
+| deptry sees the three imports now, so its exceptions for them are gone | `pyproject.toml` |
+| The jeepney bus tests fake the connection at `jeepney.io.blocking.open_dbus_connection` | `tests/test_desktop.py` |
+
+Nine planted mistakes in `desktop.py` (four on Xlib calls, one on pygetwindow, four on jeepney: among them an atom's name given for its number, a timeout given as text, a misspelt header field, a name that may be None) are each refused by mypy on both systems; before, all passed. Writing the jeepney stub showed why enums are declared in full: with one member, mypy took the check for D-Bus signals as unreachable. **Not caught, by the library's design:** a misspelt method of Xlib's `Display`, which takes any name (Xlib adds methods at run time), and an attribute a stub invents on an object (stubtest cannot see attributes set in `__init__`).
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |
