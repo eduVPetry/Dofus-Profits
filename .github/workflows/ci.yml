@@ -123,9 +123,8 @@ jobs:
         shell: bash
         run: uv pip install --system -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
       - name: Run Pytest
-        # In parallel, one worker per CPU (pytest-xdist): pytest-cov combines the workers' coverage,
-        # so the threshold applies to the whole suite as before. Not in addopts: mutmut runs pytest too
-        run: pytest -n auto
+        # In parallel, one worker per CPU, as addopts in pyproject.toml asks
+        run: pytest
       - name: Check typings/ against the libraries
         # On each system: pygetwindow is imported on Windows only, jeepney installed on Linux only
         run: python scripts/check_stubs.py

@@ -40,7 +40,7 @@ DOFUS_PROFITS_DATA=~/dofus-profits-sandbox python main.py
 CI runs all of them: the tests and the stub check on Linux and on Windows, the rest on Linux. A pull request is merged only when they all pass.
 
 ```bash
-pytest                          # the tests, with coverage (the run fails below 95 %)
+pytest                          # the tests in parallel, with coverage (the run fails below 95 %)
 ruff check .                    # lint, including a docstring on every public name
 ruff format .                   # formatting
 mypy --platform linux .         # strict types, as on Linux
@@ -49,6 +49,8 @@ deptry .                        # the dependencies declared match the imports
 python scripts/check_stubs.py   # the hand-written types in typings/ match the libraries
 python scripts/translations.py  # after changing an interface text: the translation files follow
 ```
+
+`pytest` runs one worker per CPU (pytest-xdist). For a single file or test, `pytest -n0 --no-cov tests/test_game_items.py` is quicker: starting the workers takes about a second.
 
 `mutmut run` (mutation testing) is not part of CI. It is worth running on a change to pricing, ranking or market reading: it checks that the tests would notice a broken rule. It mutates only the critical code, listed in `only_mutate` in `pyproject.toml` (about 7 minutes); empty that list for a run on the whole of `app/`.
 
