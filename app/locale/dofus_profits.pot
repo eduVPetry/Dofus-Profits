@@ -80,6 +80,10 @@ msgid "'notifications.topic' deve ser o nome de um tópico do ntfy: letras, núm
 msgstr ""
 
 #: app/models/config.py
+msgid "'servers' deve ser uma lista não vazia de nomes de servidor diferentes"
+msgstr ""
+
+#: app/models/config.py
 #, python-brace-format
 msgid "'thresholds' deve ser um mapeamento com {keys}"
 msgstr ""
@@ -166,6 +170,10 @@ msgid "========== Ordenar por =========="
 msgstr ""
 
 #: main.py
+msgid "========== Remover servidor =========="
+msgstr ""
+
+#: main.py
 msgid "========== Servidor =========="
 msgstr ""
 
@@ -218,6 +226,11 @@ msgid ""
 "Volte ao computador para continuar."
 msgstr ""
 
+#: app/views/window.py
+#, python-brace-format
+msgid "A lista de servidores não foi salva: {0}"
+msgstr ""
+
 #: app/views/terminal_options.py
 #, python-brace-format
 msgid "A receita de [{item}] está faltando. É necessário adicionar sua receita."
@@ -235,6 +248,10 @@ msgstr ""
 #: app/views/window.py
 #, python-brace-format
 msgid "Abra o mercado de {0} no jogo e clique em Pronto."
+msgstr ""
+
+#: app/views/window.py main.py
+msgid "Adicionar servidor"
 msgstr ""
 
 #: app/controllers/updates.py
@@ -494,7 +511,7 @@ msgid "Erro em um arquivo de dados: {0}"
 msgstr ""
 
 #: main.py
-msgid "Escolher servidor"
+msgid "Escolher, adicionar ou remover servidor"
 msgstr ""
 
 #: app/views/ui.py
@@ -735,6 +752,19 @@ msgid ""
 "Deseja continuar mesmo assim?"
 msgstr ""
 
+#: app/models/servers.py
+#, python-brace-format
+msgid "Nome de servidor inválido: use letras e números, com um espaço ou hífen entre as palavras, até {max} caracteres."
+msgstr ""
+
+#: main.py
+msgid "Nome do novo servidor (vazio para voltar): "
+msgstr ""
+
+#: app/views/window.py
+msgid "Nome do servidor:"
+msgstr ""
+
 #: app/services/notifier.py
 #, python-format
 msgid "Notificação não enviada: %s: %s"
@@ -824,12 +854,21 @@ msgstr ""
 msgid "O idioma em que você joga: os nomes dos itens são baixados nele. Os preços são mantidos"
 msgstr ""
 
+#: app/models/servers.py
+#, python-brace-format
+msgid "O nome {0} não pode ser usado: o Windows o reserva."
+msgstr ""
+
 #: app/views/terminal_options.py
 msgid "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
 msgstr ""
 
 #: app/views/window.py
 msgid "O programa diz qual mercado abrir no jogo."
+msgstr ""
+
+#: app/controllers/servers.py app/views/window.py main.py
+msgid "O único servidor da lista não pode ser removido."
 msgstr ""
 
 #: main.py
@@ -1088,6 +1127,26 @@ msgstr ""
 msgid "Reler preços selecionados"
 msgstr ""
 
+#: app/views/window.py
+msgid "Remover o servidor escolhido da lista; os preços dele não são apagados"
+msgstr ""
+
+#: app/views/window.py main.py
+msgid "Remover servidor"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for adicionado de novo."
+msgstr ""
+
+#: main.py
+#, python-brace-format
+msgid ""
+"Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for adicionado de novo. "
+"[S/N] "
+msgstr ""
+
 #: app/views/ui.py
 msgid "Responda S (sim) ou N (não)."
 msgstr ""
@@ -1102,6 +1161,16 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Servidor"
+msgstr ""
+
+#: app/views/window.py main.py
+#, python-brace-format
+msgid "Servidor {0} adicionado."
+msgstr ""
+
+#: app/views/window.py main.py
+#, python-brace-format
+msgid "Servidor {0} removido da lista."
 msgstr ""
 
 #: app/views/window.py
@@ -1552,6 +1621,11 @@ msgstr ""
 #: app/views/ui.py
 #, python-brace-format
 msgid "um número inteiro entre {low} e {high}"
+msgstr ""
+
+#: app/controllers/servers.py
+#, python-brace-format
+msgid "{0} já está na lista de servidores."
 msgstr ""
 
 #: app/views/window.py

@@ -12,17 +12,19 @@ from collections.abc import Callable
 from sys import exit
 
 from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
+from app.controllers.servers import add_server, remove_server, server_prices_dir
 from app.models.config import Config, load_config, save_state, saved_interface_language
 from app.models.i18n import INTERFACE_LANGUAGES, N_, _, set_language
 from app.models.io_utils import DataFileError
 from app.models.languages import GAME_LANGUAGES
 from app.models.path_utils import DataNotMovedError, check_data_moved
+from app.models.servers import ServerRefused, server_label
 from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
 from app.services.notifier import wait_for_pending_notifications
 from app.views.terminal_conversion import convert_prices
 from app.views.terminal_options import option1, option2, option3, option4, option5
-from app.views.ui import get_integer_input
+from app.views.ui import get_bool_input, get_integer_input, show_error
 
 # ----------------------------------------------------------------------------- the menu
 
@@ -103,20 +105,74 @@ def quit(config: Config) -> None:
 
 
 def choose_server(config: Config) -> None:
-    """Ask which server's prices to use; the last entry leaves the program."""
-    print(_("========== Servidor =========="))
+    """Ask which server's prices to use. Servers can be added and removed here, after which the list
+    is shown again; the last entry leaves the program."""
+    while True:
+        print(_("========== Servidor =========="))
+        count = len(config.servers)
+        for i, server in enumerate(config.servers, start=1):
+            print(f"{i}. {server_label(server)}")
+        print(f"{count + 1}. {_('Adicionar servidor')}")
+        print(f"{count + 2}. {_('Remover servidor')}")
+        print(f"{count + 3}. {_('Encerrar')}\n")
+        option = get_integer_input("", low=1, high=count + 3)
+        if option <= count:
+            config.current_server = config.servers[option - 1]
+            return
+        if option == count + 1:
+            ask_new_server(config)
+        elif option == count + 2:
+            ask_server_to_remove(config)
+        else:
+            quit(config)
+
+
+def ask_new_server(config: Config) -> None:
+    """Ask a new server's name until one can be added, or none is typed."""
+    while True:
+        text = input(_("Nome do novo servidor (vazio para voltar): ")).strip()
+        if not text:
+            print()
+            return
+        try:
+            name = add_server(config, text)
+        except ServerRefused as refused:
+            show_error(str(refused))
+            continue
+        print(_("Servidor {0} adicionado.").format(server_label(name)) + "\n")
+        return
+
+
+def ask_server_to_remove(config: Config) -> None:
+    """Ask which server to take off the list, then confirm; its prices are kept."""
+    if len(config.servers) <= 1:
+        show_error(_("O único servidor da lista não pode ser removido."))
+        print()
+        return
+    print(_("========== Remover servidor =========="))
     for i, server in enumerate(config.servers, start=1):
-        print(f"{i}. {server.capitalize()}")
-    print(f"{len(config.servers) + 1}. {_('Encerrar')}\n")
-    server_option = get_integer_input("", low=1, high=len(config.servers) + 1)
-    if server_option == len(config.servers) + 1:
-        quit(config)
-    config.current_server = config.servers[server_option - 1]
+        print(f"{i}. {server_label(server)}")
+    back = len(config.servers) + 1
+    print(f"{back}. {_('Voltar')}\n")
+    option = get_integer_input("", low=1, high=back)
+    if option == back:
+        return
+    server = config.servers[option - 1]
+    question = _(
+        "Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for "
+        "adicionado de novo. [S/N] "
+    ).format(server_label(server), server_prices_dir(server))
+    if not get_bool_input(question):
+        return
+    remove_server(config, server)
+    if config.current_server == server:
+        config.current_server = ""
+    print(_("Servidor {0} removido da lista.").format(server_label(server)) + "\n")
 
 
 def menu(config: Config) -> int:
     """Show the menu and return the option chosen."""
-    print("\n" + _("<Servidor: {server}>").format(server=config.current_server.capitalize()))
+    print("\n" + _("<Servidor: {server}>").format(server=server_label(config.current_server)))
     labels = [_(label) for label in MENU_LABELS]
     labels[6] = labels[6].format(state=automation_label(config))
     labels[7] = labels[7].format(language=GAME_LANGUAGES[config.game_language])
@@ -133,7 +189,7 @@ MENU_LABELS = (
     N_("Ver preços de recursos"),
     N_("Reler preços de venda de itens"),
     N_("Reler preços de compra de recursos"),
-    N_("Escolher servidor"),
+    N_("Escolher, adicionar ou remover servidor"),
     N_("Leitura automática de preços: {state}"),
     N_("Idioma do jogo: {language}"),
     N_("Idioma do programa: {language}"),

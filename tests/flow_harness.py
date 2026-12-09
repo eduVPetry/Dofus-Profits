@@ -374,6 +374,7 @@ class App:
         self.displayed: list[str] = []
         self.config = Config(
             servers=[SERVER],
+            default_servers=[SERVER],
             professions=["ferreiro", "alfaiate"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
         )
@@ -509,6 +510,7 @@ class App:
             f"  api_update_hours: {c.thresholds.api_update_hours}\n"
         )
         atomic_write_text(get_config_path(), text)
+        c.default_servers = list(c.servers)  # config.yaml's list, as load_config reads it
         save_state(c)
 
     def write_recipes(self, profession: str, recipes: Records) -> None:
