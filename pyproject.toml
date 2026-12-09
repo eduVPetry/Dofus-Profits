@@ -67,6 +67,13 @@ omit = [
 [tool.mutmut]
 # mutmut 3 setting names (the old ones were mutmut 2's and were silently ignored).
 source_paths = ["app"]
+# Only the critical code, the rules a broken change would cost the player money or control over the
+# input: about 850 mutants in 7 minutes (the whole of app/, about 6,000 in 10). Empty it for a full run
+only_mutate = [
+  "app/models/pricing.py", "app/models/ranking.py", "app/models/price_book.py", "app/models/price_copy.py",
+  "app/models/profession.py", "app/models/numbers.py", "app/services/market_reading.py",
+  "app/services/automation.py",
+]
 # Not mutated: they need a desktop (as in the coverage omit list), or have no logic. Nor the Qt window:
 # mutmut wraps each function in one taking *args, so Qt hands a slot the signal's arguments
 do_not_mutate = [
