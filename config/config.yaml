@@ -23,46 +23,50 @@ thresholds:
   resource_update_hours: 2
   api_update_hours: 24
 
-resources_blacklist:
-  - Ágata
-  - Água-marinha
-  - Âmbar
-  - Aveia
-  - Beladona
-  - Cevada
-  - Concentrado de floresta
-  - Ferro
-  - Floco de neve
-  - Kola
-  - Kralamor
-  - Lã de Papamute
-  - Limão
-  - Linho
-  - Lúpulo
-  - Ouro
-  - Pedra do Smagador
-  - Pepita
-  - Rubi
-  - Safira
-  - Trigo
+# The names always typed rather than read from the game, per game language (pt, en, fr, es):
+# the names OCR misreads differ by language. A language without a list types none.
+blacklists:
+  pt:
+    resources:
+      - Ágata
+      - Água-marinha
+      - Âmbar
+      - Aveia
+      - Beladona
+      - Cevada
+      - Concentrado de floresta
+      - Ferro
+      - Floco de neve
+      - Kola
+      - Kralamor
+      - Lã de Papamute
+      - Limão
+      - Linho
+      - Lúpulo
+      - Ouro
+      - Pedra do Smagador
+      - Pepita
+      - Rubi
+      - Safira
+      - Trigo
 
-equipment_blacklist:
-  - Amuleto
-  - Amuleto Ementar
-  - Arakapacete
-  - Asas de madeira
-  - Astuto
-  - Corvocapa
-  - Dragolira
-  - Entravador
-  - Fugitivo
-  - Jogador
-  - Koloss
-  - Observador
-  - Pá do Professor Xa
-  - Sortudo
-  - Tanganiglu
-  - Viajante
+    equipment:
+      - Amuleto
+      - Amuleto Ementar
+      - Arakapacete
+      - Asas de madeira
+      - Astuto
+      - Corvocapa
+      - Dragolira
+      - Entravador
+      - Fugitivo
+      - Jogador
+      - Koloss
+      - Observador
+      - Pá do Professor Xa
+      - Sortudo
+      - Tanganiglu
+      - Viajante
 
-consumables_blacklist:
-  - Poção de lembrança
+    consumables:
+      - Poção de lembrança

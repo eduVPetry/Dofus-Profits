@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from app.models.config import Config, NotificationSettings, Thresholds, load_config, save_state
+from app.models.config import Blacklists, Config, NotificationSettings, Thresholds, load_config, save_state
 from app.models.io_utils import CorruptDataFileError, DataFileReadError, DataFileWriteError, InvalidDataError
 
 SHARED = """\
@@ -22,12 +22,17 @@ thresholds:
   item_update_hours: 12
   resource_update_hours: 24
   api_update_hours: 6
-resources_blacklist:
-  - madeira-podrë
-equipment_blacklist:
-  - chapéu-rüim
-consumables_blacklist:
-  - poção-estragada
+blacklists:
+  pt:
+    resources:
+      - madeira-podrë
+    equipment:
+      - chapéu-rüim
+    consumables:
+      - poção-estragada
+  fr:
+    resources:
+      - bois-pourri
 """
 
 
@@ -48,17 +53,41 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.servers == ["talkasha", "rafal"]
     assert cfg.professions == ["alfaiate", "ferreiro"]
     assert cfg.thresholds == Thresholds(12, 24, 6)
-    assert cfg.resources_blacklist == ["madeira-podrë"]
-    assert cfg.equipment_blacklist == ["chapéu-rüim"]
-    assert cfg.consumables_blacklist == ["poção-estragada"]
+    assert cfg.blacklist == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
+    assert cfg.game_language == "pt"
     assert cfg.current_server == ""
     assert cfg.last_api_update is None and cfg.notifications is None
 
 
 def test_blacklists_are_optional(tmp_path: Path) -> None:
-    text = SHARED.split("resources_blacklist:")[0]
+    text = SHARED.split("blacklists:")[0]
     _write(tmp_path, "config.yaml", text)
-    assert load_config().equipment_blacklist == []
+    assert load_config().blacklist == Blacklists()
+
+
+def test_the_blacklist_is_the_game_languages(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    cfg = load_config()
+
+    cfg.game_language = "fr"
+    assert cfg.blacklist == Blacklists(resources=["bois-pourri"])
+    cfg.game_language = "en"  # no list: nothing always typed
+    assert cfg.blacklist == Blacklists()
+
+
+def test_a_language_listed_without_names_types_none(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED.split("blacklists:")[0] + "blacklists:\n  pt:\n")
+    assert load_config().blacklist == Blacklists()
+
+
+def test_the_blacklists_of_older_files_are_portugueses(tmp_path: Path) -> None:
+    old = "resources_blacklist:\n  - madeira-podrë\nequipment_blacklist:\n  - chapéu-rüim\n"
+    _write(tmp_path, "config.yaml", SHARED.split("blacklists:")[0] + old)
+    cfg = load_config()
+
+    assert cfg.blacklist == Blacklists(resources=["madeira-podrë"], equipment=["chapéu-rüim"])
+    cfg.game_language = "en"
+    assert cfg.blacklist == Blacklists()
 
 
 def test_the_real_repository_config_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,16 +121,22 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' deve ser"),
         ("  api_update_hours: 6\n", "  api_update_hours: 6\n  extra_hours: 1\n", "chaves desconhecidas: extra_hours"),
         ("thresholds:", "thresholds_old:", "'thresholds' deve ser um mapeamento"),
-        ("equipment_blacklist:\n  - chapéu-rüim", "equipment_blacklist: chapéu-rüim", "'equipment_blacklist' deve ser"),
+        ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' deve ser"),
         ("professions:\n  - alfaiate\n  - ferreiro\n", "professions: []\n", "'professions' deve ser uma lista não vazia de textos"),
-        ("  - madeira-podrë", "  - '  '", "'resources_blacklist' deve ser uma lista de textos"),
-        ("  - chapéu-rüim", "  - 5", "'equipment_blacklist' deve ser uma lista de textos"),
-        ("  - poção-estragada", "  - [poção]", "'consumables_blacklist' deve ser uma lista de textos"),
+        ("  - madeira-podrë", "  - '  '", "'blacklists.pt.resources' deve ser uma lista de textos"),
+        ("  - chapéu-rüim", "  - 5", "'blacklists.pt.equipment' deve ser uma lista de textos"),
+        ("  - poção-estragada", "  - [poção]", "'blacklists.pt.consumables' deve ser uma lista de textos"),
+        ("  fr:", "  de:", "'blacklists' tem um idioma desconhecido: de"),
+        ("    consumables:", "    potions:", "'blacklists.pt' tem chaves desconhecidas: potions"),
+        ("  fr:\n    resources:\n      - bois-pourri\n", "  fr: bois-pourri\n", "'blacklists.fr' deve ser um mapeamento"),
+        ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' deve ser um mapeamento por idioma"),
+        ("blacklists:\n", "resources_blacklist: [Ferro]\nblacklists:\n", "'blacklists' substitui"),
     ],
     ids=[
         "no-servers", "unknown-profession", "threshold-missing",
         "threshold-text", "threshold-zero", "threshold-unknown-key", "thresholds-missing", "blacklist-not-list",
-        "no-professions", "blank-name", "name-not-text", "consumable-not-text",
+        "no-professions", "blank-name", "name-not-text", "consumable-not-text", "unknown-language",
+        "unknown-market", "language-not-mapping", "blacklists-not-mapping", "old-and-new-blacklists",
     ],
 )  # fmt: skip
 def test_invalid_config_is_reported_in_portuguese(tmp_path: Path, old: str, new: str, message: str) -> None:
@@ -246,6 +281,29 @@ def test_a_wrong_automation_value_is_refused(tmp_path: Path, value: str) -> None
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", f"automation: {value}\n")
     with pytest.raises(InvalidDataError, match="'automation' deve ser true"):
+        load_config()
+
+
+# ---------------------------------------------------------------- the game's language (the player's choice)
+def test_the_game_language_is_portuguese_until_the_player_changes_it(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\nautomation: false\n")
+    cfg = load_config()
+    assert cfg.game_language == "pt"  # a state.yaml from before the setting
+
+    cfg.game_language = "es"
+    save_state(cfg)
+
+    reloaded = load_config()
+    assert reloaded.game_language == "es"
+    assert reloaded.automation is False and reloaded.last_api_update == datetime(2026, 1, 1)  # the rest kept
+
+
+@pytest.mark.parametrize("value", ["de", "PT", "português", "null", "[pt]"])
+def test_a_wrong_game_language_is_refused(tmp_path: Path, value: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"game_language: {value}\n")
+    with pytest.raises(InvalidDataError, match="'game_language' deve ser um destes idiomas do jogo: pt, en, fr, es"):
         load_config()
 
 

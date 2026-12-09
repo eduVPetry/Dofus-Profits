@@ -74,7 +74,8 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 5. Reler preços de compra de recursos (read resource buy prices again) | Reads the given resources' prices again, even recent ones |
 | 6. Escolher servidor (choose server) | Changes the server |
 | 7. Leitura automática de preços (automatic price reading) | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
-| 8. Encerrar (quit) | Quits |
+| 8. Idioma do jogo (game language) | The language you play the game in: Português, English, Français or Español. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading is only ready in Portuguese for now: in another language, type the prices |
+| 9. Encerrar (quit) | Quits |
 
 Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept `1500` or `1.500` (a dot separates thousands); leave a price empty to skip it.
 
@@ -144,7 +145,7 @@ A damaged data file is explained below the table: the file, the problem and how 
 
 ## 🚫 Blacklist
 
-Some names cannot be searched for safely at the market. For example, searching for "Astuto" also shows "Astuto maior", and the first result may be the wrong item. The prices of the names in `equipment_blacklist`, `resources_blacklist` and `consumables_blacklist` (in `config/config.yaml`) **are always typed by hand**. The name is copied to the clipboard to make the search easier.
+Some names cannot be searched for safely at the market. For example, searching for "Astuto" also shows "Astuto maior", and the first result may be the wrong item. The prices of the names under `blacklists` in `config/config.yaml` **are always typed by hand**. There is one list per game language (`pt`, `en`, `fr`, `es`), each with `resources`, `equipment` and `consumables`, since the names OCR misreads differ by language; for now only Portuguese has names. The name is copied to the clipboard to make the search easier.
 
 **Names that two items of the same market share** (about 35 in the game, such as the two equipment items called "Astuto": a wand of level 59 and a trophy of level 100) are typed by hand too, without being on the blacklist: the market's search would show either of them. They are shown with the item's level, so you know which one's price to type.
 
@@ -201,7 +202,7 @@ The files are in `config/`:
 |---|---|---|
 | `config.yaml` | Servers, professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
 | `local.yaml` | Your personal settings: the ntfy topic for notifications | No (`.gitignore`) |
-| `state.yaml` | Written by the program: the time of the last API update, and whether prices are read from the game | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update, whether prices are read from the game, and the game's language | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
