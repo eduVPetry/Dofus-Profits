@@ -56,7 +56,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
 | `price_copy.py` | The copy of a server's prices from the files keyed by name to new ones keyed by item id: each name to the one item it means, the rest listed; the old files only read |
 | `backup.py` | Backups of the data and settings to a new folder, each file checked (`scripts/backup_data.py` and the program call it) |
-| `professions.py` | Which item types each profession crafts |
+| `professions.py` | Which item types each profession crafts, by the type's id in the API (the same in every language) |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
 | `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `GameItem`, `IdRecipeEntry`) |
 | `game_items.py` | `GameItems`: the game's catalogue by item id (name, market, level, type); how each item is shown (`label`) and ordered (`order`), the items a typed name may mean (`matching`), and the names one market's search cannot tell apart (`shared_in_market`) |
