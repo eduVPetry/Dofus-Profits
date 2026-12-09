@@ -3,6 +3,7 @@
 
 class Win32Window:
     _hWnd: int
+    def __init__(self, hWnd: int) -> None: ...
     @property
     def title(self) -> str: ...
 
