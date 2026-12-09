@@ -35,6 +35,7 @@ from app.models import clock
 from app.models.config import Config, NotificationSettings, Thresholds, save_state
 from app.models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from app.models.io_utils import atomic_write_text, load_data, save_by_id
+from app.models.languages import GAME_LANGUAGES
 from app.models.path_utils import (
     get_config_path,
     get_game_items_path,
@@ -282,6 +283,7 @@ class App:
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
         self.config.current_server = SERVER
         self.game: dict[ItemId, GameItem] = {}  # the catalogue the test wrote, by id
+        self.translated: dict[str, dict[ItemId, str]] = {}  # names other than the Portuguese, per language
         self._placed: set[ItemId] = set()  # items whose market the test said (write_catalogue, add_item)
         self._next_id = 1001
         self._save_game()  # downloaded, as on any computer the program ran on: tests add the items they use
@@ -346,8 +348,19 @@ class App:
         return ids[0]
 
     def _save_game(self) -> None:
-        """Write the catalogue as a download would."""
-        save_by_id(self.game, get_game_items_path())
+        """Write the catalogue as a download would, in every game language (the same names in each,
+        unless a test renames them in one: ``name_in``)."""
+        for language in GAME_LANGUAGES:
+            names = self.translated.get(language, {})
+            save_by_id(
+                {i: {**item, "name": names.get(i, item["name"])} for i, item in self.game.items()},
+                get_game_items_path(language),
+            )
+
+    def name_in(self, language: str, names: Mapping[str, str]) -> None:
+        """Give items another name in one game language's catalogue: Portuguese name -> that name."""
+        self.translated.setdefault(language, {}).update({self.id(pt): name for pt, name in names.items()})
+        self._save_game()
 
     def set_level(self, name: str, level: int | None) -> None:
         """Give an item its level in the catalogue (None: the API gives none)."""

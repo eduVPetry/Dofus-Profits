@@ -10,7 +10,7 @@ import pytest
 from flow_harness import NOW, App
 
 from app.controllers import recipes
-from app.controllers.recipes import recipes_outdated, update_recipes
+from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from app.models.config import load_config
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_game_items_path
@@ -57,6 +57,20 @@ def test_a_download_records_its_time_in_the_state_file(app: App) -> None:
     assert load_config().last_api_update == app.clock.current
 
 
+@pytest.mark.parametrize("language", ["pt", "en", "fr", "es"])
+def test_recipes_are_outdated_while_a_language_was_never_downloaded(app: App, language: str) -> None:
+    # Older versions downloaded Portuguese only: every language comes with the next download
+    get_game_items_path(language).unlink()
+
+    assert recipes_outdated(app.config)
+
+
+def test_recent_recipes_are_not_downloaded_again_in_any_language(app: App) -> None:
+    app.config.game_language = "fr"
+
+    assert not recipes_outdated(app.config)
+
+
 def test_an_unreachable_api_keeps_the_time_of_the_last_download(app: App) -> None:
     app.clock.advance(hours=25)
 
@@ -70,11 +84,28 @@ def test_an_unreachable_api_keeps_the_time_of_the_last_download(app: App) -> Non
     assert load_config().last_api_update == NOW  # the next start tries again
 
 
-def test_a_state_file_that_cannot_be_written_is_raised(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+# ---------------------------------------------------------------- changing the game's language
+def test_changing_the_game_language_saves_it_and_downloads_nothing(app: App) -> None:
+    assert change_game_language(app.config, "es")
+
+    assert app.config.game_language == "es" and load_config().game_language == "es"
+    assert not recipes_outdated(app.config)  # the names in Spanish came with the last download
+
+
+def test_a_language_never_downloaded_is_not_chosen(app: App) -> None:
+    get_game_items_path("en").unlink()  # downloaded by an older version, and no internet since
+
+    assert not change_game_language(app.config, "en")
+
+    assert app.config.game_language == "pt" and load_config().game_language == "pt"
+
+
+def test_a_language_that_cannot_be_saved_is_not_changed(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     def full_disk(config: object) -> None:
         raise DataFileWriteError(Path("config/state.yaml"), "disco cheio")
 
     monkeypatch.setattr(recipes, "save_state", full_disk)
 
     with pytest.raises(DataFileWriteError):
-        update_recipes(app.config, lambda: None)
+        change_game_language(app.config, "en")
+    assert app.config.game_language == "pt"

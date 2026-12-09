@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from app.controllers import updates, window_update
 from app.controllers.refresh import PriceRequest
 from app.controllers.window_update import Bridge, Prompts
+from app.models.config import Blacklists
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_state_path
 from app.models.price_book import AnyPriceBook, PriceBook
@@ -291,7 +292,7 @@ def test_prices_not_read_are_offered_as_a_list_after_the_market(app: App, qt: QA
 
 
 def test_blacklisted_names_are_typed_before_the_reading(app: App, qt: QApplication) -> None:
-    app.config.equipment_blacklist = ["Machado"]
+    app.config.blacklists = {"pt": Blacklists(equipment=["Machado"])}
     app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
     prompts = FakePrompts(typed={"Machado": 2500})
     window = _window(app, prompts)
@@ -689,7 +690,7 @@ def test_rereading_the_selected_resources_reads_them_even_when_recent(app: App, 
 
 def test_blacklisted_resources_are_typed_when_reread(app: App, qt: QApplication) -> None:
     _recent_prices(app)
-    app.config.resources_blacklist = ["Madeira"]
+    app.config.blacklists = {"pt": Blacklists(resources=["Madeira"])}
     prompts = FakePrompts(typed={"Madeira": 12})
     window = _window(app, prompts)
 

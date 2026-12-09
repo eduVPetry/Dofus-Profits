@@ -8,9 +8,9 @@ player agrees:
 1. every old file is read first: a damaged one stops the conversion before anything is done, so no
    server is copied without the others (the list of what was left out would be lost);
 2. the data is backed up (as ``scripts/backup_data.py`` does), before anything changes;
-3. when the catalogue by item id was never downloaded, it is downloaded now with the recipes: only
-   the game's API gives the ids. Without the internet nothing is copied, and the next start asks
-   again;
+3. when the Portuguese catalogue by item id (the language the old files' names are in) was never
+   downloaded, it is downloaded now with the recipes: only the game's API gives the ids. Without
+   the internet nothing is copied, and the next start asks again;
 4. each server's prices are copied (``app/models/price_copy.py``). The old files are never changed
    or deleted; a price whose name matches several items, or none, is not copied but listed.
 
@@ -27,6 +27,7 @@ from pathlib import Path
 from ..models import backup
 from ..models.config import Config
 from ..models.game_items import GameItems
+from ..models.languages import GAME_LANGUAGE_DEFAULT
 from ..models.price_copy import LeftOut, copy_server, read_old_prices, servers_to_copy
 from ..services.game_api import ApiError
 from .recipes import catalogue_downloaded, update_recipes
@@ -61,7 +62,7 @@ def conversion_needed() -> Conversion | None:
     servers = servers_to_copy()
     if not servers:
         return None
-    return Conversion(servers=servers, download=not catalogue_downloaded())
+    return Conversion(servers=servers, download=not catalogue_downloaded(GAME_LANGUAGE_DEFAULT))
 
 
 def convert(config: Config, conversion: Conversion, download: Callable[[], None]) -> Converted:
@@ -81,5 +82,5 @@ def convert(config: Config, conversion: Conversion, download: Callable[[], None]
         error = update_recipes(config, download)
         if error is not None:
             raise NeedsInternet(error)
-    catalogue = GameItems.load()
+    catalogue = GameItems.load(GAME_LANGUAGE_DEFAULT)  # the old files name the items in Portuguese
     return Converted(folder, {server: copy_server(server, catalogue) for server in conversion.servers})

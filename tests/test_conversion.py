@@ -140,6 +140,26 @@ def test_the_catalogue_is_downloaded_first_when_it_never_was() -> None:
     assert config.last_api_update is not None and get_state_path().exists()  # the download is recorded
 
 
+def test_the_conversion_matches_the_portuguese_names_whatever_the_game_language() -> None:
+    _write_old()
+    _write_game()
+    english = {item_id: {**item, "name": f"{item['name']} (en)"} for item_id, item in CATALOGUE.items()}
+    save_by_id(english, get_game_items_path("en"))
+    config = _config()
+    config.game_language = "en"
+
+    converted = convert(config, Conversion([SERVER], download=False), _no_download)
+
+    assert converted.left_out == {SERVER: LEFT_OUT}  # the old files name the items in Portuguese
+
+
+def test_only_the_portuguese_catalogue_is_needed_to_convert() -> None:
+    _write_old()
+    _write_game()  # Portuguese only, as an older version downloaded it
+
+    assert conversion_needed() == Conversion(servers=[SERVER], download=False)
+
+
 def test_without_the_internet_nothing_is_copied() -> None:
     _write_old()
 
@@ -189,7 +209,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 
 
 def test_the_terminal_explains_asks_and_converts(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["s", "1", "8"])  # convert, server draco, then "Encerrar"
+    app.input.push(["s", "1", "9"])  # convert, server draco, then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -213,7 +233,7 @@ def test_the_terminal_explains_asks_and_converts(app: App, capsys: pytest.Captur
 
 def test_the_terminal_says_when_everything_was_converted(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     save_data({"Ferro": {"price": 10}}, get_resources_path(SERVER))
-    app.input.push(["s", "1", "8"])
+    app.input.push(["s", "1", "9"])
 
     with pytest.raises(SystemExit):
         main.run()

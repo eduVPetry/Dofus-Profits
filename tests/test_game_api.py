@@ -10,6 +10,7 @@ import pytest
 import requests
 
 from app.models.io_utils import load_game_items, load_game_recipes
+from app.models.path_utils import get_game_items_path
 from app.models.professions import PROFESSION_TO_ITEM_TYPE
 from app.services import game_api
 
@@ -197,6 +198,67 @@ def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
 
     monkeypatch.setattr(game_api, "make_session", lambda: object())
     monkeypatch.setattr(game_api, "fetch_json", fetch)
+
+
+HAT = {"pt": "Chapéu Pontudo", "en": "Pointed Hat", "fr": "Chapeau Pointu", "es": "Sombrero Puntiagudo"}
+WOOL = {"pt": "Lã", "en": "Wool", "fr": "Laine", "es": "Lana"}
+
+
+def _fake_languages(monkeypatch: pytest.MonkeyPatch, broken: str = "") -> list[str]:
+    """Answer the download in each language with its names; ``broken`` (a URL's part) fails. Returns the URLs asked."""
+    urls: list[str] = []
+
+    def fetch(session: object, url: str, params: object) -> dict[str, list[dict[str, Any]]]:
+        urls.append(url)
+        if broken and broken in url:
+            raise requests.ConnectionError("offline")
+        language = url.split("/v1/")[1].split("/")[0]
+        if "equipment" in url:
+            hat = {"ankama_id": 629, "name": HAT[language], "type": {"name": f"type-{language}", "id": 27}}
+            return {"items": [{**hat, "recipe": [{"item_ankama_id": 10, "quantity": 2}]}]}
+        return {"items": [{"ankama_id": 10, "name": WOOL[language]}]}
+
+    monkeypatch.setattr(game_api, "fetch_json", fetch)
+    monkeypatch.setattr(game_api, "make_session", lambda: object())
+    return urls
+
+
+def test_one_download_brings_every_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    urls = _fake_languages(monkeypatch)
+
+    game_api.download_from_api()
+
+    assert urls == [
+        f"https://api.dofusdu.de/dofus3/v1/{language}/items/{path}"
+        for language in ("pt", "en", "fr", "es")
+        for path in ("equipment/all", "resources/all", "consumables/all")
+    ]
+    for language in ("pt", "en", "fr", "es"):
+        catalogue = load_game_items(get_game_items_path(language))
+        assert catalogue[629] == {"name": HAT[language], "market": "equipamentos", "type": f"type-{language}"}
+        assert catalogue[10]["name"] == WOOL[language]
+    assert get_game_items_path("pt").name == "items.json"  # Portuguese keeps the name it always had
+    # The recipes are the same in every language: written once
+    assert load_game_recipes(Path("data/game/recipes/alfaiate.json")) == {629: {"recipe": {10: 2}}}
+
+
+@pytest.mark.parametrize("broken", ["/en/items/equipment", "/fr/items/resources", "/es/items/consumables"])
+def test_a_language_that_fails_writes_no_language(monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
+    _fake_languages(monkeypatch)
+    game_api.download_from_api()
+    before = _snapshot()
+    _fake_languages(monkeypatch, broken)
+
+    with pytest.raises(game_api.ApiError, match="falha ao baixar"):
+        game_api.download_from_api()
+
+    assert _snapshot() == before  # nothing written, nothing deleted, in any language
+
+
+@pytest.mark.parametrize("language", ["de", "PT", "", "pt/../en"])
+def test_an_unknown_language_is_never_asked(language: str) -> None:
+    with pytest.raises(ValueError, match="unknown game language"):
+        game_api.category_urls(language)
 
 
 def _snapshot() -> dict[str, bytes]:

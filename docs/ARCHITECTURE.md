@@ -87,7 +87,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `conversion.py` | The switch of the saved prices to item ids at start: `conversion_needed` (the servers whose prices are still saved by name) and `convert` (reads every old file first, backs up, downloads the catalogue when it never was, then copies each server's prices) |
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, never downloaded, or the catalogue by item id missing) and `update_recipes` (downloads, then records the time in `state.yaml`; returns the API's error, so each interface words it) |
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, never downloaded, or the catalogue by item id missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`; returns the API's error, so each interface words it) and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The interface supplies `UpdateIO` |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
@@ -117,7 +117,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## The terminal menu
 
-The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation` and `quit` (`main.py`). This is what each does, and where it is in the window:
+The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation`, `choose_game_language` and `quit` (`main.py`). This is what each does, and where it is in the window:
 
 | Option | Menu text | What it does | In the window |
 |---|---|---|---|
@@ -128,7 +128,8 @@ The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.p
 | 5 | Reler preços de compra de recursos | The same for resources | **Reler preços selecionados**, resources tab |
 | 6 | Escolher servidor | Switches server | The server list |
 | 7 | Leitura automática de preços | Turns reading prices from the game on or off | The **Ler preços do jogo automaticamente** switch |
-| 8 | Encerrar | Quits | Closing the window |
+| 8 | Idioma do jogo | Chooses the game's language: its names are shown, from the catalogue the last download brought; nothing is downloaded, and the prices are kept (by item id) | The **Idioma do jogo** list, next to the server |
+| 9 | Encerrar | Quits | Closing the window |
 
 ## How a price update runs
 
@@ -174,12 +175,12 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 |---|---|---|
 | `data/prices/<server>/<profession>.json` | Item id → sell price and when it was read (`ItemEntry`) | No |
 | `data/prices/<server>/recursos.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
-| `data/game/items.json` | The game's catalogue: every item's id → name, market, level and type (`GameItem`), from the API | No |
+| `data/game/items.json` | The game's catalogue in Portuguese: every item's id → name, market, level and type (`GameItem`), from the API. The other game languages' are `items.en.json`, `items.fr.json` and `items.es.json`, downloaded with it | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API or typed | No |
 | `data/servers/`, `data/recipes/`, `data/game_data/` | The old form, keyed by item name. `data/servers/` is only read, to convert a server's prices at start (`price_copy.py`); the other two are no longer read or written (Phase 14 e). None is ever deleted | No |
 | `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
-| `config/state.yaml` | When the recipes were last downloaded, and the reading switch | No |
+| `config/state.yaml` | When the recipes were last downloaded, the reading switch, and the game's language | No |
 
 Until D-32 the data folders were inside `app/`. Data still found there would not be seen, so both interfaces refuse to start and name the folders to move (`path_utils.check_data_moved`), rather than carry on as if the player had no data. The backup script copies both places.
 
@@ -262,3 +263,4 @@ The decisions that shape the code:
 | D-42 | The interface's language and the game's language are two settings |
 | D-43 | The game's language is done before the interface's |
 | D-44 | A blacklist per game language, editable by the player |
+| D-45 | Every game language's names downloaded at once, on the usual schedule; changing the language downloads nothing |

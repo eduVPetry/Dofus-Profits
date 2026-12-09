@@ -23,6 +23,8 @@ refuse to start until it is moved (``check_data_moved``).
 import os
 from pathlib import Path
 
+from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.py -> the repository
 
@@ -86,9 +88,12 @@ def get_game_dir() -> Path:
     return get_absolute_path(DATA_DIR / "game")
 
 
-def get_game_items_path() -> Path:
-    """The game's catalogue by item id: names, markets, levels and types."""
-    return get_game_dir() / "items.json"
+def get_game_items_path(language: str = GAME_LANGUAGE_DEFAULT) -> Path:
+    """The game's catalogue by item id in ``language``: names, markets, levels and types. Portuguese,
+    the default, keeps the name it always had (``items.json``); the others are ``items.<language>.json``."""
+    if language not in GAME_LANGUAGES:
+        raise ValueError(f"unknown game language: {language!r}")
+    return get_game_dir() / ("items.json" if language == GAME_LANGUAGE_DEFAULT else f"items.{language}.json")
 
 
 def get_game_recipes_dir() -> Path:
