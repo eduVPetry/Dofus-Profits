@@ -8,7 +8,7 @@ import sys
 import pyperclip
 import pytest
 
-from app import clipboard
+from app.services import clipboard
 
 LINUX_ONLY = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
 

@@ -22,7 +22,7 @@ mypy_path = "typings,tests"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-# Installed on Linux only: elsewhere its import cannot be resolved (app/uinput_input.py)
+# Installed on Linux only: elsewhere its import cannot be resolved (app/services/uinput_input.py)
 module = "evdev"
 ignore_missing_imports = true
 
@@ -34,7 +34,7 @@ testpaths = ["tests"]
 [tool.deptry]
 # packaging/ has its own requirements file and environment
 extend_exclude = ["packaging"]
-# Loaded with importlib in app/desktop.py, only on the platform that has them
+# Loaded with importlib in app/services/desktop.py, only on the platform that has them
 per_rule_ignores = { DEP002 = ["pygetwindow", "python-xlib", "jeepney"] }
 
 [tool.deptry.package_module_name_map]
@@ -51,16 +51,16 @@ fail_under = 95
 # main.py holds the menu flows; it must be measured too (TST-02)
 source = ["app", "main"]
 omit = [
-  # Needs a desktop session; its safety logic is in app/automation.py (tested). app/auto.py is
+  # Needs a desktop session; its safety logic is in app/services/automation.py (tested). app/services/auto.py is
   # measured: tests/test_auto.py runs it on fake screens, mouse and keyboard
-  "app/desktop.py",
+  "app/services/desktop.py",
 ]
 
 [tool.mutmut]
 # mutmut 3 setting names (the old ones were mutmut 2's and were silently ignored).
 source_paths = ["app"]
 # Not mutated: they need a desktop or the network (as in the coverage omit list), or have no logic
-do_not_mutate = ["app/desktop.py", "app/mailer.py", "app/dofus_types.py"]
+do_not_mutate = ["app/services/desktop.py", "app/services/mailer.py", "app/models/dofus_types.py"]
 pytest_add_cli_args_test_selection = ["tests"]
 # --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply
 pytest_add_cli_args = ["--no-cov", "--maxfail=1", "--disable-warnings", "-q"]

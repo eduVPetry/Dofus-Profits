@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from rich.markup import escape
 
-from .pricing import Valuation
+from ..models.pricing import Valuation
 
 ITEM_COLOR = "#00AAFF"
 PROFIT_COLOR = "#00FF00"

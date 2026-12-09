@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from app.config import Config, NotificationSettings, Thresholds, load_config, save_state
-from app.io_utils import CorruptDataFileError, DataFileReadError, DataFileWriteError, InvalidDataError
+from app.models.config import Config, NotificationSettings, Thresholds, load_config, save_state
+from app.models.io_utils import CorruptDataFileError, DataFileReadError, DataFileWriteError, InvalidDataError
 
 SHARED = """\
 servers:

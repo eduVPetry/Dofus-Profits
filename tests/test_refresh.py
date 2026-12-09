@@ -11,13 +11,7 @@ from pathlib import Path
 import pytest
 from flow_harness import FakeDesktop
 
-from app import automation, clock, refresh_cli
-from app.automation import AutomationUnavailable, Session
-from app.dofus_types import ResourceEntry
-from app.io_utils import save_data
-from app.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price, wrong_item
-from app.price_book import PriceBook
-from app.refresh import (
+from app.controllers.refresh import (
     OPTION4_POLICY,
     OPTION5_POLICY,
     BlacklistNotice,
@@ -37,6 +31,14 @@ from app.refresh import (
     option1_policy,
     refresh_prices,
 )
+from app.models import clock
+from app.models.dofus_types import ResourceEntry
+from app.models.io_utils import save_data
+from app.models.price_book import PriceBook
+from app.services import automation
+from app.services.automation import AutomationUnavailable, Session
+from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price, wrong_item
+from app.views import refresh_cli
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 
@@ -67,7 +69,7 @@ class FakeIO:
         self.lists: list[tuple[str, list[str]]] = []  # each list of prices asked: (label, names)
 
     def read(self, name: str) -> Reading:
-        automation.checkpoint()  # like app/auto.py: only possible inside a session
+        automation.checkpoint()  # like app/services/auto.py: only possible inside a session
         self.reads.append(name)
         value = self.market.get(name, NOT_FOUND)
         return value if isinstance(value, Reading) else price(value)

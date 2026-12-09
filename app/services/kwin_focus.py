@@ -1,7 +1,7 @@
 """The focused window on a KDE Plasma Wayland session, asked of KDE's window manager (KWin).
 
 Under Wayland, X keeps reporting the game as active while a native Wayland window such as the
-terminal has the focus (``app/desktop.py``), so the automation could not verify the focus: it
+terminal has the focus (``app/services/desktop.py``), so the automation could not verify the focus: it
 asked for a confirmation and waited 5 s blind. KWin decides the focus, so it is asked instead.
 For one automation run, a small KWin script sends every focus change to this program over
 D-Bus, and ``FocusTracker.window()`` returns the latest one, with the window's process name:
@@ -22,7 +22,7 @@ focus becomes "no window", so the next checkpoint stops the automation instead o
 old report. When KWin cannot be asked at all (another desktop, no D-Bus), ``start`` returns
 None and the focus stays unknown, as before: the user confirms and gets 5 s to click the game.
 
-The D-Bus connection itself is ``Bus``; ``app/desktop.py`` provides it with jeepney.
+The D-Bus connection itself is ``Bus``; ``app/services/desktop.py`` provides it with jeepney.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ NO_WINDOW = Window(handle=0, title="")
 
 
 class Bus(Protocol):
-    """One D-Bus session connection (``app/desktop.py`` adapts jeepney's)."""
+    """One D-Bus session connection (``app/services/desktop.py`` adapts jeepney's)."""
 
     @property
     def name(self) -> str:
@@ -146,7 +146,7 @@ class FocusTracker:
         tracker = cls(connect, proc=proc)
         try:
             tracker._load()
-        except Exception:  # any failure means "focus unknown", never a crash (as in app/desktop.py)
+        except Exception:  # any failure means "focus unknown", never a crash (as in app/services/desktop.py)
             tracker.stop()
             return None
         if not tracker._first.wait(wait):

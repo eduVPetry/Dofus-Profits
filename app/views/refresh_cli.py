@@ -1,6 +1,6 @@
 """The terminal side of the price refresh (CLI layer): shows its events and asks for prices.
 
-``app/refresh.py`` reports what happens as events and asks for typed prices with a
+``app/controllers/refresh.py`` reports what happens as events and asks for typed prices with a
 list of ``PriceRequest`` (Phase 10). This module prints them as the terminal always did:
 one line per name, ``[3/12] Preço de venda de [Espada]: 1.500``.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
 
-from .refresh import (
+from ..controllers.refresh import (
     BlacklistNotice,
     Event,
     ItemStarted,

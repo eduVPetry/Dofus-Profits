@@ -7,25 +7,36 @@ from contextlib import AbstractContextManager
 from dataclasses import replace
 from sys import exit
 
-from app import automation, clock, refresh_cli
-from app.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
-from app.automation import AutomationAborted, AutomationUnavailable
-from app.catalogue import names_by_market
-from app.clipboard import copy
-from app.config import Config, load_config, save_state
-from app.dofus_types import RecipeEntry
-from app.game_api import ApiError, download_from_api
-from app.io_utils import DataFileError
-from app.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
-from app.market_reading import Reading, normalize_name
-from app.path_utils import get_resources_path
-from app.price_book import PriceBook
-from app.pricing import is_fresh
-from app.profession import Profession
-from app.ranking import SORTS, sort_by_number
-from app.refresh import RefreshIO
-from app.render import format_price, render_items, render_ranking
-from app.ui import (
+from app.controllers.refresh import RefreshIO
+from app.controllers.updates import (
+    Notification,
+    Stage,
+    UpdateIO,
+    blacklists,
+    update_items,
+    update_profits,
+    update_resources,
+)
+from app.models import clock
+from app.models.catalogue import names_by_market
+from app.models.config import Config, load_config, save_state
+from app.models.dofus_types import RecipeEntry
+from app.models.io_utils import DataFileError
+from app.models.path_utils import get_resources_path
+from app.models.price_book import PriceBook
+from app.models.pricing import is_fresh
+from app.models.profession import Profession
+from app.models.ranking import SORTS, sort_by_number
+from app.services import automation
+from app.services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
+from app.services.automation import AutomationAborted, AutomationUnavailable
+from app.services.clipboard import copy
+from app.services.game_api import ApiError, download_from_api
+from app.services.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
+from app.services.market_reading import Reading, normalize_name
+from app.views import refresh_cli
+from app.views.render import format_price, render_items, render_ranking
+from app.views.ui import (
     display_items,
     get_bool_input,
     get_integer_input,
@@ -35,16 +46,15 @@ from app.ui import (
     get_quantities_input,
     get_ready_input,
 )
-from app.updates import Notification, Stage, UpdateIO, blacklists, update_items, update_profits, update_resources
 
-# Market price readers by category (app/auto.py): each returns a Reading.
+# Market price readers by category (app/services/auto.py): each returns a Reading.
 FetchPrice = Callable[[str], Reading]
 
 
 # ----------------------------------------------------------------------------- shared helpers
 def automation_backend() -> automation.Backend:
     """The desktop adapter. Imported lazily: it needs a graphical session (tests replace this function)."""
-    from app.desktop import DesktopBackend
+    from app.services.desktop import DesktopBackend
 
     return DesktopBackend()
 
@@ -162,7 +172,7 @@ def offer_manual_entry(category: str) -> bool:
 
 
 def update_io(config: Config) -> UpdateIO:
-    """The terminal's side of the shared update steps (app/updates.py)."""
+    """The terminal's side of the shared update steps (app/controllers/updates.py)."""
     return UpdateIO(
         refresh=lambda category: refresh_io(fetcher(category), automated=config.automation),
         go_to_market=go_to_market,
@@ -223,7 +233,7 @@ def option1(config: Config) -> None:
     for item_name in item_names:
         data.items.ensure_record(item_name)
 
-    # Items, then their ingredients, market by market (app/updates.py)
+    # Items, then their ingredients, market by market (app/controllers/updates.py)
     update_profits(
         data,
         item_names,
@@ -315,7 +325,7 @@ def option4(config: Config) -> None:
     for name in item_names:
         data.items.ensure_record(name)
 
-    # One market at a time: potions, planks etc. are not sold with the equipment (app/updates.py)
+    # One market at a time: potions, planks etc. are not sold with the equipment (app/controllers/updates.py)
     update_items(data, item_names, blacklists=blacklists(config), io=update_io(config))
 
     display_items(render_items(data.rows(item_names)))

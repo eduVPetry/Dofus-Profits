@@ -273,40 +273,47 @@ pre-commit install     # hooks antes de cada commit
 
 Os testes nunca tocam os dados reais: cada teste roda numa pasta temporária (`DOFUS_PROFITS_DATA`), e a suíte falha se algum arquivo real for alterado.
 
-**Capturas do jogo como testes.** A leitura de um item (`app/auto.py`) é testada com tela, mouse, teclado e relógio falsos. Para repetir uma leitura real, copie o par `.png` e `.txt` salvo por `DOFUS_PROFITS_OCR_DEBUG` para `screenshots/replay/equipamento/`, `screenshots/replay/recurso/` ou `screenshots/replay/consumivel/`. O `pytest` roda o fluxo inteiro de novo sobre a captura, com o Tesseract, e confere se a leitura é a mesma registrada no `.txt`. A pasta `screenshots/` não é versionada: as capturas mostram o chat e o nome do personagem.
+**Capturas do jogo como testes.** A leitura de um item (`app/services/auto.py`) é testada com tela, mouse, teclado e relógio falsos. Para repetir uma leitura real, copie o par `.png` e `.txt` salvo por `DOFUS_PROFITS_OCR_DEBUG` para `screenshots/replay/equipamento/`, `screenshots/replay/recurso/` ou `screenshots/replay/consumivel/`. O `pytest` roda o fluxo inteiro de novo sobre a captura, com o Tesseract, e confere se a leitura é a mesma registrada no `.txt`. A pasta `screenshots/` não é versionada: as capturas mostram o chat e o nome do personagem.
 
 ```text
 Dofus-Profits/
 ├── main.py              # Menu e fluxos das opções
 ├── window.py            # Abre a janela (classificação da opção 2)
 ├── app/
-│   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
-│   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
-│   ├── profession.py    # Dados de uma profissão num servidor e a classificação
-│   ├── window.py        # A janela (PySide6)
-│   ├── window_update.py # A atualização de preços da janela, em segundo plano
-│   ├── updates.py       # Passos das opções 1, 4 e 5, mercado por mercado (terminal e janela)
-│   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
-│   ├── refresh_cli.py   # Mostra no terminal o andamento da atualização
-│   ├── price_book.py    # Preços salvos (grava cada preço na hora)
-│   ├── render.py        # Formatação da saída no terminal
-│   ├── ui.py            # Leitura e validação da entrada do usuário
-│   ├── automation.py    # Segurança da automação (foco, F8, canto do mouse)
-│   ├── clipboard.py     # Área de transferência (xclip em Wayland)
-│   ├── display_server.py # Detecta sessão Wayland
-│   ├── uinput_input.py  # Mouse e teclado virtuais em Wayland (/dev/uinput)
-│   ├── desktop.py       # Adaptador por sistema (Windows, X11, KDE em Wayland)
-│   ├── kwin_focus.py    # Janela em foco no KDE em Wayland, perguntada ao KWin
-│   ├── auto.py          # Mouse, teclado, captura de tela e OCR
-│   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
-│   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
-│   ├── game_api.py      # Receitas e catálogo pela API
-│   ├── catalogue.py     # Catálogo do jogo: o mercado que vende cada nome
-│   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
-│   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV
-│   ├── path_utils.py    # Localização dos dados
-│   ├── mailer.py        # Notificações por e-mail
-│   └── clock.py         # Relógio (substituível nos testes)
+│   ├── models/              # Dados e regras, sem tela nem jogo
+│   │   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
+│   │   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
+│   │   ├── names.py         # Ordem alfabética dos nomes (sem maiúsculas, acentos e pontuação)
+│   │   ├── profession.py    # Dados de uma profissão num servidor e a classificação
+│   │   ├── price_book.py    # Preços salvos (grava cada preço na hora)
+│   │   ├── catalogue.py     # Catálogo do jogo: o mercado que vende cada nome
+│   │   ├── dofus_types.py   # Formato dos registros salvos
+│   │   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
+│   │   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV
+│   │   ├── path_utils.py    # Localização dos dados
+│   │   └── clock.py         # Relógio (substituível nos testes)
+│   ├── views/               # O que o usuário vê: a janela e o terminal
+│   │   ├── window.py        # A janela (PySide6)
+│   │   ├── ui.py            # Leitura e validação da entrada do usuário
+│   │   ├── render.py        # Formatação da saída no terminal
+│   │   └── refresh_cli.py   # Mostra no terminal o andamento da atualização
+│   ├── controllers/         # O andamento das atualizações de preços
+│   │   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
+│   │   ├── updates.py       # Passos das opções 1, 4 e 5, mercado por mercado (terminal e janela)
+│   │   └── window_update.py # A atualização de preços da janela, em segundo plano
+│   ├── services/            # O mundo de fora: o jogo, a API, o e-mail, a área de transferência
+│   │   ├── auto.py          # Mouse, teclado, captura de tela e OCR
+│   │   ├── automation.py    # Segurança da automação (foco, F8, canto do mouse)
+│   │   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
+│   │   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
+│   │   ├── desktop.py       # Adaptador por sistema (Windows, X11, KDE em Wayland)
+│   │   ├── kwin_focus.py    # Janela em foco no KDE em Wayland, perguntada ao KWin
+│   │   ├── uinput_input.py  # Mouse e teclado virtuais em Wayland (/dev/uinput)
+│   │   ├── display_server.py # Detecta sessão Wayland
+│   │   ├── clipboard.py     # Área de transferência (xclip em Wayland)
+│   │   ├── game_api.py      # Receitas e catálogo pela API
+│   │   └── mailer.py        # Notificações por e-mail
+│   └── recipes/, servers/, game_data/  # Seus dados (não versionados; ver DOFUS_PROFITS_DATA)
 ├── config/              # Configuração (ver acima)
 ├── docs/                # Auditoria do código e plano de implementação
 ├── scripts/backup_data.py

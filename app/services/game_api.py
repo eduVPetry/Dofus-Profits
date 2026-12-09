@@ -6,9 +6,9 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from .dofus_types import RecipeEntry
-from .io_utils import save_csv_data, save_data
-from .path_utils import get_game_data_dir, get_recipes_dir
+from ..models.dofus_types import RecipeEntry
+from ..models.io_utils import save_csv_data, save_data
+from ..models.path_utils import get_game_data_dir, get_recipes_dir
 
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 

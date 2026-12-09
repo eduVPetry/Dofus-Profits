@@ -10,6 +10,8 @@
 
 > **Names changed since (owner, 2026-12-08):** the program never scraped web pages; it uses the dofusdu.de API (as this audit found, §1). The names that said scraping were renamed in the code and, to match, in this report: `app/scraping.py` → `app/game_api.py`, `tests/test_scraping.py` → `tests/test_game_api.py`, `scrape()` → `download_from_api()`, `ScrapeError` → `ApiError`, `last_scraped` → `last_api_update`, `thresholds.scraping_update_hours` → `thresholds.api_update_hours`. The finding about the word itself (§1 and the README section) and the path of an old commit (`src/scraping/*.json`) keep the old words; line numbers are those of the audited revision.
 
+> **Modules moved since (owner, 2026-12-08):** `app/` is now four packages (`models`, `views`, `controllers`, `services`; D-29 in the plan). The paths in this report are those of the audited revision.
+
 ### How the checks were run
 
 The quality checks ran in a **throwaway copy** of the repository (`git archive HEAD`) with a temporary Python 3.11.18 virtualenv, both in the session scratchpad and outside the repository. The copy was needed because the test suite writes into the working tree (finding **TST-01**). Dependencies were installed unpinned from `requirements.txt` and `dev-requirements.txt`, which is what CI does too (see **DEP-01**).

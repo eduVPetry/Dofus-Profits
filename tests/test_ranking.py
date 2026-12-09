@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.pricing import Valuation
-from app.ranking import COLUMN_ONLY_SORTS, SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
+from app.models.pricing import Valuation
+from app.models.ranking import COLUMN_ONLY_SORTS, SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
 
 COMPLETE = Entry("complete", 10, Valuation(sell_price=1000, craft_cost=400))
 NO_SELL = Entry("no-sell", 12, Valuation(sell_price=None, craft_cost=300))

@@ -7,8 +7,8 @@ from collections.abc import Callable
 import pytest
 from flow_harness import GAME, TERMINAL, FakeDesktop
 
-from app import automation
-from app.automation import AutomationAborted, AutomationUnavailable, Session, Window, is_game_window
+from app.services import automation
+from app.services.automation import AutomationAborted, AutomationUnavailable, Session, Window, is_game_window
 
 OTHER = Window(handle=3, title="Firefox")
 

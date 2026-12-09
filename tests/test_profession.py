@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.path_utils import get_profession_path, get_recipes_path, get_resources_path
-from app.profession import Profession
-from app.ranking import Entry
+from app.models.path_utils import get_profession_path, get_recipes_path, get_resources_path
+from app.models.profession import Profession
+from app.models.ranking import Entry
 
 SERVER = "dakal"
 

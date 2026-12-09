@@ -1,5 +1,5 @@
 """Focus under Wayland (Q-08, Q-09): X reports a stale window there, so KDE's window manager is
-asked instead (app/kwin_focus.py); elsewhere the focus is unknown. KWin is faked here: tests never
+asked instead (app/services/kwin_focus.py); elsewhere the focus is unknown. KWin is faked here: tests never
 load a script into the real desktop."""
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from app import auto, desktop, display_server, kwin_focus
-from app.automation import Window
+from app.services import auto, desktop, display_server, kwin_focus
+from app.services.automation import Window
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
