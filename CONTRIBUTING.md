@@ -2,7 +2,7 @@
 
 Thank you for helping. This guide covers setting up, the checks a change must pass, and the rules the code follows. For how the code fits together, read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) first: it describes the packages, how a price update runs, where the data lives, and the game's terms.
 
-The interface's texts are written in Portuguese and translated into English, French, Spanish and German. The [README](README.md), the code, comments, commit messages and the documents for contributors are in English.
+The [README](README.md), the code, comments, commit messages and the documents for contributors are in English, and they quote the interface as it appears in English. Identifiers are English too, including the names in the data and settings (`smith`, `resources`). The interface's texts are written in the code in Portuguese and translated into English, French, Spanish and German; see [Languages](docs/ARCHITECTURE.md#languages).
 
 ## Setting up
 
@@ -25,7 +25,7 @@ A fresh checkout has the shared settings (`config/config.yaml`) but no prices, r
 
 - **The window** (`python window.py`) opens with empty tables.
 - **The terminal** (`python main.py`) downloads the recipes and the catalogue from the API when it starts. Without a network connection it says so and carries on with what is on disk.
-- **Prices** come from the game, or are typed. With *Leitura automática de preços* off (menu option 7, or the switch in the window), every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
+- **Prices** come from the game, or are typed. With *Automatic price reading* off (menu option 7, or *Read prices from the game automatically* in the window), every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
 
 The data goes to `data/` in the repository, which git ignores. To keep a separate set, set `DOFUS_PROFITS_DATA` to another folder, with a copy of `config/config.yaml` in its `config/` subfolder:
 
@@ -60,7 +60,7 @@ python scripts/translations.py  # after changing an interface text: the translat
 - **The window and the terminal behave alike.** They give the same results from the same files, through shared code (`app/controllers/`). A change to what one does belongs in both, with tests. Any deliberate difference is agreed with the maintainer first.
 - **Comments say why, in plain words.** Write the reason itself, not a code from the plan (`D-8`), a phase, a menu number, who decided or when. `tests/test_tooling.py` fails on those. The history lives in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md). See [Comments and codes](docs/ARCHITECTURE.md#comments-and-codes).
 - **Docstrings** on every public module, class, method and function; ruff checks them. Test functions need none: their names say what they check.
-- **Interface texts in Portuguese, through `_()`** (`app/models/i18n.py`), in the window, the terminal and the shared code alike: `_("Preço: {price}").format(price=...)`, never an f-string, so the whole sentence is translated. A constant is marked with `N_()` and shown with `_()`. Then run `python scripts/translations.py`: it adds the text to every language's `.po` file, empty: write its English, French, Spanish and German there and run the script again. A test fails on a text the player reads that is not marked, on a text left untranslated, on a placeholder a translation renames, and on files out of step.
+- **Interface texts in Portuguese, through `_()`, documented in English** (`app/models/i18n.py`), in the window, the terminal and the shared code alike: `_("Preço: {price}").format(price=...)`, never an f-string, so the whole sentence is translated. A constant is marked with `N_()` and shown with `_()`. Then run `python scripts/translations.py`: it adds the text to every language's `.po` file, empty: write its English, French, Spanish and German there and run the script again. A test fails on a text the player reads that is not marked, on a text left untranslated, on a placeholder a translation renames, and on files out of step. When the README or `docs/` mention the text, quote its English translation.
 - **LF line endings** in every file. `.gitattributes` handles it, and a test checks it.
 - **The price rules** are in `app/models/pricing.py`. An unknown price is `None`, never 0, and a calculation that lacks a price is incomplete rather than partly computed. See [Pricing rules](docs/ARCHITECTURE.md#pricing-rules).
 - **Automated input stays inside an automation session.** Every click and key goes through a checkpoint, so F8, the mouse in the top-left corner, or the game losing the focus stops it. See [Automation safety](docs/ARCHITECTURE.md#automation-safety). Reading from the game is the player's choice, since automating the game client may break the game's terms of service.

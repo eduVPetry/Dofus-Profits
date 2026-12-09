@@ -2,7 +2,7 @@
 
 The real flow runs: the automation session's checkpoints, the search, the waits, the
 clicks and the OCR rules. Synthetic screens test it everywhere. Real debug captures
-(git-ignored, kept on the developer's machine, ``screenshots/replay/<categoria>/``: the ``.png`` and ``.txt``
+(git-ignored, kept on the developer's machine, ``screenshots/replay/<market>/``: the ``.png`` and ``.txt``
 pairs that ``DOFUS_PROFITS_OCR_DEBUG`` saves) are replayed too when they are present,
 with Tesseract: each must give the reading recorded next to it.
 """
@@ -524,7 +524,7 @@ def test_debug_output_saves_the_capture_and_the_text(monkeypatch: pytest.MonkeyP
     image = cv2.imdecode(np.fromfile(png, np.uint8), cv2.IMREAD_COLOR)
     assert image is not None and image.shape == PANEL.shape
     lines = png.with_suffix(".txt").read_text(encoding="utf-8").splitlines()
-    assert lines == ["'título' 'Faca de caça'", "'1' '1.199'", repr(price(1199))]
+    assert lines == ["'title' 'Faca de caça'", "'1' '1.199'", repr(price(1199))]
 
 
 def test_no_debug_output_unless_asked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -629,9 +629,9 @@ def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) ->
 # ---------------------------------------------------------------- real captures, when present
 REPLAY = Path(__file__).resolve().parent.parent / "screenshots" / "replay"
 FETCH: dict[str, Callable[[str], Reading]] = {
-    "equipamento": auto.fetch_equipment_price,
-    "recurso": auto.fetch_resource_price,
-    "consumivel": auto.fetch_consumable_price,
+    "equipment": auto.fetch_equipment_price,
+    "resources": auto.fetch_resource_price,
+    "consumables": auto.fetch_consumable_price,
 }
 CAPTURES = sorted(REPLAY.glob("*/*.png")) if REPLAY.is_dir() else []
 

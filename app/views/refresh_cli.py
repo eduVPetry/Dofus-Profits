@@ -21,6 +21,7 @@ from ..controllers.refresh import (
     StepEnded,
     TypingNotice,
 )
+from ..models.dofus_types import market_label
 from ..models.i18n import N_, _
 from ..models.numbers import format_kamas
 from .render import format_price
@@ -40,12 +41,14 @@ def show(event: Event) -> None:
         case BlacklistNotice(category):
             print(
                 _("Alguns {market} estão na blacklist e precisam ser atualizados manualmente.").format(
-                    market=_(category)
+                    market=market_label(category)
                 )
             )
         case TypingNotice(category):
             print(
-                _("Leitura automática de preços desligada: digite os preços dos {market}.").format(market=_(category))
+                _("Leitura automática de preços desligada: digite os preços dos {market}.").format(
+                    market=market_label(category)
+                )
             )
         case ItemStarted(count, total, label, name):
             # The rest of the line follows: the price, a reason, or what the user types

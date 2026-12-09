@@ -99,8 +99,8 @@ def test_run_continues_offline_and_keeps_last_api_update(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     app.clock.advance(hours=25)
-    app.write_recipes("ferreiro", {"Espada": {"level": 10, "recipe": {"Ferro": 3}}})
-    before = get_game_recipes_path("ferreiro").read_bytes()
+    app.write_recipes("smith", {"Espada": {"level": 10, "recipe": {"Ferro": 3}}})
+    before = get_game_recipes_path("smith").read_bytes()
 
     def offline(session: object, url: str, params: object) -> None:
         raise requests.ConnectionError("no network")
@@ -114,7 +114,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
 
     assert excinfo.value.code == 0  # reached the menu and quit normally
     assert load_config().last_api_update == NOW  # unchanged: retried on the next start
-    assert get_game_recipes_path("ferreiro").read_bytes() == before
+    assert get_game_recipes_path("smith").read_bytes() == before
     assert "não foi possível atualizar as receitas" in capsys.readouterr().out
 
 

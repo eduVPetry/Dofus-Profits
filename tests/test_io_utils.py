@@ -58,7 +58,7 @@ def test_load_data_reads_existing_file(tmp_path: Path) -> None:
     ids=["truncated", "invalid", "empty", "whitespace"],
 )
 def test_load_data_corrupt_file_raises_and_leaves_file_untouched(tmp_path: Path, content: str) -> None:
-    path = tmp_path / "ferreiro.json"
+    path = tmp_path / "smith.json"
     path.write_text(content, encoding="utf-8")
 
     with pytest.raises(CorruptDataFileError) as excinfo:
@@ -126,7 +126,7 @@ def test_unicode_names_round_trip(tmp_path: Path) -> None:
 
 def test_data_files_stay_readable_and_diffable(tmp_path: Path) -> None:
     # One key per line, indented by four: people read these files and compare their versions
-    target = tmp_path / "recursos.json"
+    target = tmp_path / "resources.json"
 
     io_utils.save_data({"Ferro": {"price": 12}}, target)
 
@@ -365,40 +365,40 @@ def test_the_loaders_check_every_field_of_the_saved_shapes(shape: Any, rules: io
 # ---------------------------------------------------------------- keyed by the game's item id
 def test_records_by_id_are_saved_in_id_order_and_read_back(tmp_path: Path) -> None:
     items = tmp_path / "items.json"
-    recipes = tmp_path / "ferreiro.json"
+    recipes = tmp_path / "smith.json"
 
     io_utils.save_by_id(
-        {303: {"name": "Ferro", "market": "recursos"}, 44: {"name": "Espada", "market": "equipamentos", "level": 7}},
+        {303: {"name": "Ferro", "market": "resources"}, 44: {"name": "Espada", "market": "equipment", "level": 7}},
         items,
     )
     io_utils.save_by_id({44: {"recipe": {303: 3}}}, recipes)
 
     assert list(json.loads(items.read_text(encoding="utf-8"))) == ["44", "303"]  # ids as text, in number order
     assert io_utils.load_game_items(items) == {
-        44: {"name": "Espada", "market": "equipamentos", "level": 7},
-        303: {"name": "Ferro", "market": "recursos"},
+        44: {"name": "Espada", "market": "equipment", "level": 7},
+        303: {"name": "Ferro", "market": "resources"},
     }
     assert io_utils.load_game_recipes(recipes) == {44: {"recipe": {303: 3}}}
 
 
 def test_records_by_id_are_empty_before_the_first_download(tmp_path: Path) -> None:
     assert io_utils.load_game_items(tmp_path / "items.json") == {}
-    assert io_utils.load_game_recipes(tmp_path / "ferreiro.json") == {}
+    assert io_utils.load_game_recipes(tmp_path / "smith.json") == {}
 
 
 @pytest.mark.parametrize(
     "content, problem",
     [
-        ({"Espada": {"name": "Espada", "market": "equipamentos"}}, "[Espada]: esperado o id numérico de um item"),
-        ({"-1": {"name": "Espada", "market": "equipamentos"}}, "[-1]: esperado o id numérico de um item"),
-        ({"44": {"market": "equipamentos"}}, "[44]: campo 'name' ausente"),
-        ({"44": {"name": "", "market": "equipamentos"}}, "[44].name: esperado texto não vazio"),
+        ({"Espada": {"name": "Espada", "market": "equipment"}}, "[Espada]: esperado o id numérico de um item"),
+        ({"-1": {"name": "Espada", "market": "equipment"}}, "[-1]: esperado o id numérico de um item"),
+        ({"44": {"market": "equipment"}}, "[44]: campo 'name' ausente"),
+        ({"44": {"name": "", "market": "equipment"}}, "[44].name: esperado texto não vazio"),
         (
             {"44": {"name": "Espada", "market": "mercado"}},
-            "[44].market: esperado equipamentos ou recursos ou consumíveis",
+            "[44].market: esperado equipment ou resources ou consumables",
         ),
-        ({"44": {"name": "Espada", "market": "recursos", "level": 1.5}}, "[44].level: esperado inteiro"),
-        ({"44": {"name": "Espada", "market": "recursos", "type": None}}, "[44].type: esperado texto"),
+        ({"44": {"name": "Espada", "market": "resources", "level": 1.5}}, "[44].level: esperado inteiro"),
+        ({"44": {"name": "Espada", "market": "resources", "type": None}}, "[44].type: esperado texto"),
         ({"44": ["Espada"]}, "[44]: esperado um objeto"),
     ],
     ids=["name-as-key", "negative", "no-name", "empty-name", "market", "level", "type", "not-object"],
@@ -424,7 +424,7 @@ def test_a_wrong_catalogue_is_refused_naming_the_problem(tmp_path: Path, content
     ids=["no-recipe", "ingredient-name", "quantity-text", "name-as-key"],
 )
 def test_wrong_recipes_by_id_are_refused_naming_the_problem(tmp_path: Path, content: object, problem: str) -> None:
-    path = tmp_path / "ferreiro.json"
+    path = tmp_path / "smith.json"
     path.write_text(json.dumps(content), encoding="utf-8")
 
     with pytest.raises(InvalidDataError) as raised:

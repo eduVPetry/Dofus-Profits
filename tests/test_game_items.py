@@ -13,20 +13,20 @@ from app.models.io_utils import DataFileError, save_by_id
 from app.models.path_utils import get_game_items_path
 
 CATALOGUE: dict[ItemId, GameItem] = {
-    44: {"name": "Espada", "market": "equipamentos", "level": 7, "type": "Espada"},
-    45: {"name": "Astuto", "market": "equipamentos", "level": 59, "type": "Varinha"},
-    46: {"name": "Astuto", "market": "equipamentos", "level": 100, "type": "Troféu"},
-    303: {"name": "Ferro", "market": "recursos"},
+    44: {"name": "Espada", "market": "equipment", "level": 7, "type": "Espada"},
+    45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha"},
+    46: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},
+    303: {"name": "Ferro", "market": "resources"},
     # The same name in two markets: each market's search finds only its own
-    500: {"name": "Sortudo", "market": "equipamentos", "level": 20},
-    501: {"name": "Sortudo", "market": "consumíveis", "level": 20},
+    500: {"name": "Sortudo", "market": "equipment", "level": 20},
+    501: {"name": "Sortudo", "market": "consumables", "level": 20},
 }
 
 
 def test_what_the_catalogue_says_about_an_item() -> None:
     items = GameItems(CATALOGUE)
 
-    assert (items.name(44), items.market(44), items.level(44)) == ("Espada", "equipamentos", 7)
+    assert (items.name(44), items.market(44), items.level(44)) == ("Espada", "equipment", 7)
     assert items.level(303) is None  # the API gave none
     assert 44 in items and 999 not in items and len(items) == 6 and set(items) == set(CATALOGUE)
 
@@ -36,8 +36,8 @@ def test_items_found_by_their_exact_name() -> None:
 
     assert items.ids_named("Astuto") == [45, 46]
     assert items.ids_named("Sortudo") == [500, 501]
-    assert items.ids_named("Sortudo", "consumíveis") == [501]
-    assert items.ids_named("astuto") == [] and items.ids_named("Ferro", "equipamentos") == []
+    assert items.ids_named("Sortudo", "consumables") == [501]
+    assert items.ids_named("astuto") == [] and items.ids_named("Ferro", "equipment") == []
 
 
 def test_names_shared_in_one_market_are_found() -> None:
@@ -48,8 +48,8 @@ def test_an_item_is_shown_with_its_level_when_its_market_has_another_of_its_name
     items = GameItems(
         {
             **CATALOGUE,
-            47: {"name": "Astuto", "market": "equipamentos", "level": 100, "type": "Troféu"},  # 46's twin
-            48: {"name": "Astuto", "market": "equipamentos"},  # no level from the API
+            47: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},  # 46's twin
+            48: {"name": "Astuto", "market": "equipment"},  # no level from the API
         }
     )
 
@@ -83,7 +83,7 @@ def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
 
 def test_a_typed_name_means_its_exact_items_or_else_those_spelled_alike() -> None:
     items = GameItems(
-        {**CATALOGUE, 600: {"name": "Pá", "market": "recursos"}, 601: {"name": "Pa", "market": "recursos"}}
+        {**CATALOGUE, 600: {"name": "Pá", "market": "resources"}, 601: {"name": "Pa", "market": "resources"}}
     )
 
     assert items.matching("Pá") == [600]  # spelled as in the catalogue: that one only
@@ -96,11 +96,11 @@ def test_items_are_grouped_by_market_in_the_order_the_markets_are_read() -> None
     items = GameItems(CATALOGUE)
 
     assert items.by_market([501, 303, 46, 44, 999, 44]) == {
-        "equipamentos": [44, 46],
-        "recursos": [303],
-        "consumíveis": [501],
+        "equipment": [44, 46],
+        "resources": [303],
+        "consumables": [501],
     }  # 999 is in no market: it cannot be searched for
-    assert items.by_market([303]) == {"recursos": [303]}
+    assert items.by_market([303]) == {"resources": [303]}
 
 
 def test_the_catalogue_is_loaded_from_the_downloaded_file() -> None:
@@ -150,6 +150,6 @@ def test_a_catalogue_removed_after_it_was_read_is_empty() -> None:
 
 def test_each_game_language_has_its_own_catalogue() -> None:
     save_by_id(CATALOGUE, get_game_items_path("pt"))
-    save_by_id({44: {"name": "Sword", "market": "equipamentos", "level": 7}}, get_game_items_path("en"))
+    save_by_id({44: {"name": "Sword", "market": "equipment", "level": 7}}, get_game_items_path("en"))
 
     assert (GameItems.load("pt").name(44), GameItems.load("en").name(44)) == ("Espada", "Sword")

@@ -48,9 +48,9 @@ def category_urls(language: str) -> dict[str, str]:
 
 # The market of each category's items, as the rest of the program names it
 CATEGORY_MARKETS: dict[str, str] = {
-    "equipments": "equipamentos",
-    "resources": "recursos",
-    "consumables": "consumíveis",
+    "equipments": "equipment",
+    "resources": "resources",
+    "consumables": "consumables",
 }
 
 

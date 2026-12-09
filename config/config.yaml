@@ -4,19 +4,19 @@ servers:
   - rafal
 
 professions:
-  - alfaiate
-  - alquimista
-  - caçador
-  - escultor
-  - fabricante
-  - faz-tudo
-  - fazendeiro
-  - ferreiro
-  - joalheiro
-  - lenhador
-  - mineiro
-  - pescador
-  - sapateiro
+  - tailor
+  - alchemist
+  - hunter
+  - carver
+  - artificer
+  - handyman
+  - farmer
+  - smith
+  - jeweller
+  - lumberjack
+  - miner
+  - fisherman
+  - shoemaker
 
 thresholds:
   item_update_hours: 12

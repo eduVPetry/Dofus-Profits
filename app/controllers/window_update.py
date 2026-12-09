@@ -27,6 +27,7 @@ from typing import Any, TypeVar, cast
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..models.config import Config
+from ..models.dofus_types import market_label
 from ..models.i18n import N_, _
 from ..models.io_utils import DataFileError
 from ..services import automation, clipboard
@@ -156,9 +157,9 @@ def game_readers(language: str) -> dict[str, Reader]:
     from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 
     return {
-        "equipamentos": partial(fetch_equipment_price, language=language),
-        "recursos": partial(fetch_resource_price, language=language),
-        "consumíveis": partial(fetch_consumable_price, language=language),
+        "equipment": partial(fetch_equipment_price, language=language),
+        "resources": partial(fetch_resource_price, language=language),
+        "consumables": partial(fetch_consumable_price, language=language),
     }
 
 
@@ -251,7 +252,7 @@ class PriceUpdate:
     def _go_to_market(self, category: str) -> None:
         """Ask the user to open the market; declining stops the update."""
         self._check()
-        self._say(_("Mercado de {0}.").format(_(category)))
+        self._say(_("Mercado de {0}.").format(market_label(category)))
         if not self.bridge.call(self.prompts.go_to_market, category):
             raise UpdateStopped
 

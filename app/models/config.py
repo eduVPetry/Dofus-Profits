@@ -34,7 +34,7 @@ from .i18n import INTERFACE_LANGUAGE_DEFAULT, INTERFACE_LANGUAGES, _
 from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, InvalidDataError, atomic_write_text
 from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
-from .professions import PROFESSION_TO_ITEM_TYPE
+from .professions import LEGACY_PROFESSION_NAMES, PROFESSION_TO_ITEM_TYPE
 from .servers import ServerRefused, server_name
 
 # Notifications go to ntfy's public server unless the player names their own
@@ -276,7 +276,8 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     """The settings of config.yaml, every problem in it reported at once."""
     problems: list[str] = []
     servers = _text_list(raw, "servers", problems, required=True)
-    professions = _text_list(raw, "professions", problems, required=True)
+    # Older files named the professions in Portuguese: they still mean the same professions
+    professions = [LEGACY_PROFESSION_NAMES.get(p, p) for p in _text_list(raw, "professions", problems, required=True)]
     unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # the professions the code knows
     if unknown:
         problems.append(
@@ -413,7 +414,7 @@ def save_state(config: Config) -> None:
     yaml.default_flow_style = False
     stream = StringIO()
     stream.write(
-        "# Estado gravado pelo programa (não versionado). Pode ser apagado com segurança: os valores padrão voltam.\n"
+        "# State written by the program (not tracked in git). It can be deleted safely: the defaults come back.\n"
     )
     state: dict[str, Any] = {
         "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,

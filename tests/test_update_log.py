@@ -60,7 +60,7 @@ def test_each_name_is_one_line_and_moves_the_bar() -> None:
 
 
 def test_notices_are_lines_of_their_own() -> None:
-    lines, progress = _shown([BlacklistNotice("recursos"), TypingNotice("equipamentos")])
+    lines, progress = _shown([BlacklistNotice("resources"), TypingNotice("equipment")])
 
     assert lines == [
         "Alguns recursos estão na blacklist: seus preços são digitados.",
@@ -81,8 +81,8 @@ def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) ->
 
     lines, progress = _shown(
         [
-            BlacklistNotice("equipamentos"),
-            TypingNotice("recursos"),
+            BlacklistNotice("equipment"),
+            TypingNotice("resources"),
             ItemStarted(1, 3, label, "Espada"),
             PriceRead("Espada", 1500),
             ItemStarted(2, 3, label, "Arco"),

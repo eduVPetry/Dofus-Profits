@@ -29,6 +29,7 @@ from ..models.i18n import _
 from ..models.path_utils import get_resource_prices_path
 from ..models.price_book import PriceBook
 from ..models.profession import Profession
+from ..models.professions import profession_label
 from ..models.ranking import SORTS, sort_by_number
 from .render import format_price, render_items, render_ranking
 from .terminal_update import update_io
@@ -158,19 +159,19 @@ def option1(config: Config) -> None:
         if unknown_level:
             print(
                 _("{count} receita(s) de {profession} sem nível conhecido não entram no intervalo.").format(
-                    count=unknown_level, profession=_(profession)
+                    count=unknown_level, profession=profession_label(profession)
                 )
             )
         if not items:
             print(
                 _("Não há itens de {profession} de nível {first}-{last}.").format(
-                    profession=_(profession), first=start_level, last=end_level
+                    profession=profession_label(profession), first=start_level, last=end_level
                 )
             )
             return  # No items in this level range
         print(
             _("Há {count} itens de {profession} de nível {first}-{last}.").format(
-                count=len(items), profession=_(profession), first=start_level, last=end_level
+                count=len(items), profession=profession_label(profession), first=start_level, last=end_level
             )
         )
         if not get_bool_input(_("Deseja prosseguir? [S/N] ")):
@@ -188,7 +189,7 @@ def option1(config: Config) -> None:
                 _(
                     "Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. "
                     "Neste caso, volte e tente novamente."
-                ).format(profession=_(profession))
+                ).format(profession=profession_label(profession))
                 + "\n"
             )
             data.add_recipe(item, prompt_recipe(data, item))
@@ -236,7 +237,7 @@ def option2(config: Config) -> None:
 
     if sort.uses_xp:
         user_level = get_integer_input(
-            _("Qual é seu nível de {profession}? ").format(profession=_(profession)), low=1, high=200
+            _("Qual é seu nível de {profession}? ").format(profession=profession_label(profession)), low=1, high=200
         )
         ranking = data.ranking(sort, user_level=user_level)
     else:

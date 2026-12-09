@@ -16,6 +16,7 @@ from ..controllers.refresh import (
     StepEnded,
     TypingNotice,
 )
+from ..models.dofus_types import market_label
 from ..models.i18n import _
 from ..models.numbers import format_kamas
 from .refresh_cli import SUSPICIOUS_TEXT, item_line
@@ -35,11 +36,11 @@ class UpdateLog:
         """Add the line for one event of the reading loop."""
         match event:
             case BlacklistNotice(category):
-                self._say(_("Alguns {0} estão na blacklist: seus preços são digitados.").format(_(category)))
+                self._say(_("Alguns {0} estão na blacklist: seus preços são digitados.").format(market_label(category)))
             case TypingNotice(category):
                 self._say(
                     _("Leitura automática de preços desligada: digite os preços dos {market}.").format(
-                        market=_(category)
+                        market=market_label(category)
                     )
                 )
             case ItemStarted(count, total, label, name):
