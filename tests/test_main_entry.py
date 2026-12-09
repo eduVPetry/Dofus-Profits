@@ -68,7 +68,7 @@ def test_the_program_starts_in_the_language_saved_before_reading_anything(
 def test_a_new_player_starts_in_english(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     app.write_config()
     state = get_state_path()
-    state.write_text(state.read_text(encoding="utf-8").replace("interface_language: pt\n", ""), encoding="utf-8")
+    state.write_text(state.read_text(encoding="utf-8").replace("interface_language: en\n", ""), encoding="utf-8")
     assert "interface_language" not in state.read_text(encoding="utf-8")  # nothing chosen yet
     app.input.push(["1", "10"])
 
@@ -126,7 +126,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
     assert excinfo.value.code == 0  # reached the menu and quit normally
     assert load_config().last_api_update == NOW  # unchanged: retried on the next start
     assert get_game_recipes_path("smith").read_bytes() == before
-    assert "não foi possível atualizar as receitas" in capsys.readouterr().out
+    assert "the recipes could not be updated" in capsys.readouterr().out
 
 
 def test_main_reports_corrupt_data_file_and_exits_without_writing(app: App, capsys: pytest.CaptureFixture[str]) -> None:
@@ -138,7 +138,7 @@ def test_main_reports_corrupt_data_file_and_exits_without_writing(app: App, caps
 
     assert excinfo.value.code == 1
     err = capsys.readouterr().err
-    assert "não foi alterado" in err
+    assert "was not changed" in err
     assert str(config_file.resolve()) in err
     assert config_file.read_text(encoding="utf-8") == "servers: [draco\n"
 
@@ -169,7 +169,7 @@ def test_ctrl_c_during_an_operation_returns_to_the_menu(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(main, "option3", interrupted)
-    app.input.push(["1", "3", "10"])  # server, "Ver preços de recursos" (interrupted), then "Encerrar"
+    app.input.push(["1", "3", "10"])  # server, "View resource prices" (interrupted), then "Quit"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -188,14 +188,14 @@ def test_closed_input_exits_cleanly(app: App, capsys: pytest.CaptureFixture[str]
         main.main()
 
     assert excinfo.value.code == 130
-    assert "Encerrando" in capsys.readouterr().out
+    assert "Closing" in capsys.readouterr().out
 
 
 def test_automation_abort_returns_to_the_menu(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def aborted(config: object) -> None:
-        raise AutomationAborted("tecla F8 pressionada", StopCause.ABORT_KEY)
+        raise AutomationAborted("F8 key pressed", StopCause.ABORT_KEY)
 
     monkeypatch.setattr(main, "option5", aborted)
     app.input.push(["1", "5", "10"])
@@ -204,7 +204,4 @@ def test_automation_abort_returns_to_the_menu(
         main.run()
 
     assert excinfo.value.code == 0
-    assert (
-        "Automação interrompida: tecla F8 pressionada. Os preços obtidos até aqui foram salvos."
-        in capsys.readouterr().out
-    )
+    assert "Automation stopped: F8 key pressed. The prices obtained so far were saved." in capsys.readouterr().out

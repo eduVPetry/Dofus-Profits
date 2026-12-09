@@ -17,7 +17,7 @@ from urllib3.util.retry import Retry
 from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from ..models.i18n import _
 from ..models.io_utils import save_by_id
-from ..models.languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+from ..models.languages import GAME_LANGUAGES, ORIGINAL_GAME_LANGUAGE
 from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
 
@@ -103,7 +103,7 @@ def validate_payload(category: str, payload: object) -> dict[str, Any]:
     return payload
 
 
-def download_all(session: requests.Session, language: str = GAME_LANGUAGE_DEFAULT) -> dict[str, dict[str, Any]]:
+def download_all(session: requests.Session, language: str = ORIGINAL_GAME_LANGUAGE) -> dict[str, dict[str, Any]]:
     """Every category's items in ``language``, fetched and checked; any failure raises ApiError
     before anything is written."""
     data: dict[str, dict[str, Any]] = {}
@@ -190,8 +190,8 @@ def download_from_api() -> None:  # pragma: no mutate
 
     print(_("→ Building the map of IDs and recipes..."))
     catalogues = {language: build_game_items(payloads) for language, payloads in data.items()}
-    default = data[GAME_LANGUAGE_DEFAULT]
-    recipes = build_recipes_by_id(catalogues[GAME_LANGUAGE_DEFAULT], *default.values())
+    default = data[ORIGINAL_GAME_LANGUAGE]
+    recipes = build_recipes_by_id(catalogues[ORIGINAL_GAME_LANGUAGE], *default.values())
     if not any(recipes.values()):
         raise ApiError(_("the API returned no recipe it could read"))
 

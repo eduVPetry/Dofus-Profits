@@ -152,7 +152,7 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         "resources",
         [MADEIRA, FERRO],
         catalogue=CATALOGUE,
-        label="Preço de compra",
+        label="Buy price",
         policy=OPTION5_POLICY,
         blacklist=[],
         io=fake.io(),
@@ -213,7 +213,7 @@ def test_a_shared_name_is_typed_without_reading_the_market(data: Profession) -> 
 
 
 # ---------------------------------------------------------------- the notification after a long run
-NOTE = Notification(subject="assunto", text="texto")
+NOTE = Notification(subject="assunto", text="text")
 
 
 def _many(count: int) -> dict[str, int | Reading]:
@@ -291,9 +291,9 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
 
     first = _notifications(fake)[0]
     assert first == Notification(
-        subject="Ferreiro: equipamentos craftáveis lidos, aguardando você",
-        text="Equipamentos craftáveis de ferreiro dos níveis 1-50: 1 preço lido, 1 recente mantido.\n"
-        "Aguardando você para abrir o mercado de recursos no jogo.",
+        subject="Smith: craftable equipment read, waiting for you",
+        text="Craftable equipment (smith, levels 1-50): 1 price read, 1 recent one kept.\n"
+        "Waiting for you to open the resources market in the game.",
         waiting=True,
     )
 
@@ -306,11 +306,11 @@ def test_the_last_notification_names_the_most_profitable_items(data: Profession)
 
     # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1.860 %)
     assert _notifications(fake)[-1] == Notification(
-        subject="Ferreiro: atualização concluída",
-        text="Recursos de ferreiro: 1 preço lido, 1 recente mantido.\n"
-        "Mais lucrativos:\n"
-        "• Machado: 4.650 de lucro (ROI 1.860 %)\n"
-        "• Espada: 632 de lucro (ROI 253 %)",
+        subject="Smith: update finished",
+        text="Resources (smith): 1 price read, 1 recent one kept.\n"
+        "Most profitable:\n"
+        "• Machado: 4,650 profit (ROI 1,860%)\n"
+        "• Espada: 632 profit (ROI 253%)",
     )
 
 
@@ -322,9 +322,7 @@ def test_the_notification_says_when_prices_wait_to_be_typed(data: Profession) ->
     update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first = _notifications(fake)[0]
-    assert first.text == (
-        "Equipamentos craftáveis de ferreiro: 1 preço lido, 1 não lido.\nAguardando você para digitar 1 preço."
-    )
+    assert first.text == ("Craftable equipment (smith): 1 price read, 1 not read.\nWaiting for you to type 1 price.")
     assert first.waiting
 
 
@@ -336,8 +334,8 @@ def test_the_notification_counts_suspicious_readings(data: Profession) -> None:
     update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first, last = _notifications(fake)
-    assert first.text.splitlines()[0] == "Equipamentos craftáveis de ferreiro: 1 preço lido, 1 suspeito."
-    assert last.text.splitlines()[-1] == "1 item com cálculo incompleto."  # Machado's price is not trusted
+    assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read, 1 suspicious."
+    assert last.text.splitlines()[-1] == "1 item with an incomplete calculation."  # Machado's price is not trusted
 
 
 @pytest.mark.usefixtures("notify_every_reading")
@@ -349,8 +347,8 @@ def test_the_last_notification_says_when_nothing_is_profitable(data: Profession)
 
     last = _notifications(fake)[-1]
     assert last.text.splitlines()[1:] == [
-        "Nenhum item dá lucro com os preços atuais.",
-        "1 item com cálculo incompleto.",
+        "No item makes a profit at the current prices.",
+        "1 item with an incomplete calculation.",
     ]
     assert not last.waiting
 
@@ -384,17 +382,17 @@ def test_option1_notifications_name_the_profession_and_the_levels(
 
     assert [step for step in fake.steps if isinstance(step, Notification)] == [
         Notification(
-            subject="Ferreiro: equipamentos craftáveis lidos, aguardando você",
-            text="Equipamentos craftáveis de ferreiro dos níveis 1-50: 1 preço lido.\n"
-            "Aguardando você para abrir o mercado de recursos no jogo.",
+            subject="Smith: craftable equipment read, waiting for you",
+            text="Craftable equipment (smith, levels 1-50): 1 price read.\n"
+            "Waiting for you to open the resources market in the game.",
             waiting=True,
         ),
         # Machado: 700 - 14 tax - 260 cost = 426 (ROI 164 %)
         Notification(
-            subject="Ferreiro: atualização concluída",
-            text="Recursos de ferreiro dos níveis 1-50: 1 preço lido, 1 recente mantido.\n"
-            "Mais lucrativos:\n"
-            "• Machado: 426 de lucro (ROI 164 %)",
+            subject="Smith: update finished",
+            text="Resources (smith, levels 1-50): 1 price read, 1 recent one kept.\n"
+            "Most profitable:\n"
+            "• Machado: 426 profit (ROI 164%)",
         ),
     ]
 
@@ -408,7 +406,7 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
     update_profits(data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
-    assert first.text.splitlines()[0] == "Equipamentos craftáveis de ferreiro: 1 preço lido."
+    assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read."
 
 
 # ---------------------------------------------------------------- rereading items and resources
@@ -439,7 +437,7 @@ def test_option5_reads_the_resources_again_in_the_resources_market(data: Profess
 
 
 # ---------------------------------------------------------------- a reading that stops while the player may be away
-FOCUS_LOST = AutomationAborted("a janela do Dofus perdeu o foco", StopCause.FOCUS_LOST)
+FOCUS_LOST = AutomationAborted("the Dofus window lost the focus", StopCause.FOCUS_LOST)
 
 
 def _read_ferro_then(stop: Exception) -> FakeUpdateIO:
@@ -460,11 +458,11 @@ def test_a_reading_that_loses_the_focus_is_notified_and_still_stops(data: Profes
 
     assert _notifications(fake) == [
         Notification(
-            subject="Leitura de preços interrompida",
-            text="A leitura do mercado de recursos parou: a janela do Dofus perdeu o foco. "
-            "Outra janela pode ter ficado na frente do jogo.\n"
-            "Preços lidos e salvos antes da parada: 1.\n"
-            "Volte ao computador para continuar.",
+            subject="Price reading stopped",
+            text="Reading the resources market stopped: the Dofus window lost the focus. "
+            "Another window may have come in front of the game.\n"
+            "Prices read and saved before the stop: 1.\n"
+            "Come back to the computer to continue.",
             waiting=True,
         )
     ]
@@ -474,8 +472,8 @@ def test_a_reading_that_loses_the_focus_is_notified_and_still_stops(data: Profes
 @pytest.mark.parametrize(
     "stop",
     [
-        AutomationAborted("tecla F8 pressionada", StopCause.ABORT_KEY),
-        AutomationAborted("mouse no canto superior esquerdo da tela", StopCause.CORNER),
+        AutomationAborted("F8 key pressed", StopCause.ABORT_KEY),
+        AutomationAborted("the mouse in the top left corner of the screen", StopCause.CORNER),
         StoppedByPlayer(),
     ],
     ids=["abort-key", "corner", "parar"],
@@ -496,7 +494,7 @@ def test_a_reading_stopped_by_an_error_is_notified_without_the_errors_text(data:
         _reread(fake, data)
 
     (stopped,) = _notifications(fake)
-    assert "um erro inesperado (veja a mensagem no computador)" in stopped.text
+    assert "an unexpected error (see the message on the computer)" in stopped.text
     assert "/home/jogador" not in stopped.text and "permissão" not in stopped.text  # paths stay on the computer
     assert stopped.waiting
 
@@ -508,7 +506,7 @@ def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profe
     def broken(notification: Notification) -> None:
         raise RuntimeError("the notifier broke")
 
-    with pytest.raises(AutomationAborted, match="perdeu o foco"):
+    with pytest.raises(AutomationAborted, match="lost the focus"):
         update_resources(
             data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklist=[], io=replace(io, notify=broken)
         )

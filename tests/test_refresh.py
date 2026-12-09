@@ -156,7 +156,7 @@ def _run(
         items,
         blacklist,
         catalogue=CATALOGUE,
-        label="Preço de compra",
+        label="Buy price",
         category="resources",
         policy=policy,
         io=io.io(),
@@ -167,7 +167,7 @@ def _manually(
     book: PriceBook[ResourceEntry], items: list[ItemId], io: RefreshIO, report: RefreshReport | None = None
 ) -> RefreshReport:
     """Ask for the prices of ``items``, as after a batch."""
-    return enter_manually(book, items, "Preço de compra", io, CATALOGUE, report)
+    return enter_manually(book, items, "Buy price", io, CATALOGUE, report)
 
 
 # ---------------------------------------------------------------- the price update: reuse fresh prices, collect failures
@@ -270,7 +270,7 @@ def test_with_reading_off_every_stale_price_is_typed_and_the_game_is_not_touched
     assert (report.cached, report.manual, report.skipped) == ([FRESCO], [NOVO], [VELHO])
     assert (book.price(NOVO), book.price(VELHO)) == (30, 20)  # an empty answer keeps the price
     assert report.automated == [] and report.not_found == []  # nothing to offer afterwards
-    label = "Preço de compra"
+    label = "Buy price"
     assert io.events == [
         TypingNotice("resources"),
         ItemStarted(1, 3, label, "Fresco"),
@@ -294,7 +294,7 @@ def test_with_reading_off_the_whole_market_is_one_list_blacklisted_names_among_t
 
     report = _run(book, io, [VELHO, NOVO, ANTIGO], OPTION5_POLICY, blacklist=[VELHO])
 
-    assert io.lists == [("Preço de compra", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
+    assert io.lists == [("Buy price", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
     assert not any(isinstance(event, BlacklistNotice) for event in io.events)  # nothing is read anyway
     assert report.manual == [ANTIGO, NOVO, VELHO]
 
@@ -326,8 +326,8 @@ def test_each_typed_step_is_one_list_with_the_current_prices(book: PriceBook[Res
     _manually(book, report.not_found, io.io(), report)
 
     assert io.lists == [
-        ("Preço de compra", ["Bloqueado", "Velho"]),  # before the reading
-        ("Preço de compra", ["Raro"]),  # what could not be read, afterwards
+        ("Buy price", ["Bloqueado", "Velho"]),  # before the reading
+        ("Buy price", ["Raro"]),  # what could not be read, afterwards
     ]
     assert io.requests[:2] == [PriceRequest("Bloqueado", "Bloqueado", None), PriceRequest("Velho", "Velho", 20)]
     assert (book.price(BLOQUEADO), book.price(VELHO), book.price(RARO)) == (30, 20, 9)
@@ -342,7 +342,7 @@ def test_answers_given_all_at_once_are_stored_by_name(book: PriceBook[ResourceEn
         [FRESCO, VELHO, NOVO],
         (),
         catalogue=CATALOGUE,
-        label="Preço de compra",
+        label="Buy price",
         category="resources",
         policy=option1_policy(2),
         io=_all_at_once(io, ask),
@@ -365,7 +365,7 @@ def test_a_price_turning_old_while_the_list_is_filled_does_not_shift_the_answers
         [FRESCO, VELHO],
         (),
         catalogue=CATALOGUE,
-        label="Preço de compra",
+        label="Buy price",
         category="resources",
         policy=option1_policy(2),
         io=_all_at_once(io, ask),
@@ -390,7 +390,7 @@ def test_the_terminal_copies_each_name_just_before_asking_it(monkeypatch: pytest
 
     monkeypatch.setattr(refresh_cli, "get_price_input", typed)
 
-    requests = [PriceRequest("A", "A (nível 1)", None), PriceRequest("B", "B", 3)]
+    requests = [PriceRequest("A", "A (level 1)", None), PriceRequest("B", "B", 3)]
     answers = refresh_cli.ask_prices(requests, lambda name: steps.append(name), "fr")
 
     assert steps == []  # nothing is asked until the service takes an answer
@@ -400,7 +400,7 @@ def test_the_terminal_copies_each_name_just_before_asking_it(monkeypatch: pytest
 
 def test_the_terminal_says_that_reading_is_off(capsys: pytest.CaptureFixture[str]) -> None:
     refresh_cli.show(TypingNotice("equipment"))
-    assert capsys.readouterr().out == "Leitura automática de preços desligada: digite os preços dos equipamentos.\n"
+    assert capsys.readouterr().out == "Automatic price reading is off: type the equipment prices.\n"
 
 
 def test_automated_lists_the_non_blacklisted_names(book: PriceBook[ResourceEntry]) -> None:
@@ -444,7 +444,7 @@ def test_wrong_item_is_a_failure_that_keeps_the_old_price_and_says_what_opened(
     report = _run(book, io, [VELHO], OPTION5_POLICY)
 
     assert report.not_found == [VELHO] and book.price(VELHO) == 20
-    assert 'não encontrado (item aberto: "Velho maior")' in capsys.readouterr().out
+    assert 'not found (item opened: "Velho maior")' in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------- items of the same name
@@ -458,7 +458,7 @@ def test_items_of_one_name_are_read_by_it_one_after_the_other_and_shown_with_the
     assert io.reads == ["Novo", "Pá", "Pá"]
     assert report.read == [NOVO, PA_LOW, PA_HIGH]  # by name, then by level (the lower level has the larger id)
     assert capsys.readouterr().out.endswith(
-        "[2/3] Preço de compra de [Pá (nível 10)]: 30\n[3/3] Preço de compra de [Pá (nível 20)]: 30\n\n"
+        "[2/3] Buy price of [Pá (level 10)]: 30\n[3/3] Buy price of [Pá (level 20)]: 30\n\n"
     )
 
 
@@ -467,7 +467,7 @@ def test_a_typed_price_is_asked_by_the_item_shown_and_searched_by_its_name(book:
 
     report = _run(book, io, [PA_LOW, PA_HIGH], OPTION5_POLICY, blacklist=[PA_LOW, PA_HIGH])
 
-    assert io.requests == [PriceRequest("Pá", "Pá (nível 10)", None), PriceRequest("Pá", "Pá (nível 20)", None)]
+    assert io.requests == [PriceRequest("Pá", "Pá (level 10)", None), PriceRequest("Pá", "Pá (level 20)", None)]
     assert io.copied == ["Pá", "Pá"]  # the market's search knows only the name
     assert report.manual == [PA_LOW, PA_HIGH]
     assert (book.price(PA_LOW), book.price(PA_HIGH)) == (12, 34)
@@ -480,7 +480,7 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
 
     _run(book, io, [FRESCO, VELHO, NOVO, RARO, BLOQUEADO], option1_policy(1), blacklist=[BLOQUEADO])
 
-    label = "Preço de compra"
+    label = "Buy price"
     assert io.events == [
         BlacklistNotice("resources"),
         ItemStarted(1, 1, label, "Bloqueado"),
@@ -490,7 +490,7 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
         ItemStarted(2, 4, label, "Novo"),
         ReadingSuspicious("Novo"),
         ItemStarted(3, 4, label, "Raro"),
-        PriceNotFound("Raro", 'item aberto: "Raro maior"'),
+        PriceNotFound("Raro", 'item opened: "Raro maior"'),
         ItemStarted(4, 4, label, "Velho"),
         PriceRead("Velho", 25),
         StepEnded(),
@@ -505,7 +505,7 @@ def test_names_kept_without_a_session_are_counted_too(book: PriceBook[ResourceEn
 
     _run(book, io, [VELHO, NOVO, FRESCO], option1_policy(10), blacklist=[VELHO])
 
-    label = "Preço de compra"
+    label = "Buy price"
     assert io.events == [
         BlacklistNotice("resources"),
         ItemStarted(1, 1, label, "Velho"),
@@ -523,11 +523,11 @@ def test_names_kept_without_a_session_are_counted_too(book: PriceBook[ResourceEn
 @pytest.mark.parametrize(
     "event, line",
     [
-        (BlacklistNotice("resources"), "Alguns recursos estão na blacklist e precisam ser atualizados manualmente.\n"),
-        (PriceNotFound("Ferro", None), "não encontrado\n"),
-        (PriceNotFound("Ferro", 'item aberto: "Ferro velho"'), 'não encontrado (item aberto: "Ferro velho")\n'),
-        (PriceKept("Ferro", None), "desconhecido\n"),
-        (PriceRead("Ferro", 1500), "1.500\n"),
+        (BlacklistNotice("resources"), "The blacklist holds some resources: their prices must be typed.\n"),
+        (PriceNotFound("Ferro", None), "not found\n"),
+        (PriceNotFound("Ferro", 'item opened: "Ferro velho"'), 'not found (item opened: "Ferro velho")\n'),
+        (PriceKept("Ferro", None), "unknown\n"),
+        (PriceRead("Ferro", 1500), "1,500\n"),
     ],
 )
 def test_terminal_wording_of_each_event(event: Event, line: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -540,7 +540,7 @@ def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: Pr
 
     _manually(book, [VELHO, NOVO], io.io())
 
-    assert io.events == [ItemStarted(1, 2, "Preço de compra", "Velho"), ItemStarted(2, 2, "Preço de compra", "Novo")]
+    assert io.events == [ItemStarted(1, 2, "Buy price", "Velho"), ItemStarted(2, 2, "Buy price", "Novo")]
     assert io.requests == [
         PriceRequest("Velho", "Velho", 20),
         PriceRequest("Novo", "Novo", None),
@@ -556,8 +556,8 @@ def test_the_terminal_prints_each_name_on_one_line(
 
     # After the automation session's own message (click the game window)
     assert capsys.readouterr().out.endswith(
-        "[1/3] Preço de compra de [Fresco]: 10\n"
-        "[2/3] Preço de compra de [Novo]: leitura suspeita (preço de um dígito sem confirmação de outro lote)\n"
-        "[3/3] Preço de compra de [Velho]: 25\n"
+        "[1/3] Buy price of [Fresco]: 10\n"
+        "[2/3] Buy price of [Novo]: suspicious reading (a one-digit price not confirmed by another lot)\n"
+        "[3/3] Buy price of [Velho]: 25\n"
         "\n"
     )

@@ -257,7 +257,7 @@ def test_a_language_that_fails_writes_no_language(monkeypatch: pytest.MonkeyPatc
     before = _snapshot()
     _fake_languages(monkeypatch, broken)
 
-    with pytest.raises(game_api.ApiError, match="falha ao baixar"):
+    with pytest.raises(game_api.ApiError, match="failed to download"):
         game_api.download_from_api()
 
     assert _snapshot() == before  # nothing written, nothing deleted, in any language
@@ -300,13 +300,13 @@ def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPat
 @pytest.mark.parametrize(
     "category, bad, message",
     [
-        ("consumables", requests.ConnectionError("offline"), "falha ao baixar consumables"),
-        ("resources", requests.HTTPError("503"), "falha ao baixar resources"),
-        ("consumables", ValueError("not json"), "não é JSON válido"),
-        ("equipments", [], "esperado um objeto"),
-        ("resources", {"items": []}, "lista de itens ausente ou vazia"),
-        ("resources", {"data": []}, "lista de itens ausente ou vazia"),
-        ("consumables", {"items": [{"name": "Pão"}, {"id": 4}]}, "1 item(ns) sem nome"),
+        ("consumables", requests.ConnectionError("offline"), "failed to download consumables"),
+        ("resources", requests.HTTPError("503"), "failed to download resources"),
+        ("consumables", ValueError("not json"), "is not valid JSON"),
+        ("equipments", [], "expected an object"),
+        ("resources", {"items": []}, "item list missing or empty"),
+        ("resources", {"data": []}, "item list missing or empty"),
+        ("consumables", {"items": [{"name": "Pão"}, {"id": 4}]}, "1 item(s) without a name"),
     ],
     ids=["offline", "http-error", "not-json", "not-object", "empty", "no-items", "unnamed"],
 )
@@ -328,7 +328,7 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
     no_recipes = {**GOOD_API, "equipments": {"items": [{"ankama_id": 1, "name": "Espada", "recipe": None}]}}
     _fake_api(monkeypatch, no_recipes)
 
-    with pytest.raises(game_api.ApiError, match="nenhuma receita"):
+    with pytest.raises(game_api.ApiError, match="no recipe"):
         game_api.download_from_api()
 
     assert not Path("data/game").exists()
