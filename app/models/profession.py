@@ -29,6 +29,7 @@ class Row(NamedTuple):
     name: str  # as the player sees it (``GameItems.label``)
     level: int | None
     valuation: Valuation
+    set_name: str | None = None  # the set the item belongs to, found by the window's search too
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,7 @@ class Profession:
 
     def row(self, item: ItemId) -> Row:
         """The item, its name, level and valuation."""
-        return Row(item, self.label(item), self.level(item), self.valuation(item))
+        return Row(item, self.label(item), self.level(item), self.valuation(item), self.catalogue.set_name(item))
 
     def rows(self, items: Iterable[ItemId]) -> list[Row]:
         """A row for each item, in the order given."""
@@ -168,4 +169,4 @@ class Profession:
 
     def _rows(self, entries: Iterable[Entry]) -> list[Row]:
         """A row for each ranked entry, the item shown by its label."""
-        return [Row(e.item, self.label(e.item), e.level, e.valuation) for e in entries]
+        return [Row(e.item, self.label(e.item), e.level, e.valuation, self.catalogue.set_name(e.item)) for e in entries]

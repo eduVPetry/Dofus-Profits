@@ -3,6 +3,7 @@ old, and what is recorded after a download or a failed one."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
@@ -10,8 +11,16 @@ import pytest
 from flow_harness import NOW, App
 
 from app.controllers import recipes
-from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
-from app.models.config import load_config
+from app.controllers.recipes import (
+    RecipesUpdateTooSoon,
+    change_game_language,
+    duration_label,
+    recipes_outdated,
+    recipes_update_wait,
+    update_recipes,
+    update_recipes_on_request,
+)
+from app.models.config import API_COOLDOWN_HOURS, API_RETRY_MINUTES, load_config
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_game_items_path
 from app.services.game_api import ApiError
@@ -108,3 +117,73 @@ def test_a_language_that_cannot_be_saved_is_not_changed(app: App, monkeypatch: p
     with pytest.raises(DataFileWriteError):
         change_game_language(app.config, "en")
     assert app.config.game_language == "pt"
+
+
+# ---------------------------------------------------------------- a download the player asks for
+def test_a_request_within_the_cooldown_downloads_nothing_and_says_how_long_is_left(app: App) -> None:
+    app.clock.advance(hours=API_COOLDOWN_HOURS - 3, minutes=-5)
+
+    with pytest.raises(RecipesUpdateTooSoon) as refused:
+        update_recipes_on_request(app.config, lambda: pytest.fail("nothing may be downloaded"))
+
+    assert refused.value.wait == timedelta(hours=3, minutes=5)
+    assert str(refused.value) == "The recipes can be updated from the API again in 3 h 05 min."
+    assert app.config.last_api_attempt is None  # a refused request is no attempt
+
+
+def test_a_threshold_set_to_the_cooldown_still_waits_it(app: App) -> None:
+    app.config.thresholds = replace(app.config.thresholds, api_update_hours=API_COOLDOWN_HOURS)
+    app.clock.advance(hours=API_COOLDOWN_HOURS - 1)
+
+    assert not recipes_outdated(app.config) and recipes_update_wait(app.config) == timedelta(hours=1)
+
+
+def test_a_request_after_the_cooldown_downloads_and_records_it(app: App) -> None:
+    app.clock.advance(hours=API_COOLDOWN_HOURS)
+    downloads: list[bool] = []
+
+    assert update_recipes_on_request(app.config, lambda: downloads.append(True)) is None
+
+    assert downloads == [True]
+    assert load_config().last_api_update == load_config().last_api_attempt == app.clock.current
+    assert recipes_update_wait(app.config) == timedelta(hours=API_COOLDOWN_HOURS)
+
+
+def test_a_failed_download_lets_a_request_try_again_only_after_a_while(app: App) -> None:
+    app.clock.advance(hours=API_COOLDOWN_HOURS + 1)
+
+    def offline() -> None:
+        raise ApiError("429 Too Many Requests")
+
+    assert isinstance(update_recipes_on_request(app.config, offline), ApiError)
+
+    assert load_config().last_api_attempt == app.clock.current and app.config.last_api_update == NOW
+    assert recipes_update_wait(app.config) == timedelta(minutes=API_RETRY_MINUTES)
+    app.clock.advance(minutes=API_RETRY_MINUTES)
+    assert recipes_update_wait(app.config) == timedelta(0)
+
+
+def test_a_clock_set_back_never_makes_the_wait_longer_than_the_cooldown(app: App) -> None:
+    app.clock.advance(hours=-100)
+
+    assert recipes_update_wait(app.config) == timedelta(hours=API_COOLDOWN_HOURS)
+
+
+def test_a_missing_catalogue_can_always_be_requested(app: App) -> None:
+    get_game_items_path("de").unlink()
+
+    assert recipes_update_wait(app.config) == timedelta(0)
+
+
+@pytest.mark.parametrize(
+    "wait, shown",
+    [
+        (timedelta(seconds=1), "1 minute"),
+        (timedelta(minutes=12), "12 minutes"),
+        (timedelta(minutes=12, seconds=1), "13 minutes"),  # rounded up: never sooner than said
+        (timedelta(hours=1), "1 h 00 min"),
+        (timedelta(hours=11, minutes=59, seconds=30), "12 h 00 min"),
+    ],
+)
+def test_a_wait_is_shown_rounded_up_to_the_minute(wait: timedelta, shown: str) -> None:
+    assert duration_label(wait) == shown

@@ -17,6 +17,10 @@ a background thread or typed, as the switch Read prices from the game automatica
 setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
+The menu bar's Settings opens the freshness thresholds and the game language's blacklist
+(``SettingsDialog``), and asks for a recipe update now, as the terminal's Settings menu does; a
+request is refused while the last download is recent (``recipes_update_wait``), as there.
+
 At start, as in the terminal, the recipes are downloaded again from the game's API when the last download is older than the
 threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
 game language at the top downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
@@ -38,11 +42,12 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 
 from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDialog,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -59,9 +64,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..controllers.recipes import change_game_language, recipes_outdated, update_recipes
+from ..controllers.recipes import (
+    RecipesUpdateTooSoon,
+    change_game_language,
+    duration_label,
+    recipes_outdated,
+    recipes_update_wait,
+    update_recipes,
+    update_recipes_on_request,
+)
 from ..controllers.refresh import PriceRequest
 from ..controllers.servers import add_server, remove_server, server_prices_dir
+from ..controllers.settings import SettingRefused, change_settings
 from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
 from ..controllers.window_update import (
     Bridge,
@@ -73,7 +87,7 @@ from ..controllers.window_update import (
     desktop_backend,
     game_readers,
 )
-from ..models.config import Config, load_config, save_state, saved_interface_language
+from ..models.config import Blacklists, Config, Thresholds, load_config, save_state, saved_interface_language
 from ..models.dofus_types import ItemId, market_label
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
@@ -91,6 +105,7 @@ from .colors import LOSS_COLOR
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .resource_table import ResourceTable
+from .settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from .update_log import UpdateLog
 
 logger = logging.getLogger(__name__)
@@ -167,7 +182,8 @@ class RankingWindow(QMainWindow):
         self._download = download
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
-        self.updating_recipes = False  # the recipes being downloaded, at start
+        self.updating_recipes = False  # the recipes being downloaded, at start or on request
+        self._recipes_requested = False  # the download running is the player's request
         self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
@@ -254,6 +270,16 @@ class RankingWindow(QMainWindow):
         self.table = RankingTable()
         self.resources = ResourceTable()
         self.tabs = QTabWidget()
+        # The menu bar: settings, apart from the choices made at every use
+        self.settings_menu = self.menuBar().addMenu("")
+        self.thresholds_action = QAction(self)
+        self.thresholds_action.setShortcut(QKeySequence.StandardKey.Preferences)
+        self.blacklist_action = QAction(self)
+        self.recipes_action = QAction(self)
+        self.settings_menu.addAction(self.thresholds_action)
+        self.settings_menu.addAction(self.blacklist_action)
+        self.settings_menu.addSeparator()
+        self.settings_menu.addAction(self.recipes_action)
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -280,7 +306,7 @@ class RankingWindow(QMainWindow):
         self.reload.setToolTip(_("Reads the files again, after updating prices in the terminal"))
         self.edit_prices.setText(_("Edit prices…"))
         self.edit_prices.setToolTip(_("The item's sell price and its ingredients' prices (or double-click the item)"))
-        self.item_search.setPlaceholderText(_("Search item"))
+        self.item_search.setPlaceholderText(_("Search item or set"))
         self.resource_search.setPlaceholderText(_("Search resource"))
         self.every_item.setText(_("Every item of the profession"))
         self.every_item.setToolTip(_("Also lists the items with a recipe that have no price yet"))
@@ -305,6 +331,10 @@ class RankingWindow(QMainWindow):
         self.log.setPlaceholderText(_("The progress of price updates shows here."))
         self.tabs.setTabText(0, _("Items"))
         self.tabs.setTabText(1, _("Resources"))
+        self.settings_menu.setTitle(_("&Settings"))
+        self.thresholds_action.setText(_("Freshness thresholds…"))
+        self.blacklist_action.setText(_("Blacklist…"))
+        self._show_recipes_wait()
         self.table.retranslate()
         self.resources.retranslate()
         self._show_sort_arrow()  # the box's entries, one of them maybe marked as turned around
@@ -416,6 +446,10 @@ class RankingWindow(QMainWindow):
         self.reading.toggled.connect(self.switch_reading)
         self.game_language.activated.connect(self.choose_game_language)  # chosen by the player only
         self.interface_language.activated.connect(self.choose_interface_language)
+        self.thresholds_action.triggered.connect(lambda: self.open_settings(THRESHOLDS_TAB))
+        self.blacklist_action.triggered.connect(lambda: self.open_settings(BLACKLIST_TAB))
+        self.recipes_action.triggered.connect(self.request_recipes_update)
+        self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
             self.server,
@@ -532,10 +566,35 @@ class RankingWindow(QMainWindow):
         """At start, as in the terminal: download the recipes again when the last download is older
         than the threshold, then read the files again. The window is locked and empty meanwhile,
         so nothing is ranked or saved with the recipes being replaced."""
-        if not recipes_outdated(self._config):
+        if recipes_outdated(self._config):
+            self._start_recipes_download(requested=False)
+
+    def request_recipes_update(self) -> None:
+        """The terminal's "Update the recipes from the API now", as after a game update: refused,
+        and said, while the last download is recent; else as the download at start."""
+        wait = recipes_update_wait(self._config)
+        if wait:
+            self._show_recipes_wait()
+            self.statusBar().showMessage(
+                _("The recipes can be updated from the API again in {wait}.").format(wait=duration_label(wait))
+            )
             return
+        self._start_recipes_download(requested=True)
+
+    def _show_recipes_wait(self) -> None:
+        """The recipe update's menu entry: off, saying how long is left, while the last download is recent."""
+        wait = recipes_update_wait(self._config)
+        text = _("Update the recipes from the API now")
+        if wait:
+            text += " " + _("(possible again in {wait})").format(wait=duration_label(wait))
+        self.recipes_action.setText(text)
+        self.recipes_action.setEnabled(not wait and self.running is None and not self.updating_recipes)
+
+    def _start_recipes_download(self, *, requested: bool) -> None:
+        """Download the recipes in the background, the window locked and empty meanwhile."""
         text = _("Updating the recipes from the API…")
         self.updating_recipes = True
+        self._recipes_requested = requested
         self._data = None
         self.show_prices()
         self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
@@ -655,8 +714,9 @@ class RankingWindow(QMainWindow):
     def _download_recipes(self) -> None:
         """The download, in the background; its outcome goes back to the window's thread."""
         outcome: Exception | None
+        update = update_recipes_on_request if self._recipes_requested else update_recipes
         try:
-            outcome = update_recipes(self._config, self._download)
+            outcome = update(self._config, self._download)
         except DataFileError as error:
             outcome = error
         except Exception as error:
@@ -668,6 +728,14 @@ class RankingWindow(QMainWindow):
         """Say how the download went, unlock the window and read the files again."""
         if outcome is None:
             text = _("Recipes updated from the API.")
+        elif isinstance(outcome, (ApiError, RecipesUpdateTooSoon)) and self._recipes_requested:
+            text = (
+                _("The recipes could not be updated from the API: {error}. The local data was kept.").format(
+                    error=outcome
+                )
+                if isinstance(outcome, ApiError)
+                else str(outcome)
+            )
         elif isinstance(outcome, ApiError):
             text = _(
                 "Warning: the recipes could not be updated from the API: {0}.\n"
@@ -679,6 +747,7 @@ class RankingWindow(QMainWindow):
         else:
             text = _("The recipes could not be updated: an unexpected error. The local data was kept and will be used.")
         self.updating_recipes = False
+        self._recipes_requested = False
         self._lock(False)
         self.log.appendPlainText(text)
         self.load_data()
@@ -686,6 +755,37 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(text.splitlines()[0])
         if self._close_when_done:
             self.close()
+
+    def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
+        """The terminal's Settings: the freshness thresholds and the game language's blacklist, saved
+        together when the dialog is accepted; nothing changes when it is cancelled."""
+        chosen = self.ask_settings(tab)
+        if chosen is None:
+            return
+        thresholds, blacklist = chosen
+        if thresholds == self._config.thresholds and blacklist == self._config.blacklist:
+            return
+        try:
+            change_settings(self._config, thresholds, blacklist)
+        except SettingRefused as refused:
+            self.statusBar().showMessage(str(refused))
+            return
+        except DataFileError as error:
+            self.statusBar().showMessage(_("The settings were not saved: {0}").format(error))
+            return
+        self._show_recipes_wait()
+        self.statusBar().showMessage(_("Settings saved."))
+
+    def ask_settings(self, tab: int) -> tuple[Thresholds, Blacklists] | None:
+        """The settings dialog, opened on ``tab``: the thresholds and the blacklist chosen, or None when cancelled."""
+        try:
+            catalogue = GameItems.load(self._config.game_language)
+        except DataFileError:
+            catalogue = GameItems({})  # no name can be added: the log already says why the files were not read
+        dialog = SettingsDialog(self._config, catalogue, tab=tab, parent=self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return None
+        return dialog.thresholds, dialog.blacklist
 
     def show_prices(self) -> None:
         """Show the ranking and the resources again: prices were read, saved or typed."""
@@ -994,6 +1094,12 @@ class RankingWindow(QMainWindow):
         the update can be stopped."""
         for widget in self._locked:
             widget.setEnabled(not locked)
+        for action in (self.thresholds_action, self.blacklist_action):
+            action.setEnabled(not locked)
+        if locked:
+            self.recipes_action.setEnabled(False)
+        else:
+            self._show_recipes_wait()
         self._enable_for_selection()  # what needs a selection, only when idle
         self.stop.setEnabled(locked and stoppable)
         self.progress.setVisible(locked)

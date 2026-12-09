@@ -22,6 +22,7 @@ from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
 from app.services.notifier import wait_for_pending_notifications
 from app.views.terminal_options import option1, option2, option3, option4, option5
+from app.views.terminal_settings import settings_menu
 from app.views.ui import get_bool_input, get_integer_input, show_error
 
 # ----------------------------------------------------------------------------- the menu
@@ -191,6 +192,7 @@ MENU_LABELS = (
     N_("Automatic price reading: {state}"),
     N_("Game language: {language}"),
     N_("Program language: {language}"),
+    N_("Settings: freshness thresholds, blacklist, recipe update"),
     N_("Quit"),
 )
 
@@ -272,6 +274,7 @@ def run() -> None:
         toggle_automation,
         choose_game_language,
         choose_interface_language,
+        settings_menu,
         quit,
     ]
 

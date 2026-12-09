@@ -46,6 +46,7 @@ class GameItem(_GameItemRequired, total=False):
 
     level: int  # absent when the API gives none
     type: str  # the item's type in the game's language ("Sword", "Hat"…), absent when the API gives none
+    set: str  # the name of the set the item belongs to, in the game's language; absent when it is in none
 
 
 IdRecipe = dict[ItemId, int]  # ingredient id -> quantity

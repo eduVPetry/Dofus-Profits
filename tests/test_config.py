@@ -29,7 +29,7 @@ professions:
 thresholds:
   item_update_hours: 12
   resource_update_hours: 24
-  api_update_hours: 6
+  api_update_hours: 12
 blacklists:
   pt:
     resources:
@@ -60,7 +60,7 @@ def test_loads_every_setting(tmp_path: Path) -> None:
 
     assert cfg.servers == ["talkasha", "rafal"]
     assert cfg.professions == ["tailor", "smith"]
-    assert cfg.thresholds == Thresholds(12, 24, 6)
+    assert cfg.thresholds == Thresholds(12, 24, 12)
     assert cfg.blacklists["pt"] == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
     assert cfg.game_language == "en" and cfg.interface_language == "en"  # a new player: English until they choose
     assert cfg.blacklist == Blacklists()  # English lists no names
@@ -116,10 +116,10 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
     [
         ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' must be a non-empty list"),
         ("  - smith\n", "  - smith\n  - goldsmith\n", "professions without known recipes: goldsmith"),
-        ("  api_update_hours: 6\n", "", "'thresholds.api_update_hours' must be"),
+        ("  api_update_hours: 12\n", "", "'thresholds.api_update_hours' must be"),
         ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' must be"),
         ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' must be"),
-        ("  api_update_hours: 6\n", "  api_update_hours: 6\n  extra_hours: 1\n", "unknown keys: extra_hours"),
+        ("  api_update_hours: 12\n", "  api_update_hours: 12\n  extra_hours: 1\n", "unknown keys: extra_hours"),
         ("thresholds:", "thresholds_old:", "'thresholds' must be a mapping"),
         ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' must be"),
         ("professions:\n  - tailor\n  - smith\n", "professions: []\n", "'professions' must be a non-empty list of texts"),
