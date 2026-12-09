@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from ..models.i18n import _
-from ..models.languages import GAME_LANGUAGE_DEFAULT
+from ..models.languages import ORIGINAL_GAME_LANGUAGE
 from ..models.names import normalize_name
 
 LOT_SIZES = (1, 10, 100, 1000)
@@ -144,7 +144,7 @@ NOT_FOR_SALE_TEXTS = {
 }
 
 
-def says_not_for_sale(screen_text: str, language: str = GAME_LANGUAGE_DEFAULT) -> bool:
+def says_not_for_sale(screen_text: str, language: str = ORIGINAL_GAME_LANGUAGE) -> bool:
     """The item window of an item nobody is selling, in the game's ``language``."""
     return NOT_FOR_SALE_TEXTS[language] in normalize_name(screen_text)
 

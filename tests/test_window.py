@@ -78,9 +78,9 @@ from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRI
 from app.views.window import RankingWindow, StartDialogs
 
 RANKED, INCOMPLETE, UNKNOWN = (
-    "Classificação",
-    "Cálculo incompleto (fora da classificação)",
-    "Nível desconhecido (fora da classificação e do filtro de nível)",
+    "Ranking",
+    "Incomplete calculation (not ranked)",
+    "Unknown level (not ranked, not filtered by level)",
 )
 
 # name: (level, sell price, craft cost), as in test_ranking_characterization.py: every sort differs
@@ -142,7 +142,7 @@ def _choose_sort(window: RankingWindow, number: int) -> None:
 Shown = tuple[str, int | None, int | None, int | None, int | None, str | None, list[str]]
 
 _TERMINAL_ROI = re.compile(
-    r"\\?\[(?P<name>[^\]\n]+)\]\[/#00AAFF\][^\n]*\n(?:[^\n]*\n){2}Lucro: [^\n]*\(ROI: (?P<roi>[^)]+)\)"
+    r"\\?\[(?P<name>[^\]\n]+)\]\[/#00AAFF\][^\n]*\n(?:[^\n]*\n){2}Profit: [^\n]*\(ROI: (?P<roi>[^)]+)\)"
 )
 
 
@@ -170,7 +170,7 @@ def _every_kind_of_row(app: App) -> None:
 
 def _number(text: str) -> int | None:
     """A number as the window shows it, back to an int; None when unknown or incomplete."""
-    return None if text in ("desconhecido", "incompleto") else int(text.replace(".", ""))
+    return None if text in ("unknown", "incomplete") else int(text.replace(",", ""))
 
 
 def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
@@ -292,13 +292,11 @@ def test_clicking_the_header_again_turns_the_ranking_around(shown_window: Rankin
 
 def _ranked_values(window: RankingWindow, column: int) -> list[float]:
     """The numbers of one column in the ranked group, top to bottom, as Portuguese writes them
-    ("1.000" -> 1000, "8,89%" -> 8.89)."""
+    ("1,000" -> 1000, "8.89%" -> 8.89)."""
     header = window.table.topLevelItem(0)
     assert header is not None and header.text(NAME).startswith(RANKED)
     rows = [header.child(i) for i in range(header.childCount())]
-    return [
-        float(row.text(column).replace(".", "").replace(",", ".").replace("%", "")) for row in rows if row is not None
-    ]
+    return [float(row.text(column).replace(",", "").replace("%", "")) for row in rows if row is not None]
 
 
 @pytest.mark.parametrize(
@@ -380,11 +378,11 @@ def test_choosing_the_box_entry_again_turns_the_ranking_around(shown_window: Ran
     _pick(window, 5)
     assert window.table.shown()[RANKED] == list(reversed(best_on_top))
     assert {title: rows for title, rows in window.table.shown().items() if title != RANKED} == others
-    assert window.sort.currentText().endswith(" (invertida)") and _arrow(window) is None
+    assert window.sort.currentText().endswith(" (reversed)") and _arrow(window) is None
 
     _pick(window, 5)
     assert window.table.shown()[RANKED] == best_on_top
-    assert not window.sort.currentText().endswith(" (invertida)")
+    assert not window.sort.currentText().endswith(" (reversed)")
 
 
 def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingWindow) -> None:
@@ -396,9 +394,9 @@ def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingW
     _pick(window, 6)  # another entry: best on top, and no entry says it is turned
     assert not window.turned_around()
     assert [window.sort.itemText(i) for i in range(window.sort.count())] == [
-        "min(Preço de Venda, Custo de Craft)",
-        "Custo de Craft/XP",
-        "Lucro*XP",
+        "min(Sell price, Craft cost)",
+        "Craft cost/XP",
+        "Profit*XP",
     ]
 
     _pick(window, 6)  # turned around again
@@ -432,7 +430,7 @@ def test_a_backwards_range_is_refused_as_in_the_terminal(qt: QApplication, app: 
     window.last_level.setValue(15)
 
     assert window.table.shown() == {}  # nothing ranked until the range is valid
-    assert "Intervalo de níveis inválido" in window.statusBar().currentMessage()
+    assert "Invalid level range" in window.statusBar().currentMessage()
 
     window.last_level.setValue(30)
 
@@ -459,7 +457,7 @@ def test_incomplete_items_say_what_is_missing(qt: QApplication, app: App) -> Non
     assert header is not None and header.text(0).startswith(INCOMPLETE)
     row = header.child(0)
     assert row is not None
-    assert (row.text(0), row.text(4), row.text(6)) == ("[E]", "incompleto", "preço de venda")
+    assert (row.text(0), row.text(4), row.text(6)) == ("[E]", "incomplete", "sell price")
 
 
 def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: App) -> None:
@@ -492,12 +490,12 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
     window = _window(app)
 
     assert window.table.shown() == {}
-    assert "Erro em um arquivo de dados" in window.statusBar().currentMessage()
+    assert "Error in a data file" in window.statusBar().currentMessage()
     # As the terminal explains it: which file, the problem, and how to restore a backup
     lines = window.log.toPlainText().splitlines()
-    assert lines[0] == "Erro em um arquivo de dados. Os dados não foram carregados e o arquivo abaixo não foi alterado."
-    assert lines[1] == f"Arquivo: {path}" and lines[2].startswith("Problema: ")
-    assert lines[3] == "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
+    assert lines[0] == "Error in a data file. The data was not loaded, and the file below was not changed."
+    assert lines[1] == f"File: {path}" and lines[2].startswith("Problem: ")
+    assert lines[3] == "Fix the file or restore it from a backup (scripts/backup_data.py)."
     assert path.read_text(encoding="utf-8") == "{not json"
 
 
@@ -507,7 +505,7 @@ def test_without_professions_the_window_says_so(qt: QApplication, app: App) -> N
     window = _window(app)
 
     assert window.table.shown() == {}
-    assert "Nenhum servidor ou profissão" in window.statusBar().currentMessage()
+    assert "No server or profession" in window.statusBar().currentMessage()
 
 
 # ---------------------------------------------------------------- the resources tab (the terminal's Ver preços de recursos)
@@ -540,7 +538,7 @@ def test_the_resources_tab_lists_them_as_option_3_does(
 
     assert shown == _terminal_order(app, capsys, "2" if by_price else "1")  # the terminal lists them alike
     if by_price:  # cheapest first, ties by name, unknown last
-        assert shown == [("Lã", "50"), ("Madeira", "50"), ("Ferro", "100"), ("Couro", "desconhecido")]
+        assert shown == [("Lã", "50"), ("Madeira", "50"), ("Ferro", "100"), ("Couro", "unknown")]
     else:
         assert [name for name, _ in shown] == ["Couro", "Ferro", "Lã", "Madeira"]
 
@@ -562,7 +560,7 @@ def test_resources_of_one_name_are_listed_with_their_level_as_option_3_does(
     shown = window.resources.shown()
 
     assert shown == _terminal_order(app, capsys, "1")  # the terminal lists them alike
-    assert shown == [("Ferro", "1"), ("Pá (nível 5)", "7"), ("Pá (nível 40)", "7")]  # one name: by level
+    assert shown == [("Ferro", "1"), ("Pá (level 5)", "7"), ("Pá (level 40)", "7")]  # one name: by level
 
 
 def test_names_are_sorted_as_option_3_ignoring_case_and_accents(
@@ -610,7 +608,7 @@ def test_the_resources_are_sorted_by_their_headers(qt: QApplication, app: App) -
     assert _resource_arrow(window) == (RESOURCE_PRICE, Qt.SortOrder.AscendingOrder)
 
     _click_resource_header(window, RESOURCE_PRICE)  # the dearest first, ties still by name
-    assert window.resources.shown() == [("Ferro", "100"), ("Lã", "50"), ("Madeira", "50"), ("Couro", "desconhecido")]
+    assert window.resources.shown() == [("Ferro", "100"), ("Lã", "50"), ("Madeira", "50"), ("Couro", "unknown")]
     assert _resource_arrow(window) == (RESOURCE_PRICE, Qt.SortOrder.DescendingOrder)  # unknown still last
 
     _click_resource_header(window, RESOURCE_PRICE)
@@ -621,7 +619,7 @@ def test_the_resources_are_sorted_by_their_headers(qt: QApplication, app: App) -
 def test_the_resources_tab_is_read_again_with_the_rest(qt: QApplication, app: App) -> None:
     window = _window(app)
     assert window.resources.shown() == [("Ferro", "1")]
-    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ["Itens", "Recursos"]
+    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ["Items", "Resources"]
 
     app.write_resources(RESOURCES)
     window.reload.click()
@@ -650,7 +648,7 @@ def test_names_are_shown_in_brackets_as_the_terminal_shows_them(qt: QApplication
     window = _window(app)
 
     ranked = window.table.topLevelItem(0)
-    assert ranked is not None and ranked.text(NAME) == "Classificação (4)"  # a group's title has none
+    assert ranked is not None and ranked.text(NAME) == "Ranking (4)"  # a group's title has none
     assert [child.text(NAME) for child in (ranked.child(i) for i in range(4)) if child is not None] == [
         "[D]",
         "[A]",
@@ -669,11 +667,11 @@ def test_the_resources_level_column_sorts_from_the_highest_then_turns_around(qt:
     window.resize(1100, 500)
     window.show()  # the header needs a size to be clicked
     window.tabs.setCurrentIndex(1)
-    assert window.resources.levels() == ["5", "desconhecido", "20", "20"]  # Cobre, Ferro (no level), Ouro, Prata
+    assert window.resources.levels() == ["5", "unknown", "20", "20"]  # Cobre, Ferro (no level), Ouro, Prata
 
     _click_resource_header(window, RESOURCE_LEVEL)  # the highest on top, as the items' Nível
     assert [name for name, _ in window.resources.shown()] == ["Ouro", "Prata", "Cobre", "Ferro"]  # one level: from A
-    assert window.resources.levels() == ["20", "20", "5", "desconhecido"]  # unknown last
+    assert window.resources.levels() == ["20", "20", "5", "unknown"]  # unknown last
     assert _resource_arrow(window) == (RESOURCE_LEVEL, Qt.SortOrder.DescendingOrder)
 
     _click_resource_header(window, RESOURCE_LEVEL)  # again: the lowest on top
@@ -696,7 +694,7 @@ def test_every_resource_lists_every_recipes_ingredients_without_a_price_too(qt: 
     window.every_resource.setChecked(True)
 
     # Each once: Ferro has a record and is an ingredient too
-    assert window.resources.shown() == [("Ferro", "1"), ("Linho", "desconhecido"), ("Ouro", "desconhecido")]
+    assert window.resources.shown() == [("Ferro", "1"), ("Linho", "unknown"), ("Ouro", "unknown")]
     window.sort_resources_by_column(RESOURCE_PRICE)
     window.sort_resources_by_column(RESOURCE_PRICE)  # the dearest first: unknown prices still last
     assert [name for name, _ in window.resources.shown()] == ["Ferro", "Linho", "Ouro"]
@@ -722,10 +720,10 @@ def test_a_damaged_recipe_file_is_said_and_the_resources_priced_are_still_listed
 
     assert window.resources.shown() == [("Ferro", "1")]
     assert window.log.toPlainText().startswith(
-        "Erro em um arquivo de dados. Os recursos sem preço não foram listados e o arquivo abaixo não foi alterado."
+        "Error in a data file. Resources without a price were not listed, and the file below was not changed."
     )
-    assert f"Arquivo: {path}" in window.log.toPlainText()
-    assert "Erro em um arquivo de dados" in window.statusBar().currentMessage()
+    assert f"File: {path}" in window.log.toPlainText()
+    assert "Error in a data file" in window.statusBar().currentMessage()
     assert path.read_text(encoding="utf-8") == "{not json"
 
 
@@ -748,13 +746,13 @@ def test_the_item_search_shows_only_the_names_with_the_text(qt: QApplication, ap
 
     window.item_search.setText("  a  ")  # spaces do not count
 
-    assert _shown_rows(window) == {"Classificação (1 de 4)": ["[A]"]}  # E (incomplete) and F hidden: no match
+    assert _shown_rows(window) == {"Ranking (1 of 4)": ["[A]"]}  # E (incomplete) and F hidden: no match
 
     window.item_search.setText("")
     assert _shown_rows(window) == {
-        "Classificação (4)": ["[D]", "[A]", "[B]", "[C]"],  # best first; brackets do not match "a"
-        "Cálculo incompleto (fora da classificação) (1)": ["[E]"],
-        "Nível desconhecido (fora da classificação e do filtro de nível) (1)": ["[F]"],
+        "Ranking (4)": ["[D]", "[A]", "[B]", "[C]"],  # best first; brackets do not match "a"
+        "Incomplete calculation (not ranked) (1)": ["[E]"],
+        "Unknown level (not ranked, not filtered by level) (1)": ["[F]"],
     }
 
 
@@ -860,11 +858,11 @@ def test_each_price_is_saved_as_soon_as_it_is_confirmed(qt: QApplication, app: A
     sell, ferro = dialog.fields
     assert (sell.name, ferro.name) == ("E", "Ferro")  # the sell price, then each ingredient
 
-    _type(qt, sell, "1.500")  # Enter
+    _type(qt, sell, "1,500")  # Enter
 
     assert _items()["E"] == {"sell_price": 1500, "time_updated": ts(0)}  # before the next price is typed
     assert ferro.edit.hasFocus()  # Enter goes on to the next price, as the terminal asks for the next one
-    assert (sell.status.text(), sell.edit.placeholderText()) == ("salvo", "atual: 1.500")
+    assert (sell.status.text(), sell.edit.placeholderText()) == ("saved", "current: 1,500")
 
     _type(qt, ferro, "7", Qt.Key.Key_Tab)  # leaving the field confirms it too
 
@@ -894,14 +892,14 @@ def test_an_invalid_price_is_refused_and_asked_again_without_touching_the_others
     _type(qt, ferro, "1.5")  # not a whole number of kamas
 
     assert ferro.edit.hasFocus()  # asked again, as in the terminal
-    assert ferro.status.text() == "inválido, não salvo"
+    assert ferro.status.text() == "invalid, not saved"
     assert not dialog.error.isHidden() and "Ferro" in dialog.error.text()
     assert get_resource_prices_path(SERVER).read_bytes() == resources_before
     assert _items()["E"]["sell_price"] == 1500  # the price typed before stays saved
 
     _type(qt, ferro, "15")
 
-    assert (ferro.status.text(), dialog.error.isHidden()) == ("salvo", True)
+    assert (ferro.status.text(), dialog.error.isHidden()) == ("saved", True)
     assert _resources()["Ferro"]["price"] == 15
 
 
@@ -915,7 +913,7 @@ def test_an_empty_field_keeps_the_price(qt: QApplication, app: App) -> None:
 
     assert _files() == before
     assert dialog.saved == []
-    assert ferro.edit.placeholderText() == "atual: 1"
+    assert ferro.edit.placeholderText() == "current: 1"
 
 
 def test_closing_saves_what_was_typed_and_not_confirmed(qt: QApplication, app: App) -> None:
@@ -966,7 +964,7 @@ def test_the_dialog_says_which_name_was_copied(qt: QApplication, app: App, copie
     qt.processEvents()
 
     assert copied[-1] == "Ferro"
-    assert dialog.copied.isVisible() and dialog.copied.text() == "[Ferro] copiado para a área de transferência"
+    assert dialog.copied.isVisible() and dialog.copied.text() == "[Ferro] copied to the clipboard"
 
 
 def test_enter_in_the_last_price_saves_it_and_closes_the_dialog(qt: QApplication, app: App, copied: list[str]) -> None:
@@ -996,25 +994,25 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
     window.profession.setCurrentIndex(1)  # tailor
 
     assert window.table.shown() == {
-        RANKED: ["Gultar (nível 60)"],
-        INCOMPLETE: ["Gultar (nível 30)"],  # its Pá has no price yet
+        RANKED: ["Gultar (level 60)"],
+        INCOMPLETE: ["Gultar (level 30)"],  # its Pá has no price yet
     }
-    _select(window, "Gultar (nível 30)")
+    _select(window, "Gultar (level 30)")
     assert window.table.selected_item() == low
     assert window._data is not None
     dialog = PriceDialog(window._data, low, game_language="pt")
     dialog.show()
     qt.processEvents()
-    assert dialog.windowTitle() == "Preços de [Gultar (nível 30)]"
+    assert dialog.windowTitle() == "Prices of [Gultar (level 30)]"
     assert [(field.name, field.shown) for field in dialog.fields] == [
-        ("Gultar", "Gultar (nível 30)"),
-        ("Pá", "Pá (nível 1)"),
+        ("Gultar", "Gultar (level 30)"),
+        ("Pá", "Pá (level 1)"),
     ]
 
     _type(qt, dialog.fields[0], "1500")  # Enter: Pá's turn
 
     assert copied == ["Gultar", "Pá"]  # the market's search knows only the name
-    assert dialog.saved == ["Gultar (nível 30)"]
+    assert dialog.saved == ["Gultar (level 30)"]
     assert app.items_by_id("tailor")[low]["sell_price"] == 1500
 
 
@@ -1041,7 +1039,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     refused: str,
     typed: str,
 ) -> None:
-    # The terminal types the same texts alike (tests/test_flows.py). The texts stay in Portuguese: only
+    # The terminal types the same texts alike (tests/test_flows.py). The texts stay in English: only
     # the numbers are this test's
     numbers_in(monkeypatch, interface)
     app.config.game_language = game
@@ -1063,8 +1061,8 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     _select(window, "E")
     window.edit_prices.click()
 
-    assert seen[0] is False and f"(ex.: 1500 ou {grouped})" in str(seen[1])  # refused, the example in the interface's
-    assert seen[2:] == [True, f"atual: {grouped}"]
+    assert seen[0] is False and f"(e.g. 1500 or {grouped})" in str(seen[1])  # refused, the example in the interface's
+    assert seen[2:] == [True, f"current: {grouped}"]
     assert _items()["E"]["sell_price"] == 1500
     assert _cell(window, "E", SELL) == grouped  # the ranking shows it in the interface's language
 
@@ -1077,9 +1075,9 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
         return dialog.result()
 
     monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
-    answers = window.ask_price_list("Preço de compra", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
+    answers = window.ask_price_list("Buy price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
 
-    assert f"(ex.: 1500 ou {grouped})" in str(seen[-1])
+    assert f"(e.g. 1500 or {grouped})" in str(seen[-1])
     assert answers == [1500]
 
 
@@ -1095,7 +1093,7 @@ def test_a_clipboard_that_cannot_be_used_is_said_and_typing_goes_on(
     sell.edit.setFocus()
     qt.processEvents()
 
-    assert "área de transferência" in dialog.error.text() and not dialog.error.isHidden()
+    assert "clipboard" in dialog.error.text() and not dialog.error.isHidden()
 
     _type(qt, sell, "1500")
     assert _items()["E"]["sell_price"] == 1500
@@ -1116,7 +1114,7 @@ def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
     _type(qt, sell, "1500")
     _type(qt, ferro, "15")
 
-    assert ferro.status.text() == "não salvo" and ferro.edit.hasFocus()
+    assert ferro.status.text() == "not saved" and ferro.edit.hasFocus()
     error = dialog.error.text()
     assert "resources.json" in error and "disco cheio" in error and "backup" in error
     assert _items()["E"]["sell_price"] == 1500
@@ -1182,7 +1180,7 @@ def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch:
     _select(window, "A")
     assert window.edit_prices.isEnabled()
     window.table.itemDoubleClicked.emit(window.table.currentItem(), 0)
-    assert opened == ["Preços de [A]"]
+    assert opened == ["Prices of [A]"]
 
 
 def _select_resources(window: RankingWindow, names: list[str]) -> None:
@@ -1215,7 +1213,7 @@ def test_the_resources_selected_are_edited_in_one_form(
     assert window.edit_resources.isEnabled()
     window.edit_resources.click()
 
-    assert opened == [("Preços de compra de 2 recursos", ["Couro", "Ferro"])]  # as the table lists them
+    assert opened == [("Buy prices of 2 resources", ["Couro", "Ferro"])]  # as the table lists them
     assert (_resources()["Couro"]["price"], _resources()["Ferro"]["price"]) == (30, 2)
     assert window.resources.shown()[:2] == [("Couro", "30"), ("Ferro", "2")]  # shown again
     assert _cost(window, "A") == 800  # and the items ranked again with the new price
@@ -1235,12 +1233,12 @@ def test_a_double_click_edits_that_resource(qt: QApplication, app: App, monkeypa
     assert row is not None
     window.resources.setCurrentItem(row)
     window.resources.itemDoubleClicked.emit(row, RESOURCE_NAME)
-    assert opened == ["Preço de compra de [Lã]"]
+    assert opened == ["Buy price of [Lã]"]
 
     window.resource_search.setText("madeira")  # Lã hidden: neither the button nor a double-click acts on it
     assert not window.edit_resources.isEnabled()
     window.open_resource_dialog()
-    assert opened == ["Preço de compra de [Lã]"]
+    assert opened == ["Buy price of [Lã]"]
 
 
 def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App, copied: list[str]) -> None:
@@ -1251,14 +1249,14 @@ def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App,
     dialog.show()
     qt.processEvents()
     couro, la = dialog.fields
-    assert la.edit.placeholderText() == "atual: 50"
+    assert la.edit.placeholderText() == "current: 50"
 
-    _type(qt, couro, "1.200")  # Enter: saved, and Lã's turn
+    _type(qt, couro, "1,200")  # Enter: saved, and Lã's turn
 
     assert _resources()["Couro"] == {"price": 1200, "time_updated": ts(0)}
     assert la.edit.hasFocus() and copied == ["Couro", "Lã"]
     _type(qt, la, "abc")
-    assert la.status.text() == "inválido, não salvo" and dialog.error.text().startswith("Preço inválido para [Lã]:")
+    assert la.status.text() == "invalid, not saved" and dialog.error.text().startswith("Invalid price for [Lã]:")
     assert dialog.saved == ["Couro"]
 
 
@@ -1323,24 +1321,24 @@ def test_old_recipes_are_downloaded_with_the_window_locked_and_empty(qt: QApplic
     assert seen == {"locked": True, "shown": {}}
     assert not window.updating_recipes and window.server.isEnabled() and not window.stop.isEnabled()
     assert _cost(window, "A") == 100  # the files were read again
-    assert window.log.toPlainText() == "Atualizando as receitas pela API…\nReceitas atualizadas pela API."
+    assert window.log.toPlainText() == "Updating the recipes from the API…\nRecipes updated from the API."
     assert load_config().last_api_update == app.clock.current
 
 
 def test_an_unreachable_api_keeps_the_local_recipes(qt: QApplication, app: App) -> None:
     def offline() -> None:
-        raise ApiError("falha ao baixar equipamentos (ConnectionError: sem rede)")
+        raise ApiError("failed to download equipamentos (ConnectionError: sem rede)")
 
     window = _starting_window(app, offline)
     window.update_recipes_if_old()
 
     # The terminal's warning, word for word
     assert window.log.toPlainText().splitlines()[1:] == [
-        "Aviso: não foi possível atualizar as receitas pela API: falha ao baixar equipamentos "
+        "Warning: the recipes could not be updated from the API: failed to download equipamentos "
         "(ConnectionError: sem rede).",
-        "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução.",
+        "The local data was kept and will be used. It will be tried again next time the program starts.",
     ]
-    assert window.statusBar().currentMessage().startswith("Aviso: não foi possível atualizar as receitas")
+    assert window.statusBar().currentMessage().startswith("Warning: the recipes could not be updated")
     assert _cost(window, "A") == 400 and window.server.isEnabled()
     assert app.config.last_api_update is None  # the next start tries again
 
@@ -1357,10 +1355,10 @@ def test_a_state_file_that_cannot_be_written_is_explained(
     window.update_recipes_if_old()
 
     assert window.log.toPlainText().splitlines()[1:] == [
-        "Erro em um arquivo de dados. A atualização das receitas foi interrompida e o arquivo abaixo não foi alterado.",
-        f"Arquivo: {Path('config/state.yaml')}",
-        "Problema: disco cheio",
-        "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py).",
+        "Error in a data file. The recipe update was interrupted, and the file below was not changed.",
+        f"File: {Path('config/state.yaml')}",
+        "Problem: disco cheio",
+        "Fix the file or restore it from a backup (scripts/backup_data.py).",
     ]
     assert _cost(window, "A") == 400 and window.server.isEnabled()
 
@@ -1375,7 +1373,7 @@ def test_an_unexpected_error_in_the_download_unlocks_the_window(
     window.update_recipes_if_old()
 
     log = window.log.toPlainText()
-    assert "erro inesperado" in log and "segredo" not in log  # the details go to the console's log only
+    assert "an unexpected error" in log and "segredo" not in log  # the details go to the console's log only
     assert "the recipe update failed" in caplog.text
     assert _cost(window, "A") == 400 and window.server.isEnabled()
     assert app.config.last_api_update is None
@@ -1389,7 +1387,7 @@ def test_closing_during_the_download_waits_for_it(qt: QApplication, app: App) ->
     window.update_recipes_if_old()
 
     assert not window.close() and window.isVisible()
-    assert window.statusBar().currentMessage() == "A janela fecha quando a atualização das receitas terminar."
+    assert window.statusBar().currentMessage() == "The window closes when the recipe update ends."
 
     pending.pop()()  # the download ends
 
@@ -1407,10 +1405,10 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
     window.update_recipes_if_old()
 
     assert window.log.toPlainText().splitlines()[1:3] == [
-        "Receitas atualizadas pela API.",
-        "Erro em um arquivo de dados. Os dados não foram carregados e o arquivo abaixo não foi alterado.",
+        "Recipes updated from the API.",
+        "Error in a data file. The data was not loaded, and the file below was not changed.",
     ]
-    assert window.statusBar().currentMessage().startswith("Erro em um arquivo de dados")
+    assert window.statusBar().currentMessage().startswith("Error in a data file")
     assert window.table.shown() == {} and window.server.isEnabled()
 
 
@@ -1432,7 +1430,7 @@ def test_choosing_another_game_language_shows_its_names_and_keeps_the_prices(qt:
     _choose_language(window, "English")
 
     assert window.log.toPlainText() == (
-        "Idioma do jogo: English. Os nomes dos itens estão nesse idioma; os preços foram mantidos."
+        "Game language: English. The item names are in that language; the prices were kept."
     )
     assert window.game_language.currentText() == "English" and window.server.isEnabled()
     renamed = {
@@ -1462,8 +1460,8 @@ def test_a_game_language_never_downloaded_is_not_chosen_in_the_window(qt: QAppli
     _choose_language(window, "Español")
 
     assert window.log.toPlainText() == (
-        "Os nomes em Español ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
-        "ao iniciar com internet. O idioma continua Português."
+        "The names in Español have not been downloaded yet: they come with the next recipe update, "
+        "when starting with internet. The language stays Português."
     )
     assert window.game_language.currentText() == "Português" and _cost(window, "A") == 400
 
@@ -1481,9 +1479,9 @@ def test_a_game_language_that_cannot_be_saved_is_not_shown_as_chosen(
 
     assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
     assert window.log.toPlainText().splitlines()[0] == (
-        "Erro em um arquivo de dados. A troca de idioma foi interrompida e o arquivo abaixo não foi alterado."
+        "Error in a data file. The language change was interrupted, and the file below was not changed."
     )
-    assert "Problema: disco cheio" in window.log.toPlainText()
+    assert "Problem: disco cheio" in window.log.toPlainText()
     assert window.server.isEnabled()
 
 
@@ -1512,29 +1510,29 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
     window.item_search.setText("a")
     before = _window_rows(window)
 
-    _choose_interface_language(window, "English")
+    _choose_interface_language(window, "Português")
 
-    assert (app.config.interface_language, i18n.language()) == ("en", "en")
-    assert window.reload.text() == "Reload" and window.tabs.tabText(0) == "Items"
-    assert window.interface_language_label.text() == "Program language"
-    assert window.table.headerItem().text(LEVEL) == "Level" and window.resources.headerItem().text(1) == "Level"
-    assert list(window.table.shown())[0] == "Ranking"  # the groups too
+    assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
+    assert window.reload.text() == "Recarregar" and window.tabs.tabText(0) == "Itens"
+    assert window.interface_language_label.text() == "Idioma do programa"
+    assert window.table.headerItem().text(LEVEL) == "Nível" and window.resources.headerItem().text(1) == "Nível"
+    assert list(window.table.shown())[0] == "Classificação"  # the groups too
     group = window.table.topLevelItem(0)
-    assert group is not None and group.text(NAME) == "Ranking (1 of 4)"  # with the search kept
-    assert window.profession.currentText() == "Smith"
-    assert window.sort.itemText(window.sort.findData(6)) == "Craft cost/XP"
-    assert window.edit_prices.text() == "Edit prices…"
-    assert window.statusBar().currentMessage() == "Program language: English."
-    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"  # Qt's own buttons too
+    assert group is not None and group.text(NAME) == "Classificação (1 de 4)"  # with the search kept
+    assert window.profession.currentText() == "Ferreiro"
+    assert window.sort.itemText(window.sort.findData(6)) == "Custo de Craft/XP"
+    assert window.edit_prices.text() == "Editar preços…"
+    assert window.statusBar().currentMessage() == "Idioma do programa: Português."
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Sim"  # Qt's own buttons too
     assert window.item_search.text() == "a"  # what the player chose stays
     assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
-    assert saved_interface_language() == "en" and load_config().interface_language == "en"
+    assert saved_interface_language() == "pt" and load_config().interface_language == "pt"
 
-    _choose_interface_language(window, "Português")  # and back
+    _choose_interface_language(window, "English")  # and back
 
-    assert window.reload.text() == "Recarregar" and _window_rows(window) == before
-    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Sim"
-    assert saved_interface_language() == "pt"
+    assert window.reload.text() == "Reload" and _window_rows(window) == before
+    assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"
+    assert saved_interface_language() == "en"
 
 
 def test_a_window_opened_in_another_language_shows_it(
@@ -1605,10 +1603,10 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
 
     # Each refused name asked again, saying why, in the terminal's words (tests/test_flows.py)
     assert asked[0] is None
-    assert asked[1] is not None and asked[1].startswith("Nome de servidor inválido")
-    assert asked[2] == "Draco já está na lista de servidores."
+    assert asked[1] is not None and asked[1].startswith("Invalid server name")
+    assert asked[2] == "Draco is already on the server list."
     assert _servers_shown(window) == ["Draco", "Hell Mina"] and window.server.currentData() == "hell mina"
-    assert window.statusBar().currentMessage() == "Servidor Hell Mina adicionado."
+    assert window.statusBar().currentMessage() == "Server Hell Mina added."
     assert load_config().servers == [SERVER, "hell mina"]
 
 
@@ -1639,11 +1637,11 @@ def test_a_server_removed_in_the_window_keeps_its_prices(
     window.remove_server_button.click()  # the server chosen: Draco
 
     assert (
-        "Os preços dele não são apagados" in questions[0]
+        "Its prices are not deleted" in questions[0]
         and str(server_controller.server_prices_dir(SERVER)) in questions[0]
     )
     assert _servers_shown(window) == ["Orukam"] and window.server.currentData() == "orukam"
-    assert window.statusBar().currentMessage() == "Servidor Draco removido da lista."
+    assert window.statusBar().currentMessage() == "Server Draco removed from the list."
     assert load_config().servers == ["orukam"]
     assert get_resource_prices_path(SERVER).read_bytes() == before
 
@@ -1665,7 +1663,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
 
     window.remove_server_button.click()
 
-    assert window.statusBar().currentMessage() == "O único servidor da lista não pode ser removido."
+    assert window.statusBar().currentMessage() == "The only server on the list cannot be removed."
     assert _servers_shown(window) == ["Draco"]
 
 
@@ -1682,20 +1680,20 @@ def test_a_server_list_that_cannot_be_saved_is_not_changed_in_the_window(
     monkeypatch.setattr(window, "confirm_server_removal", lambda text: True)
 
     window.add_server_button.click()
-    assert window.statusBar().currentMessage().startswith("A lista de servidores não foi salva")
+    assert window.statusBar().currentMessage().startswith("The server list was not saved")
     window.remove_server_button.click()
 
-    assert window.statusBar().currentMessage().startswith("A lista de servidores não foi salva")
+    assert window.statusBar().currentMessage().startswith("The server list was not saved")
     assert _servers_shown(window) == ["Draco", "Orukam"] and app.config.servers == [SERVER, "orukam"]
 
 
 def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, app: App) -> None:
     window = _window(app)
-    window.statusBar().showMessage("antes")
+    window.statusBar().showMessage("before")
 
-    _choose_interface_language(window, "Português")
+    _choose_interface_language(window, "English")
 
-    assert window.statusBar().currentMessage() == "antes"
+    assert window.statusBar().currentMessage() == "before"
 
 
 @pytest.mark.parametrize(
@@ -1754,7 +1752,7 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         PriceDialog(window._data, app.id("E"), game_language="pt"),
         ResourcePriceDialog(window._data, [app.id("Ferro")], game_language="pt"),
         ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
-        PriceListDialog("Preço de venda", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
+        PriceListDialog("Sell price", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
     ]
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog
@@ -1846,8 +1844,8 @@ def test_the_window_converts_locked_and_empty_then_reads_the_prices(qt: QApplica
 
     (folder,) = _backups()
     converted = Converted(folder, {OLD_SERVER: [LeftOut("recursos.json", "Fero", 0)]})
-    assert window.log.toPlainText() == "Convertendo os preços…\n" + terminal_conversion.converted_text(converted)
-    assert window.statusBar().currentMessage() == f"Backup feito em {folder}."
+    assert window.log.toPlainText() == "Converting the prices…\n" + terminal_conversion.converted_text(converted)
+    assert window.statusBar().currentMessage() == f"Backup made in {folder}."
     assert not window.updating_recipes and window.server.isEnabled() and _cost(window, "A") == 400
     window.every_item.setChecked(False)  # only the items with a price
     window.server.setCurrentIndex(1)
@@ -1867,7 +1865,7 @@ def test_the_window_downloads_the_catalogue_when_it_never_was(qt: QApplication, 
     window = _converting_window(app, answers, download=download)
     window.start_up()
 
-    assert "baixar o catálogo de itens do jogo pela API" in answers.asked[0]
+    assert "download the game's item catalogue from the API" in answers.asked[0]
     assert answers.failures == [] and (get_prices_dir() / OLD_SERVER).exists()
     window.close()
 
@@ -1876,7 +1874,7 @@ def test_the_window_downloads_the_catalogue_when_it_never_was(qt: QApplication, 
     "error",
     [
         BackupError("o destino já existe"),
-        NeedsInternet(ApiError("falha ao baixar equipamentos (ConnectionError: sem rede)")),
+        NeedsInternet(ApiError("failed to download equipamentos (ConnectionError: sem rede)")),
         CopyError("os preços de orukam já foram copiados"),
     ],
     ids=["backup", "internet", "copy"],
@@ -1891,7 +1889,7 @@ def test_a_conversion_that_fails_is_said_as_the_terminal_says_it_and_closes_the_
 
     monkeypatch.setattr(terminal_conversion, "convert", fail)
     monkeypatch.setattr(window_module, "convert", fail)
-    app.input.push(["s"])
+    app.input.push(["y"])
     with pytest.raises(SystemExit):
         terminal_conversion.convert_prices(app.config, lambda: None)
     terminal = capsys.readouterr().err.strip("\n")
@@ -1926,8 +1924,8 @@ def test_a_damaged_file_stops_the_conversion_and_is_explained(qt: QApplication, 
 
     (failure,) = answers.failures
     assert failure.splitlines()[:2] == [
-        "Erro em um arquivo de dados. A conversão dos preços foi interrompida e o arquivo abaixo não foi alterado.",
-        f"Arquivo: {damaged}",
+        "Error in a data file. The price conversion was interrupted, and the file below was not changed.",
+        f"File: {damaged}",
     ]
     assert damaged.read_text(encoding="utf-8") == "{not json"
 
@@ -1945,7 +1943,7 @@ def test_an_unexpected_error_in_the_conversion_is_said_without_its_details(
     _converting_window(app, answers, download=broken).start_up()
 
     assert answers.failures == [
-        "Não foi possível converter os preços: erro inesperado. A conversão será tentada de novo na próxima vez."
+        "The prices could not be converted: an unexpected error. The conversion will be tried again next time."
     ]
     assert "the conversion of the prices failed" in caplog.text  # the details go to the console's log only
 
@@ -1957,7 +1955,7 @@ def test_closing_during_the_conversion_waits_for_it(qt: QApplication, app: App) 
     window.start_up()
 
     assert not window.close() and window.isVisible()
-    assert window.statusBar().currentMessage() == "A janela fecha quando a conversão dos preços terminar."
+    assert window.statusBar().currentMessage() == "The window closes when the price conversion ends."
 
     pending.pop()()  # the conversion ends
 

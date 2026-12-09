@@ -30,7 +30,7 @@ import numpy as np
 from pytesseract import get_languages, image_to_string
 
 from ..models.i18n import N_, _
-from ..models.languages import GAME_LANGUAGE_DEFAULT
+from ..models.languages import ORIGINAL_GAME_LANGUAGE
 from . import automation, kwin_focus, uinput_input
 from .automation import pause
 from .display_server import wayland_session
@@ -336,7 +336,7 @@ def _open_item(language: str) -> tuple[Img, str | None]:
         waited += PANEL_POLL_SECONDS
 
 
-def _ocr_page(img: Img, language: str = GAME_LANGUAGE_DEFAULT) -> str:
+def _ocr_page(img: Img, language: str = ORIGINAL_GAME_LANGUAGE) -> str:
     """The text of an area read as a page, in the game's language."""
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     return str(image_to_string(gray, lang=_ocr_language(language), config=PAGE_CONFIG))
@@ -382,7 +382,7 @@ def _ocr_language(language: str) -> str:
     return wanted if wanted in _installed_languages else OCR_FALLBACK
 
 
-def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0], language: str = GAME_LANGUAGE_DEFAULT) -> str:
+def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0], language: str = ORIGINAL_GAME_LANGUAGE) -> str:
     """The item window's title, read at ``scale`` in the game's ``language``."""
     image = prepare_for_ocr(cell, scale)
     return str(image_to_string(image, lang=_ocr_language(language), config=TITLE_CONFIG)).strip()
@@ -484,16 +484,16 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     return texts, reading
 
 
-def fetch_equipment_price(equipment_name: str, language: str = GAME_LANGUAGE_DEFAULT) -> Reading:
+def fetch_equipment_price(equipment_name: str, language: str = ORIGINAL_GAME_LANGUAGE) -> Reading:
     """Search the equipment market for ``equipment_name`` and read its price, the game in ``language``."""
     return _read_item(equipment_name, language, _equipment_prices)
 
 
-def fetch_resource_price(resource_name: str, language: str = GAME_LANGUAGE_DEFAULT) -> Reading:
+def fetch_resource_price(resource_name: str, language: str = ORIGINAL_GAME_LANGUAGE) -> Reading:
     """Search the resources market for ``resource_name`` and read its cheapest unit price, the game in ``language``."""
     return _read_item(resource_name, language, _lot_prices)
 
 
-def fetch_consumable_price(consumable_name: str, language: str = GAME_LANGUAGE_DEFAULT) -> Reading:
+def fetch_consumable_price(consumable_name: str, language: str = ORIGINAL_GAME_LANGUAGE) -> Reading:
     """Search the consumables market for ``consumable_name`` and read its cheapest unit price, the game in ``language``."""
     return _read_item(consumable_name, language, _lot_prices)

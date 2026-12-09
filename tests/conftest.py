@@ -65,8 +65,8 @@ def _no_fsync(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _portuguese_interface() -> Iterator[None]:
-    """Every test starts with the interface in Portuguese, the language the tests read it in
+def _tests_language() -> Iterator[None]:
+    """Every test starts with the interface in English, the language the tests read it in
     (``flow_harness.TESTS_LANGUAGE``), and leaves it so: a test that switches language does not
     change the next one's texts."""
     i18n.set_language(TESTS_LANGUAGE)

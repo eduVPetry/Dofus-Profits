@@ -317,7 +317,7 @@ def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
         (io_utils.load_items, {"Espada": {"time_updated": "ontem"}}, "[Espada].time_updated"),
         (io_utils.load_items, {"Espada": {"roi": "alto"}}, "[Espada].roi"),
         (io_utils.load_resources, {"Ferro": {"time_updated": 1765108800}}, "[Ferro].time_updated"),
-        (io_utils.load_items, {"Espada": 5}, "[Espada]: esperado um objeto"),
+        (io_utils.load_items, {"Espada": 5}, "[Espada]: expected an object"),
         (io_utils.load_resources, {"Ferro": {"price": 1.5}}, "[Ferro].price"),
     ],
 )
@@ -341,7 +341,7 @@ def test_validation_reports_a_bounded_number_of_problems(tmp_path: Path) -> None
     with pytest.raises(InvalidDataError) as excinfo:
         io_utils.load_resources(path)
 
-    assert "e mais 15 problema(s)" in excinfo.value.detail
+    assert "and 15 more problem(s)" in excinfo.value.detail
 
 
 # ---------------------------------------------------------------- CSV
@@ -389,17 +389,17 @@ def test_records_by_id_are_empty_before_the_first_download(tmp_path: Path) -> No
 @pytest.mark.parametrize(
     "content, problem",
     [
-        ({"Espada": {"name": "Espada", "market": "equipment"}}, "[Espada]: esperado o id numérico de um item"),
-        ({"-1": {"name": "Espada", "market": "equipment"}}, "[-1]: esperado o id numérico de um item"),
-        ({"44": {"market": "equipment"}}, "[44]: campo 'name' ausente"),
-        ({"44": {"name": "", "market": "equipment"}}, "[44].name: esperado texto não vazio"),
+        ({"Espada": {"name": "Espada", "market": "equipment"}}, "[Espada]: expected an item's numeric id"),
+        ({"-1": {"name": "Espada", "market": "equipment"}}, "[-1]: expected an item's numeric id"),
+        ({"44": {"market": "equipment"}}, "[44]: field 'name' missing"),
+        ({"44": {"name": "", "market": "equipment"}}, "[44].name: expected non-empty text"),
         (
             {"44": {"name": "Espada", "market": "mercado"}},
-            "[44].market: esperado equipment ou resources ou consumables",
+            "[44].market: expected equipment or resources or consumables",
         ),
-        ({"44": {"name": "Espada", "market": "resources", "level": 1.5}}, "[44].level: esperado inteiro"),
-        ({"44": {"name": "Espada", "market": "resources", "type": None}}, "[44].type: esperado texto"),
-        ({"44": ["Espada"]}, "[44]: esperado um objeto"),
+        ({"44": {"name": "Espada", "market": "resources", "level": 1.5}}, "[44].level: expected whole number"),
+        ({"44": {"name": "Espada", "market": "resources", "type": None}}, "[44].type: expected text"),
+        ({"44": ["Espada"]}, "[44]: expected an object"),
     ],
     ids=["name-as-key", "negative", "no-name", "empty-name", "market", "level", "type", "not-object"],
 )
@@ -416,10 +416,10 @@ def test_a_wrong_catalogue_is_refused_naming_the_problem(tmp_path: Path, content
 @pytest.mark.parametrize(
     "content, problem",
     [
-        ({"44": {}}, "[44]: campo 'recipe' ausente"),
-        ({"44": {"recipe": {"Ferro": 3}}}, "[44].recipe: esperado objeto {id do ingrediente: quantidade inteira}"),
-        ({"44": {"recipe": {"303": "3"}}}, "[44].recipe: esperado objeto {id do ingrediente: quantidade inteira}"),
-        ({"Espada": {"recipe": {"303": 3}}}, "[Espada]: esperado o id numérico de um item"),
+        ({"44": {}}, "[44]: field 'recipe' missing"),
+        ({"44": {"recipe": {"Ferro": 3}}}, "[44].recipe: expected object {ingredient id: whole quantity}"),
+        ({"44": {"recipe": {"303": "3"}}}, "[44].recipe: expected object {ingredient id: whole quantity}"),
+        ({"Espada": {"recipe": {"303": 3}}}, "[Espada]: expected an item's numeric id"),
     ],
     ids=["no-recipe", "ingredient-name", "quantity-text", "name-as-key"],
 )

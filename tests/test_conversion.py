@@ -164,7 +164,7 @@ def test_without_the_internet_nothing_is_copied() -> None:
     _write_old()
 
     def offline() -> None:
-        raise ApiError("falha ao baixar equipamentos (ConnectionError: sem rede)")
+        raise ApiError("failed to download equipamentos (ConnectionError: sem rede)")
 
     with pytest.raises(NeedsInternet, match="sem rede"):
         convert(_config(), Conversion([SERVER], download=True), offline)
@@ -209,7 +209,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 
 
 def test_the_terminal_explains_asks_and_converts(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["s", "1", "10"])  # convert, server draco, then "Encerrar"
+    app.input.push(["y", "1", "10"])  # convert, server draco, then "Quit"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -217,29 +217,29 @@ def test_the_terminal_explains_asks_and_converts(app: App, capsys: pytest.Captur
     assert excinfo.value.code == 0  # reached the menu
     (folder,) = _backups()
     out = capsys.readouterr().out
-    assert "Os preços destes servidores ainda estão guardados pelo nome: Draco." in out
-    assert f"fazer um backup dos seus dados em {backup.DEFAULT_BACKUP_ROOT};" in out
-    assert "baixar o catálogo" not in out  # already downloaded
+    assert "The prices of these servers are still kept by name: Draco." in out
+    assert f"make a backup of your data in {backup.DEFAULT_BACKUP_ROOT};" in out
+    assert "download the game's item catalogue" not in out  # already downloaded
     assert (
-        "Convertendo os preços…\n"
-        f"Backup feito em {folder}.\n"
-        "Preços de Draco convertidos, menos 2 que não puderam ser copiados:\n"
-        "  recursos.json: [Fero] não está no catálogo do jogo\n"
-        "  recursos.json: [Pó] é o nome de 2 itens\n"
-        "Leia ou digite esses preços de novo. Eles continuam nos arquivos antigos, em data/servers/.\n"
+        "Converting the prices…\n"
+        f"Backup made in {folder}.\n"
+        "Prices of Draco converted, except 2 that could not be copied:\n"
+        "  recursos.json: [Fero] is not in the game's catalogue\n"
+        "  recursos.json: [Pó] is the name of 2 items\n"
+        "Read or type these prices again. They are still in the old files, in data/servers/.\n"
     ) in out
     assert get_resource_prices_path(SERVER).exists()
 
 
 def test_the_terminal_says_when_everything_was_converted(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     save_data({"Ferro": {"price": 10}}, get_resources_path(SERVER))
-    app.input.push(["s", "1", "10"])
+    app.input.push(["y", "1", "10"])
 
     with pytest.raises(SystemExit):
         main.run()
 
     out = capsys.readouterr().out
-    assert "Preços de Draco convertidos.\n" in out and "Leia ou digite" not in out
+    assert "Prices of Draco converted.\n" in out and "Read or type" not in out
 
 
 def test_answering_no_changes_nothing_and_closes(app: App, capsys: pytest.CaptureFixture[str]) -> None:
@@ -250,7 +250,7 @@ def test_answering_no_changes_nothing_and_closes(app: App, capsys: pytest.Captur
         main.run()
 
     assert excinfo.value.code == 0
-    assert "Nada foi alterado" in capsys.readouterr().out
+    assert "Nothing was changed" in capsys.readouterr().out
     assert _backups() == [] and not get_prices_dir().exists() and _old_files() == old
 
 
@@ -260,18 +260,18 @@ def test_the_terminal_says_when_the_internet_is_needed(
     get_game_items_path().unlink()  # never downloaded
 
     def offline() -> None:
-        raise ApiError("falha ao baixar equipamentos (ConnectionError: sem rede)")
+        raise ApiError("failed to download equipamentos (ConnectionError: sem rede)")
 
     monkeypatch.setattr(main, "download_from_api", offline)
-    app.input.push(["s"])
+    app.input.push(["y"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
 
     assert excinfo.value.code == 1
     captured = capsys.readouterr()
-    assert "baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);" in captured.out
-    assert "É preciso estar conectado à internet uma vez para converter os preços" in captured.err
+    assert "download the game's item catalogue from the API (an internet connection is needed);" in captured.out
+    assert "An internet connection is needed once to convert the prices" in captured.err
     assert "sem rede" in captured.err
     assert not get_prices_dir().exists()
 
@@ -280,14 +280,14 @@ def test_the_terminal_says_when_the_backup_fails(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(backup, "DEFAULT_BACKUP_ROOT", Path.cwd() / "backups")  # inside the data: refused
-    app.input.push(["s"])
+    app.input.push(["y"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
 
     assert excinfo.value.code == 1
     err = capsys.readouterr().err
-    assert "Não foi possível fazer o backup" in err and "Nada foi alterado" in err
+    assert "The backup could not be made" in err and "Nothing was changed" in err
     assert not get_prices_dir().exists()
 
 
@@ -295,16 +295,16 @@ def test_the_terminal_says_when_the_copy_fails(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def refused(server: str, catalogue: object) -> list[LeftOut]:
-        raise CopyError(f"os preços de {server} já foram copiados")
+        raise CopyError(f"the prices of {server} were already copied")
 
     monkeypatch.setattr("app.controllers.conversion.copy_server", refused)
-    app.input.push(["s"])
+    app.input.push(["y"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
 
     assert excinfo.value.code == 1
-    assert "Não foi possível converter os preços: os preços de draco já foram copiados." in capsys.readouterr().err
+    assert "The prices could not be converted: the prices of draco were already copied." in capsys.readouterr().err
 
 
 def test_a_damaged_file_saved_by_name_is_reported_and_left_as_it_is(
@@ -312,7 +312,7 @@ def test_a_damaged_file_saved_by_name_is_reported_and_left_as_it_is(
 ) -> None:
     damaged = get_resources_path(SERVER)
     damaged.write_text("{not json", encoding="utf-8")
-    app.input.push(["s"])
+    app.input.push(["y"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.main()

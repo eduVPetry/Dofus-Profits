@@ -61,8 +61,9 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.servers == ["talkasha", "rafal"]
     assert cfg.professions == ["tailor", "smith"]
     assert cfg.thresholds == Thresholds(12, 24, 6)
-    assert cfg.blacklist == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
-    assert cfg.game_language == "pt" and cfg.interface_language == "en"  # English until the player chooses
+    assert cfg.blacklists["pt"] == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
+    assert cfg.game_language == "en" and cfg.interface_language == "en"  # a new player: English until they choose
+    assert cfg.blacklist == Blacklists()  # English lists no names
     assert saved_interface_language() == "en"
     assert cfg.current_server == ""
     assert cfg.last_api_update is None and cfg.notifications is None
@@ -99,6 +100,7 @@ def test_the_blacklists_of_older_files_are_portugueses(tmp_path: Path) -> None:
     old = "resources_blacklist:\n  - madeira-podrë\nequipment_blacklist:\n  - chapéu-rüim\n"
     _write(tmp_path, "config.yaml", SHARED.split("blacklists:")[0] + old)
     cfg = load_config()
+    cfg.game_language = "pt"
 
     assert cfg.blacklist == Blacklists(resources=["madeira-podrë"], equipment=["chapéu-rüim"])
     cfg.game_language = "en"
@@ -129,23 +131,23 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
 @pytest.mark.parametrize(
     "old, new, message",
     [
-        ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' deve ser uma lista não vazia"),
-        ("  - smith\n", "  - smith\n  - goldsmith\n", "profissões sem receitas conhecidas: goldsmith"),
-        ("  api_update_hours: 6\n", "", "'thresholds.api_update_hours' deve ser"),
-        ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' deve ser"),
-        ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' deve ser"),
-        ("  api_update_hours: 6\n", "  api_update_hours: 6\n  extra_hours: 1\n", "chaves desconhecidas: extra_hours"),
-        ("thresholds:", "thresholds_old:", "'thresholds' deve ser um mapeamento"),
-        ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' deve ser"),
-        ("professions:\n  - tailor\n  - smith\n", "professions: []\n", "'professions' deve ser uma lista não vazia de textos"),
-        ("  - madeira-podrë", "  - '  '", "'blacklists.pt.resources' deve ser uma lista de textos"),
-        ("  - chapéu-rüim", "  - 5", "'blacklists.pt.equipment' deve ser uma lista de textos"),
-        ("  - poção-estragada", "  - [poção]", "'blacklists.pt.consumables' deve ser uma lista de textos"),
-        ("  fr:", "  it:", "'blacklists' tem um idioma desconhecido: it"),
-        ("    consumables:", "    potions:", "'blacklists.pt' tem chaves desconhecidas: potions"),
-        ("  fr:\n    resources:\n      - bois-pourri\n", "  fr: bois-pourri\n", "'blacklists.fr' deve ser um mapeamento"),
-        ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' deve ser um mapeamento por idioma"),
-        ("blacklists:\n", "resources_blacklist: [Ferro]\nblacklists:\n", "'blacklists' substitui"),
+        ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' must be a non-empty list"),
+        ("  - smith\n", "  - smith\n  - goldsmith\n", "professions without known recipes: goldsmith"),
+        ("  api_update_hours: 6\n", "", "'thresholds.api_update_hours' must be"),
+        ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' must be"),
+        ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' must be"),
+        ("  api_update_hours: 6\n", "  api_update_hours: 6\n  extra_hours: 1\n", "unknown keys: extra_hours"),
+        ("thresholds:", "thresholds_old:", "'thresholds' must be a mapping"),
+        ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' must be"),
+        ("professions:\n  - tailor\n  - smith\n", "professions: []\n", "'professions' must be a non-empty list of texts"),
+        ("  - madeira-podrë", "  - '  '", "'blacklists.pt.resources' must be a list of texts"),
+        ("  - chapéu-rüim", "  - 5", "'blacklists.pt.equipment' must be a list of texts"),
+        ("  - poção-estragada", "  - [poção]", "'blacklists.pt.consumables' must be a list of texts"),
+        ("  fr:", "  it:", "'blacklists' has an unknown language: it"),
+        ("    consumables:", "    potions:", "'blacklists.pt' has unknown keys: potions"),
+        ("  fr:\n    resources:\n      - bois-pourri\n", "  fr: bois-pourri\n", "'blacklists.fr' must be a mapping"),
+        ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' must be a mapping by game language"),
+        ("blacklists:\n", "resources_blacklist: [Ferro]\nblacklists:\n", "'blacklists' replaces"),
     ],
     ids=[
         "no-servers", "unknown-profession", "threshold-missing",
@@ -154,7 +156,7 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         "unknown-market", "language-not-mapping", "blacklists-not-mapping", "old-and-new-blacklists",
     ],
 )  # fmt: skip
-def test_invalid_config_is_reported_in_portuguese(tmp_path: Path, old: str, new: str, message: str) -> None:
+def test_invalid_config_is_reported(tmp_path: Path, old: str, new: str, message: str) -> None:
     assert old in SHARED
     _write(tmp_path, "config.yaml", SHARED.replace(old, new))
 
@@ -228,7 +230,7 @@ def test_the_state_is_written_with_the_new_name(tmp_path: Path) -> None:
 def test_an_old_name_with_a_wrong_value_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_scraped: ontem\n")
-    with pytest.raises(InvalidDataError, match="data ISO"):
+    with pytest.raises(InvalidDataError, match="ISO 8601 date"):
         load_config()
 
 
@@ -242,7 +244,7 @@ def test_unquoted_timestamp_is_accepted(tmp_path: Path) -> None:
 def test_invalid_timestamp_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_api_update: ontem\n")
-    with pytest.raises(InvalidDataError, match="data ISO"):
+    with pytest.raises(InvalidDataError, match="ISO 8601 date"):
         load_config()
 
 
@@ -295,12 +297,17 @@ def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Pat
 def test_a_wrong_automation_value_is_refused(tmp_path: Path, value: str) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", f"automation: {value}\n")
-    with pytest.raises(InvalidDataError, match="'automation' deve ser true"):
+    with pytest.raises(InvalidDataError, match="'automation' must be true"):
         load_config()
 
 
 # ---------------------------------------------------------------- the game's language (the player's choice)
-def test_the_game_language_is_portuguese_until_the_player_changes_it(tmp_path: Path) -> None:
+def test_a_new_player_plays_in_english(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    assert load_config().game_language == "en"  # no state.yaml
+
+
+def test_the_game_language_of_an_older_state_is_portuguese_until_the_player_changes_it(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\nautomation: false\n")
     cfg = load_config()
@@ -318,7 +325,7 @@ def test_the_game_language_is_portuguese_until_the_player_changes_it(tmp_path: P
 def test_a_wrong_game_language_is_refused(tmp_path: Path, value: str) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", f"game_language: {value}\n")
-    with pytest.raises(InvalidDataError, match="'game_language' deve ser um destes idiomas do jogo: pt, en, fr, es"):
+    with pytest.raises(InvalidDataError, match="'game_language' must be one of these game languages: pt, en, fr, es"):
         load_config()
 
 
@@ -382,7 +389,7 @@ def test_city_settings_left_in_old_files_are_ignored(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "local, message",
     [
-        ("notifications: [t]\n", "'notifications' deve ser um mapeamento"),
+        ("notifications: [t]\n", "'notifications' must be a mapping"),
         ("notifications:\n  server: https://ntfy.sh\n", "'notifications.topic'"),
         ("notifications:\n  topic: ''\n", "'notifications.topic'"),
         ("notifications:\n  topic: meu tópico\n", "'notifications.topic'"),

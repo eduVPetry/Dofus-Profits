@@ -28,7 +28,7 @@ from app.views.ui import (
     [
         (get_integer_input, ["42"], 42),
         (get_integer_input, ["abc", "50"], 50),
-        (get_bool_input, ["s"], True),
+        (get_bool_input, ["y"], True),
         (get_bool_input, ["n"], False),
         (get_names_input, ["[Alice][Bob]"], ["Alice", "Bob"]),
     ],
@@ -52,7 +52,7 @@ def test_simple_inputs(
 # get_ready_input
 # -------------------------
 def test_get_ready_input(mocker: MockerFixture) -> None:
-    mock_input = mocker.patch("builtins.input", side_effect=["x", "s"])
+    mock_input = mocker.patch("builtins.input", side_effect=["x", "y"])
     result = get_ready_input("Ready? ")  # type: ignore[func-returns-value]
     assert result is None
     assert mock_input.call_count == 2  # one invalid, one valid
@@ -78,7 +78,7 @@ def test_level_range_outside_1_to_200_is_refused(mocker: MockerFixture, outside:
     shown = mocker.patch("app.views.ui.rprint")
 
     assert get_level_interval_input() == (10, 20)
-    assert "entre 1-200" in shown.call_args.args[0]
+    assert "within 1-200" in shown.call_args.args[0]
 
 
 def test_get_level_interval_input_invalid_then_valid(mocker: MockerFixture) -> None:
@@ -135,10 +135,10 @@ def test_get_profession_input_prints_menu(mocker: MockerFixture) -> None:
     get_profession_input(professions)
 
     # Check that the title and options were printed
-    mock_print.assert_any_call("========== Escolha uma profissão ==========")
+    mock_print.assert_any_call("========== Choose a profession ==========")
     mock_print.assert_any_call("1. Warrior")
     mock_print.assert_any_call("2. Mage")
-    mock_print.assert_any_call("3. Voltar\n")
+    mock_print.assert_any_call("3. Back\n")
 
 
 # -------------------------
@@ -179,7 +179,7 @@ def test_get_price_input(mocker: MockerFixture, answers: list[str], expected: in
     mocker.patch("builtins.input", side_effect=answers)
     mock_rprint = mocker.patch("app.views.ui.rprint")
 
-    assert get_price_input("pt", "Preço: ") == expected
+    assert get_price_input("pt", "Price: ") == expected
     assert mock_rprint.call_count == len(answers) - 1  # one message per rejected answer
 
 
@@ -190,7 +190,9 @@ def test_parse_price_accepts_whole_kamas(raw: str, expected: int) -> None:
     assert parse_price(raw, "pt") == expected
 
 
-@pytest.mark.parametrize("raw", ["", "0", "1.5", "12.34", "-3", "abc", "1,500"])
+@pytest.mark.parametrize(
+    "raw", ["", "0", "1.5", "12.34", "-3", "abc", "1 500"]
+)  # French grouping: neither English nor Portuguese
 def test_parse_price_rejects_anything_else(raw: str) -> None:
     with pytest.raises(ValueError):
         parse_price(raw, "pt")
@@ -202,8 +204,8 @@ def test_parse_price_rejects_anything_else(raw: str) -> None:
 @pytest.mark.parametrize(
     "answers, expected, message",
     [
-        (["1.5", "2"], 2, "entre 1 e 8"),  # used to become 15
-        (["9", "0", "abc", "", "8"], 8, "entre 1 e 8"),
+        (["1.5", "2"], 2, "between 1 and 8"),  # used to become 15
+        (["9", "0", "abc", "", "8"], 8, "between 1 and 8"),
     ],
 )
 def test_integer_input_explains_and_never_strips_dots(
@@ -221,21 +223,21 @@ def test_integer_input_without_upper_bound(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["-1", "3"])
     shown = mocker.patch("app.views.ui.rprint")
     assert get_integer_input("", 1) == 3
-    assert "a partir de 1" in shown.call_args.args[0]
+    assert "from 1 up" in shown.call_args.args[0]
 
 
 def test_bool_input_explains(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["talvez", "N"])
     shown = mocker.patch("app.views.ui.rprint")
     assert get_bool_input() is False
-    assert "S (sim) ou N (não)" in shown.call_args.args[0]
+    assert "Y (yes) or N (no)" in shown.call_args.args[0]
 
 
 def test_names_input_explains_the_brackets(mocker: MockerFixture) -> None:
     mocker.patch("builtins.input", side_effect=["Espada", "[Espada] [Machado]"])
     shown = mocker.patch("app.views.ui.rprint")
     assert get_names_input() == ["Espada", "Machado"]
-    assert "colchetes" in shown.call_args.args[0]
+    assert "square brackets" in shown.call_args.args[0]
 
 
 @pytest.mark.parametrize(

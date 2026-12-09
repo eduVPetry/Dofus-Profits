@@ -32,7 +32,7 @@ from ruamel.yaml.error import YAMLError
 
 from .i18n import INTERFACE_LANGUAGE_DEFAULT, INTERFACE_LANGUAGES, _
 from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, InvalidDataError, atomic_write_text
-from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES, ORIGINAL_GAME_LANGUAGE
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import LEGACY_PROFESSION_NAMES, PROFESSION_TO_ITEM_TYPE
 from .servers import ServerRefused, server_name
@@ -224,7 +224,7 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
         if not any(key in raw for key in old_keys):
             return {}
         return {
-            GAME_LANGUAGE_DEFAULT: Blacklists(*(_text_list(raw, key, problems, required=False) for key in old_keys))
+            ORIGINAL_GAME_LANGUAGE: Blacklists(*(_text_list(raw, key, problems, required=False) for key in old_keys))
         }
     if any(key in raw for key in old_keys):
         problems.append(_("'blacklists' replaces {keys}: keep only 'blacklists'").format(keys=", ".join(old_keys)))
@@ -320,9 +320,13 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
     return NotificationSettings(topic=topic, server=server.rstrip("/"))
 
 
-def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
-    """A game language of state.yaml, Portuguese when unset; a wrong value is added to ``problems``."""
-    language = state.get(key, GAME_LANGUAGE_DEFAULT)
+def _language(state: dict[str, Any] | None, key: str, problems: list[str]) -> str:
+    """A game language of state.yaml; a wrong value is added to ``problems``. English when there is
+    no state.yaml (a new player); Portuguese when one has no game language, written by a version
+    from before the setting, when the game was played in Portuguese."""
+    if state is None:
+        return GAME_LANGUAGE_DEFAULT
+    language = state.get(key, ORIGINAL_GAME_LANGUAGE)
     if not isinstance(language, str) or language not in GAME_LANGUAGES:
         problems.append(
             _("'{key}' must be one of these game languages: {languages}").format(
@@ -364,13 +368,14 @@ def load_config() -> Config:
     local = _read_yaml_mapping(local_path, required=False) or {}
     config.notifications = _notifications(local.get("notifications"), local_path)
     state_path = get_state_path()
-    state = _with_new_names(_read_yaml_mapping(state_path, required=False) or {})
+    saved = _read_yaml_mapping(state_path, required=False)
+    state = _with_new_names(saved or {})
     problems: list[str] = []
     last_api_update = _timestamp(state, "last_api_update", problems)
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
         problems.append(_("'automation' must be true (read the prices from the game) or false (type them)"))
-    game_language = _language(state, "game_language", problems)
+    game_language = _language(None if saved is None else state, "game_language", problems)
     servers = _servers(state, problems)
     interface_language = state.get("interface_language", INTERFACE_LANGUAGE_DEFAULT)
     if interface_language not in INTERFACE_LANGUAGES:
