@@ -111,7 +111,7 @@ def prompt_recipe(data: Profession, item: ItemId) -> IdRecipeEntry:
     shown = data.label(item)
     ingredients_of_recipes = every_ingredient()
     while True:
-        names = get_names_input(_('Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{item}]: ').format(item=shown))
+        names = get_names_input(_('Recursos ("[rec1] [rec2] [rec3] ...") da receita de [{item}]: ').format(item=shown))
         ingredients = [choose_item(name, data.catalogue, ingredients_of_recipes) for name in names]
         chosen = [ingredient for ingredient in ingredients if ingredient is not None]
         if len(chosen) == len(ingredients) and len(set(chosen)) == len(chosen):

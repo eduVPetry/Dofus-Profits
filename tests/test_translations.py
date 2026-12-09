@@ -60,7 +60,8 @@ def test_every_language_but_portuguese_is_translated() -> None:
 
 def _placeholders(text: str) -> set[str]:
     """The ``{name}`` and ``%d`` a text is completed with."""
-    return set(re.findall(r"\{[^{}]*\}|%[sd]", text))
+    # A name or a number, maybe with a format: "{id do ingrediente: quantidade inteira}" is a text
+    return set(re.findall(r"\{\w*(?:[:!][^{}]*)?\}|%[sd]", text))
 
 
 @pytest.mark.parametrize("language", ["en", "fr", "es"])
@@ -74,6 +75,26 @@ def test_a_translation_keeps_the_texts_placeholders(language: str) -> None:
         for string in strings:
             # A plural's singular may say "one" instead of {n}; any other placeholder must be the text's
             assert not string or _placeholders(string) <= wanted, (language, message.id, string)
+
+
+@pytest.mark.parametrize("language", ["en", "fr", "es"])
+def test_every_text_is_translated(language: str) -> None:
+    catalog = translations.read_catalog(translations.po_path(language), language)
+
+    assert translations.translated(catalog) == len(catalog), RUN_IT
+
+
+@pytest.mark.parametrize("language", ["en", "fr", "es"])
+def test_a_yes_or_no_question_shows_the_letters_its_language_takes(language: str) -> None:
+    i18n.set_language(language)
+    yes, no = i18n.pgettext("yes", "s").upper(), i18n.pgettext("no", "n").upper()
+    questions = [text for text in translations.read_catalog(translations.TEMPLATE) if "[S/N]" in str(text.id)]
+
+    assert questions  # the check reads something
+    for question in questions:
+        assert f"[{yes}/{no}]" in i18n._(question.id), question.id
+    ready = i18n._("Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] ")
+    assert f"{yes.lower()}/{yes}]" in ready
 
 
 def test_the_files_are_made_again_when_the_code_changes(tmp_path: Path) -> None:
@@ -205,9 +226,9 @@ def test_another_language_shows_its_translations_and_portuguese_where_it_has_non
 
 
 def test_the_programs_own_files_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    i18n.set_language("fr")  # no text translated yet: every text as written
+    i18n.set_language("fr")
 
-    assert i18n._("Encerrar") == "Encerrar"
+    assert i18n._("Encerrar") == "Quitter"
     assert i18n._translations.info()["language"] == "fr"  # the file was found and read
 
 

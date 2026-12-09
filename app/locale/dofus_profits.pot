@@ -1063,7 +1063,7 @@ msgstr ""
 
 #: app/views/terminal_options.py
 #, python-brace-format
-msgid "Recursos (\"[rec1] [rec2] [rec3] ...) da receita de [{item}]: "
+msgid "Recursos (\"[rec1] [rec2] [rec3] ...\") da receita de [{item}]: "
 msgstr ""
 
 #: app/views/window.py
