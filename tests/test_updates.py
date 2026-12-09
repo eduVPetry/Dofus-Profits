@@ -20,7 +20,7 @@ from app.refresh import OPTION5_POLICY, Event, PriceRequest, RefreshIO, StepEnde
 from app.updates import Notification, Stage, UpdateIO, update_items, update_market, update_profits, update_resources
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
-THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, scraping_update_hours=24)
+THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
 NO_BLACKLISTS: dict[str, list[str]] = {"equipamentos": [], "recursos": [], "consumíveis": []}
 CATALOGUE = {"equipamentos": {"Espada", "Machado"}, "recursos": {"Ferro", "Madeira"}, "consumíveis": {"Pão"}}
 

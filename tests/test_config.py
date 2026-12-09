@@ -21,7 +21,7 @@ professions:
 thresholds:
   item_update_hours: 12
   resource_update_hours: 24
-  scraping_update_hours: 6
+  api_update_hours: 6
 resources_blacklist:
   - madeira-podrë
 equipment_blacklist:
@@ -51,7 +51,7 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.equipment_blacklist == ["chapéu-rüim"]
     assert cfg.consumables_blacklist == ["poção-estragada"]
     assert cfg.current_server == ""
-    assert cfg.last_scraped is None and cfg.notifications is None
+    assert cfg.last_api_update is None and cfg.notifications is None
 
 
 def test_blacklists_are_optional(tmp_path: Path) -> None:
@@ -86,10 +86,10 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
     [
         ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' deve ser uma lista não vazia"),
         ("  - ferreiro\n", "  - ferreiro\n  - ourives\n", "profissões sem receitas conhecidas: ourives"),
-        ("  scraping_update_hours: 6\n", "", "'thresholds.scraping_update_hours' deve ser"),
+        ("  api_update_hours: 6\n", "", "'thresholds.api_update_hours' deve ser"),
         ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' deve ser"),
         ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' deve ser"),
-        ("  scraping_update_hours: 6\n", "  scraping_update_hours: 6\n  extra_hours: 1\n", "chaves desconhecidas: extra_hours"),
+        ("  api_update_hours: 6\n", "  api_update_hours: 6\n  extra_hours: 1\n", "chaves desconhecidas: extra_hours"),
         ("thresholds:", "thresholds_old:", "'thresholds' deve ser um mapeamento"),
         ("equipment_blacklist:\n  - chapéu-rüim", "equipment_blacklist: chapéu-rüim", "'equipment_blacklist' deve ser"),
         ("professions:\n  - alfaiate\n  - ferreiro\n", "professions: []\n", "'professions' deve ser uma lista não vazia de textos"),
@@ -134,22 +134,63 @@ def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
 def test_a_time_left_in_config_yaml_by_an_old_version_is_ignored(tmp_path: Path) -> None:
     # Before Phase 6 the time was kept in config.yaml; only state.yaml has it now (owner, 2026-12-08)
     _write(tmp_path, "config.yaml", SHARED + "last_scraped: '2026-03-29T13:06:46.355855'\n")
-    assert load_config().last_scraped is None
+    assert load_config().last_api_update is None
 
+    _write(tmp_path, "state.yaml", "last_api_update: '2026-12-08T13:56:27'\n")
+    assert load_config().last_api_update == datetime(2026, 12, 8, 13, 56, 27)
+
+
+# ---------------------------------------------------------------- the old names (owner, 2026-12-08)
+def test_the_old_names_are_still_read(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED.replace("api_update_hours", "scraping_update_hours"))
     _write(tmp_path, "state.yaml", "last_scraped: '2026-12-08T13:56:27'\n")
-    assert load_config().last_scraped == datetime(2026, 12, 8, 13, 56, 27)
+
+    cfg = load_config()
+
+    assert cfg.thresholds.api_update_hours == 6
+    assert cfg.last_api_update == datetime(2026, 12, 8, 13, 56, 27)
+
+
+def test_with_both_names_the_new_one_is_used(tmp_path: Path) -> None:
+    shared = SHARED.replace("  api_update_hours: 6\n", "  api_update_hours: 6\n  scraping_update_hours: 99\n")
+    _write(tmp_path, "config.yaml", shared)
+    _write(tmp_path, "state.yaml", "last_scraped: '2026-01-01T00:00:00'\nlast_api_update: '2026-12-08T00:00:00'\n")
+
+    cfg = load_config()
+
+    assert cfg.thresholds.api_update_hours == 6  # no "unknown key" either
+    assert cfg.last_api_update == datetime(2026, 12, 8)
+
+
+def test_the_state_is_written_with_the_new_name(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    state = _write(tmp_path, "state.yaml", "last_scraped: '2026-12-08T13:56:27'\nautomation: false\n")
+
+    save_state(load_config())  # e.g. the reading switch turned
+
+    text = state.read_text(encoding="utf-8")
+    assert "last_api_update: '2026-12-08T13:56:27'\n" in text and "last_scraped" not in text
+    assert "automation: false\n" in text  # nothing else lost
+    assert load_config().last_api_update == datetime(2026, 12, 8, 13, 56, 27)
+
+
+def test_an_old_name_with_a_wrong_value_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", "last_scraped: ontem\n")
+    with pytest.raises(InvalidDataError, match="data ISO"):
+        load_config()
 
 
 def test_unquoted_timestamp_is_accepted(tmp_path: Path) -> None:
     # CFG-02: YAML turns an unquoted ISO timestamp into a datetime itself
     _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "state.yaml", "last_scraped: 2026-03-29 13:06:46\n")
-    assert load_config().last_scraped == datetime(2026, 3, 29, 13, 6, 46)
+    _write(tmp_path, "state.yaml", "last_api_update: 2026-03-29 13:06:46\n")
+    assert load_config().last_api_update == datetime(2026, 3, 29, 13, 6, 46)
 
 
 def test_invalid_timestamp_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "state.yaml", "last_scraped: ontem\n")
+    _write(tmp_path, "state.yaml", "last_api_update: ontem\n")
     with pytest.raises(InvalidDataError, match="data ISO"):
         load_config()
 
@@ -159,26 +200,26 @@ def test_save_state_never_touches_the_shared_config(tmp_path: Path) -> None:
     before = shared.read_bytes()
     cfg = load_config()
 
-    cfg.last_scraped = datetime(2026, 12, 7, 12, 0)
+    cfg.last_api_update = datetime(2026, 12, 7, 12, 0)
     save_state(cfg)
 
     assert shared.read_bytes() == before  # tracked file unchanged: no dirty working tree (PER-04)
-    assert load_config().last_scraped == datetime(2026, 12, 7, 12, 0)
+    assert load_config().last_api_update == datetime(2026, 12, 7, 12, 0)
 
 
 def test_save_state_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     _write(tmp_path, "config.yaml", SHARED)
-    state = _write(tmp_path, "state.yaml", "last_scraped: '2026-01-01T00:00:00'\n")
+    state = _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\n")
 
     def boom(*args: object) -> None:
         raise OSError("disk full")
 
     monkeypatch.setattr(os, "replace", boom)
     with pytest.raises(DataFileWriteError):
-        save_state(Config(last_scraped=datetime(2026, 12, 7)))
+        save_state(Config(last_api_update=datetime(2026, 12, 7)))
 
-    assert state.read_text(encoding="utf-8") == "last_scraped: '2026-01-01T00:00:00'\n"
+    assert state.read_text(encoding="utf-8") == "last_api_update: '2026-01-01T00:00:00'\n"
     assert sorted(p.name for p in state.parent.iterdir()) == ["config.yaml", "state.yaml"]
 
 
@@ -187,7 +228,7 @@ def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Pat
     _write(tmp_path, "config.yaml", SHARED)
     assert load_config().automation is True  # no state.yaml: the default (on until the first release)
 
-    _write(tmp_path, "state.yaml", "last_scraped: '2026-01-01T00:00:00'\n")
+    _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\n")
     assert load_config().automation is True  # a state.yaml from before the setting
 
     cfg = load_config()
@@ -196,7 +237,7 @@ def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Pat
 
     reloaded = load_config()
     assert reloaded.automation is False
-    assert reloaded.last_scraped == datetime(2026, 1, 1)  # the rest of the state is kept
+    assert reloaded.last_api_update == datetime(2026, 1, 1)  # the rest of the state is kept
 
 
 @pytest.mark.parametrize("value", ["sim", "1", "'true'", "null"])
@@ -209,7 +250,7 @@ def test_a_wrong_automation_value_is_refused(tmp_path: Path, value: str) -> None
 
 def test_corrupt_state_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "state.yaml", "last_scraped: [\n")
+    _write(tmp_path, "state.yaml", "last_api_update: [\n")
     with pytest.raises(CorruptDataFileError):
         load_config()
 
