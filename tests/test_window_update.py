@@ -708,6 +708,65 @@ def test_rereading_the_selected_resources_reads_them_even_when_recent(app: App, 
     assert _log(window)[-1] == DONE
 
 
+def test_on_the_resources_tab_the_update_reads_the_listed_resources_keeping_recent_ones(
+    app: App, qt: QApplication
+) -> None:
+    app.write_resources(
+        {"Ferro": {"price": 10, "time_updated": ts(1)}, "Madeira": {"price": 10}, "Couro": {"price": 10}}
+    )
+    app.market.prices = {"Madeira": 50, "Couro": 30}
+    questions: list[str] = []
+    prompts = FakePrompts(confirm=_noting(questions))
+    window = _window(app, prompts)
+    tip = window.update_prices.toolTip()
+    window.tabs.setCurrentIndex(1)
+    assert window.update_prices.toolTip() != tip  # says what it does in this tab
+    window.resource_search.setText("Mad")  # the search does not change what is updated
+
+    window.update_prices.click()
+
+    assert questions[0].startswith(
+        "Atualizar os preços de compra de 3 recurso(s) listado(s)?\n\nOs preços recentes são mantidos."
+    )
+    assert app.market.calls == [("recursos", "Couro"), ("recursos", "Madeira")]  # Ferro is recent
+    assert prompts.asked == [("market", "recursos")]
+    assert (app.resources()["Couro"]["price"], app.resources()["Ferro"]["price"]) == (30, 10)
+    assert _log(window)[-1] == DONE
+    window.tabs.setCurrentIndex(0)
+    assert window.update_prices.toolTip() == tip
+
+
+def test_on_the_resources_tab_the_update_needs_resources_listed(app: App, qt: QApplication) -> None:
+    prompts = FakePrompts()
+    window = _window(app, prompts)
+    window.tabs.setCurrentIndex(1)
+
+    window.update_prices.click()
+
+    assert prompts.asked == [] and window.running is None
+    assert window.statusBar().currentMessage() == "Não há recursos listados."
+
+
+def test_declining_the_resources_update_reads_nothing(app: App, qt: QApplication) -> None:
+    _recent_prices(app)
+    questions: list[str] = []
+
+    def decline(text: str) -> bool:
+        questions.append(text)
+        return False
+
+    prompts = FakePrompts(confirm=decline)
+    window = _window(app, prompts)
+    window.tabs.setCurrentIndex(1)
+
+    window.update_prices.click()
+    assert len(questions) == 1
+    window.running = window_update.PriceUpdate.__new__(window_update.PriceUpdate)  # another update runs
+    window.start_resources_update()  # not even asked
+
+    assert len(questions) == 1 and prompts.asked == [] and app.market.calls == []
+
+
 def test_blacklisted_resources_are_typed_when_reread(app: App, qt: QApplication) -> None:
     _recent_prices(app)
     app.config.blacklists = {"pt": Blacklists(resources=["Madeira"])}

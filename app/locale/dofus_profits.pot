@@ -292,6 +292,10 @@ msgid "Atualiza o preço de venda dos itens selecionados e os preços dos seus i
 msgstr ""
 
 #: app/views/window.py
+msgid "Atualiza os preços de compra dos recursos listados; os recentes são mantidos"
+msgstr ""
+
+#: app/views/window.py
 msgid "Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes"
 msgstr ""
 
@@ -301,6 +305,11 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Atualizando as receitas pela API…"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Atualizar os preços de compra de {0} recurso(s) listado(s)?"
 msgstr ""
 
 #: app/views/window.py
@@ -812,6 +821,10 @@ msgstr ""
 #: app/views/terminal_options.py
 #, python-brace-format
 msgid "Não há itens de {profession} de nível {first}-{last}."
+msgstr ""
+
+#: app/views/window.py
+msgid "Não há recursos listados."
 msgstr ""
 
 #: app/views/window.py
