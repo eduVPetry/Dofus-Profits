@@ -3,8 +3,8 @@
 Three files under ``<data root>/config`` (see app/models/path_utils.py):
 
 * ``config.yaml`` — shared settings, tracked in git. **Never written by the program.**
-* ``local.yaml``  — per-user settings written by the user, git-ignored: e-mail
-  addresses. Optional.
+* ``local.yaml``  — per-user settings written by the user, git-ignored: the ntfy topic
+  that notifications go to. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh, and whether prices are read from the game (the player's
   choice, switched in the menu). Optional. Older versions kept ``last_scraped`` in
@@ -34,9 +34,10 @@ from .io_utils import CorruptDataFileError, DataFileReadError, InvalidDataError,
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import PROFESSION_TO_ITEM_TYPE
 
-# The notification account: every installation sends from it. Its password is in each machine's
-# keyring, so a player only sets who receives the e-mails.
-SENDER = "dofusprofits@gmail.com"
+# Notifications go to ntfy's public server unless the player names their own
+DEFAULT_NTFY_SERVER = "https://ntfy.sh"
+# What ntfy accepts as a topic name
+NTFY_TOPIC = re.compile(r"[-_A-Za-z0-9]{1,64}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,13 +51,14 @@ class Thresholds:
 
 @dataclass(frozen=True, slots=True)
 class NotificationSettings:
-    """Who receives e-mail notifications. Read only from the per-user, git-ignored file, so
-    no address is ever committed.
+    """Where notifications go: an ntfy topic, on ntfy's server or the player's own.
 
-    The sender is fixed (``SENDER``).
+    Read only from the per-user, git-ignored file: whoever knows the topic can read the
+    notifications, so it is never committed.
     """
 
-    recipients: tuple[str, ...]
+    topic: str
+    server: str = DEFAULT_NTFY_SERVER
 
 
 # Reading prices from the game is the player's choice, since automating the game client may
@@ -206,25 +208,30 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     return config
 
 
-def _is_address(value: object) -> bool:
-    """True for something shaped like an e-mail address."""
-    return isinstance(value, str) and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value) is not None
-
-
 def _notifications(section: object, path: Path) -> NotificationSettings | None:
-    """The ``notifications`` section of local.yaml, or None when there is none (no e-mail is sent)."""
+    """The ``notifications`` section of local.yaml, or None when there is none (nothing is sent)."""
     if section is None:
         return None
     if not isinstance(section, dict):
-        raise InvalidDataError(path, "'notifications' deve ser um mapeamento com 'recipients'")
-    sender = section.get("sender")
-    if sender is not None and sender != SENDER:
-        # Files made from the earlier template have a 'sender'; the same address is harmless.
-        raise InvalidDataError(path, f"o remetente é fixo ({SENDER}); remova 'notifications.sender'")
-    recipients = section.get("recipients")
-    if not isinstance(recipients, list) or not recipients or not all(_is_address(r) for r in recipients):
-        raise InvalidDataError(path, "'notifications.recipients' deve ser uma lista não vazia de endereços de e-mail")
-    return NotificationSettings(recipients=tuple(str(r) for r in recipients))
+        raise InvalidDataError(path, "'notifications' deve ser um mapeamento com 'topic'")
+    if "recipients" in section or "sender" in section:
+        # A file from when notifications were e-mails: ignoring it would leave the player
+        # waiting for notifications that never come
+        raise InvalidDataError(
+            path,
+            "as notificações agora vão para o celular pelo ntfy, não por e-mail: "
+            "troque 'recipients' (e 'sender') por 'topic' (veja config/local.example.yaml)",
+        )
+    topic = section.get("topic")
+    if not isinstance(topic, str) or NTFY_TOPIC.fullmatch(topic) is None:
+        raise InvalidDataError(
+            path, "'notifications.topic' deve ser o nome de um tópico do ntfy: letras, números, '-' e '_', até 64"
+        )
+    server = section.get("server", DEFAULT_NTFY_SERVER)
+    # Only an encrypted connection: the topic travels with every notification, and it is the only secret
+    if not isinstance(server, str) or re.fullmatch(r"https://[^\s/]+(/[^\s]*)?", server) is None:
+        raise InvalidDataError(path, "'notifications.server' deve ser um endereço https://, como https://ntfy.sh")
+    return NotificationSettings(topic=topic, server=server.rstrip("/"))
 
 
 def load_config() -> Config:

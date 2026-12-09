@@ -1,10 +1,13 @@
 # Configuração pessoal (não versionada).
-# Copie este arquivo para config/local.yaml e troque o endereço abaixo.
-# O remetente é sempre dofusprofits@gmail.com (fixo no programa).
-# A senha SMTP NÃO fica aqui: ela é lida do keyring do sistema
-# (serviço "dofusprofits.smtp", usuário "password").
-# Sem config/local.yaml, nenhum e-mail é enviado.
+# Copie este arquivo para config/local.yaml e troque o tópico abaixo.
+#
+# As notificações chegam ao celular pelo ntfy (https://ntfy.sh): instale o app ntfy
+# e assine um tópico com um nome difícil de adivinhar, porque quem souber o nome
+# pode ler as notificações. Para gerar um nome:
+#   python -c "import secrets; print('dofus-profits-' + secrets.token_hex(8))"
+# Sem config/local.yaml, nenhuma notificação é enviada.
 
 notifications:
-  recipients:
-    - "destinatario@example.com"
+  topic: "dofus-profits-troque-este-nome"
+  # Opcional: o seu próprio servidor ntfy (só https://). Sem esta linha, usa https://ntfy.sh.
+  # server: "https://ntfy.example.com"

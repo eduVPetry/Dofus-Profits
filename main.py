@@ -18,7 +18,7 @@ from app.models.path_utils import DataNotMovedError, check_data_moved
 from app.models.pricing import is_fresh
 from app.services.automation import AutomationAborted
 from app.services.game_api import ApiError, download_from_api
-from app.services.mailer import wait_for_pending_emails
+from app.services.notifier import wait_for_pending_notifications
 from app.views.terminal_options import option1, option2, option3, option4, option5
 from app.views.ui import get_integer_input
 
@@ -93,8 +93,8 @@ def report_data_file_error(error: DataFileError) -> None:
     )
 
 
-# Time background e-mails get to finish when the application exits.
-EMAIL_EXIT_TIMEOUT_SECONDS = 15
+# Time background notifications get to finish when the application exits.
+NOTIFY_EXIT_TIMEOUT_SECONDS = 15
 
 
 def main() -> None:
@@ -113,7 +113,7 @@ def main() -> None:
         print("\nEncerrando...")
         exit(130)
     finally:
-        wait_for_pending_emails(EMAIL_EXIT_TIMEOUT_SECONDS)
+        wait_for_pending_notifications(NOTIFY_EXIT_TIMEOUT_SECONDS)
 
 
 def run() -> None:

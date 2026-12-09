@@ -4,7 +4,7 @@ Each update reads its prices market by market. For one market (``update_market``
 
 1. the user is told which market to open, and says when it is ready;
 2. the prices are read (``app/controllers/refresh.py``, with the update's policy);
-3. the price update e-mails the user after more than ``NOTIFY_AFTER_READS`` readings, so a
+3. the price update notifies the user after more than ``NOTIFY_AFTER_READS`` readings, so a
    long run left alone can be checked from elsewhere (only when the prices were really read);
 4. the prices that could not be read are offered for typing once the whole market is read,
    so the player can leave the reading running and type them on coming back.
@@ -45,7 +45,7 @@ from .refresh import (
     refresh_prices,
 )
 
-NOTIFY_AFTER_READS = 20  # e-mail after more than this many prices read in one market (price update only)
+NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one market (price update only)
 
 SELL_PRICE = "Preço de venda"
 BUY_PRICE = "Preço de compra"
@@ -60,7 +60,7 @@ class Stage(Enum):
 
 @dataclass(frozen=True)
 class Notification:
-    """An e-mail telling the user that a long price update finished."""
+    """A notification telling the user that a long price update finished."""
 
     subject: str
     text: str
@@ -73,7 +73,7 @@ class UpdateIO:
     refresh: Callable[[str], RefreshIO]  # the refresh service's side effects for a market
     go_to_market: Callable[[str], None]  # the user opens this market; returns once it is ready
     offer_manual_entry: Callable[[str], bool]  # type the prices of this market that could not be read?
-    notify: Callable[[Notification], None]  # e-mail the user (nothing is sent when none is configured)
+    notify: Callable[[Notification], None]  # notify the user (nothing is sent when no topic is configured)
     stage: Callable[[Stage], None]  # the price update: the items or the ingredients begin
 
 
@@ -111,7 +111,7 @@ def update_market(
 
 
 def _notification(what: str, profession: str, levels: tuple[int, int] | None) -> Notification:
-    """The e-mail for the prices of ``what`` (items or ingredients) of a profession."""
+    """The notification for the prices of ``what`` (items or ingredients) of a profession."""
     scope = f" dos níveis {levels[0]}-{levels[1]}" if levels is not None else ""
     return Notification(
         subject=f"[Dofus Profits] Preços de {what} de {profession} extraídos com sucesso",
@@ -129,7 +129,7 @@ def update_profits(
     levels: tuple[int, int] | None = None,
 ) -> None:
     """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
-    ``levels`` is the range the items were chosen by, for the e-mail (None: chosen by name)."""
+    ``levels`` is the range the items were chosen by, for the notification (None: chosen by name)."""
     items = list(item_names)
     steps = (
         (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, "{} craftáveis"),

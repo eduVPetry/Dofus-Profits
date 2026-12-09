@@ -70,10 +70,10 @@ def copied(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 @pytest.fixture(autouse=True)
-def emails(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """The e-mails the update would send, recorded instead."""
+def notifications(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """The notifications the update would send, recorded instead."""
     sent: list[dict[str, Any]] = []
-    monkeypatch.setattr(window_update, "send_email_in_background", lambda **kw: sent.append(kw))
+    monkeypatch.setattr(window_update, "send_notification_in_background", lambda **kw: sent.append(kw))
     return sent
 
 
@@ -328,7 +328,7 @@ def test_an_unverifiable_focus_is_confirmed_in_the_window(app: App, qt: QApplica
 
 
 def test_an_e_mail_is_sent_after_many_readings(
-    app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, emails: list[dict[str, Any]]
+    app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, notifications: list[dict[str, Any]]
 ) -> None:
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 1)
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100, "Madeira": 50}
@@ -336,18 +336,18 @@ def test_an_e_mail_is_sent_after_many_readings(
     window = _window(app, FakePrompts())
     window.update_prices.click()
 
-    assert [e["subject"] for e in emails] == [
+    assert [n["title"] for n in notifications] == [
         "[Dofus Profits] Preços de equipamentos craftáveis de ferreiro extraídos com sucesso",
         "[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso",
     ]
-    assert emails[0]["to"] == ["dono@example.com"]
-    assert "dos níveis 1-30" in emails[0]["text"]
+    assert notifications[0]["settings"].topic == "dofus-profits-teste"
+    assert "dos níveis 1-30" in notifications[0]["message"]
 
     app.config.notifications = None
     app.clock.advance(hours=13)  # every price old again
     window.update_prices.click()
-    assert len(emails) == 2
-    assert "(Notificação por e-mail não enviada: nenhum destinatário configurado em config/local.yaml.)" in _log(window)
+    assert len(notifications) == 2
+    assert "(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)" in _log(window)
 
 
 def test_with_reading_off_a_market_of_recent_prices_opens_no_form(app: App, qt: QApplication) -> None:

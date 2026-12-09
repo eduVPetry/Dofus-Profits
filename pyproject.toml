@@ -63,7 +63,7 @@ omit = [
 # mutmut 3 setting names (the old ones were mutmut 2's and were silently ignored).
 source_paths = ["app"]
 # Not mutated: they need a desktop or the network (as in the coverage omit list), or have no logic
-do_not_mutate = ["app/services/desktop.py", "app/services/mailer.py", "app/models/dofus_types.py"]
+do_not_mutate = ["app/services/desktop.py", "app/models/dofus_types.py"]
 pytest_add_cli_args_test_selection = ["tests"]
 # --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply
 pytest_add_cli_args = ["--no-cov", "--maxfail=1", "--disable-warnings", "-q"]
