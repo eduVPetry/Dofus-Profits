@@ -4,8 +4,11 @@ program can then rely on them."""
 
 from typing import TypedDict
 
-# The in-game markets, in the order their prices are read
-MARKETS = ("equipamentos", "recursos", "consumíveis")
+from .i18n import N_
+
+# The in-game markets, in the order their prices are read. The files name them in Portuguese; each is
+# shown as ``_(market)``, in the interface's language
+MARKETS = (N_("equipamentos"), N_("recursos"), N_("consumíveis"))
 
 # The game's id of an item (``ankama_id``): the same in every language, and never shared by two items
 ItemId = int

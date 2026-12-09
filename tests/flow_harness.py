@@ -12,6 +12,8 @@ Seams (all patched per test via ``monkeypatch``):
 * time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
 * persistence   -> the real JSON code, inside the per-test CWD (``tmp_path``)
 * output        -> ``terminal_options.display_items`` captured and parsed (``parse_items``)
+* language      -> ``translate_to`` installs a small catalogue of the test's own, and ``Pseudo`` marks
+                   every translated text, so a text left out of the translations shows
 
 The program keeps items by the game's id. Tests write and read the data by name, as the player
 sees it: the harness gives each name an id in the catalogue it writes (``data/game/items.json``),
@@ -22,17 +24,22 @@ writes the files by id, and turns them back into names. Items that share a name 
 from __future__ import annotations
 
 import builtins
+import gettext
 import re
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
+from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 import pytest
+from babel.messages.catalog import Catalog
+from babel.messages.mofile import write_mo
 
-from app.models import clock
+from app.models import clock, i18n
 from app.models.config import Config, NotificationSettings, Thresholds, save_state
 from app.models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from app.models.io_utils import atomic_write_text, load_data, save_by_id
@@ -48,6 +55,78 @@ from app.services import automation
 from app.services.automation import Window
 from app.services.market_reading import NOT_FOUND, Reading, price
 from app.views import terminal_options, terminal_update
+
+
+# ---------------------------------------------------------------- the interface's language
+def translate_to(monkeypatch: pytest.MonkeyPatch, folder: Path, language: str, texts: Mapping[str, str]) -> None:
+    """Give ``language`` the translations ``texts`` (Portuguese -> translated), in a folder of the
+    test's own, instead of the program's files. The language is not chosen yet."""
+    catalog = Catalog(locale=language, charset="utf-8")
+    for text, translation in texts.items():
+        catalog.add(text, translation)
+    out = BytesIO()
+    write_mo(out, catalog)
+    target = folder / language / "LC_MESSAGES" / f"{i18n.DOMAIN}.mo"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(out.getvalue())
+    monkeypatch.setattr(i18n, "LOCALE_DIR", folder)  # each test's own folder: gettext reads its file anew
+
+
+# Around every translated text: what is left outside them was never translated
+OPEN, CLOSE = "⟪", "⟫"
+# Around what fills a text's placeholder: a value from elsewhere, which must be translated too
+FILL_OPEN, FILL_CLOSE = "⟦", "⟧"
+
+
+class Pseudo(gettext.NullTranslations):
+    """A language that marks every text it translates, ``⟪Encerrar⟫``, and what fills each of its
+    placeholders, ``⟪Mercado de ⟦{0}⟧.⟫``. The letters typed as answers (``pgettext``) stay as they
+    are, so the answers still work."""
+
+    def gettext(self, message: str) -> str:
+        """The text, marked."""
+        filled = re.sub(r"\{[^{}]*\}", lambda match: f"{FILL_OPEN}{match.group()}{FILL_CLOSE}", message)
+        return f"{OPEN}{filled}{CLOSE}"
+
+    def ngettext(self, msgid1: str, msgid2: str, n: int) -> str:
+        """The form for ``n``, marked."""
+        return self.gettext(msgid1 if n == 1 else msgid2)
+
+
+def pseudo_language(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The interface in ``Pseudo``: every translated text marked."""
+    monkeypatch.setattr(i18n, "_translations", Pseudo())
+
+
+def _has_words(text: str, allowed: Iterable[str]) -> bool:
+    """True when ``text`` holds words other than names in brackets and the ``allowed`` ones."""
+    rest = re.sub(r"\[[^\]]*\]", " ", text)  # Rich's markup and the names in brackets
+    for word in allowed:
+        rest = rest.replace(word, " ")
+    return re.search(r"[^\W\d_]{2,}", rest) is not None
+
+
+def untranslated(text: str, *allowed: str) -> list[str]:
+    """The lines of ``text`` (in ``Pseudo``) that hold words never translated: outside every text
+    translated, or filling a placeholder untranslated. Item names in brackets, numbers, punctuation
+    and the ``allowed`` words (server and language names…) do not count."""
+    innermost_text = re.compile(f"{OPEN}[^{OPEN}{CLOSE}{FILL_OPEN}{FILL_CLOSE}]*{CLOSE}")
+    innermost_fill = re.compile(f"{FILL_OPEN}([^{OPEN}{CLOSE}{FILL_OPEN}{FILL_CLOSE}]*){FILL_CLOSE}")
+    left = []
+    named = re.compile(f"\\[{FILL_OPEN}[^{OPEN}{CLOSE}{FILL_OPEN}{FILL_CLOSE}]*{FILL_CLOSE}\\]")
+    for line in text.splitlines():
+        rest, wrong = named.sub(" ", line), False  # a name filling a text, in brackets: "[{name}]"
+        while True:  # a text inside another, or filling it: the innermost first
+            for fill in innermost_fill.findall(rest):
+                wrong = wrong or _has_words(fill, allowed)
+            stripped = innermost_fill.sub(" ", innermost_text.sub(" ", rest))
+            if stripped == rest:
+                break
+            rest = stripped
+        if wrong or _has_words(rest, allowed):
+            left.append(line)
+    return left
+
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 SERVER = "draco"

@@ -13,6 +13,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from functools import cached_property
 
 from .dofus_types import MARKETS, GameItem, ItemId
+from .i18n import _
 from .io_utils import load_game_items
 from .languages import GAME_LANGUAGE_DEFAULT
 from .names import name_order, normalize_name
@@ -46,7 +47,7 @@ class GameItems:
         """The item's name in the game. A price may outlive its item in the catalogue (removed from
         the game): such an id is named by its number, so its price can still be seen."""
         item = self._items.get(item_id)
-        return item["name"] if item is not None else f"Item {item_id} (fora do catálogo)"
+        return item["name"] if item is not None else _("Item {id} (fora do catálogo)").format(id=item_id)
 
     def market(self, item_id: ItemId) -> str | None:
         """The market that sells the item; None for an id the catalogue does not have."""
@@ -70,7 +71,7 @@ class GameItems:
         if len(group) < 2:
             return self.name(item_id)
         level = self.level(item_id)
-        detail = "nível desconhecido" if level is None else f"nível {level}"
+        detail = _("nível desconhecido") if level is None else _("nível {level}").format(level=level)
         if any(other != item_id and self.level(other) == level for other in group):
             detail += f", id {item_id}"
         return f"{self.name(item_id)} ({detail})"

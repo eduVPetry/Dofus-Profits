@@ -117,7 +117,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## The terminal menu
 
-The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation`, `choose_game_language` and `quit` (`main.py`). This is what each does, and where it is in the window:
+The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation`, `choose_game_language`, `choose_interface_language` and `quit` (`main.py`). This is what each does, and where it is in the window:
 
 | Option | Menu text | What it does | In the window |
 |---|---|---|---|
@@ -129,7 +129,8 @@ The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.p
 | 6 | Escolher servidor | Switches server | The server list |
 | 7 | Leitura automática de preços | Turns reading prices from the game on or off | The **Ler preços do jogo automaticamente** switch |
 | 8 | Idioma do jogo | Chooses the game's language: its names are shown, from the catalogue the last download brought; nothing is downloaded, and the prices are kept (by item id) | The **Idioma do jogo** list, next to the server |
-| 9 | Encerrar | Quits | Closing the window |
+| 9 | Idioma do programa | Chooses the language of the program's own texts, apart from the game's: used at once, and saved | The **Idioma do programa** list, next to the game's |
+| 10 | Encerrar | Quits | Closing the window |
 
 ## How a price update runs
 
@@ -195,9 +196,10 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 ## Languages
 
-- **Portuguese:** the interface, the names in the data files (`recursos.json`, `ferreiro`) and the game's item names.
+- **Portuguese:** the interface's texts as written in the code, the names in the data files (`recursos.json`, `ferreiro`), and the game's item names in a Portuguese game.
 - **English:** the code, comments, commit messages, the README, `CONTRIBUTING.md` and the documents in `docs/`.
-- Interface texts in the window go through Qt's `tr()`, so they can be translated later (planned: English, French, Spanish).
+- **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in Portuguese. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
+- **The game's language** (`models/languages.py`) is a separate setting: the names downloaded, typed and read on screen.
 
 ## Glossary
 

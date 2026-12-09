@@ -209,7 +209,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 
 
 def test_the_terminal_explains_asks_and_converts(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["s", "1", "9"])  # convert, server draco, then "Encerrar"
+    app.input.push(["s", "1", "10"])  # convert, server draco, then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -233,7 +233,7 @@ def test_the_terminal_explains_asks_and_converts(app: App, capsys: pytest.Captur
 
 def test_the_terminal_says_when_everything_was_converted(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     save_data({"Ferro": {"price": 10}}, get_resources_path(SERVER))
-    app.input.push(["s", "1", "9"])
+    app.input.push(["s", "1", "10"])
 
     with pytest.raises(SystemExit):
         main.run()

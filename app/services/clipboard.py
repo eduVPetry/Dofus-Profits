@@ -14,9 +14,10 @@ import shutil
 
 import pyperclip
 
+from ..models.i18n import N_, _
 from .display_server import wayland_session
 
-XCLIP_MISSING = (
+XCLIP_MISSING = N_(
     "área de transferência: em Wayland o jogo (XWayland) só cola texto da área de transferência do X. "
     "Instale o xclip (Fedora: sudo dnf install xclip)"
 )
@@ -32,7 +33,7 @@ def x_clipboard_needed() -> bool:
 def problem() -> str | None:
     """Why copying for the game cannot work here, or None."""
     if x_clipboard_needed() and shutil.which("xclip") is None:
-        return XCLIP_MISSING
+        return _(XCLIP_MISSING)
     return None
 
 

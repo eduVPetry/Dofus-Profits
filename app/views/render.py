@@ -6,6 +6,7 @@ from collections.abc import Sequence
 
 from rich.markup import escape
 
+from ..models.i18n import N_, _
 from ..models.pricing import Valuation, format_kamas
 from ..models.profession import Row
 
@@ -13,9 +14,9 @@ ITEM_COLOR = "#00AAFF"
 PROFIT_COLOR = "#00FF00"
 LOSS_COLOR = "#FF0000"
 INCOMPLETE_COLOR = "#FF8C00"
-UNKNOWN = "desconhecido"
-INCOMPLETE_HEADER = "========== Cálculo incompleto (fora da classificação) =========="
-UNKNOWN_LEVEL_HEADER = "========== Nível desconhecido (fora da classificação e do filtro de nível) =========="
+UNKNOWN = N_("desconhecido")  # a price or level not known; shown as _(UNKNOWN)
+INCOMPLETE_HEADER = N_("========== Cálculo incompleto (fora da classificação) ==========")
+UNKNOWN_LEVEL_HEADER = N_("========== Nível desconhecido (fora da classificação e do filtro de nível) ==========")
 
 
 def bracketed(name: str) -> str:
@@ -25,7 +26,7 @@ def bracketed(name: str) -> str:
 
 def format_price(value: int | None) -> str:
     """A price in kamas with thousands separators, or the unknown marker."""
-    return UNKNOWN if value is None else format_kamas(value)
+    return _(UNKNOWN) if value is None else format_kamas(value)
 
 
 def missing_inputs(valuation: Valuation) -> list[str]:
@@ -33,9 +34,9 @@ def missing_inputs(valuation: Valuation) -> list[str]:
     price is missing is listed by its name alone: "faltando: Aveia, Menta selvagem"."""
     missing: list[str] = []
     if valuation.sell_price is None:
-        missing.append("preço de venda")
+        missing.append(_("preço de venda"))
     if valuation.recipe_unknown:
-        missing.append("receita")
+        missing.append(_("receita"))
     missing.extend(valuation.missing_ingredients)
     return missing
 
@@ -43,23 +44,29 @@ def missing_inputs(valuation: Valuation) -> list[str]:
 def render_item(name: str, level: int | None, valuation: Valuation) -> str:
     """One item as the terminal shows it: level, prices, profit and ROI, or what is missing."""
     # escape() keeps names that look like Rich tags (e.g. "bold") visible instead of styling the text
-    title = f"[{ITEM_COLOR}]{escape(f'[{name}]')}[/{ITEM_COLOR}] (Nível {UNKNOWN if level is None else level})"
+    shown_level = _(UNKNOWN) if level is None else level
+    title = f"[{ITEM_COLOR}]{escape(f'[{name}]')}[/{ITEM_COLOR}] " + _("(Nível {level})").format(level=shown_level)
     lines = [
         title,
-        f"Preço de Venda: {format_price(valuation.sell_price)}",
-        f"Custo de Craft: {format_price(valuation.craft_cost)}",
+        _("Preço de Venda: {price}").format(price=format_price(valuation.sell_price)),
+        _("Custo de Craft: {price}").format(price=format_price(valuation.craft_cost)),
     ]
     profit = valuation.profit
     if profit is None:
+        incomplete = f"[{INCOMPLETE_COLOR}]{escape(_('cálculo incompleto'))}[/{INCOMPLETE_COLOR}]"
         lines.append(
-            f"Lucro: [{INCOMPLETE_COLOR}]cálculo incompleto[/{INCOMPLETE_COLOR}] "
-            f"(faltando: {escape(', '.join(missing_inputs(valuation)))})"
+            _("Lucro: {incomplete} (faltando: {missing})").format(
+                incomplete=incomplete, missing=escape(", ".join(missing_inputs(valuation)))
+            )
         )
     else:
         color = PROFIT_COLOR if profit > 0 else LOSS_COLOR
         roi = valuation.roi
-        roi_str = f" (ROI: {roi:.2f}%)" if roi is not None else ""
-        lines.append(f"Lucro: [{color}]{format_kamas(profit)}[/{color}] Kamas{roi_str}")
+        amount = f"[{color}]{format_kamas(profit)}[/{color}]"
+        if roi is None:
+            lines.append(_("Lucro: {profit} Kamas").format(profit=amount))
+        else:
+            lines.append(_("Lucro: {profit} Kamas (ROI: {roi}%)").format(profit=amount, roi=f"{roi:.2f}"))
     return "\n".join(lines)
 
 
@@ -73,7 +80,7 @@ def render_ranking(ranked: Sequence[Row], unrankable: Sequence[Row], unknown_lev
     then the items whose level is unknown (no level filter or level-based sort can place them)."""
     parts = [render_items(ranked)] if ranked else []
     if unrankable:
-        parts.append(f"{INCOMPLETE_HEADER}\n\n{render_items(unrankable)}")
+        parts.append(f"{_(INCOMPLETE_HEADER)}\n\n{render_items(unrankable)}")
     if unknown_level:
-        parts.append(f"{UNKNOWN_LEVEL_HEADER}\n\n{render_items(unknown_level)}")
+        parts.append(f"{_(UNKNOWN_LEVEL_HEADER)}\n\n{render_items(unknown_level)}")
     return "\n\n".join(parts)

@@ -14,6 +14,7 @@ from ..controllers.conversion import Conversion, Converted, NeedsInternet, conve
 from ..models import backup
 from ..models.backup import BackupError
 from ..models.config import Config
+from ..models.i18n import _
 from ..models.price_copy import CopyError, LeftOut
 from .ui import get_bool_input
 
@@ -21,46 +22,46 @@ from .ui import get_bool_input
 def conversion_text(conversion: Conversion) -> str:
     """What converting the prices means and involves, before the player is asked."""
     servers = ", ".join(server.capitalize() for server in conversion.servers)
-    steps = [f"fazer um backup dos seus dados em {backup.DEFAULT_BACKUP_ROOT};"]
+    steps = [_("fazer um backup dos seus dados em {0};").format(backup.DEFAULT_BACKUP_ROOT)]
     if conversion.download:
-        steps.append("baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);")
+        steps.append(_("baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);"))
     steps.append(
-        "copiar os preços para data/prices/. Os arquivos antigos, em data/servers/, não são alterados nem apagados."
+        _("copiar os preços para data/prices/. Os arquivos antigos, em data/servers/, não são alterados nem apagados.")
     )
     listed = "\n".join(f"  {number}. {step}" for number, step in enumerate(steps, start=1))
-    return (
+    return _(
         "Os preços agora são guardados pelo código de cada item no jogo, e não mais pelo nome: "
         "dois itens podem ter o mesmo nome, e os nomes mudam com o idioma do jogo.\n"
-        f"Os preços destes servidores ainda estão guardados pelo nome: {servers}.\n"
-        f"Para continuar, o programa vai:\n{listed}\n"
+        "Os preços destes servidores ainda estão guardados pelo nome: {0}.\n"
+        "Para continuar, o programa vai:\n{1}\n"
         "Um preço cujo nome não está no catálogo do jogo, ou é o de mais de um item, não é copiado: "
         "o programa diz quais, para você lê-los ou digitá-los de novo."
-    )
+    ).format(servers, listed)
 
 
 def left_out_text(left: LeftOut) -> str:
     """Why a saved price was not copied: its name is no item's, or several items'."""
-    why = "não está no catálogo do jogo" if left.matches == 0 else f"é o nome de {left.matches} itens"
-    return f"{left.file}: [{left.name}] {why}"
+    if left.matches == 0:
+        return _("{0}: [{1}] não está no catálogo do jogo").format(left.file, left.name)
+    return _("{0}: [{1}] é o nome de {2} itens").format(left.file, left.name, left.matches)
 
 
 def converted_text(converted: Converted) -> str:
     """How the conversion went: the backup, each server, and the prices not copied."""
-    lines = [f"Backup feito em {converted.backup}."]
+    lines = [_("Backup feito em {0}.").format(converted.backup)]
     for server, left_out in converted.left_out.items():
         if not left_out:
-            lines.append(f"Preços de {server.capitalize()} convertidos.")
+            lines.append(_("Preços de {0} convertidos.").format(server.capitalize()))
             continue
         lines.append(
-            f"Preços de {server.capitalize()} convertidos, menos {len(left_out)} que não puderam ser copiados:"
+            _("Preços de {0} convertidos, menos {1} que não puderam ser copiados:").format(
+                server.capitalize(), len(left_out)
+            )
         )
         lines.extend(f"  {left_out_text(left)}" for left in left_out)
     if any(converted.left_out.values()):
-        lines.append("Leia ou digite esses preços de novo. Eles continuam nos arquivos antigos, em data/servers/.")
+        lines.append(_("Leia ou digite esses preços de novo. Eles continuam nos arquivos antigos, em data/servers/."))
     return "\n".join(lines)
-
-
-NOT_CONVERTED = "Nenhum preço foi convertido."
 
 
 def convert_prices(config: Config, download: Callable[[], None]) -> None:
@@ -71,28 +72,40 @@ def convert_prices(config: Config, download: Callable[[], None]) -> None:
     if conversion is None:
         return
     print(conversion_text(conversion), end="\n\n")
-    if not get_bool_input("Converter os preços agora? [S/N] "):
+    if not get_bool_input(_("Converter os preços agora? [S/N] ")):
         print(
-            "Nada foi alterado. O programa precisa dos preços convertidos para continuar, "
-            "e vai perguntar de novo na próxima vez."
+            _(
+                "Nada foi alterado. O programa precisa dos preços convertidos para continuar, "
+                "e vai perguntar de novo na próxima vez."
+            )
         )
         exit(0)
-    print("Convertendo os preços…")
+    print(_("Convertendo os preços…"))
     try:
         converted = convert(config, conversion, download)
     except BackupError as error:
-        print(f"\nNão foi possível fazer o backup: {error}\n{NOT_CONVERTED} Nada foi alterado.", file=sys.stderr)
+        print(
+            "\n"
+            + _("Não foi possível fazer o backup: {0}\nNenhum preço foi convertido. Nada foi alterado.").format(error),
+            file=sys.stderr,
+        )
         exit(1)
     except NeedsInternet as error:
         print(
-            "\nÉ preciso estar conectado à internet uma vez para converter os preços: o catálogo de itens do jogo "
-            f"não pôde ser baixado ({error}).\n{NOT_CONVERTED} Tente de novo com acesso à internet.",
+            "\n"
+            + _(
+                "É preciso estar conectado à internet uma vez para converter os preços: o catálogo de itens do jogo "
+                "não pôde ser baixado ({0}).\nNenhum preço foi convertido. Tente de novo com acesso à internet."
+            ).format(error),
             file=sys.stderr,
         )
         exit(1)
     except CopyError as error:
         print(
-            f"\nNão foi possível converter os preços: {error}. A conversão será tentada de novo na próxima vez.",
+            "\n"
+            + _("Não foi possível converter os preços: {0}. A conversão será tentada de novo na próxima vez.").format(
+                error
+            ),
             file=sys.stderr,
         )
         exit(1)

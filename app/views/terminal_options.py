@@ -25,6 +25,7 @@ from ..models.config import Config
 from ..models.dofus_types import IdRecipeEntry, ItemId
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
+from ..models.i18n import _
 from ..models.path_utils import get_resource_prices_path
 from ..models.price_book import PriceBook
 from ..models.profession import Profession
@@ -42,23 +43,19 @@ from .ui import (
     show_error,
 )
 
-NO_CATALOGUE = (
-    "O catálogo do jogo ainda não foi baixado, e os nomes são procurados nele. "
-    "Abra o programa com acesso à internet para baixá-lo."
-)
-
 
 def describe(catalogue: GameItems, item: ItemId, among: Collection[ItemId]) -> str:
     """An item as the player chooses it among items of the same name: its level and type, and its
     id when another of ``among`` has the same name, level and type."""
     level, kind = catalogue.level(item), catalogue.type(item)
-    details = ["nível desconhecido" if level is None else f"nível {level}"] + ([kind] if kind else [])
+    details = [_("nível desconhecido") if level is None else _("nível {level}").format(level=level)]
+    details += [kind] if kind else []
     twin = (catalogue.name(item), level, kind)
     if any(
         other != item and (catalogue.name(other), catalogue.level(other), catalogue.type(other)) == twin
         for other in among
     ):
-        details.append(f"id {item}")
+        details.append(_("id {id}").format(id=item))
     return f"{catalogue.name(item)} ({', '.join(details)})"
 
 
@@ -72,19 +69,19 @@ def choose_item(name: str, catalogue: GameItems, preferred: Collection[ItemId] =
     candidates = catalogue.matching(name)
     candidates = [item for item in candidates if item in preferred] or candidates
     if not candidates:
-        print(f"[{name}] não está no catálogo do jogo: confira o nome. Ignorado.")
+        print(_("[{name}] não está no catálogo do jogo: confira o nome. Ignorado.").format(name=name))
         return None
     if len(candidates) == 1:
         (item,) = candidates
         if catalogue.name(item) != name:
-            print(f"[{name}] está no catálogo como [{catalogue.name(item)}].")
+            print(_("[{name}] está no catálogo como [{found}].").format(name=name, found=catalogue.name(item)))
         return item
     candidates.sort(key=lambda item: (catalogue.level(item) or 0, catalogue.name(item), item))
-    print(f"[{name}] é o nome de {len(candidates)} itens. Qual deles?")
+    print(_("[{name}] é o nome de {count} itens. Qual deles?").format(name=name, count=len(candidates)))
     for number, item in enumerate(candidates, start=1):
         print(f"{number}. {describe(catalogue, item, candidates)}")
     none = len(candidates) + 1
-    print(f"{none}. Nenhum (ignorar [{name}])\n")
+    print(f"{none}. " + _("Nenhum (ignorar [{name}])").format(name=name) + "\n")
     choice = get_integer_input("", low=1, high=none)
     return None if choice == none else candidates[choice - 1]
 
@@ -93,7 +90,12 @@ def choose_items(names: Iterable[str], catalogue: GameItems, preferred: Collecti
     """The items the typed names mean (``choose_item``), in the order typed, each once. A name that
     means none is left out with a message; without a catalogue (never downloaded) every one is."""
     if not len(catalogue):
-        print(NO_CATALOGUE)
+        print(
+            _(
+                "O catálogo do jogo ainda não foi baixado, e os nomes são procurados nele. "
+                "Abra o programa com acesso à internet para baixá-lo."
+            )
+        )
         return []
     chosen: dict[ItemId, None] = {}
     for name in names:
@@ -109,15 +111,15 @@ def prompt_recipe(data: Profession, item: ItemId) -> IdRecipeEntry:
     shown = data.label(item)
     ingredients_of_recipes = every_ingredient()
     while True:
-        names = get_names_input(f'Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{shown}]: ')
+        names = get_names_input(_('Recursos ("[rec1] [rec2] [rec3] ...) da receita de [{item}]: ').format(item=shown))
         ingredients = [choose_item(name, data.catalogue, ingredients_of_recipes) for name in names]
         chosen = [ingredient for ingredient in ingredients if ingredient is not None]
         if len(chosen) == len(ingredients) and len(set(chosen)) == len(chosen):
             break
-        show_error("Cada recurso da receita deve ser um item do catálogo, uma vez só. Informe os recursos de novo.")
+        show_error(_("Cada recurso da receita deve ser um item do catálogo, uma vez só. Informe os recursos de novo."))
 
     quantities = get_quantities_input(
-        f"Quantidades (separadas por espaço) de recursos da receita de [{shown}]: ", len(chosen)
+        _("Quantidades (separadas por espaço) de recursos da receita de [{item}]: ").format(item=shown), len(chosen)
     )
 
     return {"recipe": dict(zip(chosen, quantities, strict=True))}
@@ -135,7 +137,7 @@ def option1(config: Config) -> None:
 
     # Prompt user for option
     input_option = get_integer_input(
-        "========== Entrada ==========\n1. Manual\n2. Intervalo de nível\n3. Voltar\n\n",
+        _("========== Entrada ==========") + f"\n1. {_('Manual')}\n2. {_('Intervalo de nível')}\n3. {_('Voltar')}\n\n",
         low=1,
         high=3,
     )
@@ -145,7 +147,7 @@ def option1(config: Config) -> None:
     levels: tuple[int, int] | None = None
     if input_option == 1:
         # Ask user for item names: each the item the profession crafts, when it is one of several
-        names = get_names_input('Itens ("[item1] [item2] [item3] ...") para calcular: ')
+        names = get_names_input(_('Itens ("[item1] [item2] [item3] ...") para calcular: '))
         items = choose_items(names, data.catalogue, data.recipes.keys())
         if not items:
             return
@@ -154,20 +156,40 @@ def option1(config: Config) -> None:
         levels = start_level, end_level = get_level_interval_input()
         items, unknown_level = data.recipes_in_levels(start_level, end_level)
         if unknown_level:
-            print(f"{unknown_level} receita(s) de {profession} sem nível conhecido não entram no intervalo.")
+            print(
+                _("{count} receita(s) de {profession} sem nível conhecido não entram no intervalo.").format(
+                    count=unknown_level, profession=_(profession)
+                )
+            )
         if not items:
-            print(f"Não há itens de {profession} de nível {start_level}-{end_level}.")
+            print(
+                _("Não há itens de {profession} de nível {first}-{last}.").format(
+                    profession=_(profession), first=start_level, last=end_level
+                )
+            )
             return  # No items in this level range
-        print(f"Há {len(items)} itens de {profession} de nível {start_level}-{end_level}.")
-        if not get_bool_input("Deseja prosseguir? [S/N] "):
+        print(
+            _("Há {count} itens de {profession} de nível {first}-{last}.").format(
+                count=len(items), profession=_(profession), first=start_level, last=end_level
+            )
+        )
+        if not get_bool_input(_("Deseja prosseguir? [S/N] ")):
             return  # User chose not to procceed
 
     # Ensure recipes exist
     for item in items:
         if not data.has_recipe(item):
-            print(f"A receita de [{data.label(item)}] está faltando. É necessário adicionar sua receita.")
             print(
-                f"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente novamente.\n"
+                _("A receita de [{item}] está faltando. É necessário adicionar sua receita.").format(
+                    item=data.label(item)
+                )
+            )
+            print(
+                _(
+                    "Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. "
+                    "Neste caso, volte e tente novamente."
+                ).format(profession=_(profession))
+                + "\n"
             )
             data.add_recipe(item, prompt_recipe(data, item))
             print()
@@ -202,9 +224,9 @@ def option2(config: Config) -> None:
 
     # Ask for sort option
     back = len(SORTS) + 1
-    choices = "".join(f"{sort.number}. {sort.label}\n" for sort in SORTS)
+    choices = "".join(f"{sort.number}. {_(sort.label)}\n" for sort in SORTS)
     sort_option = get_integer_input(
-        f"========== Ordenar por ==========\n{choices}{back}. Voltar\n\n",
+        _("========== Ordenar por ==========") + f"\n{choices}{back}. {_('Voltar')}\n\n",
         low=1,
         high=back,
     )
@@ -213,7 +235,9 @@ def option2(config: Config) -> None:
     sort = sort_by_number(sort_option)
 
     if sort.uses_xp:
-        user_level = get_integer_input(f"Qual é seu nível de {profession}? ", low=1, high=200)
+        user_level = get_integer_input(
+            _("Qual é seu nível de {profession}? ").format(profession=_(profession)), low=1, high=200
+        )
         ranking = data.ranking(sort, user_level=user_level)
     else:
         ranking = data.ranking(sort, levels=get_level_interval_input())
@@ -227,7 +251,7 @@ def option3(config: Config) -> None:
     (3) Ver recursos
     """
     sort_option = get_integer_input(
-        "========== Ordenar por ==========\n1. Ordem alfabética\n2. Preço\n3. Voltar\n\n",
+        _("========== Ordenar por ==========") + f"\n1. {_('Ordem alfabética')}\n2. {_('Preço')}\n3. {_('Voltar')}\n\n",
         low=1,
         high=3,
     )
@@ -255,7 +279,7 @@ def option4(config: Config) -> None:
     data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
 
     # Ask for the items to update: each the item the profession crafts, when it is one of several
-    names = get_names_input('Itens ("[item1] [item2] [item3] ...") a serem atualizados: ')
+    names = get_names_input(_('Itens ("[item1] [item2] [item3] ...") a serem atualizados: '))
     items = choose_items(names, data.catalogue, data.recipes.keys())
     if not items:
         return
@@ -263,7 +287,12 @@ def option4(config: Config) -> None:
     # Ensure that the item recipe exists; a typed recipe is saved at once. A later API refresh may replace it.
     for item in items:
         if not data.has_recipe(item):
-            print(f"A receita de {data.label(item)} está faltando. É necessário adicionar sua receita.\n")
+            print(
+                _("A receita de {item} está faltando. É necessário adicionar sua receita.").format(
+                    item=data.label(item)
+                )
+                + "\n"
+            )
             data.add_recipe(item, prompt_recipe(data, item))
         print()
 
@@ -283,7 +312,7 @@ def option5(config: Config) -> None:
     catalogue = GameItems.load(config.game_language)
     resources = PriceBook.resources(get_resource_prices_path(config.current_server))
 
-    names = sorted(set(get_names_input('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: ')))
+    names = sorted(set(get_names_input(_('Recursos ("[rec1] [rec2] [rec3] ...") a serem atualizados: '))))
     items = choose_items(names, catalogue, every_ingredient())  # a resource's name: the ingredient, first
     if not items:
         return
@@ -294,7 +323,7 @@ def option5(config: Config) -> None:
         update_io(config),
         go_to_market=lambda category: None,
         offer_manual_entry=lambda category: get_bool_input(
-            "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
+            _("O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] ")
         ),
     )
     update_resources(resources, items, catalogue=catalogue, blacklist=config.blacklist.resources, io=io)
