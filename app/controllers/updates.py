@@ -18,10 +18,15 @@ abort key, the mouse corner, the window's Parar, Ctrl+C) is not.
 What differs between the updates:
 
 * the price update (``update_profits``): the items, then their ingredients; recent prices are
-  kept (thresholds in ``config.yaml``); every market that sells one of the names;
+  kept (thresholds in ``config.yaml``); each item in the market that sells it;
 * rereading item prices (``update_items``): the items only, read again even when recent; each
-  name in one market;
-* rereading resource prices (``update_resources``): the resources named, read again even when recent.
+  item in the market that sells it;
+* rereading resource prices (``update_resources``): the resources chosen, read again even when
+  recent, all in the resources market.
+
+Items are known by their id; the catalogue says which market sells each, and its name in the
+game. A name the market's search cannot tell apart from another item's is always typed, as the
+blacklisted names are.
 
 The steps print nothing and ask nothing themselves: the questions and messages go through
 ``UpdateIO``, which the terminal (``main.py``) and the window supply. How to choose the items,
@@ -36,9 +41,9 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from functools import partial
 
-from ..models.catalogue import classify_by_market, one_market_per_name
 from ..models.config import Config, Thresholds
-from ..models.dofus_types import ResourceEntry
+from ..models.dofus_types import ItemId, ResourceEntry
+from ..models.game_items import GameItems
 from ..models.price_book import AnyPriceBook, PriceBook
 from ..models.pricing import format_kamas
 from ..models.profession import Profession
@@ -110,18 +115,28 @@ def blacklists(config: Config) -> dict[str, set[str]]:
     }
 
 
+def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iterable[str]) -> set[ItemId]:
+    """The items whose price is typed rather than read: those of a blacklisted name, and those whose
+    name another item of the same market also has, since the search would show either of them."""
+    names = set(blacklist)
+    shared = catalogue.shared_in_market()
+    return {item for item in items if item in shared or catalogue.name(item) in names}
+
+
 def update_market(
     book: AnyPriceBook,
     category: str,
-    names: Iterable[str],
+    items: Iterable[ItemId],
     *,
+    catalogue: GameItems,
     label: str,
     policy: RefreshPolicy,
     blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
 ) -> RefreshReport:
-    """Read the prices of ``names`` in one market, then offer to type the ones that could not be read."""
+    """Read the prices of ``items`` in one market, then offer to type the ones that could not be read."""
+    items = list(items)
     io.go_to_market(category)
     refresh_io = io.refresh(category)
     saved = 0  # prices read and saved so far: a notification of a stop says how many are kept
@@ -135,8 +150,9 @@ def update_market(
     try:
         report = refresh_prices(
             book,
-            names,
-            blacklist,
+            items,
+            typed_by_hand(catalogue, items, blacklist),
+            catalogue=catalogue,
             label=label,
             category=category,
             policy=policy,
@@ -158,7 +174,7 @@ def update_market(
     if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
         io.notify(notification(report))
     if report.not_found and io.offer_manual_entry(category):
-        enter_manually(book, report.not_found, label, refresh_io, report)
+        enter_manually(book, report.not_found, label, refresh_io, catalogue, report)
         refresh_io.progress(StepEnded())
     return report
 
@@ -187,9 +203,9 @@ def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
-def _best_items(data: Profession, items: Iterable[str]) -> list[str]:
+def _best_items(data: Profession, items: Iterable[ItemId]) -> list[str]:
     """The lines naming the most profitable of ``items``, and how many could not be valued."""
-    valued = [(item, data.valuation(item)) for item in items]
+    valued = [(data.label(item), data.valuation(item)) for item in items]
     profits = [(item, v.profit, v.roi) for item, v in valued if v.profit is not None]
     best = sorted(((item, p, r) for item, p, r in profits if p > 0), key=lambda e: (-e[1], e[0]))[:NOTIFY_BEST_ITEMS]
     lines = []
@@ -210,7 +226,7 @@ def _notification(
     report: RefreshReport,
     *,
     data: Profession,
-    items: list[str],
+    items: list[ItemId],
     what: str,
     levels: tuple[int, int] | None,
     next_market: str | None,
@@ -241,7 +257,7 @@ def _notification(
 
 def update_profits(
     data: Profession,
-    item_names: Iterable[str],
+    item_ids: Iterable[ItemId],
     *,
     thresholds: Thresholds,
     blacklists: Mapping[str, Iterable[str]],
@@ -250,27 +266,24 @@ def update_profits(
 ) -> None:
     """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name)."""
-    items = list(item_names)
+    items = list(item_ids)
     steps = (
         (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, "{} craftáveis"),
         (Stage.INGREDIENTS, data.resources, data.ingredients(items), BUY_PRICE, thresholds.resource_update_hours, "{}"),
     )
-    by_market = {stage: classify_by_market(names) for stage, _, names, *_ in steps}
+    by_market = {stage: data.catalogue.by_market(ids) for stage, _, ids, *_ in steps}
     # The markets in the order they are read, each with the one after it: the notification says
     # whether the program will wait for the player to open another
-    order = [
-        (stage, category) for stage, markets in by_market.items() for category, to_read in markets.items() if to_read
-    ]
+    order = [(stage, category) for stage, markets in by_market.items() for category in markets]
     next_market = dict(zip(order, [category for _, category in order[1:]] + [None], strict=True))
     for stage, book, _, label, max_age_hours, what in steps:
         io.stage(stage)
         for category, to_read in by_market[stage].items():
-            if not to_read:
-                continue
             update_market(
                 book,
                 category,
                 to_read,
+                catalogue=data.catalogue,
                 label=label,
                 policy=option1_policy(max_age_hours),
                 blacklist=blacklists[category],
@@ -287,14 +300,15 @@ def update_profits(
 
 
 def update_items(
-    data: Profession, item_names: list[str], *, blacklists: Mapping[str, Iterable[str]], io: UpdateIO
+    data: Profession, item_ids: Iterable[ItemId], *, blacklists: Mapping[str, Iterable[str]], io: UpdateIO
 ) -> None:
-    """Rereading item prices: the items' sell prices, read again even when recent; each name in one market."""
-    for category, names in one_market_per_name(item_names).items():
+    """Rereading item prices: the items' sell prices, read again even when recent; each item in its market."""
+    for category, items in data.catalogue.by_market(item_ids).items():
         update_market(
             data.items,
             category,
-            names,
+            items,
+            catalogue=data.catalogue,
             label=SELL_PRICE,
             policy=OPTION4_POLICY,
             blacklist=blacklists[category],
@@ -303,7 +317,21 @@ def update_items(
 
 
 def update_resources(
-    book: PriceBook[ResourceEntry], names: Iterable[str], *, blacklist: Iterable[str], io: UpdateIO
+    book: PriceBook[ResourceEntry],
+    items: Iterable[ItemId],
+    *,
+    catalogue: GameItems,
+    blacklist: Iterable[str],
+    io: UpdateIO,
 ) -> None:
     """Rereading resource prices: the resources' buy prices, read again even when recent."""
-    update_market(book, "recursos", names, label=BUY_PRICE, policy=OPTION5_POLICY, blacklist=blacklist, io=io)
+    update_market(
+        book,
+        "recursos",
+        items,
+        catalogue=catalogue,
+        label=BUY_PRICE,
+        policy=OPTION5_POLICY,
+        blacklist=blacklist,
+        io=io,
+    )

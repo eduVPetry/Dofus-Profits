@@ -1,7 +1,8 @@
 """The window's resources table: every resource of the server with its buy price.
 
 Sorted by the headers, as the items: by name from A, or by price from the cheapest (the terminal's
-two orders); the same header again turns it around, unknown prices still last.
+two orders); the same header again turns it around, unknown prices still last. Each row keeps the
+resource's id, which says which item it is when two have the same name.
 """
 
 from __future__ import annotations
@@ -9,9 +10,9 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
-from ..models.dofus_types import ResourceEntry
+from ..models.dofus_types import ItemId
 from ..models.names import normalize_name
-from ..models.price_book import PriceBook
+from ..models.profession import Profession
 from .render import format_price
 
 RESOURCE_NAME, RESOURCE_PRICE = range(2)  # the columns
@@ -43,21 +44,24 @@ class ResourceTable(QTreeWidget):
         """True when the resources are listed the other way round (a header clicked again)."""
         return self._turned
 
-    def fill(self, book: PriceBook[ResourceEntry] | None) -> None:
-        """Show every resource of ``book`` with its price, in the order chosen; empty without a book.
-        The resources selected stay selected."""
+    def fill(self, data: Profession | None) -> None:
+        """Show every resource of the server ``data`` is on, with its price, in the order chosen; empty
+        without data. The resources selected stay selected."""
         kept = set(self.selected())
         self.clear()
-        if book is None:
+        if data is None:
             return
         self.header().setSortIndicator(  # ascending: from A, or the cheapest first
             self._column,
             Qt.SortOrder.DescendingOrder if self._turned else Qt.SortOrder.AscendingOrder,
         )
-        for name in book.listing(by_price=self._column == RESOURCE_PRICE, reverse=self._turned):
-            row = QTreeWidgetItem(self, [name, format_price(book.price(name))])
+        book = data.resources
+        order = data.catalogue.order
+        for item in book.listing(order, by_price=self._column == RESOURCE_PRICE, reverse=self._turned):
+            row = QTreeWidgetItem(self, [data.label(item), format_price(book.price(item))])
+            row.setData(RESOURCE_NAME, Qt.ItemDataRole.UserRole, item)
             row.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            row.setSelected(name in kept)  # shown again after prices change: the selection stays
+            row.setSelected(item in kept)  # shown again after prices change: the selection stays
         for column in range(self.columnCount()):
             self.resizeColumnToContents(column)
 
@@ -69,9 +73,12 @@ class ResourceTable(QTreeWidget):
             assert row is not None
             row.setHidden(wanted not in normalize_name(row.text(0)))
 
-    def selected(self) -> list[str]:
-        """The names of the resources selected and shown."""
-        return [row.text(0) for row in self.selectedItems() if not row.isHidden()]
+    def selected(self) -> list[ItemId]:
+        """The resources selected and shown."""
+        items = [
+            row.data(RESOURCE_NAME, Qt.ItemDataRole.UserRole) for row in self.selectedItems() if not row.isHidden()
+        ]
+        return [item for item in items if isinstance(item, int)]
 
     def shown(self) -> list[tuple[str, str]]:
         """The rows, top to bottom: (name, price as shown)."""

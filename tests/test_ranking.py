@@ -7,9 +7,9 @@ import pytest
 from app.models.pricing import Valuation
 from app.models.ranking import COLUMN_ONLY_SORTS, SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
 
-COMPLETE = Entry("complete", 10, Valuation(sell_price=1000, craft_cost=400))
-NO_SELL = Entry("no-sell", 12, Valuation(sell_price=None, craft_cost=300))
-NO_COST = Entry("no-cost", 11, Valuation(sell_price=900, craft_cost=None, missing_ingredients=("Ferro",)))
+COMPLETE = Entry(1, "complete", 10, Valuation(sell_price=1000, craft_cost=400))
+NO_SELL = Entry(2, "no-sell", 12, Valuation(sell_price=None, craft_cost=300))
+NO_COST = Entry(3, "no-cost", 11, Valuation(sell_price=900, craft_cost=None, missing_ingredients=("Ferro",)))
 ENTRIES = [COMPLETE, NO_SELL, NO_COST]
 
 
@@ -84,7 +84,7 @@ def test_the_window_only_sorts_are_not_in_the_terminal_menu() -> None:
 
 def test_the_item_sort_ignores_case_and_accents() -> None:
     names = ["bota", "Água", "Zarabatana", "Anel", "Écharpe", "Poção-Ácida", "Poção de Cura"]
-    entries = [Entry(name, 1, Valuation(sell_price=None, craft_cost=None)) for name in names]
+    entries = [Entry(i, name, 1, Valuation(sell_price=None, craft_cost=None)) for i, name in enumerate(names)]
 
     ranked, _ = rank(entries, sort_by_number(8))
 
@@ -98,6 +98,15 @@ def test_the_item_sort_ignores_case_and_accents() -> None:
         "Poção de Cura",
         "Zarabatana",
     ]  # "acida" < "de cura"
+
+
+def test_the_item_sort_puts_items_of_one_name_by_level_then_id() -> None:
+    unknown = Valuation(sell_price=None, craft_cost=None)
+    entries = [Entry(47, "Astuto", 100, unknown), Entry(46, "Astuto", 59, unknown), Entry(45, "Astuto", 100, unknown)]
+
+    ranked, _ = rank(entries, sort_by_number(8))
+
+    assert [e.item for e in reversed(ranked)] == [46, 45, 47]  # as the window shows: 59 before 100
 
 
 def test_sorts_are_numbered_1_to_7_in_menu_order() -> None:

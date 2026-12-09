@@ -18,6 +18,7 @@ from app.models.path_utils import DataNotMovedError, check_data_moved
 from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
 from app.services.notifier import wait_for_pending_notifications
+from app.views.terminal_conversion import convert_prices
 from app.views.terminal_options import option1, option2, option3, option4, option5
 from app.views.ui import get_integer_input
 
@@ -116,10 +117,14 @@ def main() -> None:
 
 
 def run() -> None:
-    """Check the data, refresh the recipes when old, choose a server, then run the menu until Encerrar."""
+    """Check the data, convert the prices still saved by name, refresh the recipes when old, choose
+    a server, then run the menu until Encerrar."""
     print("======================== Dofus Profits ========================\n")
     check_data_moved()  # before anything is read or downloaded: data left in app/ would not be seen
     config: Config = load_config()
+
+    # Prices saved by item name are copied to the files by item id, after a backup and the player's yes
+    convert_prices(config, download_from_api)
 
     # Update the recipes from the API when they are older than the threshold
     if recipes_outdated(config):

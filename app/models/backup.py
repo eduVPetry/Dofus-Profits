@@ -92,8 +92,9 @@ def backup(repo_root: Path, dest: Path, data_paths: tuple[str, ...] = DATA_PATHS
     return manifest
 
 
-def backup_now(backup_root: Path = DEFAULT_BACKUP_ROOT) -> tuple[Path, dict[str, str]]:
-    """Back up the data root into a new folder named after the current time, under ``backup_root``.
-    Returns the folder and the manifest."""
-    dest = backup_root / clock.now().strftime("%Y%m%d-%H%M%S")
+def backup_now(backup_root: Path | None = None) -> tuple[Path, dict[str, str]]:
+    """Back up the data root into a new folder named after the current time, under ``backup_root``
+    (``DEFAULT_BACKUP_ROOT`` when not given, read at each call). Returns the folder and the manifest."""
+    root = DEFAULT_BACKUP_ROOT if backup_root is None else backup_root
+    dest = root / clock.now().strftime("%Y%m%d-%H%M%S")
     return dest, backup(data_root(), dest)
