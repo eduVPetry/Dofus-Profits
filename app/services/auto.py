@@ -1,8 +1,8 @@
 """Reading prices in the game's market: input, screen capture and OCR.
 
 What to click and where the prices are is found on a screenshot
-(``app/market_screen.py``); what the text means is decided by pure rules
-(``app/market_reading.py``). Every input goes through an automation checkpoint
+(``app/services/market_screen.py``); what the text means is decided by pure rules
+(``app/services/market_reading.py``). Every input goes through an automation checkpoint
 (Q-09): F8, the mouse in the top-left corner or the game losing the focus stops it.
 
 Setting ``DOFUS_PROFITS_OCR_DEBUG`` to a directory saves, for every item read,
@@ -75,7 +75,7 @@ DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
 
 
 class Mouse(Protocol):
-    """The mouse calls this module makes. pynput's controller and app/uinput_input.py's (Wayland) both have them."""
+    """The mouse calls this module makes. pynput's controller and app/services/uinput_input.py's (Wayland) both have them."""
 
     @property
     def position(self) -> tuple[int, int]: ...
@@ -85,7 +85,7 @@ class Mouse(Protocol):
 
 
 class Keyboard(Protocol):
-    """The keyboard calls this module makes, met by pynput's controller and app/uinput_input.py's."""
+    """The keyboard calls this module makes, met by pynput's controller and app/services/uinput_input.py's."""
 
     def press(self, key: Key | str) -> None: ...
     def release(self, key: Key | str) -> None: ...
@@ -101,7 +101,7 @@ class _Gui:
     impossible without a graphical session.
     """
 
-    mouse: Mouse  # pynput's controllers, or app/uinput_input.py's under Wayland
+    mouse: Mouse  # pynput's controllers, or app/services/uinput_input.py's under Wayland
     keyboard: Keyboard
     key: type[Key]
     button: type[Button]

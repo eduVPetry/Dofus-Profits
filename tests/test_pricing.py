@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.pricing import (
+from app.models.pricing import (
     SALE_TAX_PERCENT,
     Valuation,
     is_fresh,

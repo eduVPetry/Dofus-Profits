@@ -8,8 +8,8 @@ import sys
 
 def wayland_session() -> bool:
     """A Wayland session. The game then runs on XWayland, and several X facilities do not reach
-    the compositor: the focused window, the clipboard and pointer input (see app/desktop.py,
-    app/clipboard.py and app/uinput_input.py)."""
+    the compositor: the focused window, the clipboard and pointer input (see app/services/desktop.py,
+    app/services/clipboard.py and app/services/uinput_input.py)."""
     # if/else, not an early return: mypy then skips the other platform's branch instead of
     # reporting it as unreachable (it checks both platforms)
     if sys.platform.startswith("linux"):

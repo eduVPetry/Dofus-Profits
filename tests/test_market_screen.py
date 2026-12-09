@@ -15,8 +15,16 @@ import cv2
 import numpy as np
 import pytest
 
-from app import market_screen as ms
-from app.market_reading import Lot, Reading, equipment_reading, lots_reading, parse_amount, parse_lot, title_matches
+from app.services import market_screen as ms
+from app.services.market_reading import (
+    Lot,
+    Reading,
+    equipment_reading,
+    lots_reading,
+    parse_amount,
+    parse_lot,
+    title_matches,
+)
 
 PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
 
@@ -231,7 +239,7 @@ def _expected_prices() -> dict[str, list[int]]:
 @needs_tesseract
 @pytest.mark.parametrize("path", SHOTS, ids=lambda p: p.stem)
 def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
-    from app.auto import _ocr, _ocr_title
+    from app.services.auto import _ocr, _ocr_title
 
     img = _load(path)
     rows = ms.find_price_rows(img)

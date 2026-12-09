@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app import path_utils
+from app.models import path_utils
 
 REPO = Path(__file__).resolve().parents[1]
 

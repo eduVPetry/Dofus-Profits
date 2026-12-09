@@ -9,7 +9,7 @@ Seams (all patched per test via ``monkeypatch``):
 * desktop       -> ``main.automation_backend`` returns a ``FakeDesktop``: the real safety
                    session runs (focus wait, checkpoints, clipboard restore) on fake windows
 * notifications -> ``main.send_email_in_background`` records calls
-* time          -> ``app.clock.now`` returns a controllable instant (``FakeClock``)
+* time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
 * persistence   -> the real JSON/CSV code, inside the per-test CWD (``tmp_path``)
 * output        -> ``main.display_items`` captured and parsed (``parse_items``)
 """
@@ -27,12 +27,10 @@ from typing import Any
 import pytest
 
 import main
-from app import automation, clock
-from app.automation import Window
-from app.config import Config, NotificationSettings, Thresholds, save_state
-from app.io_utils import atomic_write_text, load_data, save_csv_data, save_data
-from app.market_reading import NOT_FOUND, Reading, price
-from app.path_utils import (
+from app.models import clock
+from app.models.config import Config, NotificationSettings, Thresholds, save_state
+from app.models.io_utils import atomic_write_text, load_data, save_csv_data, save_data
+from app.models.path_utils import (
     get_config_path,
     get_game_data_consumables_path,
     get_game_data_equipment_path,
@@ -41,6 +39,9 @@ from app.path_utils import (
     get_recipes_path,
     get_resources_path,
 )
+from app.services import automation
+from app.services.automation import Window
+from app.services.market_reading import NOT_FOUND, Reading, price
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 SERVER = "draco"
@@ -90,7 +91,7 @@ class FakeMarket:
     interrupt_on_call: int | None = None  # 1-based call number that raises KeyboardInterrupt
 
     def _fetch(self, category: str, name: str) -> Reading:
-        automation.checkpoint()  # app/auto.py checks before every input; reading outside a session fails
+        automation.checkpoint()  # app/services/auto.py checks before every input; reading outside a session fails
         self.calls.append((category, name))
         if self.interrupt_on_call is not None and len(self.calls) == self.interrupt_on_call:
             raise KeyboardInterrupt

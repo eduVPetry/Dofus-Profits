@@ -1,4 +1,4 @@
-"""Reading one item in the market (app/auto.py), with the screen, mouse, keyboard and clock faked.
+"""Reading one item in the market (app/services/auto.py), with the screen, mouse, keyboard and clock faked.
 
 The real flow runs: the automation session's checkpoints, the search, the waits, the
 clicks and the OCR rules. Synthetic screens test it everywhere. The owner's debug
@@ -20,15 +20,15 @@ import numpy as np
 import pytest
 from flow_harness import FakeDesktop
 
-from app import auto, automation
-from app import market_screen as ms
-from app.automation import AutomationAborted, Session, Window
-from app.market_reading import Outcome, Reading, price
+from app.services import auto, automation
+from app.services import market_screen as ms
+from app.services.automation import AutomationAborted, Session, Window
+from app.services.market_reading import Outcome, Reading, price
 
 PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
 RESULT_BGR = (90, 60, 55)  # a result row in the market list
-# On the synthetic screen (1600x1000): where app/market_screen.py puts the click targets
-# Where app/market_screen.py aims on these screens (the search box spread narrowed in pull request #7)
+# On the synthetic screen (1600x1000): where app/services/market_screen.py puts the click targets
+# Where app/services/market_screen.py aims on these screens (the search box spread narrowed in pull request #7)
 SEARCH_BOX = ms.Target(649, 222, 58, 8)
 FIRST_RESULT = ms.Target(1065, 285, 169, 20)
 
@@ -98,7 +98,7 @@ class FakeButton:
 
 
 class Rig:
-    """An automation session with the game focused, and a fake desktop under app/auto.py."""
+    """An automation session with the game focused, and a fake desktop under app/services/auto.py."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, screen_size: tuple[int, int] = (1600, 1000)) -> None:
         self.time = FakeTime()

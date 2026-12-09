@@ -9,7 +9,7 @@ click lands where it is.
 
 The pointer is an absolute device (like a virtual machine's tablet) whose range
 is the screen in pixels; the compositor maps it to the screen. The keyboard is a
-standard keyboard device. Only the calls ``app/auto.py`` makes are provided.
+standard keyboard device. Only the calls ``app/services/auto.py`` makes are provided.
 
 Access to ``/dev/uinput`` is needed: Fedora grants it to the user at the seat.
 """
@@ -62,7 +62,7 @@ class Mouse:
     """The subset of pynput's mouse Controller used by auto.py.
 
     A device cannot tell where the cursor is. ``where`` asks the compositor (KWin, through
-    ``app/kwin_focus.py``), so a move starts where the cursor really is, even after the user moved it;
+    ``app/services/kwin_focus.py``), so a move starts where the cursor really is, even after the user moved it;
     when it cannot tell (None), the last position written is used, or ``start`` before the first one.
     """
 

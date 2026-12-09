@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def data_root() -> Path:
-    """Same rule as app/path_utils.py (kept here so the script runs on its own): DOFUS_PROFITS_DATA or the repo."""
+    """Same rule as app/models/path_utils.py (kept here so the script runs on its own): DOFUS_PROFITS_DATA or the repo."""
     override = os.environ.get("DOFUS_PROFITS_DATA")
     return Path(override).expanduser().resolve() if override else REPO_ROOT
 

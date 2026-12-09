@@ -21,15 +21,16 @@ from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton, QTreeWidget, QWidget
 
-from app import auto, clipboard, updates, window_update
-from app.io_utils import DataFileWriteError
-from app.market_reading import SUSPICIOUS, Reading
-from app.path_utils import get_state_path
-from app.price_book import AnyPriceBook, PriceBook
-from app.ranking import SORTS
-from app.refresh import PriceRequest
-from app.window import RESOURCE_PRICE, PriceListDialog, RankingWindow
-from app.window_update import Bridge, Prompts
+from app.controllers import updates, window_update
+from app.controllers.refresh import PriceRequest
+from app.controllers.window_update import Bridge, Prompts
+from app.models.io_utils import DataFileWriteError
+from app.models.path_utils import get_state_path
+from app.models.price_book import AnyPriceBook, PriceBook
+from app.models.ranking import SORTS
+from app.services import auto, clipboard
+from app.services.market_reading import SUSPICIOUS, Reading
+from app.views.window import RESOURCE_PRICE, PriceListDialog, RankingWindow
 
 RECIPES = {
     "Espada": {"level": 10, "recipe": {"Ferro": 3, "Madeira": 2}},
@@ -810,7 +811,7 @@ def test_a_switch_that_cannot_be_saved_says_so(app: App, qt: QApplication, monke
     def fail(config: object) -> None:
         raise DataFileWriteError(Path("state.yaml"), "disco cheio")
 
-    monkeypatch.setattr("app.window.save_state", fail)
+    monkeypatch.setattr("app.views.window.save_state", fail)
     window = _window(app, FakePrompts())
 
     window.reading.setChecked(False)

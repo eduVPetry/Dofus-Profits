@@ -3,7 +3,7 @@
 Each option reads its prices market by market. For one market (``update_market``):
 
 1. the user is told which market to open, and says when it is ready;
-2. the prices are read (``app/refresh.py``, with the option's policy);
+2. the prices are read (``app/controllers/refresh.py``, with the option's policy);
 3. option 1 e-mails the user after more than ``NOTIFY_AFTER_READS`` readings, so a long run
    left alone can be checked from elsewhere (only when the prices were really read);
 4. the prices that could not be read are offered for typing, once the whole market is read
@@ -27,11 +27,11 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 
-from .catalogue import classify_by_market, one_market_per_name
-from .config import Config, Thresholds
-from .dofus_types import ResourceEntry
-from .price_book import AnyPriceBook, PriceBook
-from .profession import Profession
+from ..models.catalogue import classify_by_market, one_market_per_name
+from ..models.config import Config, Thresholds
+from ..models.dofus_types import ResourceEntry
+from ..models.price_book import AnyPriceBook, PriceBook
+from ..models.profession import Profession
 from .refresh import (
     OPTION4_POLICY,
     OPTION5_POLICY,
