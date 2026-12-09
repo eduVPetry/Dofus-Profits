@@ -30,10 +30,12 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from ..services.game_api import PROFESSION_TO_ITEM_TYPE
-from ..services.mailer import SENDER
 from .io_utils import CorruptDataFileError, DataFileReadError, InvalidDataError, atomic_write_text
 from .path_utils import get_config_path, get_local_config_path, get_state_path
+from .professions import PROFESSION_TO_ITEM_TYPE
+
+# The notification account (owner decision D-12): every installation sends from it.
+SENDER = "dofusprofits@gmail.com"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +49,7 @@ class Thresholds:
 class NotificationSettings:
     """Who receives e-mail notifications. Read only from the per-user, git-ignored file (CFG-03).
 
-    The sender is fixed (``app.services.mailer.SENDER``, owner decision D-12).
+    The sender is fixed (``SENDER``, owner decision D-12).
     """
 
     recipients: tuple[str, ...]
