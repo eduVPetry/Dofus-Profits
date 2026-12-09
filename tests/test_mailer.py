@@ -11,6 +11,7 @@ import pytest
 from keyring.errors import KeyringError
 from pytest_mock import MockerFixture
 
+from app.models.config import SENDER
 from app.services import mailer
 from app.services.mailer import SMTPConfig, send_email, send_email_in_background, wait_for_pending_emails
 
@@ -98,9 +99,9 @@ def test_background_sends_are_awaited_at_exit(mocker: MockerFixture) -> None:
 
 def test_sender_and_keyring_entry_are_fixed() -> None:
     # D-12: changing any of these would break the password already stored on each machine
-    assert (mailer.SENDER, mailer.KEYRING_SERVICE, mailer.KEYRING_USERNAME) == (
+    assert (SENDER, mailer.KEYRING_SERVICE, mailer.KEYRING_USERNAME) == (
         "dofusprofits@gmail.com",
         "dofusprofits.smtp",
         "password",
     )
-    assert SMTPConfig().username == mailer.SENDER
+    assert SMTPConfig().username == SENDER

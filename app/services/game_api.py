@@ -9,6 +9,7 @@ from urllib3.util.retry import Retry
 from ..models.dofus_types import RecipeEntry
 from ..models.io_utils import save_csv_data, save_data
 from ..models.path_utils import get_game_data_dir, get_recipes_dir
+from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
 
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
 
@@ -23,84 +24,6 @@ CATEGORIES: dict[str, str] = {
     "equipments": f"{BASE}/equipment/all",
     "resources": f"{BASE}/resources/all",
     "consumables": f"{BASE}/consumables/all",
-}
-
-PROFESSION_TO_ITEM_TYPE: dict[str, list[str]] = {
-    "alfaiate": [
-        "Capa",
-        "Chapéu",
-    ],
-    "alquimista": [
-        "Bebida",
-        "Essência de guardião de calabouço",
-        "Material de alquimia",
-        "Poção",
-        "Poção de forjamagia",
-        "Poção de teletransporte",
-        "Preparação",
-        "Tintura",
-    ],
-    "caçador": [
-        "Carne comestível",
-    ],
-    "escultor": [
-        "Arco",
-        "Bastão",
-        "Varinha",
-    ],
-    "fabricante": [
-        "Escudo",
-        "Prismaradita",
-        "Troféu",
-    ],
-    "fazendeiro": [
-        "Guloseima",
-        "Pão",
-        "Óleo",
-    ],
-    "faz-tudo": [
-        "Chave",
-        "Fragmalma",
-        "Item de criação",
-        "Prisma",
-        "Rede de captura",
-    ],
-    "ferreiro": [
-        "Adaga",
-        "Espada",
-        "Gadanha",
-        "Lança",
-        "Machado",
-        "Martelo",
-        "Pá",
-        "Picareta",
-    ],
-    "joalheiro": [
-        "Amuleto",
-        "Anel",
-    ],
-    "lenhador": [
-        "Extrato",
-        "Gravura de forjamagia",
-        "Tábua",
-    ],
-    "mineiro": [
-        "Liga",
-        "Orbe de forjamagia",
-        "Pedra de alma",
-        "Pedra preciosa",
-    ],
-    "pescador": [
-        "Peixe comestível",
-        "Líquido",
-    ],
-    "sapateiro": [
-        "Botas",
-        "Cinto",
-    ],
-}
-ITEM_TYPE_TO_PROFESSION: dict[str, str] = {
-    item_type: prof for prof, types in PROFESSION_TO_ITEM_TYPE.items() for item_type in types
 }
 
 

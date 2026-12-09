@@ -24,10 +24,11 @@ makes the reading ``NOT_FOUND``: nothing is stored and the old price stays.
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
+
+from ..models.names import normalize_name
 
 LOT_SIZES = (1, 10, 100, 1000)
 SINGLE_DIGIT_LIMIT = 10  # unit prices below this need a second lot to back them up
@@ -109,12 +110,6 @@ def lots_reading(lots: Sequence[Lot]) -> Reading:
     cheapest = min(lot.unit_price for lot in lots)
     # A unit price under 1 kama (a large lot sold very cheaply) still costs something
     return price(max(1, round(cheapest)))
-
-
-def normalize_name(name: str) -> str:
-    """Case, accents and punctuation do not count: 'Poção de Cura-Superior' -> 'pocao de cura superior'."""
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
-    return " ".join(re.sub(r"[^0-9a-z]+", " ", plain.casefold()).split())
 
 
 def title_matches(searched: str, title: str) -> bool:

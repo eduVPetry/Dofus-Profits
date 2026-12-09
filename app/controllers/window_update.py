@@ -31,21 +31,7 @@ from ..services import automation, clipboard
 from ..services.automation import AutomationAborted, AutomationUnavailable, Backend, Session
 from ..services.mailer import SMTPConfig, send_email_in_background
 from ..services.market_reading import Reading
-from ..views.refresh_cli import SUSPICIOUS_TEXT
-from ..views.render import format_kamas, format_price
-from .refresh import (
-    BlacklistNotice,
-    Event,
-    ItemStarted,
-    PriceKept,
-    PriceNotFound,
-    PriceRead,
-    PriceRequest,
-    ReadingSuspicious,
-    RefreshIO,
-    StepEnded,
-    TypingNotice,
-)
+from .refresh import Event, PriceRequest, RefreshIO
 from .updates import Notification, Stage, UpdateIO
 
 logger = logging.getLogger(__name__)
@@ -139,7 +125,7 @@ class View:
     """What an update shows, in the window's thread."""
 
     say: Callable[[str], None]  # a line of the update's log
-    progress: Callable[[int, int, str], None]  # name count of total, being handled
+    event: Callable[[Event], None]  # a step of the update (``refresh.Event``): the view words it
     finished: Callable[[str], None]  # the update is over; the text says how
 
 
@@ -183,7 +169,6 @@ class PriceUpdate:
     readers: Mapping[str, Reader]
     automated: bool = field(init=False)
     _stop: threading.Event = field(init=False, default_factory=threading.Event)
-    _line: str = field(init=False, default="")  # the start of the log line of the name being handled
 
     def __post_init__(self) -> None:
         self.automated = self.config.automation  # fixed for the run: the switch is locked meanwhile
@@ -293,23 +278,5 @@ class PriceUpdate:
         self._say(tr("Nenhum clique ou tecla foi enviado. Os preços podem ser digitados."))
 
     def _progress(self, event: Event) -> None:
-        """Each name on one line of the log, as in the terminal: ``[3/12] Preço de venda de [Espada]: 1.500``."""
-        match event:
-            case BlacklistNotice(category):
-                self._say(tr("Alguns {0} estão na blacklist: seus preços são digitados.").format(category))
-            case TypingNotice(category):
-                self._say(tr("Leitura automática de preços desligada: digite os preços dos {0}.").format(category))
-            case ItemStarted(count, total, label, name):
-                self._line = f"[{count}/{total}] {label} de [{name}]: "
-                self.bridge.post(self.view.progress, count, total, f"{label} de {name}")
-            case PriceKept(_, price):
-                self._say(self._line + format_price(price))
-            case PriceRead(_, price):
-                self._say(self._line + format_kamas(price))
-            case ReadingSuspicious():
-                self._say(self._line + tr(SUSPICIOUS_TEXT))
-            case PriceNotFound(_, note):
-                found = tr("não encontrado")
-                self._say(self._line + (f"{found} ({note})" if note else found))
-            case StepEnded():
-                self._line = ""
+        """Each step, for the view to show (``app/views/update_log.py`` writes it as the terminal does)."""
+        self.bridge.post(self.view.event, event)
