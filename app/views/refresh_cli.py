@@ -1,7 +1,7 @@
 """The terminal side of the price refresh (CLI layer): shows its events and asks for prices.
 
 ``app/controllers/refresh.py`` reports what happens as events and asks for typed prices with a
-list of ``PriceRequest`` (Phase 10). This module prints them as the terminal always did:
+list of ``PriceRequest``. This module prints them in the terminal:
 one line per name, ``[3/12] Preço de venda de [Espada]: 1.500``.
 """
 
@@ -28,6 +28,7 @@ SUSPICIOUS_TEXT = "leitura suspeita (preço de um dígito sem confirmação de o
 
 
 def show(event: Event) -> None:
+    """Print the line for one event of the reading loop."""
     match event:
         case BlacklistNotice(category):
             print(f"Alguns {category} estão na blacklist e precisam ser atualizados manualmente.")

@@ -1,5 +1,5 @@
-"""The update steps of options 1, 4 and 5 (app/controllers/updates.py), driven without the terminal: what the window
-will call. The terminal's wording of the same steps is tested through main.py in test_flows.py."""
+"""The steps of the three price updates (app/controllers/updates.py), driven without the terminal, as
+the window calls them. The terminal's wording of the same steps is tested through main.py in test_flows.py."""
 
 from __future__ import annotations
 
@@ -37,16 +37,19 @@ CATALOGUE = {"equipamentos": {"Espada", "Machado"}, "recursos": {"Ferro", "Madei
 
 @pytest.fixture(autouse=True)
 def frozen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test runs at the same instant, with a fixed catalogue."""
     monkeypatch.setattr(clock, "now", lambda: NOW)
     monkeypatch.setattr(catalogue, "names_by_market", lambda: {m: set(n) for m, n in CATALOGUE.items()})
 
 
 def _ago(hours: float) -> str:
+    """The ISO time ``hours`` before the tests' instant."""
     return (NOW - timedelta(hours=hours)).isoformat()
 
 
 @pytest.fixture
 def data(tmp_path: Path) -> Profession:
+    """ferreiro with one recent item price and one recent resource price."""
     save_data({"Espada": {"sell_price": 900, "time_updated": _ago(1)}}, tmp_path / "ferreiro.json")
     save_data({"Ferro": {"price": 100, "time_updated": _ago(1)}}, tmp_path / "recursos.json")
     recipes = {name: {"recipe": {"Ferro": 2, "Madeira": 1}} for name in ("Espada", "Machado", "Pão")}
@@ -73,6 +76,8 @@ class FakeUpdateIO:
         self.events: list[Event] = []
 
     def _reader(self, category: str) -> object:
+        """A reader for ``category`` that records each name read."""
+
         def read(name: str) -> Reading:
             automation.checkpoint()  # like app/services/auto.py: only inside a checked session
             self.steps.append(("read", category, name))
@@ -82,11 +87,13 @@ class FakeUpdateIO:
         return read
 
     def _ask(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
+        """Answer a price list from the typed answers, recording each name."""
         for request in requests:
             self.steps.append(("typed", request.name))
             yield next(self.typed)
 
     def _refresh(self, category: str) -> RefreshIO:
+        """The reading loop's side of these fakes for one market."""
         return RefreshIO(
             copy=lambda name: None,
             ask_prices=self._ask,
@@ -97,10 +104,12 @@ class FakeUpdateIO:
         )
 
     def _offer(self, category: str) -> bool:
+        """Record the offer to type the prices not read, and answer it."""
         self.steps.append(("offer", category))
         return self.accept_manual
 
     def io(self) -> UpdateIO:
+        """These fakes as the update's ``UpdateIO``."""
         return UpdateIO(
             refresh=self._refresh,
             go_to_market=lambda category: self.steps.append(("market", category)),
@@ -156,6 +165,7 @@ NOTE = Notification(subject="assunto", text="texto")
 
 
 def _many(count: int) -> dict[str, int | Reading]:
+    """``count`` resources with prices, to pass the e-mail threshold."""
     return {f"Recurso {i:02}": 10 + i for i in range(count)}
 
 
@@ -204,7 +214,7 @@ def test_no_e_mail_without_a_notification(data: Profession) -> None:
     assert not [step for step in fake.steps if isinstance(step, Notification)]
 
 
-# ---------------------------------------------------------------- option 1
+# ---------------------------------------------------------------- the price update
 def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 700, "Pão": 15, "Madeira": 60})
 
@@ -253,7 +263,7 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_e_mail(
     assert first.text == "Os preços dos equipamentos craftáveis de ferreiro foram extraídos com sucesso."
 
 
-# ---------------------------------------------------------------- options 4 and 5
+# ---------------------------------------------------------------- rereading items and resources
 def test_option4_reads_each_item_again_in_one_market_and_never_e_mails(
     data: Profession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

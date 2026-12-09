@@ -2,7 +2,7 @@
 
 Under a Wayland session the game runs on XWayland, but X input injection (XTest,
 used by pynput) only moves XWayland's own pointer: the compositor keeps the real
-one. Seen on the owner's Fedora/KDE: the cursor jumped between two places and the
+one. Seen on Fedora with KDE: the cursor jumped between two places and the
 search box was never clicked, while keys did arrive. A uinput device is seen by
 the compositor like a real mouse and keyboard, so the cursor really moves and the
 click lands where it is.
@@ -39,11 +39,19 @@ UINPUT_MISSING = (
 
 
 class Device(Protocol):
-    def write(self, etype: int, code: int, value: int) -> None: ...
-    def syn(self) -> None: ...
+    """The writes this module makes to an ``evdev.UInput`` device."""
+
+    def write(self, etype: int, code: int, value: int) -> None:
+        """Queue one input event."""
+        ...
+
+    def syn(self) -> None:
+        """Send the queued events as one report."""
+        ...
 
 
 def problem() -> str | None:
+    """Why the virtual devices cannot be created here, or None when they can."""
     if not os.access(UINPUT_PATH, os.W_OK):
         return UINPUT_MISSING
     return None
@@ -79,6 +87,7 @@ class Mouse:
 
     @property
     def position(self) -> tuple[int, int]:
+        """Where the cursor is: the compositor's position when known, else the last one written."""
         real = self._where()
         if real is not None:
             return real
@@ -95,16 +104,20 @@ class Mouse:
         self._position = (x, y)
 
     def press(self, button: object) -> None:
+        """Press ``button`` (left, right or middle)."""
         self._button(button, 1)
 
     def release(self, button: object) -> None:
+        """Release ``button``."""
         self._button(button, 0)
 
     def click(self, button: object) -> None:
+        """Press and release ``button``."""
         self.press(button)
         self.release(button)
 
     def _button(self, button: object, value: int) -> None:
+        """Send ``button``'s press (1) or release (0); other buttons raise ValueError."""
         name = getattr(button, "name", button)
         code = {"left": BTN_LEFT, "right": BTN_RIGHT, "middle": BTN_MIDDLE}.get(str(name))
         if code is None:
@@ -120,15 +133,18 @@ class Keyboard:
         self._device = device
 
     def press(self, key: object) -> None:
+        """Press ``key`` (a pynput key or a character)."""
         self._device.write(EV_KEY, _key_code(key), 1)
         self._device.syn()
 
     def release(self, key: object) -> None:
+        """Release ``key``."""
         self._device.write(EV_KEY, _key_code(key), 0)
         self._device.syn()
 
     @contextmanager
     def pressed(self, *keys: object) -> Iterator[None]:
+        """Hold ``keys`` down while the block runs, released in reverse order even on error."""
         for key in keys:
             self.press(key)
         try:
@@ -143,8 +159,8 @@ def write_only(uinput: type[Any]) -> type[Any]:
 
     After creating a device, evdev opens its ``/dev/input/event*`` node for reading, retrying for up
     to 2 s until the permissions allow it. Only the ``input`` group may read those nodes, so for a user
-    outside it every device cost the full 2 s (measured on the owner's Fedora, 2026-12-08: 4 s of the
-    6.7 s before the automation could start). The devices are only written to, so the read-back is
+    outside it every device cost the full 2 s (measured on Fedora: 4 s of the 6.7 s before the
+    automation could start). The devices are only written to, so the read-back is
     skipped: ``device`` is then None, which evdev documents for a node it cannot open.
     ``tests/test_uinput_input.py`` checks that evdev still works this way.
     """

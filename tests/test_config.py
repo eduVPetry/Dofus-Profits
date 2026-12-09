@@ -1,4 +1,4 @@
-"""Configuration: shared config.yaml (never written), per-user local.yaml, program state.yaml (Phase 6)."""
+"""Configuration: shared config.yaml (never written), per-user local.yaml, program state.yaml."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ consumables_blacklist:
 
 
 def _write(tmp_path: Path, name: str, text: str) -> Path:
+    """Write a file in the test's config folder."""
     path = tmp_path / "config" / name
     path.parent.mkdir(exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -130,9 +131,9 @@ def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
     assert "'servers'" in excinfo.value.detail and "ourives" in excinfo.value.detail
 
 
-# ---------------------------------------------------------------- state (PER-04, CFG-02)
+# ---------------------------------------------------------------- state
 def test_a_time_left_in_config_yaml_by_an_old_version_is_ignored(tmp_path: Path) -> None:
-    # Before Phase 6 the time was kept in config.yaml; only state.yaml has it now (owner, 2026-12-08)
+    # Older versions kept the time in config.yaml; only state.yaml has it now, since config.yaml is never written
     _write(tmp_path, "config.yaml", SHARED + "last_scraped: '2026-03-29T13:06:46.355855'\n")
     assert load_config().last_api_update is None
 
@@ -140,7 +141,7 @@ def test_a_time_left_in_config_yaml_by_an_old_version_is_ignored(tmp_path: Path)
     assert load_config().last_api_update == datetime(2026, 12, 8, 13, 56, 27)
 
 
-# ---------------------------------------------------------------- the old names (owner, 2026-12-08)
+# ---------------------------------------------------------------- the old names, still read
 def test_the_old_names_are_still_read(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED.replace("api_update_hours", "scraping_update_hours"))
     _write(tmp_path, "state.yaml", "last_scraped: '2026-12-08T13:56:27'\n")
@@ -182,7 +183,7 @@ def test_an_old_name_with_a_wrong_value_is_reported(tmp_path: Path) -> None:
 
 
 def test_unquoted_timestamp_is_accepted(tmp_path: Path) -> None:
-    # CFG-02: YAML turns an unquoted ISO timestamp into a datetime itself
+    # YAML turns an unquoted ISO timestamp into a datetime itself
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_api_update: 2026-03-29 13:06:46\n")
     assert load_config().last_api_update == datetime(2026, 3, 29, 13, 6, 46)
@@ -203,7 +204,7 @@ def test_save_state_never_touches_the_shared_config(tmp_path: Path) -> None:
     cfg.last_api_update = datetime(2026, 12, 7, 12, 0)
     save_state(cfg)
 
-    assert shared.read_bytes() == before  # tracked file unchanged: no dirty working tree (PER-04)
+    assert shared.read_bytes() == before  # tracked file unchanged: no dirty working tree
     assert load_config().last_api_update == datetime(2026, 12, 7, 12, 0)
 
 
@@ -223,7 +224,7 @@ def test_save_state_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     assert sorted(p.name for p in state.parent.iterdir()) == ["config.yaml", "state.yaml"]
 
 
-# ---------------------------------------------------------------- reading prices from the game (D-22)
+# ---------------------------------------------------------------- reading prices from the game (the player's choice)
 def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     assert load_config().automation is True  # no state.yaml: the default (on until the first release)
@@ -255,7 +256,7 @@ def test_corrupt_state_is_reported(tmp_path: Path) -> None:
         load_config()
 
 
-# ---------------------------------------------------------------- per-user settings (CFG-03)
+# ---------------------------------------------------------------- per-user settings (local.yaml, never committed)
 def test_without_local_file_there_is_no_recipient(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     assert load_config().notifications is None

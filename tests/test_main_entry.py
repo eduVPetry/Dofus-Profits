@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_main_imports_without_a_graphical_session() -> None:
-    # ARC-04: importing must not touch the display server (CI has none).
+    # Importing must not touch the display server (CI has none).
     env = {k: v for k, v in os.environ.items() if k not in {"DISPLAY", "WAYLAND_DISPLAY"}}
     code = (
         "import sys; import main, app.services.auto; "
@@ -32,6 +32,7 @@ def test_main_imports_without_a_graphical_session() -> None:
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    """The test server with recent recipes, so starting downloads nothing."""
     app = App(monkeypatch)
     app.config.last_api_update = NOW
     app.write_config()
@@ -103,7 +104,7 @@ def test_main_reports_corrupt_data_file_and_exits_without_writing(app: App, caps
 def test_main_refuses_to_start_with_data_left_in_the_old_folders(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # D-32: prices left in app/servers would not be seen; starting would look like an empty program
+    # Prices left in app/servers would not be seen; starting would look like an empty program
     old = Path("app/servers/draco/recursos.json")
     old.parent.mkdir(parents=True)
     old.write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
@@ -126,7 +127,7 @@ def test_ctrl_c_during_an_operation_returns_to_the_menu(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(main, "option3", interrupted)
-    app.input.push(["1", "3", "8"])  # server, option 3 (interrupted), then "Encerrar"
+    app.input.push(["1", "3", "8"])  # server, "Ver preços de recursos" (interrupted), then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()

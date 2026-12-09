@@ -1,4 +1,4 @@
-"""The packages of app/ depend one way only (D-29): models on nothing else, services on models,
+"""The packages of app/ depend one way only: models on nothing else, services on models,
 controllers on models and services, views on any. A model that imported the screen, the game or the
 window could no longer be tested, nor reused, on its own."""
 

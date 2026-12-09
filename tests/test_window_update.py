@@ -1,5 +1,5 @@
-"""Updating prices from the window (Phase 12): option 1 on the profession and level range shown,
-in a background thread, with typed prices as one form per list (owner, 2026-12-08)."""
+"""Updating prices from the window: the terminal's price update on the profession and level range
+shown, in a background thread, with typed prices as one form per list."""
 
 from __future__ import annotations
 
@@ -43,12 +43,14 @@ STOPPED = "Atualização interrompida. Os preços obtidos até aqui foram salvos
 
 @pytest.fixture(scope="module")
 def qt() -> Iterator[QApplication]:
+    """The Qt application, made once for the module."""
     existing = QApplication.instance()
     yield existing if isinstance(existing, QApplication) else QApplication([])
 
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    """The test server with a profession's recipes, catalogue and prices, and fake game and desktop."""
     app = App(monkeypatch)
     app.write_catalogue(["Espada", "Machado", "Arco"], ["Ferro", "Madeira"])
     app.write_recipes("ferreiro", RECIPES)
@@ -67,6 +69,7 @@ def copied(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 @pytest.fixture(autouse=True)
 def emails(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """The e-mails the update would send, recorded instead."""
     sent: list[dict[str, Any]] = []
     monkeypatch.setattr(window_update, "send_email_in_background", lambda **kw: sent.append(kw))
     return sent
@@ -93,27 +96,33 @@ class FakePrompts:
         self.threads: set[int] = set()
 
     def _note(self, *question: Any) -> None:
+        """Record a question and the thread it was asked in."""
         self.asked.append(question)
         self.threads.add(threading.get_ident())
         self.on_question()
 
     def go_to_market(self, category: str) -> bool:
+        """Answer the market question."""
         self._note("market", category)
         return self.open_markets
 
     def offer(self, category: str) -> bool:
+        """Answer whether to type the prices not read."""
         self._note("offer", category)
         return self.type_unread
 
     def ask_prices(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        """Answer a price list from ``typed``."""
         self._note("list", label, category, [(r.name, r.current) for r in requests])
         return [self.typed.get(r.name) for r in requests]
 
     def confirm_unverifiable(self) -> bool:
+        """Confirm the focus that cannot be checked."""
         self._note("unverifiable")
         return True
 
     def prompts(self) -> Prompts:
+        """These answers as the window's ``Prompts``."""
         return Prompts(
             confirm_update=self.confirm,
             go_to_market=self.go_to_market,
@@ -124,6 +133,7 @@ class FakePrompts:
 
 
 def _readers(app: App) -> dict[str, Callable[[str], Reading]]:
+    """The fake market's readers, one per category."""
     return {c: partial(app.market._fetch, c) for c in ("equipamentos", "recursos", "consumíveis")}
 
 
@@ -135,6 +145,7 @@ def _window(
     background: bool = False,
     levels: tuple[int, int] = (1, 30),
 ) -> RankingWindow:
+    """A window on the test server's ferreiro, its update run inline unless ``background``."""
     chosen = readers if readers is not None else _readers(app)
     kwargs: dict[str, Any] = {} if background else {"start": lambda work: work()}  # inline: one thread
     window = RankingWindow(
@@ -157,6 +168,7 @@ def _noting(questions: list[str]) -> Callable[[str], bool]:
 
 
 def _log(window: RankingWindow) -> list[str]:
+    """The update log's lines."""
     return window.log.toPlainText().splitlines()
 
 
@@ -406,7 +418,7 @@ def test_parar_stops_at_the_next_name_and_keeps_the_prices_read(app: App, qt: QA
     window.update_prices.click()
 
     assert app.market.calls == [("equipamentos", "Espada")]
-    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000  # saved before stopping (REL-02)
+    assert app.items("ferreiro")["Espada"]["sell_price"] == 1000  # saved before stopping: a stop loses nothing
     assert _log(window)[-1] == STOPPED
     assert app.desktop.closed == app.desktop.sessions == 1  # the session ended cleanly
 
@@ -587,8 +599,9 @@ def test_the_question_mentions_reading_off_and_recipes_without_a_level(app: App,
     assert questions[0].endswith("1 receita(s) de Ferreiro sem nível conhecido não entram no intervalo.")
 
 
-# ---------------------------------------------------------------- rereading what is selected (options 4 and 5)
+# ---------------------------------------------------------------- rereading what is selected
 def _select(tree: QTreeWidget, names: set[str]) -> None:
+    """Select the rows of ``names`` in a table."""
     rows = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
     for row in rows:  # the ranking's rows are under group headers; the resources' at the top
         assert row is not None
@@ -599,6 +612,7 @@ def _select(tree: QTreeWidget, names: set[str]) -> None:
 
 
 def _recent_prices(app: App) -> None:
+    """Store recent prices for every item and resource of the fixture."""
     app.write_items("ferreiro", {n: {"sell_price": 900, "time_updated": ts(1)} for n in ("Espada", "Machado", "Arco")})
     app.write_resources({n: {"price": 10, "time_updated": ts(1)} for n in ("Ferro", "Madeira", "Couro")})
 
@@ -735,7 +749,7 @@ UNKNOWN_LEVEL = "Nível desconhecido (fora da classificação e do filtro de ní
 
 
 def test_every_item_lists_the_recipes_without_a_price_too(app: App, qt: QApplication) -> None:
-    app.write_recipes("ferreiro", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})  # no level (D-9)
+    app.write_recipes("ferreiro", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})  # no level
     app.write_items("ferreiro", {"Machado": {"sell_price": 900, "time_updated": ts(1)}})
     window = _window(app, FakePrompts(), levels=(1, 30))
     assert window.shown() == {INCOMPLETE: ["Machado"]}  # no ingredient prices: incomplete
@@ -782,7 +796,7 @@ def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication)
 
     assert app.market.calls == [("equipamentos", "Arco")]  # not found
     window.every_item.setChecked(False)
-    assert window.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as option 4 does (Q-01)
+    assert window.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as the terminal does
 
 
 def test_selected_items_that_cannot_be_kept_listed_start_nothing(
@@ -804,7 +818,7 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
     assert prompts.asked == [] and window.running is None
 
 
-# ---------------------------------------------------------------- the switch (D-22)
+# ---------------------------------------------------------------- the switch Ler preços do jogo automaticamente
 def test_the_switch_is_the_terminals_setting_and_is_saved(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
     assert window.reading.isChecked()
@@ -835,6 +849,7 @@ def test_a_switch_that_cannot_be_saved_says_so(app: App, qt: QApplication, monke
 
 # ---------------------------------------------------------------- a real background thread
 def _wait_until(qt: QApplication, done: Callable[[], bool]) -> None:
+    """Process Qt's events until ``done`` (at most 10 s)."""
     deadline = time.monotonic() + 10
     while not done():
         assert time.monotonic() < deadline, "timed out"
@@ -898,6 +913,7 @@ def test_the_game_is_read_with_the_market_readers() -> None:
 
 # ---------------------------------------------------------------- the list form
 def _list(qt: QApplication) -> PriceListDialog:
+    """A price list dialog for two resources, one with a price and one without."""
     return PriceListDialog("Preço de compra", "recursos", [PriceRequest("Ferro", 1500), PriceRequest("Madeira", None)])
 
 
@@ -964,6 +980,8 @@ def test_a_name_that_cannot_be_copied_is_said(qt: QApplication, monkeypatch: pyt
 
 # ---------------------------------------------------------------- the window's own dialogs
 def _answer_next_dialog(act: Callable[[QWidget], None]) -> None:
+    """Act on the next modal dialog as soon as it opens."""
+
     def answer() -> None:
         modal = QApplication.activeModalWidget()
         if modal is None:
@@ -975,6 +993,8 @@ def _answer_next_dialog(act: Callable[[QWidget], None]) -> None:
 
 
 def _click(text: str) -> Callable[[QWidget], None]:
+    """Click the dialog's button labelled ``text``."""
+
     def click(modal: QWidget) -> None:
         for button in modal.findChildren(QPushButton):
             if button.text().replace("&", "") == text:
@@ -986,6 +1006,8 @@ def _click(text: str) -> Callable[[QWidget], None]:
 
 
 def _standard(which: QMessageBox.StandardButton) -> Callable[[QWidget], None]:
+    """Click one of a message box's standard buttons."""
+
     def click(modal: QWidget) -> None:
         assert isinstance(modal, QMessageBox)
         button = modal.button(which)

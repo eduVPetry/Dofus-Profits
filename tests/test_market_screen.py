@@ -1,6 +1,6 @@
-"""Finding the market and the price rows on a screenshot (INT-02, D-6).
+"""Finding the market and the price rows on a screenshot.
 
-Synthetic images test the rules everywhere. The owner's screenshots (git-ignored,
+Synthetic images test the rules everywhere. Real screenshots (git-ignored, kept on the developer's machine,
 ``screenshots/``) are checked too when they are present, with Tesseract when it is
 installed: they are the evidence for the geometry and the OCR settings.
 """
@@ -30,16 +30,19 @@ PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection lo
 
 
 def _canvas(width: int = 1600, height: int = 1000) -> ms.Img:
+    """An empty screen of the item panel's colour."""
     img = np.zeros((height, width, 3), np.uint8)
     img[:] = PANEL_BGR
     return img
 
 
 def _band(img: ms.Img, box: ms.Box, bgr: tuple[int, int, int] = ms.ROW_BGR) -> None:
+    """Paint a rectangle of ``bgr`` on the image."""
     img[box.y : box.y + box.h, box.x : box.x + box.w] = bgr
 
 
 def _price_rows(img: ms.Img, count: int, x: int = 100, w: int = 400, h: int = 36) -> list[ms.Box]:
+    """Paint ``count`` price rows, one under the other, and return where they are."""
     rows = [ms.Box(x, 100 + i * (h + 6), w, h) for i in range(count)]
     for row in rows:
         _band(img, row)
@@ -49,13 +52,11 @@ def _price_rows(img: ms.Img, count: int, x: int = 100, w: int = 400, h: int = 36
 
 # ---------------------------------------------------------------- price rows
 def test_a_lot_row_without_a_buy_button_has_no_offer() -> None:
-    # "Nenhuma oferta" (game update, owner 2026-12-08): the text, but no COMPRAR button
+    # "Nenhuma oferta" (since a game update in December 2026): the text, but no COMPRAR button
     img = _canvas()
     offer, unsold = _price_rows(img, 2)
     span = offer.part(ms.BUY_BUTTON)
-    _band(
-        img, ms.Box(span.x, offer.y + 7, span.w, offer.h - 14), (107, 74, 72)
-    )  # the button, as on the owner's capture
+    _band(img, ms.Box(span.x, offer.y + 7, span.w, offer.h - 14), (107, 74, 72))  # the button, as on a real capture
     _band(img, ms.Box(unsold.x + 260, unsold.y + 15, 120, 6), (230, 230, 230))  # "Nenhuma oferta"
 
     assert ms.find_price_rows(img) == [offer, unsold]  # still a price row: the title is placed from it
@@ -117,7 +118,7 @@ def test_set_items_have_their_title_one_line_higher() -> None:
 
 
 def test_items_never_sold_have_their_title_lower_from_the_rows() -> None:
-    # Gorro do Gluende (Fedora, 2026-12-08), "Preço médio: 0" without its chart button: rows at 531
+    # Gorro do Gluende (a Fedora capture), "Preço médio: 0" without its chart button: rows at 531
     # instead of 540, title at the same height on the screen. It reads from y 349 to 362.
     *_, plain, set_item = ms.title_cells(ms.Box(449, 531, 399, 36))
     assert set_item == ms.Box(521, 354, 343, 36)
@@ -136,6 +137,7 @@ def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
 
 # ---------------------------------------------------------------- the market window
 def _market(img: ms.Img, with_result: bool) -> ms.Box:
+    """Paint the market's result list, with one result or empty, and return where it is."""
     result_list = ms.Box(800, 200, 531, 657)
     _band(img, result_list, ms.LIST_BGR)
     if with_result:
@@ -165,10 +167,10 @@ def test_first_result_is_found_whatever_its_colour() -> None:
     assert target == ms.Target(1065, 285, 169, 20)
 
 
-# ---------------------------------------------------------------- the owner's screenshots
+# ---------------------------------------------------------------- real screenshots, when present
 SCREENSHOTS = Path(__file__).resolve().parent.parent / "screenshots"
 SHOTS = sorted(SCREENSHOTS.glob("*.png")) if SCREENSHOTS.is_dir() else []
-needs_shots = pytest.mark.skipif(not SHOTS, reason="owner screenshots not present (git-ignored)")
+needs_shots = pytest.mark.skipif(not SHOTS, reason="market screenshots not present (git-ignored)")
 needs_tesseract = pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")
 
 # Rows per screenshot, and where the controls are (screenshot pixels), measured by hand
@@ -184,12 +186,14 @@ FIRST_RESULT_SPAN = {"fedora": ((1162, 1649), (451, 521)), "windows": ((1130, 17
 
 
 def _load(path: Path) -> ms.Img:
+    """Load a screenshot, accented paths included."""
     img = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)  # imread fails on accented paths
     assert img is not None, path
     return np.asarray(img, dtype=np.uint8)
 
 
 def _kind(path: Path) -> tuple[str, str]:
+    """The system and the situation a screenshot's name records."""
     system, _, rest = path.stem.partition("_")
     return system, rest
 

@@ -1,3 +1,9 @@
+"""Recipes and the game's catalogue, downloaded from the community API (api.dofusdu.de).
+
+Every category is fetched and checked before anything is written, so a failed download
+leaves the files on disk as they were.
+"""
+
 from __future__ import annotations
 
 from typing import Any
@@ -28,7 +34,7 @@ CATEGORIES: dict[str, str] = {
 
 
 class ApiError(Exception):
-    """The API refresh failed or returned unusable data. Nothing was written (REL-01, INT-01)."""
+    """The API refresh failed or returned unusable data. Nothing was written, so the local copy stays usable."""
 
 
 def make_session() -> requests.Session:
@@ -71,6 +77,7 @@ def validate_payload(category: str, payload: object) -> dict[str, Any]:
 
 
 def download_all(session: requests.Session) -> dict[str, dict[str, Any]]:
+    """Every category's items, fetched and checked; any failure raises ApiError before anything is written."""
     data: dict[str, dict[str, Any]] = {}
     for category, url in CATEGORIES.items():
         try:
@@ -133,11 +140,13 @@ def build_recipes(id_to_name: dict[int, str], *collections: dict[str, Any]) -> d
 
 
 def download_from_api() -> None:  # pragma: no mutate
+    """Download the recipes and the catalogue and save them, replacing the files of the last download."""
     print("Atualizando as receitas pela API.")
 
     session = make_session()
 
-    # Fetch and validate all categories before writing anything (REL-01, INT-01)
+    # Fetch and validate all categories before writing anything: a failure halfway must not
+    # leave a mix of new and old files
     print("→ Baixando categorias...")
     data = download_all(session)
 

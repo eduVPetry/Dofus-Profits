@@ -7,15 +7,14 @@ For one automation run, a small KWin script sends every focus change to this pro
 D-Bus, and ``FocusTracker.window()`` returns the latest one, with the window's process name:
 the game is then recognised by its process, as on Windows (``Dofus.x64`` on Linux).
 
-Measured with the game on the owner's Fedora (Plasma 6.8.4, 2026-12-07): every switch between
-the game, the terminal and a browser was reported.
+Measured with the game on Fedora (Plasma 6.8.4): every switch between the game, the terminal
+and a browser was reported.
 
 **The cursor too.** X knows the cursor only while it is over an XWayland window (the game), so
 under Wayland it reports a stale position: the virtual mouse started its moves there, and the
-cursor jumped to it (owner, 2026-12-08: "to the middle of the screen"). The same script reports
-where KWin's cursor is, at every move, and ``pointer`` converts it to screen pixels: KWin counts
-in logical units, smaller than pixels when the display is scaled (2048 × 1152 for the owner's
-2560 × 1440 at 125 %). Measured: about 180 reports a second while the mouse moves, none at rest.
+cursor jumped to it, to the middle of the screen. The same script reports where KWin's cursor
+is, at every move, and ``pointer`` converts it to screen pixels: KWin counts in logical units,
+smaller than pixels when the display is scaled (2048 × 1152 for a 2560 × 1440 screen at 125 %). Measured: about 180 reports a second while the mouse moves, none at rest.
 
 **Fail-safe:** when the reports stop (the connection was lost, or the tracker was stopped), the
 focus becomes "no window", so the next checkpoint stops the automation instead of trusting an
@@ -68,7 +67,9 @@ class Bus(Protocol):
         answered; None when none came within ``timeout`` seconds (or another kind of message came)."""
         ...
 
-    def close(self) -> None: ...
+    def close(self) -> None:
+        """Close the connection."""
+        ...
 
 
 def kwin_script(destination: str) -> str:
@@ -109,6 +110,7 @@ def cursor(width: int, height: int) -> tuple[int, int] | None:
 
 
 def _number(text: object) -> float | None:
+    """A number KWin sent as text, or None when it is not one."""
     if not isinstance(text, str):
         return None
     try:
@@ -191,6 +193,7 @@ class FocusTracker:
             FocusTracker.running = None
 
     def _load(self) -> None:
+        """Load the focus script into KWin, with a connection for calls and one for its reports."""
         self._control = control = self._connect()
         self._reports = reports = self._connect()
         self._folder = Path(tempfile.mkdtemp(prefix="dofus-profits-kwin-"))
@@ -208,6 +211,7 @@ class FocusTracker:
         control.call(f"{SCRIPTING_PATH}/Script{script_id}", SCRIPT_INTERFACE, "run")
 
     def _receive(self, reports: Bus) -> None:
+        """Take KWin's reports until stopped; a lost connection ends them, and the focus becomes no window."""
         with suppress(Exception):  # the connection was lost: no later report can come
             while not self._stopping.is_set():
                 call = reports.next_call(POLL_SECONDS)
@@ -217,6 +221,7 @@ class FocusTracker:
         self._pointer = None
 
     def _report(self, interface: str, method: str, values: tuple[object, ...]) -> None:
+        """Keep one report from the script: the focused window, or where the cursor is."""
         if interface == INTERFACE and method == "pointer" and len(values) == 4:
             x, y, screen_width, screen_height = (_number(value) for value in values)
             if x is not None and y is not None and screen_width and screen_height:  # a size of 0 is no screen

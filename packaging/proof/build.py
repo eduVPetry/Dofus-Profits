@@ -1,4 +1,4 @@
-"""Build the packaging proof with PyInstaller (Phase 9).
+"""Build the packaging proof with PyInstaller.
 
 Run it with the proof's own environment (packaging/proof/requirements.txt), on the system the
 build is for: PyInstaller does not cross-compile. Tesseract is copied from this machine into the
@@ -54,6 +54,7 @@ def find_tesseract(given: Path | None) -> tuple[Path, Path]:
 
 
 def main() -> None:
+    """Build the proof for this system, with the Tesseract found here."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tesseract", type=Path, help="pasta do Tesseract (Windows) ou executável (Linux)")
     parser.add_argument("--out", type=Path, default=HERE / "out", help="pasta de saída (padrão: packaging/proof/out)")

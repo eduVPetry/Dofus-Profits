@@ -1,3 +1,5 @@
+"""The terminal's prompts: invalid answers are explained and asked again."""
+
 from typing import Any, Callable, Sequence
 
 import pytest
@@ -158,7 +160,7 @@ def test_rprint_calls_console_print(mocker: MockerFixture) -> None:
 
 
 # -------------------------
-# get_price_input (D-8, UI-01)
+# get_price_input: only a positive whole number is a price
 # -------------------------
 @pytest.mark.parametrize(
     "answers, expected",
@@ -195,7 +197,7 @@ def test_parse_price_rejects_anything_else(raw: str) -> None:
 
 
 # -------------------------
-# UI-01: rejected answers are explained, never silently changed
+# Rejected answers are explained, never silently changed
 # -------------------------
 @pytest.mark.parametrize(
     "answers, expected, message",

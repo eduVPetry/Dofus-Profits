@@ -1,3 +1,5 @@
+"""Reading and writing the data files: damaged files are reported, never overwritten."""
+
 from __future__ import annotations
 
 import json
@@ -22,6 +24,7 @@ POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissio
 
 
 def _tmp_files(directory: Path) -> list[Path]:
+    """Temporary files an atomic write left behind."""
     return [p for p in directory.iterdir() if p.name.endswith(".tmp")]
 
 
@@ -31,7 +34,7 @@ def test_load_data_missing_file_returns_empty_without_creating_anything(tmp_path
 
     assert io_utils.load_data(missing) == {}
 
-    # PER-02: reads must not create files or directories
+    # Reads must not create files or directories: only saving a price writes
     assert not missing.exists()
     assert not missing.parent.exists()
 
@@ -122,7 +125,7 @@ def test_unicode_names_round_trip(tmp_path: Path) -> None:
 
 
 def test_data_files_stay_readable_and_diffable(tmp_path: Path) -> None:
-    # One key per line, indented by four: the owner reads these files and compares their versions
+    # One key per line, indented by four: people read these files and compare their versions
     target = tmp_path / "recursos.json"
 
     io_utils.save_data({"Ferro": {"price": 12}}, target)
@@ -286,7 +289,7 @@ def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
             "roi": 150.0,
             "time_updated": "2026-03-29T13:06:46.355855",
         },
-        "Chapéu": {},  # created by option 1 before pricing
+        "Chapéu": {},  # created by the price update before its price is read
     }
     recipes = {
         "Espada": {"level": 10, "recipe": {"Ferro": 3}},

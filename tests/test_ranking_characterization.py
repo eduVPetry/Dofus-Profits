@@ -1,8 +1,7 @@
-"""Characterization of option 2's seven sort orders (Q-04: semantics must not change).
+"""The ranking's seven sort orders, pinned: a change to any of them must be deliberate.
 
 The data is chosen so that every sort produces a different order. It is also
-chosen so that the 2% sale tax (Q-03) does not change any order, so these tests
-should stay valid unchanged once the tax is applied.
+chosen so that the 2% sale tax does not change any order.
 """
 
 from __future__ import annotations
@@ -23,6 +22,7 @@ ITEMS = {
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
+    """The test server with items chosen so that every sort gives a different order."""
     app = App(monkeypatch)
     app.write_recipes("ferreiro", {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()})
     app.write_resources({"Ferro": {"price": 1, "time_updated": ts(1)}})

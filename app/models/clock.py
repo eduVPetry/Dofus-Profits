@@ -4,4 +4,5 @@ from datetime import datetime
 
 
 def now() -> datetime:
+    """The current local time."""
     return datetime.now()

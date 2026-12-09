@@ -1,4 +1,4 @@
-"""Configuration (PER-04, CFG-01, CFG-02, CFG-04).
+"""The program's settings, read from three YAML files and checked when loaded.
 
 Three files under ``<data root>/config`` (see app/models/path_utils.py):
 
@@ -6,13 +6,13 @@ Three files under ``<data root>/config`` (see app/models/path_utils.py):
 * ``local.yaml``  — per-user settings written by the user, git-ignored: e-mail
   addresses. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
-  of the last API refresh, and whether prices are read from the game (D-22, switched
-  in the menu). Optional. Versions before Phase 6 kept ``last_scraped`` in
-  ``config.yaml``; a value left there is ignored (owner, 2026-12-08).
+  of the last API refresh, and whether prices are read from the game (the player's
+  choice, switched in the menu). Optional. Older versions kept ``last_scraped`` in
+  ``config.yaml``; a value left there is ignored, since the program never writes that file.
 
-The names said scraping until 2026-12-08, though the program only ever used the API
-(owner): ``last_scraped`` and ``thresholds.scraping_update_hours`` are still read
-(``OLD_NAMES``), and state.yaml gets the new name the next time it is written.
+Two settings had names that said "scraping", though the program has always used the API:
+``last_scraped`` and ``thresholds.scraping_update_hours`` are still read (``OLD_NAMES``) so
+older files keep working, and state.yaml gets the new name the next time it is written.
 
 Every file is validated when loaded, and each problem is reported in Portuguese
 with the file it is in.
@@ -34,12 +34,15 @@ from .io_utils import CorruptDataFileError, DataFileReadError, InvalidDataError,
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import PROFESSION_TO_ITEM_TYPE
 
-# The notification account (owner decision D-12): every installation sends from it.
+# The notification account: every installation sends from it. Its password is in each machine's
+# keyring, so a player only sets who receives the e-mails.
 SENDER = "dofusprofits@gmail.com"
 
 
 @dataclass(frozen=True, slots=True)
 class Thresholds:
+    """How old a price or the API download may be, in hours, before it is refreshed."""
+
     item_update_hours: int
     resource_update_hours: int
     api_update_hours: int
@@ -47,21 +50,25 @@ class Thresholds:
 
 @dataclass(frozen=True, slots=True)
 class NotificationSettings:
-    """Who receives e-mail notifications. Read only from the per-user, git-ignored file (CFG-03).
+    """Who receives e-mail notifications. Read only from the per-user, git-ignored file, so
+    no address is ever committed.
 
-    The sender is fixed (``SENDER``, owner decision D-12).
+    The sender is fixed (``SENDER``).
     """
 
     recipients: tuple[str, ...]
 
 
-# D-22: reading prices from the game is the player's choice. It stays on by default until the first
-# release (Phase 16), when the default becomes manual entry.
+# Reading prices from the game is the player's choice, since automating the game client may
+# break the game's terms of service. It stays on by default until the first public release,
+# when the default becomes typing the prices.
 AUTOMATION_DEFAULT = True
 
 
 @dataclass(slots=True)
 class Config:
+    """Every setting the program uses, gathered from config.yaml, local.yaml and state.yaml."""
+
     servers: list[str] = field(default_factory=list)
     professions: list[str] = field(default_factory=list)
     thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))
@@ -70,7 +77,7 @@ class Config:
     equipment_blacklist: list[str] = field(default_factory=list)
     consumables_blacklist: list[str] = field(default_factory=list)
     notifications: NotificationSettings | None = None
-    automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed (D-22)
+    automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
 
     # Runtime only
     current_server: str = ""
@@ -78,6 +85,9 @@ class Config:
 
 # ---------------------------------------------------------------- reading
 def _read_yaml_mapping(path: Path, *, required: bool) -> dict[str, Any] | None:
+    """The YAML file as a mapping; None when it is absent and not ``required``.
+    A file that is unreadable or not a mapping raises, naming the file.
+    """
     yaml = YAML(typ="safe")
     yaml.allow_unicode = True
     try:
@@ -100,15 +110,18 @@ def _read_yaml_mapping(path: Path, *, required: bool) -> dict[str, Any] | None:
 
 
 def _raise_if_problems(path: Path, problems: list[str]) -> None:
+    """Raise one error listing every problem found in ``path``, if there is any."""
     if problems:
         raise InvalidDataError(path, "; ".join(problems))
 
 
 def _is_text(value: object) -> bool:
+    """True for a string that is not blank."""
     return isinstance(value, str) and bool(value.strip())
 
 
 def _text_list(raw: dict[str, Any], key: str, problems: list[str], *, required: bool) -> list[str]:
+    """The list of non-blank strings under ``key``; a wrong value is added to ``problems``."""
     value = raw.get(key)
     if value is None and not required:
         return []
@@ -119,10 +132,11 @@ def _text_list(raw: dict[str, Any], key: str, problems: list[str], *, required: 
 
 
 def _timestamp(raw: dict[str, Any], key: str, problems: list[str]) -> datetime | None:
+    """The time under ``key`` (ISO text or a YAML date), or None when unset; a wrong value is added to ``problems``."""
     value = raw.get(key)
     if value is None or value == "":
         return None
-    if isinstance(value, datetime):  # CFG-02: an unquoted ISO date is parsed by YAML itself
+    if isinstance(value, datetime):  # an unquoted ISO date is already parsed by YAML itself
         return value
     if isinstance(value, str):
         try:
@@ -135,7 +149,7 @@ def _timestamp(raw: dict[str, Any], key: str, problems: list[str]) -> datetime |
 
 _THRESHOLD_KEYS = ("item_update_hours", "resource_update_hours", "api_update_hours")
 
-# New name -> the old one, still read; a file with both uses the new one (owner, 2026-12-08)
+# New name -> the old one, still read so older files keep working; a file with both uses the new one
 OLD_NAMES = {"api_update_hours": "scraping_update_hours", "last_api_update": "last_scraped"}
 
 
@@ -150,6 +164,7 @@ def _with_new_names(mapping: dict[str, Any]) -> dict[str, Any]:
 
 
 def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
+    """The ``thresholds`` section: each age must be a positive whole number of hours."""
     value = raw.get("thresholds")
     if not isinstance(value, dict):
         problems.append(f"'thresholds' deve ser um mapeamento com {', '.join(_THRESHOLD_KEYS)}")
@@ -169,10 +184,11 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
 
 
 def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
+    """The settings of config.yaml, every problem in it reported at once."""
     problems: list[str] = []
     servers = _text_list(raw, "servers", problems, required=True)
     professions = _text_list(raw, "professions", problems, required=True)
-    unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # CFG-04: one list of professions
+    unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # the professions the code knows
     if unknown:
         problems.append(
             f"profissões sem receitas conhecidas: {', '.join(unknown)} "
@@ -191,10 +207,12 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
 
 
 def _is_address(value: object) -> bool:
+    """True for something shaped like an e-mail address."""
     return isinstance(value, str) and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value) is not None
 
 
 def _notifications(section: object, path: Path) -> NotificationSettings | None:
+    """The ``notifications`` section of local.yaml, or None when there is none (no e-mail is sent)."""
     if section is None:
         return None
     if not isinstance(section, dict):
@@ -210,6 +228,9 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
 
 
 def load_config() -> Config:
+    """Read and check the three files. A missing config.yaml or any invalid value raises
+    ``InvalidDataError`` naming the file; local.yaml and state.yaml are optional.
+    """
     shared_path = get_config_path()
     shared = _read_yaml_mapping(shared_path, required=True)
     assert shared is not None  # required=True never returns None
@@ -244,7 +265,7 @@ def save_state(config: Config) -> None:
     yaml.dump(
         {
             "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,
-            "automation": config.automation,  # read prices from the game (D-22); switched in the menu
+            "automation": config.automation,  # read prices from the game; switched in the menu
         },
         stream,
     )

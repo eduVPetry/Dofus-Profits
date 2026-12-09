@@ -1,4 +1,4 @@
-"""Domain pricing rules: tax (Q-03/D-1), unknown prices (Q-01/D-2), freshness, valuations."""
+"""The money rules: the sale tax, unknown prices, freshness, valuations."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def test_positive_integers_are_prices(value: int) -> None:
     ids=["absent", "legacy-zero", "ocr-sentinel", "true", "false", "float", "str", "dict"],
 )
 def test_everything_else_is_unknown(value: object) -> None:
-    # D-2: a stored 0 is a legacy OCR failure, not a price; the market does not accept a 0-kama listing
+    # A stored 0 is how older versions recorded a failed reading, not a price; the market does not accept a 0-kama listing
     assert known_price(value) is None
 
 
@@ -117,7 +117,7 @@ def test_missing_ingredient_price_makes_valuation_incomplete() -> None:
 
     assert not v.complete
     assert v.missing_ingredients == ("Couro", "Ágata")  # sorted, deterministic
-    assert v.craft_cost is None  # never a partial sum (was 5*100 + 2*0 before: BL-01)
+    assert v.craft_cost is None  # never a partial sum such as 5*100 + 2*0, which would look like a real cost
     assert v.profit is None
     assert v.roi is None
 

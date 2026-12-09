@@ -1,8 +1,8 @@
 """Reading one item in the market (app/services/auto.py), with the screen, mouse, keyboard and clock faked.
 
 The real flow runs: the automation session's checkpoints, the search, the waits, the
-clicks and the OCR rules. Synthetic screens test it everywhere. The owner's debug
-captures (git-ignored, ``screenshots/replay/<categoria>/``: the ``.png`` and ``.txt``
+clicks and the OCR rules. Synthetic screens test it everywhere. Real debug captures
+(git-ignored, kept on the developer's machine, ``screenshots/replay/<categoria>/``: the ``.png`` and ``.txt``
 pairs that ``DOFUS_PROFITS_OCR_DEBUG`` saves) are replayed too when they are present,
 with Tesseract: each must give the reading recorded next to it.
 """
@@ -35,13 +35,17 @@ FIRST_RESULT = ms.Target(1065, 285, 169, 20)
 
 # ---------------------------------------------------------------- fakes
 class FakeTime:
+    """A clock that moves only when slept on, so the waits take no real time."""
+
     def __init__(self) -> None:
         self.now = 0.0
 
     def sleep(self, seconds: float) -> None:
+        """Move the clock forward."""
         self.now += seconds
 
     def monotonic(self) -> float:
+        """The current fake time."""
         return self.now
 
 
@@ -62,38 +66,50 @@ class FakeScreen:
 
 
 class FakeMouse:
+    """Records each click with where the cursor was."""
+
     def __init__(self, log: list[Any]) -> None:
         self.position: tuple[int, int] = (10, 10)
         self.log = log
 
     def click(self, button: object) -> None:
+        """Record a click at the cursor."""
         self.log.append(("click", self.position))
 
 
 class FakeKeyboard:
+    """Records each key, with the modifiers held."""
+
     def __init__(self, log: list[Any]) -> None:
         self.log = log
         self.modifier = ""
 
     @contextmanager
     def pressed(self, *keys: object) -> Iterator[None]:
+        """Hold modifiers for the keys pressed inside the block."""
         self.modifier = "".join(f"{key}+" for key in keys)
         yield
         self.modifier = ""
 
     def press(self, key: object) -> None:
+        """Record a key, with the modifiers held."""
         self.log.append(("key", f"{self.modifier}{key}"))
 
     def release(self, key: object) -> None:
+        """Releasing is not recorded."""
         pass
 
 
 class FakeKey:
+    """The special keys the module uses, by name."""
+
     ctrl = "ctrl"
     esc = "esc"
 
 
 class FakeButton:
+    """The mouse button the module uses, by name."""
+
     left = "left"
 
 
@@ -132,6 +148,7 @@ class Rig:
         self.log.clear()
 
     def show(self, *screens: ms.Img) -> None:
+        """The screens the next captures return, in order; the last one stays."""
         self.screen.screens = list(screens)
 
     def actions(self) -> list[str]:
@@ -139,20 +156,23 @@ class Rig:
         return [event[0] if event[0] == "click" else event[1] for event in self.log if event[0] != "capture"]
 
     def clicks(self) -> list[tuple[int, int]]:
+        """Where each click landed."""
         return [event[1] for event in self.log if event[0] == "click"]
 
     def capture_times(self) -> list[float]:
+        """When each screenshot was taken, in fake seconds."""
         return [event[1] for event in self.log if event[0] == "capture"]
 
 
 @pytest.fixture(autouse=True)
 def _no_debug_output(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The owner may have it set: tests must not write their captures into the real debug folder
+    """Never write debug captures into a developer's real debug folder."""
+    # A developer may have it set: tests must not write their captures into the real debug folder
     monkeypatch.delenv(auto.DEBUG_DIR_ENV, raising=False)
 
 
 # ---------------------------------------------------------------- synthetic screens
-BUTTON_BGR = (107, 74, 72)  # the COMPRAR button, as on the owner's capture
+BUTTON_BGR = (107, 74, 72)  # the COMPRAR button's colour, as on a real capture
 
 
 def _screen(market: bool = True, result: bool = False, price_rows: int = 0, no_offer: tuple[int, ...] = ()) -> ms.Img:
@@ -185,6 +205,7 @@ PANEL_NO_OFFERS = _screen(result=True, price_rows=4, no_offer=(0, 1, 2, 3))
 
 
 def _inside(point: tuple[int, int], target: ms.Target, scale: float = 1.0) -> bool:
+    """True when ``point`` is within the target's allowed spread, at ``scale``."""
     x, y = point
     return (
         abs(x - target.x * scale) <= target.jitter_x * scale + 1
@@ -377,7 +398,7 @@ def test_resource_lots_are_cross_checked(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_a_lot_nobody_sells_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Owner's capture after the game update (2026-12-08): Madeira carcomida, the lot of 1.000
+    # A real capture after the game update of December 2026: Madeira carcomida, the lot of 1.000
     # shows "Nenhuma oferta". Only the three rows with offers are read; a "1" misread from that
     # text would have made the reading suspicious and lost the price.
     rig = Rig(monkeypatch)
@@ -514,7 +535,7 @@ def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) ->
     assert np.array_equal(auto.capture_screen(), PANEL)
 
 
-# ---------------------------------------------------------------- the owner's captures
+# ---------------------------------------------------------------- real captures, when present
 REPLAY = Path(__file__).resolve().parent.parent / "screenshots" / "replay"
 FETCH: dict[str, Callable[[str], Reading]] = {
     "equipamento": auto.fetch_equipment_price,
@@ -524,7 +545,7 @@ FETCH: dict[str, Callable[[str], Reading]] = {
 CAPTURES = sorted(REPLAY.glob("*/*.png")) if REPLAY.is_dir() else []
 
 
-@pytest.mark.skipif(not CAPTURES, reason="owner captures not present (git-ignored)")
+@pytest.mark.skipif(not CAPTURES, reason="debug captures not present (git-ignored)")
 @pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")
 @pytest.mark.parametrize("path", CAPTURES, ids=lambda p: f"{p.parent.name}/{p.stem}")
 def test_replay_owner_capture(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
