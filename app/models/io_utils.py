@@ -251,6 +251,7 @@ _GAME_ITEM_RULES: Rules = {
     "market": (lambda v: v in MARKETS, N_("equipment or resources or consumables")),
     "level": (_is_int, N_("whole number")),
     "type": (lambda v: isinstance(v, str), N_("text")),
+    "set": (lambda v: isinstance(v, str), N_("text")),
 }
 
 _ID_RECIPE_RULES: Rules = {

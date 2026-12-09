@@ -29,14 +29,15 @@ from flow_harness import (
 import main
 from app.controllers import servers as server_controller
 from app.models import i18n
-from app.models.config import Blacklists, Config, load_config, save_state, saved_interface_language
+from app.models.config import Blacklists, Config, Thresholds, load_config, save_state, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, InvalidDataError, load_data
 from app.models.numbers import format_kamas
 from app.models.path_utils import get_game_items_path, get_resource_prices_path, get_state_path
 from app.services.automation import AutomationAborted, StopCause
+from app.services.game_api import ApiError
 from app.services.market_reading import Reading
-from app.views import terminal_options
+from app.views import terminal_options, terminal_settings
 
 # ----------------------------------------------------------------------------- fixtures
 
@@ -1210,10 +1211,11 @@ def test_the_program_speaks_the_language_chosen_at_once_and_next_time(
     assert "Idioma do programa: Português." in capsys.readouterr().out
     assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
     assert app.config.game_language == "pt"  # the game's language is another setting
-    app.input.push(["10"])
+    app.input.push(["11"])
     main.menu(app.config)
     out = capsys.readouterr().out
-    assert "3. Ver preços de recursos\n" in out and "9. Idioma do programa: Português\n10. Encerrar\n" in out
+    assert "3. Ver preços de recursos\n" in out and "9. Idioma do programa: Português\n" in out
+    assert "11. Encerrar\n" in out
     assert "1. Atualizar preços e calcular lucros\n" in out
     # Kept for the next runs, read before the rest
     assert "interface_language: pt\n" in get_state_path().read_text(encoding="utf-8")
@@ -1243,7 +1245,7 @@ def test_every_text_of_the_terminal_is_translated(
     app = mixed
     app.config.automation = False  # every price typed: the questions of an update, without the game
 
-    app.input.push(["10"])
+    app.input.push(["11"])
     main.menu(app.config)
     app.run(main.choose_server, ["1"])
     app.run(main.choose_game_language, ["6"])
@@ -1255,18 +1257,26 @@ def test_every_text_of_the_terminal_is_translated(
     app.run(terminal_options.option1, ["1", "2", "1-200", "y", "y", "1500", "", "y", "", "", "120"])  # English letters
     app.run(terminal_options.option4, ["1", "[espada]", "y", "1600"])
     app.run(terminal_options.option5, ["[Ouro] [Ferro]", "90"])
+    # Settings: each threshold, a blacklist with a name added, refused and removed, a recipe update too soon
+    app.config.last_api_update = app.clock.current
+    app.run(
+        terminal_settings.settings_menu,
+        ["1", "", "", "1", "", "2", "1", "1", "Pedra", "Ferro", "1", "Ferro", "", "2", "1", "3", "3", "4", "n", "5"],
+    )
     shown = "\n".join([capsys.readouterr().out, *app.displayed, *app.input.prompts])  # the questions too
 
-    # The names allowed: the server's, the languages' (each in itself) and an ingredient's that is missing
-    assert untranslated(shown, "Draco", "Português", "English", "Français", "Español", "Deutsch", "Couro") == []
+    # The names allowed: the server's, the languages' (each in itself), an ingredient's that is missing,
+    # and the names typed in the blacklist
+    allowed = ("Draco", "Português", "English", "Français", "Español", "Deutsch", "Couro", "Pedra", "Ferro")
+    assert untranslated(shown, *allowed) == []
 
 
-def test_the_main_menu_offers_options_1_to_10(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["0", "11", "10"])
+def test_the_main_menu_offers_options_1_to_11(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.input.push(["0", "12", "11"])
 
-    assert main.menu(app.config) == 10
+    assert main.menu(app.config) == 11
     out = capsys.readouterr().out
-    assert out.count("between 1 and 10") == 2
+    assert out.count("between 1 and 11") == 2
     # Names that tell the price update and rereading apart, the automation switch and the two languages
     assert (
         "1. Update prices and work out profits\n"
@@ -1278,7 +1288,8 @@ def test_the_main_menu_offers_options_1_to_10(app: App, capsys: pytest.CaptureFi
         "7. Automatic price reading: on\n"
         "8. Game language: Português\n"
         "9. Program language: English\n"
-        "10. Quit\n"
+        "10. Settings: freshness thresholds, blacklist, recipe update\n"
+        "11. Quit\n"
     ) in out
 
 
@@ -1329,3 +1340,102 @@ def test_without_a_catalogue_no_name_can_be_chosen(capsys: pytest.CaptureFixture
     # No app fixture: the game catalogue was never downloaded
     assert terminal_options.choose_items(["Ferro"], GameItems.load("pt")) == []
     assert "The game's catalogue has not been downloaded yet" in capsys.readouterr().out
+
+
+# ============================================================================= Settings
+def test_settings_change_the_thresholds_an_empty_answer_keeping_one(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.write_config()
+
+    # Items 6 h, resources kept, recipes: 3 h is below the cooldown and asked again
+    app.run(terminal_settings.settings_menu, ["1", "6", "", "3", "48", "5"])
+
+    assert load_config().thresholds == Thresholds(6, 2, 48)
+    out = capsys.readouterr().out
+    assert "1. Freshness thresholds: items 12 h, resources 2 h, recipes 24 h\n" in out
+    assert "Enter a whole number of hours from 12 to 720." in out
+    assert "Freshness thresholds: items 6 h, resources 2 h, recipes 48 h.\n" in out
+    assert "Hours before the recipes are downloaded again at start (12 to 720, now 24; empty keeps it): " in (
+        app.input.prompts
+    )
+
+
+def test_settings_add_and_remove_blacklisted_names_of_the_game_language(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.write_config()
+
+    app.run(
+        terminal_settings.settings_menu,
+        # Blacklist, resources: add (a name no resource has, then one typed loosely), then remove it
+        ["2", "1", "1", "Espada", "madeira", "1", "couro", "2", "1", "3", "5"],
+    )
+
+    assert load_config().blacklists["pt"].resources == ["Couro"]
+    out = capsys.readouterr().out
+    assert "2. Blacklist (Português)\n" in out
+    assert "No item of the resources market is called Espada." in out
+    assert "Madeira added: its price will be typed.\n" in out
+    assert "  - Madeira\n  - Couro\n" in out
+    assert "Madeira removed: its price will be read from the game again.\n" in out
+
+
+def test_a_blacklisted_name_added_in_the_terminal_is_typed_in_the_next_update(app: App) -> None:
+    app.write_config()
+    app.run(terminal_settings.settings_menu, ["2", "1", "1", "Ferro", "3", "5"])
+    app.market.prices = {"Espada": 1000, "Madeira": 50}
+
+    app.run(terminal_options.option1, [*OPTION1_ESPADA, "100"])  # Ferro's price, typed
+
+    assert "Ferro" not in app.market.names("resources")
+    assert app.resources()["Ferro"]["price"] == 100
+
+
+def test_settings_refuse_a_recipe_update_within_the_cooldown_then_allow_it(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.config.last_api_update = NOW
+    app.write_config()
+    downloads: list[bool] = []
+    monkeypatch.setattr(terminal_settings, "download_from_api", lambda: downloads.append(True))
+
+    app.clock.advance(hours=2)
+    app.run(terminal_settings.settings_menu, ["3", "5"])
+
+    out = capsys.readouterr().out
+    assert "3. Update the recipes from the API now (possible again in 10 h 00 min)\n" in out
+    assert "The recipes can be updated from the API again in 10 h 00 min." in out and downloads == []
+
+    app.clock.advance(hours=10)
+    app.run(terminal_settings.settings_menu, ["3", "5"])
+
+    assert "Recipes updated from the API." in capsys.readouterr().out and downloads == [True]
+    assert load_config().last_api_update == app.clock.current
+
+
+def test_a_failed_recipe_update_asked_for_in_the_terminal_keeps_the_local_data(
+    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.write_config()
+
+    def offline() -> None:
+        raise ApiError("sem rede")
+
+    monkeypatch.setattr(terminal_settings, "download_from_api", offline)
+
+    app.run(terminal_settings.settings_menu, ["3", "5"])
+
+    out = " ".join(capsys.readouterr().out.split())  # an error is wrapped to the terminal's width
+    assert "The recipes could not be updated from the API: sem rede. The local data was kept." in out
+
+
+def test_settings_restore_config_yamls_after_a_confirmation(app: App) -> None:
+    app.write_config()
+    app.run(terminal_settings.settings_menu, ["1", "1", "1", "100", "2", "2", "1", "Espada", "3", "5"])
+    assert load_config().thresholds == Thresholds(1, 1, 100)
+
+    app.run(terminal_settings.settings_menu, ["4", "n", "4", "y", "5"])
+
+    loaded = load_config()
+    assert loaded.thresholds == Thresholds(12, 2, 24) and loaded.blacklists.get("pt", Blacklists()) == Blacklists()

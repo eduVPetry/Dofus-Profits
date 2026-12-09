@@ -43,14 +43,16 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTabWidget,
     QTreeWidget,
+    QTreeWidgetItem,
     QWidget,
 )
 
 from app.controllers import recipes
 from app.controllers import servers as server_controller
+from app.controllers import settings as settings_controller
 from app.controllers.refresh import PriceRequest
 from app.models import i18n, price_book
-from app.models.config import load_config, saved_interface_language
+from app.models.config import API_COOLDOWN_HOURS, Blacklists, Thresholds, load_config, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id
 from app.models.numbers import format_kamas
@@ -59,6 +61,7 @@ from app.models.path_utils import (
     get_game_recipes_path,
     get_item_prices_path,
     get_resource_prices_path,
+    get_state_path,
 )
 from app.models.price_book import PriceBook
 from app.models.ranking import SORTS
@@ -69,6 +72,7 @@ from app.views import window as window_module
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
 from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
+from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.window import RankingWindow
 
 RANKED, INCOMPLETE, UNKNOWN = (
@@ -748,6 +752,45 @@ def test_the_item_search_shows_only_the_names_with_the_text(qt: QApplication, ap
         "Incomplete calculation (not ranked) (1)": ["[E]"],
         "Unknown level (not ranked, not filtered by level) (1)": ["[F]"],
     }
+
+
+def test_the_item_search_shows_the_items_of_a_set_its_name_or_part_of_it(qt: QApplication, app: App) -> None:
+    app.put_in_set("Conjunto do Papatudo", ["B", "C"])
+    window = _window(app)
+
+    window.item_search.setText("papatudo")  # part of the set's name: neither B nor C has it in theirs
+    assert _shown_rows(window) == {"Ranking (2 of 4)": ["[B]", "[C]"]}
+
+    window.item_search.setText("CONJUNTO DO PAPATUDO")  # the whole name, case aside
+    assert _shown_rows(window) == {"Ranking (2 of 4)": ["[B]", "[C]"]}
+
+    window.item_search.setText("a")  # items by their own name still: A, with no set
+    assert _shown_rows(window) == {"Ranking (3 of 4)": ["[A]", "[B]", "[C]"]}  # "conjunto do papatudo" has an a
+
+    window.item_search.setText("d")  # D by its name, B and C by their set's
+    assert _shown_rows(window) == {"Ranking (3 of 4)": ["[D]", "[B]", "[C]"]}
+
+    window.item_search.setText("conjunto x")
+    assert _shown_rows(window) == {}
+
+
+def test_an_item_in_a_set_names_it_when_pointed_at(qt: QApplication, app: App) -> None:
+    app.put_in_set("Conjunto do Papatudo", ["B"])
+    window = _window(app)
+
+    tips = {row.text(NAME): row.toolTip(NAME) for row in _rows(window)}
+
+    assert tips["[B]"] == "Conjunto do Papatudo" and tips["[A]"] == ""
+
+
+def _rows(window: RankingWindow) -> list[QTreeWidgetItem]:
+    """Every item's row, in every group."""
+    rows: list[QTreeWidgetItem] = []
+    for i in range(window.table.topLevelItemCount()):
+        header = window.table.topLevelItem(i)
+        assert header is not None
+        rows += [child for j in range(header.childCount()) if (child := header.child(j)) is not None]
+    return rows
 
 
 def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: App) -> None:
@@ -1738,6 +1781,9 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
     window.show_prices()
 
     assert _untranslated_widgets(window) == []
+    window.settings_menu.aboutToShow.emit()
+    menu = [window.settings_menu.title(), *(a.text() for a in window.settings_menu.actions() if not a.isSeparator())]
+    assert [text for text in menu if not text.startswith(OPEN)] == []
     assert window.statusBar().currentMessage().startswith(OPEN)
     assert window.progress.format().startswith(OPEN)
     assert window.log.placeholderText().startswith(OPEN)
@@ -1747,6 +1793,209 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         ResourcePriceDialog(window._data, [app.id("Ferro")], game_language="pt"),
         ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
         PriceListDialog("Sell price", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
+        SettingsDialog(app.config, GameItems.load("pt")),
     ]
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog
+
+
+# ---- the menu bar's Settings, as the terminal's
+def _menu_texts(window: RankingWindow) -> list[str]:
+    """The Settings menu's entries, as the player reads them."""
+    return [action.text() for action in window.settings_menu.actions() if not action.isSeparator()]
+
+
+def test_the_settings_menu_offers_what_the_terminals_settings_do(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    assert window.settings_menu.title() == "&Settings"
+    assert _menu_texts(window) == [
+        "Freshness thresholds…",
+        "Blacklist…",
+        "Update the recipes from the API now",
+    ]
+
+
+def test_a_recipe_update_is_refused_while_the_last_download_is_recent(qt: QApplication, app: App) -> None:
+    app.config.last_api_update = NOW
+    app.write_config()
+    app.clock.advance(hours=2)
+    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+
+    window.settings_menu.aboutToShow.emit()
+
+    assert window.recipes_action.text() == "Update the recipes from the API now (possible again in 10 h 00 min)"
+    assert not window.recipes_action.isEnabled()
+    window.request_recipes_update()  # as from a shortcut, or a menu left open past the end of the wait
+    assert window.statusBar().currentMessage() == "The recipes can be updated from the API again in 10 h 00 min."
+    assert not window.updating_recipes
+
+
+def test_a_recipe_update_asked_for_runs_as_at_start(qt: QApplication, app: App) -> None:
+    app.config.last_api_update = NOW
+    app.write_config()
+    app.clock.advance(hours=12)
+    pending: list[Callable[[], None]] = []
+    window = _starting_window(
+        app, lambda: app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Ferro": 7}}}), pending
+    )
+    window.settings_menu.aboutToShow.emit()
+    assert window.recipes_action.isEnabled()
+
+    window.recipes_action.trigger()
+
+    # Locked and empty meanwhile, the settings too
+    assert window.updating_recipes and window.table.shown() == {}
+    assert not (window.server.isEnabled() or window.thresholds_action.isEnabled() or window.recipes_action.isEnabled())
+    pending.pop()()
+    assert window.log.toPlainText() == "Updating the recipes from the API…\nRecipes updated from the API."
+    assert _cost(window, "A") == 7 and window.thresholds_action.isEnabled()
+    assert load_config().last_api_update == app.clock.current
+    assert not window.recipes_action.isEnabled()  # until the cooldown is over again
+
+
+def test_a_failed_recipe_update_asked_for_says_the_terminals_words(qt: QApplication, app: App) -> None:
+    def offline() -> None:
+        raise ApiError("sem rede")
+
+    window = _starting_window(app, offline)
+    window.request_recipes_update()
+
+    assert window.log.toPlainText().splitlines()[1:] == [
+        "The recipes could not be updated from the API: sem rede. The local data was kept."
+    ]
+    assert window.recipes_action.text() == "Update the recipes from the API now (possible again in 30 minutes)"
+
+
+def test_the_settings_cannot_change_while_prices_are_updated(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    window._lock(True)
+    assert not any(a.isEnabled() for a in (window.thresholds_action, window.blacklist_action, window.recipes_action))
+    window._lock(False)
+    assert all(a.isEnabled() for a in (window.thresholds_action, window.blacklist_action, window.recipes_action))
+
+
+def test_settings_chosen_in_the_window_are_saved_and_used(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    tabs: list[int] = []
+
+    def chosen(tab: int) -> tuple[Thresholds, Blacklists]:
+        tabs.append(tab)
+        return Thresholds(6, 1, 48), Blacklists(resources=["Ferro"])
+
+    monkeypatch.setattr(window, "ask_settings", chosen)
+    window.blacklist_action.trigger()
+
+    assert tabs == [BLACKLIST_TAB] and window.statusBar().currentMessage() == "Settings saved."
+    loaded = load_config()
+    assert loaded.thresholds == Thresholds(6, 1, 48) and loaded.blacklists["pt"] == Blacklists(resources=["Ferro"])
+
+
+def test_settings_cancelled_change_nothing(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    app.write_config()
+    window = _window(app)
+    monkeypatch.setattr(window, "ask_settings", lambda tab: None)
+
+    window.thresholds_action.trigger()
+
+    assert "thresholds" not in get_state_path().read_text(encoding="utf-8")
+    assert app.config.thresholds == Thresholds(12, 2, 24)
+
+
+def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disco cheio")
+
+    monkeypatch.setattr(settings_controller, "save_state", full_disk)
+    window = _window(app)
+    monkeypatch.setattr(window, "ask_settings", lambda tab: (Thresholds(6, 1, 48), Blacklists()))
+
+    window.open_settings()
+
+    assert window.statusBar().currentMessage().startswith("The settings were not saved:")
+    assert app.config.thresholds == Thresholds(12, 2, 24)
+
+
+# ---- the settings dialog
+def _settings_dialog(app: App, tab: int = THRESHOLDS_TAB) -> SettingsDialog:
+    """The dialog on the test server, its Portuguese blacklist listing Ferro."""
+    app.config.blacklists = {"pt": Blacklists(resources=["Ferro"])}
+    app.write_config()
+    app.write_catalogue(["A", "B"], ["Ferro", "Água-marinha"])
+    return SettingsDialog(app.config, GameItems.load("pt"), tab=tab)
+
+
+def _listed(dialog: SettingsDialog) -> list[str]:
+    """The names the dialog lists for the market chosen."""
+    return [dialog.names.item(i).text() for i in range(dialog.names.count())]
+
+
+def test_the_dialog_shows_the_thresholds_within_what_may_be_saved(qt: QApplication, app: App) -> None:
+    dialog = _settings_dialog(app)
+
+    assert dialog.tabs.currentIndex() == THRESHOLDS_TAB
+    assert {key: box.value() for key, box in dialog.hours.items()} == {
+        "item_update_hours": 12,
+        "resource_update_hours": 2,
+        "api_update_hours": 24,
+    }
+    assert dialog.hours["api_update_hours"].minimum() == API_COOLDOWN_HOURS
+    dialog.hours["api_update_hours"].setValue(1)
+    assert dialog.thresholds == Thresholds(12, 2, API_COOLDOWN_HOURS)
+
+
+def test_the_dialog_adds_a_name_as_the_game_writes_it_and_removes_names(qt: QApplication, app: App) -> None:
+    dialog = _settings_dialog(app, BLACKLIST_TAB)
+    assert dialog.tabs.currentIndex() == BLACKLIST_TAB and _listed(dialog) == ["Ferro"]
+
+    dialog.new_name.setText("agua marinha")
+    QTest.keyClick(dialog.new_name, Qt.Key.Key_Return)
+
+    assert _listed(dialog) == ["Água-marinha", "Ferro"] and dialog.new_name.text() == ""
+    assert dialog.isVisible() is False and dialog.result() == 0  # Enter added the name; it closed nothing
+    dialog.names.item(1).setSelected(True)
+    dialog.remove_button.click()
+    assert dialog.blacklist == Blacklists(resources=["Água-marinha"])
+    assert app.config.blacklist == Blacklists(resources=["Ferro"])  # nothing saved before Save
+
+
+@pytest.mark.parametrize(
+    "typed, refusal",
+    [("Pedra", "No item of the resources market is called Pedra."), ("ferro", "Ferro is already on the list.")],
+)
+def test_the_dialog_says_why_a_name_is_refused(qt: QApplication, app: App, typed: str, refusal: str) -> None:
+    dialog = _settings_dialog(app, BLACKLIST_TAB)
+
+    dialog.new_name.setText(typed)
+    dialog.add_button.click()
+
+    assert dialog.problem.text() == refusal and _listed(dialog) == ["Ferro"]
+
+
+def test_the_dialog_lists_each_markets_names_and_offers_the_markets_items(qt: QApplication, app: App) -> None:
+    dialog = _settings_dialog(app, BLACKLIST_TAB)
+
+    dialog.market.setCurrentIndex(dialog.market.findData("equipment"))
+
+    assert _listed(dialog) == [] and not dialog.remove_button.isEnabled()
+    completer = dialog.new_name.completer()
+    assert completer is not None
+    model = completer.model()
+    offered = [model.index(i, 0).data() for i in range(model.rowCount())]
+    assert offered[:2] == ["A", "B"] and "Ferro" not in offered  # the equipment's names only, in order
+
+
+def test_the_dialogs_restore_defaults_puts_config_yamls_back_in_the_fields(qt: QApplication, app: App) -> None:
+    dialog = _settings_dialog(app)
+    app.config.thresholds = Thresholds(1, 1, 100)  # as the player saved them
+    app.config.blacklists = {"pt": Blacklists(equipment=["A"])}
+    dialog = SettingsDialog(app.config, GameItems.load("pt"))
+
+    dialog.restore_defaults()
+
+    assert dialog.thresholds == Thresholds(12, 2, 24) and dialog.blacklist == Blacklists(resources=["Ferro"])
+    assert app.config.thresholds == Thresholds(1, 1, 100)  # nothing saved before Save

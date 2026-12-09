@@ -76,7 +76,8 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 7. Automatic price reading | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
 | 8. Game language | The language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
 | 9. Program language | The language of the program's own menus and messages: Portuguese, English, French, Spanish or German, apart from the game's. It is English until you choose another; it changes at once and is saved for next time |
-| 10. Quit | Quits |
+| 10. Settings | **Freshness thresholds**: how many hours an item's sell price, a resource's buy price and the recipes stay recent (the recipes at least 12). **Blacklist**: the names of the game's language whose price is always typed (see [Blacklist](#-blacklist)). **Update the recipes from the API now**, after a game update: at most once every 12 hours, since the API is free and shared by every player. **Restore the default settings**: `config.yaml`'s thresholds and blacklist come back. Everything is saved for next time |
+| 11. Quit | Quits |
 
 Item names are typed in square brackets, as the game's language writes them: `[Caracape] [Twiggy Sword]`. Prices accept plain digits (`1500`) or thousands grouped as the program's language or the game's writes them: `1.500` in Portuguese, Spanish and German, `1,500` in English, `1 500` in French. Leave a price empty to skip it. Prices and ROI are shown in the program's language.
 
@@ -116,13 +117,15 @@ When the dialog closes, the ranking and the resources update. The window and the
 - **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
 
-**Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("wand" finds "Iron Wand"). The search only changes what is shown: **Update prices…** still uses the level range (in the Resources tab, every resource listed), and an item hidden by the search is neither read again nor edited.
+**Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("wand" finds "Iron Wand"). In the Items tab it also finds items by their set: the name of a set, or part of it, shows the set's items ("gobball" finds every item of the Gobball Set), and pointing at an item names its set. The sets come with the recipe download, so they show up after the next one (once a day). The search only changes what is shown: **Update prices…** still uses the level range (in the Resources tab, every resource listed), and an item hidden by the search is neither read again nor edited.
 
 **Reread selected prices** does **options 4 and 5** with what is selected (Ctrl or Shift selects several). In the Items tab, it reads the items' sell prices again; in the Resources tab, the resources' buy prices. It reads even recent prices again, as in the terminal, without the ingredients. The rest works as in **Update prices…**: the market to open, the list of names not read, **Stop**. The selection is kept after the update.
 
 **Every item of the profession** also lists the items that have a recipe but no price yet; this is the terminal's "choose items by name" in options 1 and 4. Search for the item, select it and click **Update selected** (option 1: its sell price and its ingredients' prices, keeping recent ones) or **Reread selected prices** (option 4). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
 At start, the window updates the recipes from the API as the terminal does (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
+
+The menu bar's **Settings** does **option 10**: **Freshness thresholds…** and **Blacklist…** open one dialog (as the field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s values back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start. While the last download is recent, that entry is off and says how long is left.
 
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
@@ -146,7 +149,7 @@ A damaged data file is explained below the table: the file, the problem and how 
 
 ## 🚫 Blacklist
 
-Some names cannot be searched for safely at the market. For example, searching for "Iron" also shows "Iron Wand", and the first result may be the wrong item. The prices of the names under `blacklists` in `config/config.yaml` **are always typed by hand**. There is one list per game language (`pt`, `en`, `fr`, `es`, `de`), each with `resources`, `equipment` and `consumables`, since the names OCR misreads differ by language; for now only Portuguese has names. The name is copied to the clipboard to make the search easier.
+Some names cannot be searched for safely at the market. For example, searching for "Iron" also shows "Iron Wand", and the first result may be the wrong item. The prices of the names on the blacklist **are always typed by hand**. It starts as `blacklists` in `config/config.yaml`; add or remove names in **Settings** (option 10, or the window's menu bar), which keeps your list in `config/state.yaml`. There is one list per game language (`pt`, `en`, `fr`, `es`, `de`), each with `resources`, `equipment` and `consumables`, since the names OCR misreads differ by language; for now only Portuguese has names. The name is copied to the clipboard to make the search easier.
 
 **Names that two items of the same market share** (a few dozen in each game language, such as the two cloaks called "Caracape", of levels 60 and 94) are typed by hand too, without being on the blacklist: the market's search would show either of them. They are shown with the item's level, so you know which one's price to type.
 
@@ -203,7 +206,7 @@ The files are in `config/`:
 |---|---|---|
 | `config.yaml` | Servers (the list you start with), professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
 | `local.yaml` | Your personal settings: the ntfy topic for notifications | No (`.gitignore`) |
-| `state.yaml` | Written by the program: the time of the last API update, whether prices are read from the game, the game's and the program's languages, and your list of servers once you add or remove one (from then on, `config.yaml`'s list is not used) | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used) | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
@@ -351,6 +354,7 @@ Dofus-Profits/
 │   │   ├── recipes.py       # The recipe update at start (terminal and window)
 │   │   ├── refresh.py       # The price update (the rules of options 1, 4 and 5)
 │   │   ├── servers.py       # Adding and removing servers (terminal and window)
+│   │   ├── settings.py      # Thresholds and blacklists the player sets (terminal and window)
 │   │   ├── updates.py       # The steps of options 1, 4 and 5, market by market (terminal and window)
 │   │   └── window_update.py # The window's price update, in the background
 │   ├── locale/              # The translations of the program's texts (.po, compiled to .mo)
@@ -359,12 +363,14 @@ Dofus-Profits/
 │       ├── ranking_table.py # The window's ranking table
 │       ├── resource_table.py # The window's resource price table
 │       ├── price_dialogs.py # Dialogs for typing prices
+│       ├── settings_dialog.py # The window's settings: thresholds and blacklist
 │       ├── colors.py        # The window's colours
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── ui.py            # Reading and checking the user's input
 │       ├── render.py        # Formatting the terminal's output
 │       ├── refresh_cli.py   # Shows an update's progress in the terminal
 │       ├── terminal_options.py # The terminal menu's options, and the item a typed name means
+│       ├── terminal_settings.py # The terminal menu's Settings
 │       └── terminal_update.py  # The terminal's side of price updates
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)

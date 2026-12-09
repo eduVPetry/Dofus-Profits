@@ -25,10 +25,11 @@ from __future__ import annotations
 
 import builtins
 import gettext
+import json
 import re
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
 from io import BytesIO
@@ -498,6 +499,12 @@ class App:
             item["level"] = level
         self._save_game()
 
+    def put_in_set(self, set_name: str, names: Iterable[str]) -> None:
+        """Put items in a set, in the catalogue."""
+        for name in names:
+            self.game[self.id(name)]["set"] = set_name
+        self._save_game()
+
     # ---- data setup
     def write_catalogue(self, equipment: list[str], resources: list[str], consumables: Iterable[str] = ()) -> None:
         """Put names in the game's catalogue, each in the market that sells it. A name the test used
@@ -529,8 +536,14 @@ class App:
             f"  resource_update_hours: {c.thresholds.resource_update_hours}\n"
             f"  api_update_hours: {c.thresholds.api_update_hours}\n"
         )
+        if c.blacklists:  # JSON is YAML too
+            lists = {language: asdict(names) for language, names in c.blacklists.items()}
+            text += f"blacklists: {json.dumps(lists, ensure_ascii=False)}\n"
         atomic_write_text(get_config_path(), text)
-        c.default_servers = list(c.servers)  # config.yaml's list, as load_config reads it
+        # config.yaml's values, as load_config reads them
+        c.default_servers = list(c.servers)
+        c.default_thresholds = c.thresholds
+        c.default_blacklists = dict(c.blacklists)
         save_state(c)
 
     def write_recipes(self, profession: str, recipes: Records) -> None:
