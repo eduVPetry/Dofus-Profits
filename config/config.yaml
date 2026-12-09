@@ -21,7 +21,7 @@ professions:
 thresholds:
   item_update_hours: 12
   resource_update_hours: 2
-  scraping_update_hours: 24
+  api_update_hours: 24
 
 resources_blacklist:
   - Ágata

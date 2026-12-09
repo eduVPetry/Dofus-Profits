@@ -104,7 +104,7 @@ ITEM_TYPE_TO_PROFESSION: dict[str, str] = {
 }
 
 
-class ScrapeError(Exception):
+class ApiError(Exception):
     """The API refresh failed or returned unusable data. Nothing was written (REL-01, INT-01)."""
 
 
@@ -137,13 +137,13 @@ def fetch_json(session: requests.Session, url: str, params: dict[str, Any]) -> o
 def validate_payload(category: str, payload: object) -> dict[str, Any]:
     """Reject a response that cannot be a full item list, so it never replaces local data."""
     if not isinstance(payload, dict):
-        raise ScrapeError(f"resposta inesperada da API para {category}: esperado um objeto")
+        raise ApiError(f"resposta inesperada da API para {category}: esperado um objeto")
     items = payload.get("items")
     if not isinstance(items, list) or not items:
-        raise ScrapeError(f"resposta inesperada da API para {category}: lista de itens ausente ou vazia")
+        raise ApiError(f"resposta inesperada da API para {category}: lista de itens ausente ou vazia")
     unnamed = sum(1 for item in items if not (isinstance(item, dict) and isinstance(item.get("name"), str)))
     if unnamed:
-        raise ScrapeError(f"resposta inesperada da API para {category}: {unnamed} item(ns) sem nome")
+        raise ApiError(f"resposta inesperada da API para {category}: {unnamed} item(ns) sem nome")
     return payload
 
 
@@ -153,9 +153,9 @@ def download_all(session: requests.Session) -> dict[str, dict[str, Any]]:
         try:
             payload = fetch_json(session, url, PARAMS)
         except requests.RequestException as exc:
-            raise ScrapeError(f"falha ao baixar {category} ({exc.__class__.__name__}: {exc})") from exc
+            raise ApiError(f"falha ao baixar {category} ({exc.__class__.__name__}: {exc})") from exc
         except ValueError as exc:  # the body is not JSON
-            raise ScrapeError(f"resposta da API para {category} não é JSON válido") from exc
+            raise ApiError(f"resposta da API para {category} não é JSON válido") from exc
         data[category] = validate_payload(category, payload)
     return data
 
@@ -209,8 +209,8 @@ def build_recipes(id_to_name: dict[int, str], *collections: dict[str, Any]) -> d
     return recipes
 
 
-def scrape() -> None:  # pragma: no mutate
-    print("Iniciando scraping das receitas.")
+def download_from_api() -> None:  # pragma: no mutate
+    print("Atualizando as receitas pela API.")
 
     session = make_session()
 
@@ -225,7 +225,7 @@ def scrape() -> None:  # pragma: no mutate
     # Build recipes
     recipes = build_recipes(id_to_name, *data.values())
     if not any(recipes.values()):
-        raise ScrapeError("a API não retornou nenhuma receita reconhecível")
+        raise ApiError("a API não retornou nenhuma receita reconhecível")
 
     # Save all JSON to recipes/
     print("→ Salvando arquivos...")
@@ -242,8 +242,8 @@ def scrape() -> None:  # pragma: no mutate
         csv_path = game_data_dir / f"{category}.csv"
         save_csv_data(data[category]["items"], csv_path, fields=["name"])
 
-    print("Scraping finalizado com sucesso.", end="\n\n")
+    print("Receitas atualizadas pela API.", end="\n\n")
 
 
 if __name__ == "__main__":
-    scrape()
+    download_from_api()
