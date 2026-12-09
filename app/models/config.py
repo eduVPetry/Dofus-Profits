@@ -7,12 +7,7 @@ Three files under ``<data root>/config`` (see app/models/path_utils.py):
   that notifications go to. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh, whether prices are read from the game, the game's language and
-  the interface's (the player's choices, switched in the menu). Optional. Older versions kept ``last_scraped`` in
-  ``config.yaml``; a value left there is ignored, since the program never writes that file.
-
-Two settings had names that said "scraping", though the program has always used the API:
-``last_scraped`` and ``thresholds.scraping_update_hours`` are still read (``OLD_NAMES``) so
-older files keep working, and state.yaml gets the new name the next time it is written.
+  the interface's (the player's choices, switched in the menu). Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
 with the file it is in.
@@ -32,9 +27,9 @@ from ruamel.yaml.error import YAMLError
 
 from .i18n import INTERFACE_LANGUAGE_DEFAULT, INTERFACE_LANGUAGES, _
 from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, InvalidDataError, atomic_write_text
-from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES, ORIGINAL_GAME_LANGUAGE
+from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
-from .professions import LEGACY_PROFESSION_NAMES, PROFESSION_TO_ITEM_TYPE
+from .professions import PROFESSION_TO_ITEM_TYPE
 from .servers import ServerRefused, server_name
 
 # Notifications go to ntfy's public server unless the player names their own
@@ -180,19 +175,6 @@ def _timestamp(raw: dict[str, Any], key: str, problems: list[str]) -> datetime |
 
 _THRESHOLD_KEYS = ("item_update_hours", "resource_update_hours", "api_update_hours")
 
-# New name -> the old one, still read so older files keep working; a file with both uses the new one
-OLD_NAMES = {"api_update_hours": "scraping_update_hours", "last_api_update": "last_scraped"}
-
-
-def _with_new_names(mapping: dict[str, Any]) -> dict[str, Any]:
-    """A copy with each old name's value under the new name, unless the new name is there too."""
-    renamed = dict(mapping)
-    for new, old in OLD_NAMES.items():
-        if old in renamed:
-            value = renamed.pop(old)
-            renamed.setdefault(new, value)
-    return renamed
-
 
 def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     """The ``thresholds`` section: each age must be a positive whole number of hours."""
@@ -200,7 +182,6 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     if not isinstance(value, dict):
         problems.append(_("'thresholds' must be a mapping with {keys}").format(keys=", ".join(_THRESHOLD_KEYS)))
         return Thresholds(0, 0, 0)
-    value = _with_new_names(value)
     unknown = sorted(set(value) - set(_THRESHOLD_KEYS))
     if unknown:
         problems.append(_("'thresholds' has unknown keys: {keys}").format(keys=", ".join(map(str, unknown))))
@@ -215,19 +196,10 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
 
 
 def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklists]:
-    """The ``blacklists`` section: per game language, the names always typed in each market. Older
-    files listed them as ``resources_blacklist``, ``equipment_blacklist`` and ``consumables_blacklist``,
-    in Portuguese: still read as Portuguese's."""
-    old_keys = [f"{market}_blacklist" for market in BLACKLIST_MARKETS]
+    """The ``blacklists`` section: per game language, the names always typed in each market."""
     section = raw.get("blacklists")
     if section is None:
-        if not any(key in raw for key in old_keys):
-            return {}
-        return {
-            ORIGINAL_GAME_LANGUAGE: Blacklists(*(_text_list(raw, key, problems, required=False) for key in old_keys))
-        }
-    if any(key in raw for key in old_keys):
-        problems.append(_("'blacklists' replaces {keys}: keep only 'blacklists'").format(keys=", ".join(old_keys)))
+        return {}
     if not isinstance(section, dict):
         problems.append(
             _("'blacklists' must be a mapping by game language ({languages})").format(
@@ -272,8 +244,7 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     """The settings of config.yaml, every problem in it reported at once."""
     problems: list[str] = []
     servers = _text_list(raw, "servers", problems, required=True)
-    # Older files named the professions in Portuguese: they still mean the same professions
-    professions = [LEGACY_PROFESSION_NAMES.get(p, p) for p in _text_list(raw, "professions", problems, required=True)]
+    professions = _text_list(raw, "professions", problems, required=True)
     unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # the professions the code knows
     if unknown:
         problems.append(
@@ -298,16 +269,6 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
         return None
     if not isinstance(section, dict):
         raise InvalidDataError(path, _("'notifications' must be a mapping with 'topic'"))
-    if "recipients" in section or "sender" in section:
-        # A file from when notifications were e-mails: ignoring it would leave the player
-        # waiting for notifications that never come
-        raise InvalidDataError(
-            path,
-            _(
-                "notifications now go to the phone through ntfy, not by e-mail: replace 'recipients' (and "
-                "'sender') with 'topic' (see config/local.example.yaml)"
-            ),
-        )
     topic = section.get("topic")
     if not isinstance(topic, str) or NTFY_TOPIC.fullmatch(topic) is None:
         raise InvalidDataError(
@@ -320,13 +281,9 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
     return NotificationSettings(topic=topic, server=server.rstrip("/"))
 
 
-def _language(state: dict[str, Any] | None, key: str, problems: list[str]) -> str:
-    """A game language of state.yaml; a wrong value is added to ``problems``. English when there is
-    no state.yaml (a new player); Portuguese when one has no game language, written by a version
-    from before the setting, when the game was played in Portuguese."""
-    if state is None:
-        return GAME_LANGUAGE_DEFAULT
-    language = state.get(key, ORIGINAL_GAME_LANGUAGE)
+def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
+    """A game language of state.yaml, English when unset; a wrong value is added to ``problems``."""
+    language = state.get(key, GAME_LANGUAGE_DEFAULT)
     if not isinstance(language, str) or language not in GAME_LANGUAGES:
         problems.append(
             _("'{key}' must be one of these game languages: {languages}").format(
@@ -368,14 +325,13 @@ def load_config() -> Config:
     local = _read_yaml_mapping(local_path, required=False) or {}
     config.notifications = _notifications(local.get("notifications"), local_path)
     state_path = get_state_path()
-    saved = _read_yaml_mapping(state_path, required=False)
-    state = _with_new_names(saved or {})
+    state = _read_yaml_mapping(state_path, required=False) or {}
     problems: list[str] = []
     last_api_update = _timestamp(state, "last_api_update", problems)
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
         problems.append(_("'automation' must be true (read the prices from the game) or false (type them)"))
-    game_language = _language(None if saved is None else state, "game_language", problems)
+    game_language = _language(state, "game_language", problems)
     servers = _servers(state, problems)
     interface_language = state.get("interface_language", INTERFACE_LANGUAGE_DEFAULT)
     if interface_language not in INTERFACE_LANGUAGES:

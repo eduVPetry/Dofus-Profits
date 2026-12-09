@@ -32,12 +32,11 @@ backup_script = _load_module()
 def _make_repo(root: Path) -> Path:
     """A repository with a little data and config, to back up."""
     repo = root / "repo"
-    (repo / "data" / "servers" / "draco").mkdir(parents=True)
-    (repo / "data" / "servers" / "draco" / "recursos.json").write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
-    (repo / "data" / "recipes").mkdir(parents=True)
-    (repo / "data" / "recipes" / "caçador.json").write_text("{}", encoding="utf-8")
-    (repo / "data" / "game").mkdir(parents=True)
-    (repo / "data" / "game" / "items.json").write_text("{}", encoding="utf-8")
+    (repo / "data" / "prices" / "draco").mkdir(parents=True)
+    (repo / "data" / "prices" / "draco" / "resources.json").write_text('{"1": {"price": 10}}', encoding="utf-8")
+    (repo / "data" / "game" / "recipes").mkdir(parents=True)
+    (repo / "data" / "game" / "recipes" / "hunter.json").write_text("{}", encoding="utf-8")
+    (repo / "data" / "game" / "items.en.json").write_text("{}", encoding="utf-8")
     (repo / "config").mkdir()
     (repo / "config" / "config.yaml").write_text("servers: []\n", encoding="utf-8")
     return repo
@@ -50,28 +49,13 @@ def test_backup_copies_and_verifies_all_files(tmp_path: Path) -> None:
     manifest = backup_data.backup(repo, dest)
 
     assert set(manifest) == {
-        "data/servers/draco/recursos.json",
-        "data/recipes/caçador.json",
-        "data/game/items.json",
+        "data/prices/draco/resources.json",
+        "data/game/recipes/hunter.json",
+        "data/game/items.en.json",
         "config/config.yaml",
     }
-    assert (dest / "data/servers/draco/recursos.json").read_text(encoding="utf-8") == '{"Ferro": {"price": 10}}'
+    assert (dest / "data/prices/draco/resources.json").read_text(encoding="utf-8") == '{"1": {"price": 10}}'
     assert json.loads((dest / "MANIFEST.json").read_text(encoding="utf-8")) == manifest
-
-
-def test_backup_also_copies_data_left_in_the_old_folders(tmp_path: Path) -> None:
-    # The data folders used to be under app/: a backup made before moving them has them too
-    repo = _make_repo(tmp_path)
-    (repo / "app" / "servers" / "draco").mkdir(parents=True)
-    (repo / "app" / "servers" / "draco" / "ferreiro.json").write_text('{"Espada": {}}', encoding="utf-8")
-    (repo / "app" / "game_data").mkdir(parents=True)
-    (repo / "app" / "game_data" / "resources.csv").write_text("name\nFerro\n", encoding="utf-8")
-
-    manifest = backup_data.backup(repo, tmp_path / "backups" / "b2")
-
-    assert {"app/servers/draco/ferreiro.json", "app/game_data/resources.csv", "data/recipes/caçador.json"} <= set(
-        manifest
-    )
 
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path) -> None:
@@ -107,7 +91,7 @@ def test_backup_now_names_the_folder_after_the_time(tmp_path: Path, monkeypatch:
     dest, manifest = backup_data.backup_now(tmp_path / "backups")
 
     assert dest == tmp_path / "backups" / NOW.strftime("%Y%m%d-%H%M%S")
-    assert "data/servers/draco/recursos.json" in manifest and (dest / "MANIFEST.json").is_file()
+    assert "data/prices/draco/resources.json" in manifest and (dest / "MANIFEST.json").is_file()
 
 
 def test_the_script_backs_up_to_the_folder_given(
@@ -117,7 +101,7 @@ def test_the_script_backs_up_to_the_folder_given(
 
     assert backup_script.main(["--dest", str(tmp_path / "chosen")]) == 0
 
-    assert (tmp_path / "chosen" / "data/servers/draco/recursos.json").is_file()
+    assert (tmp_path / "chosen" / "data/prices/draco/resources.json").is_file()
     assert "Backup made: 4 files checked" in capsys.readouterr().out  # in English, with no language chosen
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from app.models.dofus_types import GameItem
+from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
 from app.models.path_utils import (
     get_game_items_path,
@@ -50,11 +51,11 @@ def _setup(
     recipes: dict[int, Any], items: dict[int, Any] | None = None, resources: dict[int, Any] | None = None
 ) -> Profession:
     """Write the catalogue and ferreiro's three files on the test server, and load them."""
-    _write(get_game_items_path(), dict(CATALOGUE))
+    _write(get_game_items_path("pt"), dict(CATALOGUE))
     _write(get_game_recipes_path("smith"), recipes)
     _write(get_item_prices_path(SERVER, "smith"), items or {})
     _write(get_resource_prices_path(SERVER), resources or {})
-    return Profession.load(SERVER, "smith")
+    return Profession.load(SERVER, "smith", GameItems.load("pt"))
 
 
 def test_load_reads_the_three_files_of_the_profession_and_server() -> None:

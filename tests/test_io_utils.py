@@ -52,7 +52,7 @@ def test_load_data_reads_existing_file(tmp_path: Path) -> None:
     [
         '{"Espada": {"sell_price": 10',  # truncated mid-write
         '{"a": 1,}',  # invalid JSON
-        "",  # empty file: what an interrupted legacy write leaves behind
+        "",  # empty file: what an interrupted write leaves behind
         "   \n",
     ],
     ids=["truncated", "invalid", "empty", "whitespace"],
@@ -105,7 +105,7 @@ def test_load_data_permission_denied_raises_read_error(tmp_path: Path) -> None:
 
 # ---------------------------------------------------------------- save_data
 def test_save_data_writes_json_and_creates_parent_directories(tmp_path: Path) -> None:
-    target = tmp_path / "data" / "servers" / "draco" / "recursos.json"
+    target = tmp_path / "data" / "prices" / "draco" / "resources.json"
     data = {"name": "Dofus", "level": 200}
 
     io_utils.save_data(data, target)
@@ -292,33 +292,26 @@ def test_permission_error_is_not_retried_outside_windows(tmp_path: Path, monkeyp
 # ---------------------------------------------------------------- typed loaders + validation
 def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
     items = {
-        "Espada": {
-            "sell_price": 1000,
-            "craft_cost": 400,
-            "profit": 600,
-            "roi": 150.0,
-            "time_updated": "2026-03-29T13:06:46.355855",
-        },
-        "Chapéu": {},  # created by the price update before its price is read
+        "44": {"sell_price": 1000, "time_updated": "2026-03-29T13:06:46.355855"},
+        "45": {},  # created by the price update before its price is read
     }
-    resources = {"Ferro": {"price": 100, "time_updated": "2026-03-29T13:06:46"}, "Extra": {"price": 1, "id": 7}}
+    resources = {"303": {"price": 100, "time_updated": "2026-03-29T13:06:46"}, "304": {"price": 1, "id": 7}}
     (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
     (tmp_path / "resources.json").write_text(json.dumps(resources), encoding="utf-8")
 
-    assert io_utils.load_items(Path("items.json")) == items
-    assert io_utils.load_resources(Path("resources.json")) == resources
+    assert io_utils.load_item_prices(Path("items.json")) == {int(k): v for k, v in items.items()}
+    assert io_utils.load_resource_prices(Path("resources.json")) == {int(k): v for k, v in resources.items()}
 
 
 @pytest.mark.parametrize(
     "loader, payload, fragment",
     [
-        (io_utils.load_items, {"Espada": {"sell_price": "1.000"}}, "[Espada].sell_price"),
-        (io_utils.load_items, {"Espada": {"sell_price": True}}, "[Espada].sell_price"),
-        (io_utils.load_items, {"Espada": {"time_updated": "ontem"}}, "[Espada].time_updated"),
-        (io_utils.load_items, {"Espada": {"roi": "alto"}}, "[Espada].roi"),
-        (io_utils.load_resources, {"Ferro": {"time_updated": 1765108800}}, "[Ferro].time_updated"),
-        (io_utils.load_items, {"Espada": 5}, "[Espada]: expected an object"),
-        (io_utils.load_resources, {"Ferro": {"price": 1.5}}, "[Ferro].price"),
+        (io_utils.load_item_prices, {"44": {"sell_price": "1.000"}}, "[44].sell_price"),
+        (io_utils.load_item_prices, {"44": {"sell_price": True}}, "[44].sell_price"),
+        (io_utils.load_item_prices, {"44": {"time_updated": "ontem"}}, "[44].time_updated"),
+        (io_utils.load_resource_prices, {"303": {"time_updated": 1765108800}}, "[303].time_updated"),
+        (io_utils.load_item_prices, {"44": 5}, "[44]: expected an object"),
+        (io_utils.load_resource_prices, {"303": {"price": 1.5}}, "[303].price"),
     ],
 )
 def test_typed_loaders_reject_unexpected_structure(
@@ -336,15 +329,14 @@ def test_typed_loaders_reject_unexpected_structure(
 
 def test_validation_reports_a_bounded_number_of_problems(tmp_path: Path) -> None:
     path = tmp_path / "resources.json"
-    path.write_text(json.dumps({f"R{i}": {"price": "x"} for i in range(25)}), encoding="utf-8")
+    path.write_text(json.dumps({str(i): {"price": "x"} for i in range(25)}), encoding="utf-8")
 
     with pytest.raises(InvalidDataError) as excinfo:
-        io_utils.load_resources(path)
+        io_utils.load_resource_prices(path)
 
     assert "and 15 more problem(s)" in excinfo.value.detail
 
 
-# ---------------------------------------------------------------- CSV
 # ---------------------------------------------------------------- one list of fields (dofus_types)
 @pytest.mark.parametrize(
     "shape, rules",

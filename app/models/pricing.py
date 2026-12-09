@@ -3,8 +3,7 @@
 * An unknown price is ``None``, never 0. A valuation that lacks any input is
   *incomplete*: it lists what is missing and has no craft cost, profit or ROI that
   could be mistaken for a real result.
-* Only a positive integer is a price. A stored 0 (how older versions recorded a failed
-  reading), a negative OCR sentinel or a wrong type are all "unknown".
+* Only a positive integer is a price. A 0, a negative OCR sentinel or a wrong type are all "unknown".
 * Profit is computed on net revenue: the sale price minus the market's 2 % sale tax,
   rounded *up* to a whole kama, so profit is never overstated. The tax does not apply
   to the ingredients' purchase cost.

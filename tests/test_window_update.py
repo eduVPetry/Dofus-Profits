@@ -1208,32 +1208,6 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
     assert window.ask_price_list("Buy price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [42]
 
 
-def test_the_start_asks_and_says_in_dialogs(app: App, qt: QApplication) -> None:
-    window = RankingWindow(app.config)
-    texts: list[str] = []
-
-    def read_then(which: QMessageBox.StandardButton) -> Callable[[QWidget], None]:
-        def act(modal: QWidget) -> None:
-            assert isinstance(modal, QMessageBox)
-            texts.append(modal.text())
-            _standard(which)(modal)
-
-        return act
-
-    _answer_next_dialog(read_then(QMessageBox.StandardButton.Yes))
-    assert window.confirm_conversion("Prices are now kept by id.") is True
-    _answer_next_dialog(read_then(QMessageBox.StandardButton.No))
-    assert window.confirm_conversion("Prices are now kept by id.") is False
-    _answer_next_dialog(read_then(QMessageBox.StandardButton.Ok))
-    window.conversion_failed("No price was converted.")
-
-    assert texts == [
-        "Prices are now kept by id.\n\nConvert the prices now?",
-        "Prices are now kept by id.\n\nConvert the prices now?",
-        "No price was converted.",
-    ]
-
-
 def test_every_text_of_an_update_is_translated(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, notifications: list[dict[str, Any]]
 ) -> None:

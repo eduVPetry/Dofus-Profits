@@ -48,34 +48,28 @@ from PySide6.QtWidgets import (
 
 from app.controllers import recipes
 from app.controllers import servers as server_controller
-from app.controllers.conversion import Conversion, Converted, NeedsInternet
 from app.controllers.refresh import PriceRequest
-from app.models import backup, i18n, price_book
-from app.models.backup import BackupError
+from app.models import i18n, price_book
 from app.models.config import load_config, saved_interface_language
 from app.models.game_items import GameItems
-from app.models.io_utils import DataFileWriteError, save_by_id, save_data
+from app.models.io_utils import DataFileWriteError, save_by_id
 from app.models.numbers import format_kamas
 from app.models.path_utils import (
     get_game_items_path,
     get_game_recipes_path,
     get_item_prices_path,
-    get_prices_dir,
-    get_profession_path,
     get_resource_prices_path,
-    get_resources_path,
 )
 from app.models.price_book import PriceBook
-from app.models.price_copy import CopyError, LeftOut
 from app.models.ranking import SORTS
 from app.services import clipboard
 from app.services.game_api import ApiError
-from app.views import terminal_conversion, terminal_options
+from app.views import terminal_options
 from app.views import window as window_module
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
 from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
-from app.views.window import RankingWindow, StartDialogs
+from app.views.window import RankingWindow
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Ranking",
@@ -813,7 +807,7 @@ def _select(window: RankingWindow, name: str) -> None:
 
 def _saved(path: Path) -> dict[str, Any]:
     """A price file's records, by the items' names (no two of them share one here)."""
-    catalogue = GameItems.load()
+    catalogue = GameItems.load("pt")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return {catalogue.name(int(item)): entry for item, entry in data.items()}
 
@@ -1454,7 +1448,7 @@ def test_choosing_the_same_game_language_changes_nothing(qt: QApplication, app: 
 
 
 def test_a_game_language_never_downloaded_is_not_chosen_in_the_window(qt: QApplication, app: App) -> None:
-    get_game_items_path("es").unlink()  # downloaded by an older version, and no internet since
+    get_game_items_path("es").unlink()  # never downloaded
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
 
     _choose_language(window, "Español")
@@ -1756,208 +1750,3 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
     ]
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog
-
-
-# ---- the conversion of the prices at start, as in the terminal
-OLD_SERVER = "orukam"
-
-
-def _old_prices(app: App) -> None:
-    """A second server whose prices are still saved by name, as before the switch: one name is no item's."""
-    app.config.servers = [SERVER, OLD_SERVER]
-    app.config.last_api_update = NOW  # recent: nothing to download after the conversion
-    save_data({"A": {"sell_price": 3000, "time_updated": ts(1)}}, get_profession_path(OLD_SERVER, "smith"))
-    save_data({"Ferro": {"price": 2, "time_updated": ts(1)}, "Fero": {"price": 1}}, get_resources_path(OLD_SERVER))
-
-
-def _backups() -> list[Path]:
-    """The backups made so far (each test has its own backup folder)."""
-    root = backup.DEFAULT_BACKUP_ROOT
-    return sorted(root.iterdir()) if root.is_dir() else []
-
-
-class StartAnswers:
-    """The player's answer to the start's question, and what the start said."""
-
-    def __init__(self, convert: bool = True) -> None:
-        self.convert = convert
-        self.asked: list[str] = []
-        self.failures: list[str] = []
-
-    def _ask(self, text: str) -> bool:
-        self.asked.append(text)
-        return self.convert
-
-    def dialogs(self) -> StartDialogs:
-        """These answers as the window's start dialogs."""
-        return StartDialogs(convert=self._ask, failed=self.failures.append)
-
-
-def _converting_window(
-    app: App,
-    answers: StartAnswers,
-    download: Callable[[], None] = lambda: pytest.fail("nothing may be downloaded"),
-    pending: list[Callable[[], None]] | None = None,
-) -> RankingWindow:
-    """A shown window on the test server whose conversion runs at once, or waits in ``pending``."""
-    start: Callable[[Callable[[], None]], None] = pending.append if pending is not None else lambda work: work()
-    window = RankingWindow(app.config, start=start, download=download, start_dialogs=answers.dialogs())
-    window.show()
-    return window
-
-
-def test_without_prices_saved_by_name_the_window_starts_as_before(qt: QApplication, app: App) -> None:
-    app.config.last_api_update = NOW
-    answers = StartAnswers()
-    window = _converting_window(app, answers)
-
-    assert window.start_up()
-
-    assert answers.asked == [] and window.log.toPlainText() == ""
-    assert window.server.isEnabled() and _cost(window, "A") == 400
-    window.close()
-
-
-def test_the_window_asks_as_the_terminal_and_a_no_changes_nothing(qt: QApplication, app: App) -> None:
-    _old_prices(app)
-    answers = StartAnswers(convert=False)
-    window = _converting_window(app, answers)
-
-    assert not window.start_up()  # the window is not used: main() ends the program
-
-    assert answers.asked == [terminal_conversion.conversion_text(Conversion([OLD_SERVER], download=False))]
-    assert _backups() == [] and not (get_prices_dir() / OLD_SERVER).exists()
-    window.close()
-
-
-def test_the_window_converts_locked_and_empty_then_reads_the_prices(qt: QApplication, app: App) -> None:
-    _old_prices(app)
-    answers = StartAnswers()
-    pending: list[Callable[[], None]] = []
-    window = _converting_window(app, answers, pending=pending)
-
-    assert window.start_up()
-    # Nothing is ranked or typed while the prices are copied, and the copy is not stopped halfway
-    locked = not (window.server.isEnabled() or window.update_prices.isEnabled() or window.stop.isEnabled())
-    assert (window.updating_recipes, locked, window.table.shown()) == (True, True, {})
-    pending.pop()()  # the conversion runs
-
-    (folder,) = _backups()
-    converted = Converted(folder, {OLD_SERVER: [LeftOut("recursos.json", "Fero", 0)]})
-    assert window.log.toPlainText() == "Converting the prices…\n" + terminal_conversion.converted_text(converted)
-    assert window.statusBar().currentMessage() == f"Backup made in {folder}."
-    assert not window.updating_recipes and window.server.isEnabled() and _cost(window, "A") == 400
-    window.every_item.setChecked(False)  # only the items with a price
-    window.server.setCurrentIndex(1)
-    assert window.table.shown() == {RANKED: ["A"]}  # orukam's prices, copied
-    window.close()
-
-
-def test_the_window_downloads_the_catalogue_when_it_never_was(qt: QApplication, app: App) -> None:
-    _old_prices(app)
-    catalogue = get_game_items_path().read_bytes()
-    get_game_items_path().unlink()
-    answers = StartAnswers()
-
-    def download() -> None:
-        get_game_items_path().write_bytes(catalogue)
-
-    window = _converting_window(app, answers, download=download)
-    window.start_up()
-
-    assert "download the game's item catalogue from the API" in answers.asked[0]
-    assert answers.failures == [] and (get_prices_dir() / OLD_SERVER).exists()
-    window.close()
-
-
-@pytest.mark.parametrize(
-    "error",
-    [
-        BackupError("o destino já existe"),
-        NeedsInternet(ApiError("failed to download equipamentos (ConnectionError: sem rede)")),
-        CopyError("os preços de orukam já foram copiados"),
-    ],
-    ids=["backup", "internet", "copy"],
-)
-def test_a_conversion_that_fails_is_said_as_the_terminal_says_it_and_closes_the_window(
-    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], error: Exception
-) -> None:
-    _old_prices(app)
-
-    def fail(*args: object) -> Converted:
-        raise error
-
-    monkeypatch.setattr(terminal_conversion, "convert", fail)
-    monkeypatch.setattr(window_module, "convert", fail)
-    app.input.push(["y"])
-    with pytest.raises(SystemExit):
-        terminal_conversion.convert_prices(app.config, lambda: None)
-    terminal = capsys.readouterr().err.strip("\n")
-    answers = StartAnswers()
-    window = _converting_window(app, answers)
-
-    assert window.start_up()
-
-    assert answers.failures == [terminal]
-    assert window.log.toPlainText().endswith(terminal)
-    assert not window.isVisible()  # closed, as the terminal ends: the next start tries again
-
-
-def test_the_window_says_what_was_converted_as_the_terminal_does() -> None:
-    for conversion in (Conversion(["draco"], download=False), Conversion(["draco", "orukam"], download=True)):
-        assert window_module.conversion_text(conversion) == terminal_conversion.conversion_text(conversion)
-    left_out = [LeftOut("ferreiro.json", "Gultar", 2), LeftOut("recursos.json", "Fero", 0)]
-    for converted in (
-        Converted(Path("/backups/20261209-120000"), {"draco": []}),
-        Converted(Path("/backups/20261209-120000"), {"draco": left_out, "orukam": []}),
-    ):
-        assert window_module.converted_text(converted) == terminal_conversion.converted_text(converted)
-
-
-def test_a_damaged_file_stops_the_conversion_and_is_explained(qt: QApplication, app: App) -> None:
-    _old_prices(app)
-    damaged = get_resources_path(OLD_SERVER)
-    damaged.write_text("{not json", encoding="utf-8")
-    answers = StartAnswers()
-
-    _converting_window(app, answers).start_up()
-
-    (failure,) = answers.failures
-    assert failure.splitlines()[:2] == [
-        "Error in a data file. The price conversion was interrupted, and the file below was not changed.",
-        f"File: {damaged}",
-    ]
-    assert damaged.read_text(encoding="utf-8") == "{not json"
-
-
-def test_an_unexpected_error_in_the_conversion_is_said_without_its_details(
-    qt: QApplication, app: App, caplog: pytest.LogCaptureFixture
-) -> None:
-    _old_prices(app)
-    get_game_items_path().unlink()  # to be downloaded
-
-    def broken() -> None:
-        raise RuntimeError("C:\\Users\\jogador\\segredo")
-
-    answers = StartAnswers()
-    _converting_window(app, answers, download=broken).start_up()
-
-    assert answers.failures == [
-        "The prices could not be converted: an unexpected error. The conversion will be tried again next time."
-    ]
-    assert "the conversion of the prices failed" in caplog.text  # the details go to the console's log only
-
-
-def test_closing_during_the_conversion_waits_for_it(qt: QApplication, app: App) -> None:
-    _old_prices(app)
-    pending: list[Callable[[], None]] = []
-    window = _converting_window(app, StartAnswers(), pending=pending)
-    window.start_up()
-
-    assert not window.close() and window.isVisible()
-    assert window.statusBar().currentMessage() == "The window closes when the price conversion ends."
-
-    pending.pop()()  # the conversion ends
-
-    assert not window.isVisible()
-    assert (get_prices_dir() / OLD_SERVER).exists()

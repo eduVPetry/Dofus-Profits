@@ -251,7 +251,7 @@ def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
     texts = [(_ocr(ms.lot_cell(row).crop(img)), _ocr(ms.price_cell(row).crop(img))) for row in rows]
     if rows:  # the item window's title is the searched name (the file name, without accents)
         searched = kind.split("_", 1)[1].replace("_", " ")
-        assert title_matches(searched, _ocr_title(ms.title_cell(rows[0]).crop(img)))
+        assert title_matches(searched, _ocr_title(ms.title_cell(rows[0]).crop(img), "pt"))
     want = _expected_prices()[path.name]
 
     reading: Reading

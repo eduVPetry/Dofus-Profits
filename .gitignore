@@ -137,11 +137,6 @@ dmypy.json
 # The player's data: prices, recipes and the game's catalogue (D-32)
 data/
 
-# Where that data was before D-32: still ignored, so a copy left there is never committed
-app/recipes/*.json
-app/servers/*/*.json
-app/game_data/
-
 # Per-user settings: the ntfy topic (see config/local.example.yaml)
 config/local.yaml
 # Program state (last API refresh)

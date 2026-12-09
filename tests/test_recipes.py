@@ -32,8 +32,8 @@ def test_recipes_never_downloaded_are_outdated(app: App) -> None:
     assert recipes_outdated(app.config)
 
 
-def test_recipes_are_outdated_while_the_catalogue_by_id_was_never_downloaded(app: App) -> None:
-    get_game_items_path().unlink()  # recipes downloaded by an older version, which kept only the names
+def test_recipes_are_outdated_while_the_catalogue_is_missing(app: App) -> None:
+    get_game_items_path("pt").unlink()
 
     assert recipes_outdated(app.config)
 
@@ -59,7 +59,6 @@ def test_a_download_records_its_time_in_the_state_file(app: App) -> None:
 
 @pytest.mark.parametrize("language", ["pt", "en", "fr", "es", "de"])
 def test_recipes_are_outdated_while_a_language_was_never_downloaded(app: App, language: str) -> None:
-    # Older versions downloaded Portuguese only: every language comes with the next download
     get_game_items_path(language).unlink()
 
     assert recipes_outdated(app.config)
@@ -93,7 +92,7 @@ def test_changing_the_game_language_saves_it_and_downloads_nothing(app: App) -> 
 
 
 def test_a_language_never_downloaded_is_not_chosen(app: App) -> None:
-    get_game_items_path("en").unlink()  # downloaded by an older version, and no internet since
+    get_game_items_path("en").unlink()  # never downloaded
 
     assert not change_game_language(app.config, "en")
 

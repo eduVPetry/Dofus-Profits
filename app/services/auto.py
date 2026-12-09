@@ -30,7 +30,6 @@ import numpy as np
 from pytesseract import get_languages, image_to_string
 
 from ..models.i18n import N_, _
-from ..models.languages import ORIGINAL_GAME_LANGUAGE
 from . import automation, kwin_focus, uinput_input
 from .automation import pause
 from .display_server import wayland_session
@@ -262,7 +261,7 @@ def move_mouse_with_randomness(target: Target, duration: float) -> None:
 
 
 # ---------------------------------------------------------------- one item
-# Why no price was read, in Portuguese; told to the player in the interface's language (``_not_found``)
+# Why no price was read; told to the player in the interface's language (``_not_found``)
 MARKET_NOT_FOUND = N_("market not found on screen")
 NO_SEARCH_RESULT = N_("the search found no item")
 NO_PRICE_PANEL = N_("the item's price window did not open")
@@ -336,7 +335,7 @@ def _open_item(language: str) -> tuple[Img, str | None]:
         waited += PANEL_POLL_SECONDS
 
 
-def _ocr_page(img: Img, language: str = ORIGINAL_GAME_LANGUAGE) -> str:
+def _ocr_page(img: Img, language: str) -> str:
     """The text of an area read as a page, in the game's language."""
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     return str(image_to_string(gray, lang=_ocr_language(language), config=PAGE_CONFIG))
@@ -382,7 +381,7 @@ def _ocr_language(language: str) -> str:
     return wanted if wanted in _installed_languages else OCR_FALLBACK
 
 
-def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0], language: str = ORIGINAL_GAME_LANGUAGE) -> str:
+def _ocr_title(cell: Img, language: str, scale: int = TITLE_SCALES[0]) -> str:
     """The item window's title, read at ``scale`` in the game's ``language``."""
     image = prepare_for_ocr(cell, scale)
     return str(image_to_string(image, lang=_ocr_language(language), config=TITLE_CONFIG)).strip()
@@ -397,7 +396,7 @@ def _read_title(name: str, language: str, shot: Img, first_row: Box) -> tuple[st
     first: str | None = None
     for scale in TITLE_SCALES:
         for cell in title_cells(first_row):
-            title = _ocr_title(cell.crop(shot), scale, language)
+            title = _ocr_title(cell.crop(shot), language, scale)
             if title_matches(name, title):
                 return title, True
             first = title if first is None else first
@@ -484,16 +483,16 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     return texts, reading
 
 
-def fetch_equipment_price(equipment_name: str, language: str = ORIGINAL_GAME_LANGUAGE) -> Reading:
+def fetch_equipment_price(equipment_name: str, language: str) -> Reading:
     """Search the equipment market for ``equipment_name`` and read its price, the game in ``language``."""
     return _read_item(equipment_name, language, _equipment_prices)
 
 
-def fetch_resource_price(resource_name: str, language: str = ORIGINAL_GAME_LANGUAGE) -> Reading:
+def fetch_resource_price(resource_name: str, language: str) -> Reading:
     """Search the resources market for ``resource_name`` and read its cheapest unit price, the game in ``language``."""
     return _read_item(resource_name, language, _lot_prices)
 
 
-def fetch_consumable_price(consumable_name: str, language: str = ORIGINAL_GAME_LANGUAGE) -> Reading:
+def fetch_consumable_price(consumable_name: str, language: str) -> Reading:
     """Search the consumables market for ``consumable_name`` and read its cheapest unit price, the game in ``language``."""
     return _read_item(consumable_name, language, _lot_prices)

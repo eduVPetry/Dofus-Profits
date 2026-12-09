@@ -24,7 +24,7 @@ import time
 from collections.abc import Callable, Mapping
 from datetime import datetime
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from .dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemEntry, ItemId, ResourceEntry
 from .i18n import N_, _
@@ -176,11 +176,6 @@ def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def _is_number(value: object) -> bool:
-    """True for an int or a float that is not a bool."""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
 def _is_timestamp(value: object) -> bool:
     """True for an ISO date-time string."""
     if not isinstance(value, str):
@@ -228,9 +223,6 @@ def _raise_if_problems(path: Path, problems: list[str]) -> None:
 
 _ITEM_RULES: Rules = {
     "sell_price": (_is_int, N_("whole number")),
-    "craft_cost": (_is_int, N_("whole number")),
-    "profit": (_is_int, N_("whole number")),
-    "roi": (_is_number, N_("number")),
     "time_updated": (_is_timestamp, N_("ISO 8601 date")),
     "suspicious_reading": (_is_timestamp, N_("ISO 8601 date")),
 }
@@ -240,26 +232,6 @@ _RESOURCE_RULES: Rules = {
     "time_updated": (_is_timestamp, N_("ISO 8601 date")),
     "suspicious_reading": (_is_timestamp, N_("ISO 8601 date")),
 }
-
-
-def load_items(path: Path) -> dict[str, ItemEntry]:
-    """A profession's item prices, every record checked; a wrong file raises naming it."""
-    data = load_data(path)
-    problems: list[str] = []
-    for name, entry in data.items():
-        _check_fields(name, entry, _ITEM_RULES, problems)
-    _raise_if_problems(Path(path), problems)
-    return cast(dict[str, ItemEntry], data)
-
-
-def load_resources(path: Path) -> dict[str, ResourceEntry]:
-    """A server's resource prices, every record checked; a wrong file raises naming it."""
-    data = load_data(path)
-    problems: list[str] = []
-    for name, entry in data.items():
-        _check_fields(name, entry, _RESOURCE_RULES, problems)
-    _raise_if_problems(Path(path), problems)
-    return cast(dict[str, ResourceEntry], data)
 
 
 # ------------ Keyed by the game's item id ------------
@@ -312,10 +284,10 @@ def load_game_recipes(path: Path) -> dict[ItemId, IdRecipeEntry]:
 
 
 def load_item_prices(path: Path) -> dict[ItemId, ItemEntry]:
-    """A profession's item prices by item id, every record checked as ``load_items`` does."""
+    """A profession's item prices by item id, every record checked."""
     return _load_by_id(path, _ITEM_RULES, frozenset())
 
 
 def load_resource_prices(path: Path) -> dict[ItemId, ResourceEntry]:
-    """A server's resource prices by item id, every record checked as ``load_resources`` does."""
+    """A server's resource prices by item id, every record checked."""
     return _load_by_id(path, _RESOURCE_RULES, frozenset())

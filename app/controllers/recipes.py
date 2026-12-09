@@ -3,8 +3,7 @@ and the window.
 
 The recipes and the catalogue (``app/services/game_api.py``) are downloaded again when the last
 download is older than ``thresholds.api_update_hours``, or when the catalogue by item id was never
-downloaded in some game language (older versions did not download it, then only in Portuguese).
-Each download brings every language's names, so changing the game's language downloads nothing: it
+downloaded. Each download brings every language's names, so changing the game's language downloads nothing: it
 reads the catalogue already there (``change_game_language``), and prices are kept, being by item id.
 When the API cannot be reached, the local files are kept and used, and the time of the last download
 is left as it was, so the next start tries again. Each interface words the outcome itself.
@@ -55,8 +54,8 @@ def update_recipes(config: Config, download: Callable[[], None]) -> ApiError | N
 def change_game_language(config: Config, language: str) -> bool:
     """Switch the game's language, saved for the next runs (state.yaml). Nothing is downloaded: the
     names in every language came with the last download. False, and nothing changed, when that
-    language's names were never downloaded (an older version's download, and no internet since):
-    the next start with the internet downloads them.
+    language's names were never downloaded (no download yet, for want of the internet): the next
+    start with the internet downloads them.
 
     A file that cannot be written raises ``DataFileError``, and nothing is changed.
     """

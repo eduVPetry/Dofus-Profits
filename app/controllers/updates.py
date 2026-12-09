@@ -69,7 +69,7 @@ log = logging.getLogger(__name__)
 NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one market (price update only)
 NOTIFY_BEST_ITEMS = 3  # how many of the most profitable items a finished update's notification names
 
-# What a price is, told before each name: in Portuguese here, in the interface's language when shown
+# What a price is, told before each name, in the interface's language when shown
 SELL_PRICE = N_("Sell price")
 BUY_PRICE = N_("Buy price")
 
