@@ -331,7 +331,7 @@ def parse_items(rendered: str) -> dict[str, ShownItem]:
             sell_price=_kamas(m["sell"]),
             craft_cost=_kamas(m["cost"]),
             profit=_kamas(m["profit"]),
-            missing=m["missing"].split(", ") if m["missing"] else [],
+            missing=m["missing"].replace("\\[", "[").split(", ") if m["missing"] else [],  # Rich escapes "["
         )
         for m in _ITEM_BLOCK.finditer(rendered)
     }
