@@ -10,6 +10,10 @@ Three files under ``<data root>/config`` (see app/path_utils.py):
   in the menu). Optional. Versions before Phase 6 kept ``last_scraped`` in
   ``config.yaml``; a value left there is ignored (owner, 2026-12-08).
 
+The names said scraping until 2026-12-08, though the program only ever used the API
+(owner): ``last_scraped`` and ``thresholds.scraping_update_hours`` are still read
+(``OLD_NAMES``), and state.yaml gets the new name the next time it is written.
+
 Every file is validated when loaded, and each problem is reported in Portuguese
 with the file it is in.
 """
@@ -26,17 +30,17 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
+from .game_api import PROFESSION_TO_ITEM_TYPE
 from .io_utils import CorruptDataFileError, DataFileReadError, InvalidDataError, atomic_write_text
 from .mailer import SENDER
 from .path_utils import get_config_path, get_local_config_path, get_state_path
-from .scraping import PROFESSION_TO_ITEM_TYPE
 
 
 @dataclass(frozen=True, slots=True)
 class Thresholds:
     item_update_hours: int
     resource_update_hours: int
-    scraping_update_hours: int
+    api_update_hours: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,7 +63,7 @@ class Config:
     servers: list[str] = field(default_factory=list)
     professions: list[str] = field(default_factory=list)
     thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))
-    last_scraped: datetime | None = None
+    last_api_update: datetime | None = None
     resources_blacklist: list[str] = field(default_factory=list)
     equipment_blacklist: list[str] = field(default_factory=list)
     consumables_blacklist: list[str] = field(default_factory=list)
@@ -127,7 +131,20 @@ def _timestamp(raw: dict[str, Any], key: str, problems: list[str]) -> datetime |
     return None
 
 
-_THRESHOLD_KEYS = ("item_update_hours", "resource_update_hours", "scraping_update_hours")
+_THRESHOLD_KEYS = ("item_update_hours", "resource_update_hours", "api_update_hours")
+
+# New name -> the old one, still read; a file with both uses the new one (owner, 2026-12-08)
+OLD_NAMES = {"api_update_hours": "scraping_update_hours", "last_api_update": "last_scraped"}
+
+
+def _with_new_names(mapping: dict[str, Any]) -> dict[str, Any]:
+    """A copy with each old name's value under the new name, unless the new name is there too."""
+    renamed = dict(mapping)
+    for new, old in OLD_NAMES.items():
+        if old in renamed:
+            value = renamed.pop(old)
+            renamed.setdefault(new, value)
+    return renamed
 
 
 def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
@@ -135,6 +152,7 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     if not isinstance(value, dict):
         problems.append(f"'thresholds' deve ser um mapeamento com {', '.join(_THRESHOLD_KEYS)}")
         return Thresholds(0, 0, 0)
+    value = _with_new_names(value)
     unknown = sorted(set(value) - set(_THRESHOLD_KEYS))
     if unknown:
         problems.append(f"'thresholds' tem chaves desconhecidas: {', '.join(map(str, unknown))}")
@@ -199,14 +217,14 @@ def load_config() -> Config:
     local = _read_yaml_mapping(local_path, required=False) or {}
     config.notifications = _notifications(local.get("notifications"), local_path)
     state_path = get_state_path()
-    state = _read_yaml_mapping(state_path, required=False) or {}
+    state = _with_new_names(_read_yaml_mapping(state_path, required=False) or {})
     problems: list[str] = []
-    last_scraped = _timestamp(state, "last_scraped", problems)
+    last_api_update = _timestamp(state, "last_api_update", problems)
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
         problems.append("'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)")
     _raise_if_problems(state_path, problems)
-    config.last_scraped = last_scraped
+    config.last_api_update = last_api_update
     config.automation = automation
 
     return config
@@ -223,7 +241,7 @@ def save_state(config: Config) -> None:
     )
     yaml.dump(
         {
-            "last_scraped": config.last_scraped.isoformat() if config.last_scraped else None,
+            "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,
             "automation": config.automation,  # read prices from the game (D-22); switched in the menu
         },
         stream,

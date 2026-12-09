@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 import requests
 
-from app import scraping
+from app import game_api
 from app.io_utils import load_csv_data, load_data
 
 
@@ -27,7 +27,7 @@ def test_build_id_name_map_merges_and_skips_missing() -> None:
         ]
     }
 
-    result = scraping.build_id_name_map(coll1, coll2)
+    result = game_api.build_id_name_map(coll1, coll2)
 
     assert result == {
         1: "Madeira",
@@ -64,7 +64,7 @@ def test_build_recipes_creates_per_profession_dicts() -> None:
         11: "Pó de Eniripsa",
     }
 
-    recipes = scraping.build_recipes(id_to_name, equipments)
+    recipes = game_api.build_recipes(id_to_name, equipments)
 
     # build_recipes always returns every profession as a key
     assert "alfaiate" in recipes
@@ -99,10 +99,10 @@ def test_build_recipes_skips_items_with_unknown_type() -> None:
         10: "Madeira",
     }
 
-    recipes = scraping.build_recipes(id_to_name, equipments)
+    recipes = game_api.build_recipes(id_to_name, equipments)
 
     # all professions should still exist (the function pre-fills them)
-    for prof in scraping.PROFESSION_TO_ITEM_TYPE:
+    for prof in game_api.PROFESSION_TO_ITEM_TYPE:
         assert prof in recipes
 
     # but no recipe was actually added, because profession lookup failed
@@ -125,7 +125,7 @@ def test_build_recipes_goes_on_after_an_item_it_leaves_out() -> None:
         ]
     }
 
-    recipes = scraping.build_recipes({10: "Madeira"}, equipments)
+    recipes = game_api.build_recipes({10: "Madeira"}, equipments)
 
     # each of the first three is left out, and the item after them is still read
     assert recipes["alfaiate"] == {"Chapéu": {"recipe": {"Madeira": 2}, "level": 5}}
@@ -137,7 +137,7 @@ def test_an_ingredient_listed_without_a_quantity_counts_0() -> None:
         "items": [{"name": "Chapéu", "level": 5, "type": {"name": "Chapéu"}, "recipe": [{"item_ankama_id": 10}]}]
     }
 
-    recipes = scraping.build_recipes({10: "Madeira"}, equipments)
+    recipes = game_api.build_recipes({10: "Madeira"}, equipments)
 
     assert recipes["alfaiate"]["Chapéu"]["recipe"] == {"Madeira": 0}
 
@@ -154,7 +154,7 @@ def test_build_recipes_leaves_out_an_unknown_level() -> None:
         ]
     }
 
-    recipes = scraping.build_recipes({10: "Madeira"}, equipments)
+    recipes = game_api.build_recipes({10: "Madeira"}, equipments)
 
     assert recipes["alfaiate"]["Chapéu"] == {"recipe": {"Madeira": 1}}  # no "level": null
 
@@ -182,7 +182,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
     # patch the *instance* method
     monkeypatch.setattr(session, "get", fake_get)
 
-    result = scraping.fetch_json(session, "http://example.com", {"a": 1})
+    result = game_api.fetch_json(session, "http://example.com", {"a": 1})
 
     assert called["url"] == "http://example.com"
     assert called["params"] == {"a": 1}
@@ -190,7 +190,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
     assert result == {"hello": "world"}
 
 
-def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # The autouse `_isolated_cwd` fixture makes tmp_path the CWD, so both
     # app/recipes and app/game_data are written inside it (TST-01).
 
@@ -220,13 +220,13 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
                 ]
             }
 
-    monkeypatch.setattr(scraping, "fetch_json", fake_fetch_json)
+    monkeypatch.setattr(game_api, "fetch_json", fake_fetch_json)
 
     # 2) avoid real HTTP session config
-    monkeypatch.setattr(scraping, "make_session", lambda: object())
+    monkeypatch.setattr(game_api, "make_session", lambda: object())
 
     # act
-    scraping.scrape()
+    game_api.download_from_api()
 
     outdir = tmp_path / "app" / "recipes"
     assert outdir.exists()
@@ -247,7 +247,7 @@ def test_scrape_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, 
 
 
 def test_make_session_sets_headers() -> None:
-    s = scraping.make_session()
+    s = game_api.make_session()
     assert s.headers["accept"] == "application/json"
 
 
@@ -276,18 +276,18 @@ def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
             raise payload
         return payload
 
-    monkeypatch.setattr(scraping, "make_session", lambda: object())
-    monkeypatch.setattr(scraping, "fetch_json", fetch)
+    monkeypatch.setattr(game_api, "make_session", lambda: object())
+    monkeypatch.setattr(game_api, "fetch_json", fetch)
 
 
 def _snapshot() -> dict[str, bytes]:
     return {str(p): p.read_bytes() for p in sorted(Path("app").rglob("*")) if p.is_file()}
 
 
-def test_scrape_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_api(monkeypatch, GOOD_API)
 
-    scraping.scrape()
+    game_api.download_from_api()
 
     assert load_data(Path("app/recipes/ferreiro.json")) == {"Espada": {"level": 10, "recipe": {"Ferro": 3}}}
     assert load_csv_data(Path("app/game_data/resources.csv")) == ["Ferro"]
@@ -310,12 +310,12 @@ def test_failed_or_invalid_refresh_keeps_local_data(
     monkeypatch: pytest.MonkeyPatch, category: str, bad: object, message: str
 ) -> None:
     _fake_api(monkeypatch, GOOD_API)
-    scraping.scrape()
+    game_api.download_from_api()
     before = _snapshot()
 
     _fake_api(monkeypatch, {**GOOD_API, category: bad})
-    with pytest.raises(scraping.ScrapeError, match=re.escape(message)):
-        scraping.scrape()
+    with pytest.raises(game_api.ApiError, match=re.escape(message)):
+        game_api.download_from_api()
 
     assert _snapshot() == before  # nothing written, nothing deleted
 
@@ -324,7 +324,7 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
     no_recipes = {**GOOD_API, "equipments": {"items": [{"ankama_id": 1, "name": "Espada", "recipe": None}]}}
     _fake_api(monkeypatch, no_recipes)
 
-    with pytest.raises(scraping.ScrapeError, match="nenhuma receita"):
-        scraping.scrape()
+    with pytest.raises(game_api.ApiError, match="nenhuma receita"):
+        game_api.download_from_api()
 
     assert not Path("app/recipes").exists()

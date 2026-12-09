@@ -14,6 +14,7 @@ from app.catalogue import names_by_market
 from app.clipboard import copy
 from app.config import Config, load_config, save_state
 from app.dofus_types import RecipeEntry
+from app.game_api import ApiError, download_from_api
 from app.io_utils import DataFileError
 from app.mailer import SMTPConfig, send_email_in_background, wait_for_pending_emails
 from app.market_reading import Reading, normalize_name
@@ -24,7 +25,6 @@ from app.profession import Profession
 from app.ranking import SORTS, sort_by_number
 from app.refresh import RefreshIO
 from app.render import format_price, render_items, render_ranking
-from app.scraping import ScrapeError, scrape
 from app.ui import (
     display_items,
     get_bool_input,
@@ -432,19 +432,19 @@ def run() -> None:
     print("======================== Dofus Profits ========================\n")
     config: Config = load_config()
 
-    # Perform scraping if threshold is reached
+    # Update the recipes from the API when they are older than the threshold
     thresholds = config.thresholds
-    if not is_fresh(config.last_scraped, thresholds.scraping_update_hours, clock.now()):
+    if not is_fresh(config.last_api_update, thresholds.api_update_hours, clock.now()):
         try:
-            scrape()
-        except ScrapeError as error:
-            # REL-01: work offline with the local data; last_scraped is unchanged, so the next start retries
+            download_from_api()
+        except ApiError as error:
+            # REL-01: work offline with the local data; last_api_update is unchanged, so the next start retries
             print(
                 f"\nAviso: não foi possível atualizar as receitas pela API: {error}.\n"
                 "Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução.\n"
             )
         else:
-            config.last_scraped = clock.now()
+            config.last_api_update = clock.now()
             save_state(config)
 
     choose_server(config)

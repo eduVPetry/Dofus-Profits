@@ -252,7 +252,7 @@ class App:
         self.config = Config(
             servers=[SERVER],
             professions=["ferreiro", "alfaiate"],
-            thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, scraping_update_hours=24),
+            thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
         )
         self.config.notifications = NotificationSettings(recipients=("dono@example.com",))
         self.config.current_server = SERVER
@@ -285,7 +285,7 @@ class App:
             save_csv_data([{"name": n} for n in names], path, fields=["name"])
 
     def write_config(self) -> None:
-        """config.yaml from ``self.config`` (shared settings), plus state.yaml with ``last_scraped``."""
+        """config.yaml from ``self.config`` (shared settings), plus state.yaml with ``last_api_update``."""
         c = self.config
 
         def items(values: Iterable[str]) -> str:
@@ -296,7 +296,7 @@ class App:
             f"professions:{items(c.professions)}\nthresholds:\n"
             f"  item_update_hours: {c.thresholds.item_update_hours}\n"
             f"  resource_update_hours: {c.thresholds.resource_update_hours}\n"
-            f"  scraping_update_hours: {c.thresholds.scraping_update_hours}\n"
+            f"  api_update_hours: {c.thresholds.api_update_hours}\n"
         )
         atomic_write_text(get_config_path(), text)
         save_state(c)
