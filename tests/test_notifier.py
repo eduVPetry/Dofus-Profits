@@ -34,7 +34,13 @@ def test_publishes_the_message_as_json_to_the_topic(post: MagicMock) -> None:
         "Título",
         "Preços de ferreiro extraídos",
     )
+    assert body["priority"] == 3  # ntfy's default: nothing waits for the player
     assert post.call_args.kwargs["timeout"] > 0
+
+
+def test_a_notification_that_waits_for_the_player_alerts_the_phone(post: MagicMock) -> None:
+    send_notification(**MESSAGE, urgent=True)
+    assert post.call_args.kwargs["json"]["priority"] == 4
 
 
 def test_uses_the_players_own_server(post: MagicMock) -> None:

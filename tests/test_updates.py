@@ -27,7 +27,7 @@ from app.models.io_utils import save_data
 from app.models.price_book import PriceBook
 from app.models.profession import Profession
 from app.services import automation
-from app.services.market_reading import NOT_FOUND, Reading, price
+from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
@@ -170,7 +170,7 @@ def _many(count: int) -> dict[str, int | Reading]:
 
 
 @pytest.mark.parametrize("count, sent", [(updates.NOTIFY_AFTER_READS, False), (updates.NOTIFY_AFTER_READS + 1, True)])
-def test_the_e_mail_goes_after_more_than_20_readings(data: Profession, count: int, sent: bool) -> None:
+def test_the_notification_goes_after_more_than_20_readings(data: Profession, count: int, sent: bool) -> None:
     market = _many(count)
     fake = FakeUpdateIO(market)
 
@@ -182,13 +182,13 @@ def test_the_e_mail_goes_after_more_than_20_readings(data: Profession, count: in
         policy=OPTION5_POLICY,
         blacklist=[],
         io=fake.io(),
-        notification=NOTE,
+        notification=lambda report: NOTE,
     )
 
     assert (NOTE in fake.steps) is sent
 
 
-def test_no_e_mail_when_nothing_was_really_read(data: Profession) -> None:
+def test_no_notification_when_nothing_was_really_read(data: Profession) -> None:
     market = _many(updates.NOTIFY_AFTER_READS + 1)
     fake = FakeUpdateIO(market, accept_manual=False)
     fake.desktop.problem_list = ["sem Tesseract"]  # automation unavailable: every name goes to typing
@@ -201,17 +201,102 @@ def test_no_e_mail_when_nothing_was_really_read(data: Profession) -> None:
         policy=OPTION5_POLICY,
         blacklist=[],
         io=fake.io(),
-        notification=NOTE,
+        notification=lambda report: NOTE,
     )
 
     assert NOTE not in fake.steps and "unavailable" in fake.steps
 
 
-def test_no_e_mail_without_a_notification(data: Profession) -> None:
+def test_no_notification_without_a_builder(data: Profession) -> None:
     market = _many(updates.NOTIFY_AFTER_READS + 1)
     fake = FakeUpdateIO(market)
     update_market(data.resources, "recursos", market, label="L", policy=OPTION5_POLICY, blacklist=[], io=fake.io())
     assert not [step for step in fake.steps if isinstance(step, Notification)]
+
+
+@pytest.fixture
+def notify_every_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A notification after every market where something was read, to see what each one says."""
+    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
+
+
+def _notifications(fake: FakeUpdateIO) -> list[Notification]:
+    """The notifications sent, in order."""
+    return [step for step in fake.steps if isinstance(step, Notification)]
+
+
+@pytest.mark.usefixtures("notify_every_reading")
+def test_the_notification_says_when_the_next_market_waits_for_the_player(data: Profession) -> None:
+    fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
+
+    update_profits(
+        data, ["Espada", "Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50)
+    )
+
+    first = _notifications(fake)[0]
+    assert first == Notification(
+        subject="Ferreiro: equipamentos craftáveis lidos, aguardando você",
+        text="Equipamentos craftáveis de ferreiro dos níveis 1-50: 1 preço lido, 1 recente mantido.\n"
+        "Aguardando você para abrir o mercado de recursos no jogo.",
+        waiting=True,
+    )
+
+
+@pytest.mark.usefixtures("notify_every_reading")
+def test_the_last_notification_names_the_most_profitable_items(data: Profession) -> None:
+    fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
+
+    update_profits(data, ["Espada", "Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1860 %)
+    assert _notifications(fake)[-1] == Notification(
+        subject="Ferreiro: atualização concluída",
+        text="Recursos de ferreiro: 1 preço lido, 1 recente mantido.\n"
+        "Mais lucrativos:\n"
+        "• Machado: 4.650 de lucro (ROI 1860 %)\n"
+        "• Espada: 632 de lucro (ROI 253 %)",
+    )
+
+
+@pytest.mark.usefixtures("notify_every_reading")
+def test_the_notification_says_when_prices_wait_to_be_typed(data: Profession) -> None:
+    fake = FakeUpdateIO({"Espada": 950, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
+    stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
+
+    update_profits(data, ["Espada", "Machado"], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    first = _notifications(fake)[0]
+    assert first.text == (
+        "Equipamentos craftáveis de ferreiro: 1 preço lido, 1 não lido.\nAguardando você para digitar 1 preço."
+    )
+    assert first.waiting
+
+
+@pytest.mark.usefixtures("notify_every_reading")
+def test_the_notification_counts_suspicious_readings(data: Profession) -> None:
+    fake = FakeUpdateIO({"Espada": 950, "Machado": SUSPICIOUS, "Madeira": 50})
+    stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
+
+    update_profits(data, ["Espada", "Machado"], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    first, last = _notifications(fake)
+    assert first.text.splitlines()[0] == "Equipamentos craftáveis de ferreiro: 1 preço lido, 1 suspeito."
+    assert last.text.splitlines()[-1] == "1 item com cálculo incompleto."  # Machado's price is not trusted
+
+
+@pytest.mark.usefixtures("notify_every_reading")
+def test_the_last_notification_says_when_nothing_is_profitable(data: Profession) -> None:
+    fake = FakeUpdateIO({"Espada": 100, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
+    stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
+
+    update_profits(data, ["Espada", "Machado"], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    last = _notifications(fake)[-1]
+    assert last.text.splitlines()[1:] == [
+        "Nenhum item dá lucro com os preços atuais.",
+        "1 item com cálculo incompleto.",
+    ]
+    assert not last.waiting
 
 
 # ---------------------------------------------------------------- the price update
@@ -233,7 +318,9 @@ def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(da
     assert (data.items.price("Espada"), data.items.price("Machado"), data.resources.price("Madeira")) == (900, 700, 60)
 
 
-def test_option1_e_mails_name_the_profession_and_the_levels(data: Profession, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_option1_notifications_name_the_profession_and_the_levels(
+    data: Profession, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
     fake = FakeUpdateIO({"Machado": 700, "Madeira": 60})
 
@@ -241,17 +328,22 @@ def test_option1_e_mails_name_the_profession_and_the_levels(data: Profession, mo
 
     assert [step for step in fake.steps if isinstance(step, Notification)] == [
         Notification(
-            subject="[Dofus Profits] Preços de equipamentos craftáveis de ferreiro extraídos com sucesso",
-            text="Os preços dos equipamentos craftáveis de ferreiro dos níveis 1-50 foram extraídos com sucesso.",
+            subject="Ferreiro: equipamentos craftáveis lidos, aguardando você",
+            text="Equipamentos craftáveis de ferreiro dos níveis 1-50: 1 preço lido.\n"
+            "Aguardando você para abrir o mercado de recursos no jogo.",
+            waiting=True,
         ),
+        # Machado: 700 - 14 tax - 260 cost = 426 (ROI 164 %)
         Notification(
-            subject="[Dofus Profits] Preços de recursos de ferreiro extraídos com sucesso",
-            text="Os preços dos recursos de ferreiro dos níveis 1-50 foram extraídos com sucesso.",
+            subject="Ferreiro: atualização concluída",
+            text="Recursos de ferreiro dos níveis 1-50: 1 preço lido, 1 recente mantido.\n"
+            "Mais lucrativos:\n"
+            "• Machado: 426 de lucro (ROI 164 %)",
         ),
     ]
 
 
-def test_option1_items_chosen_by_name_have_no_levels_in_the_e_mail(
+def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
     data: Profession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
@@ -260,7 +352,7 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_e_mail(
     update_profits(data, ["Machado"], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
-    assert first.text == "Os preços dos equipamentos craftáveis de ferreiro foram extraídos com sucesso."
+    assert first.text.splitlines()[0] == "Equipamentos craftáveis de ferreiro: 1 preço lido."
 
 
 # ---------------------------------------------------------------- rereading items and resources

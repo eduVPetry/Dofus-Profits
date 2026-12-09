@@ -5,7 +5,9 @@ Each update reads its prices market by market. For one market (``update_market``
 1. the user is told which market to open, and says when it is ready;
 2. the prices are read (``app/controllers/refresh.py``, with the update's policy);
 3. the price update notifies the user after more than ``NOTIFY_AFTER_READS`` readings, so a
-   long run left alone can be checked from elsewhere (only when the prices were really read);
+   long run left alone can be checked from elsewhere (only when the prices were really read).
+   The notification says what was read, whether the program now waits for the player, and,
+   when the update is over, the most profitable items;
 4. the prices that could not be read are offered for typing once the whole market is read,
    so the player can leave the reading running and type them on coming back.
 
@@ -27,11 +29,13 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import Enum
+from functools import partial
 
 from ..models.catalogue import classify_by_market, one_market_per_name
 from ..models.config import Config, Thresholds
 from ..models.dofus_types import ResourceEntry
 from ..models.price_book import AnyPriceBook, PriceBook
+from ..models.pricing import format_kamas
 from ..models.profession import Profession
 from .refresh import (
     OPTION4_POLICY,
@@ -46,6 +50,7 @@ from .refresh import (
 )
 
 NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one market (price update only)
+NOTIFY_BEST_ITEMS = 3  # how many of the most profitable items a finished update's notification names
 
 SELL_PRICE = "Preço de venda"
 BUY_PRICE = "Preço de compra"
@@ -60,10 +65,15 @@ class Stage(Enum):
 
 @dataclass(frozen=True)
 class Notification:
-    """A notification telling the user that a long price update finished."""
+    """A notification telling the user how a long reading went, and whether the program waits for them."""
 
     subject: str
     text: str
+    waiting: bool = False  # the program waits for the player: sent so that the phone alerts them
+
+
+# Builds the notification from what became of the market's names
+NotificationFor = Callable[[RefreshReport], Notification]
 
 
 @dataclass(frozen=True)
@@ -95,7 +105,7 @@ def update_market(
     policy: RefreshPolicy,
     blacklist: Iterable[str],
     io: UpdateIO,
-    notification: Notification | None = None,
+    notification: NotificationFor | None = None,
 ) -> RefreshReport:
     """Read the prices of ``names`` in one market, then offer to type the ones that could not be read."""
     io.go_to_market(category)
@@ -103,20 +113,68 @@ def update_market(
     report = refresh_prices(book, names, blacklist, label=label, category=category, policy=policy, io=refresh_io)
     # Only prices really read count: none are when the automation could not start
     if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
-        io.notify(notification)
+        io.notify(notification(report))
     if report.not_found and io.offer_manual_entry(category):
         enter_manually(book, report.not_found, label, refresh_io, report)
         refresh_io.progress(StepEnded())
     return report
 
 
-def _notification(what: str, profession: str, levels: tuple[int, int] | None) -> Notification:
-    """The notification for the prices of ``what`` (items or ingredients) of a profession."""
+def _count(n: int, one: str, many: str) -> str:
+    """``n`` with the noun in the singular or the plural: "1 preço suspeito", "3 preços suspeitos"."""
+    return f"{n} {one if n == 1 else many}"
+
+
+def _best_items(data: Profession, items: Iterable[str]) -> list[str]:
+    """The lines naming the most profitable of ``items``, and how many could not be valued."""
+    valued = [(item, data.valuation(item)) for item in items]
+    profits = [(item, v.profit, v.roi) for item, v in valued if v.profit is not None]
+    best = sorted(((item, p, r) for item, p, r in profits if p > 0), key=lambda e: (-e[1], e[0]))[:NOTIFY_BEST_ITEMS]
+    lines = []
+    if best:
+        lines.append("Mais lucrativos:")
+        for item, profit, roi in best:
+            roi_text = f" (ROI {roi:.0f} %)" if roi is not None else ""
+            lines.append(f"• {item}: {format_kamas(profit)} de lucro{roi_text}")
+    elif profits:
+        lines.append("Nenhum item dá lucro com os preços atuais.")
+    incomplete = len(valued) - len(profits)
+    if incomplete:
+        lines.append(f"{_count(incomplete, 'item', 'itens')} com cálculo incompleto.")
+    return lines
+
+
+def _notification(
+    report: RefreshReport,
+    *,
+    data: Profession,
+    items: list[str],
+    what: str,
+    levels: tuple[int, int] | None,
+    next_market: str | None,
+) -> Notification:
+    """What the player needs to know, away from the computer, once a market of the price update is read:
+    what was read, whether the program now waits for them and for what, and, at the end, the best items."""
+    profession = data.name.capitalize()
     scope = f" dos níveis {levels[0]}-{levels[1]}" if levels is not None else ""
-    return Notification(
-        subject=f"[Dofus Profits] Preços de {what} de {profession} extraídos com sucesso",
-        text=f"Os preços dos {what} de {profession}{scope} foram extraídos com sucesso.",
-    )
+    counts = [_count(len(report.read), "preço lido", "preços lidos")]
+    if report.cached:
+        counts.append(_count(len(report.cached), "recente mantido", "recentes mantidos"))
+    if report.not_found:
+        counts.append(_count(len(report.not_found), "não lido", "não lidos"))
+    if report.suspicious:
+        counts.append(_count(len(report.suspicious), "suspeito", "suspeitos"))
+    lines = [f"{what.capitalize()} de {data.name}{scope}: {', '.join(counts)}."]
+    if report.not_found:
+        lines.append(f"Aguardando você para digitar {_count(len(report.not_found), 'preço', 'preços')}.")
+    elif next_market is not None:
+        lines.append(f"Aguardando você para abrir o mercado de {next_market} no jogo.")
+    else:
+        return Notification(
+            subject=f"{profession}: atualização concluída",
+            text="\n".join([*lines, *_best_items(data, items)]),
+        )
+    return Notification(subject=f"{profession}: {what} lidos, aguardando você", text="\n".join(lines), waiting=True)
 
 
 def update_profits(
@@ -135,9 +193,16 @@ def update_profits(
         (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, "{} craftáveis"),
         (Stage.INGREDIENTS, data.resources, data.ingredients(items), BUY_PRICE, thresholds.resource_update_hours, "{}"),
     )
-    for stage, book, names, label, max_age_hours, what in steps:
+    by_market = {stage: classify_by_market(names) for stage, _, names, *_ in steps}
+    # The markets in the order they are read, each with the one after it: the notification says
+    # whether the program will wait for the player to open another
+    order = [
+        (stage, category) for stage, markets in by_market.items() for category, to_read in markets.items() if to_read
+    ]
+    next_market = dict(zip(order, [category for _, category in order[1:]] + [None], strict=True))
+    for stage, book, _, label, max_age_hours, what in steps:
         io.stage(stage)
-        for category, to_read in classify_by_market(names).items():
+        for category, to_read in by_market[stage].items():
             if not to_read:
                 continue
             update_market(
@@ -148,7 +213,14 @@ def update_profits(
                 policy=option1_policy(max_age_hours),
                 blacklist=blacklists[category],
                 io=io,
-                notification=_notification(what.format(category), data.name, levels),
+                notification=partial(
+                    _notification,
+                    data=data,
+                    items=items,
+                    what=what.format(category),
+                    levels=levels,
+                    next_market=next_market[stage, category],
+                ),
             )
 
 

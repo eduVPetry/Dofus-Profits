@@ -18,8 +18,9 @@ from ..controllers.refresh import (
     StepEnded,
     TypingNotice,
 )
+from ..models.pricing import format_kamas
 from .refresh_cli import SUSPICIOUS_TEXT
-from .render import format_kamas, format_price
+from .render import format_price
 
 
 def tr(text: str) -> str:

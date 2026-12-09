@@ -22,12 +22,17 @@ log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 15
 TAGS = ["moneybag"]  # the icon ntfy shows next to the message
+# ntfy's priorities: 3 is the default; 4 makes the phone alert the player at once
+DEFAULT_PRIORITY = 3
+URGENT_PRIORITY = 4
 
 
-def send_notification(*, settings: NotificationSettings, title: str, message: str) -> bool:
-    """Publish one message to the topic. Returns True when the server accepted it; logs and returns False otherwise."""
+def send_notification(*, settings: NotificationSettings, title: str, message: str, urgent: bool = False) -> bool:
+    """Publish one message to the topic; ``urgent`` when the program waits for the player.
+    Returns True when the server accepted it; logs and returns False otherwise."""
     # Published as JSON to the server's root, so the title and the message can hold any character
-    body = {"topic": settings.topic, "title": title, "message": message, "tags": TAGS}
+    priority = URGENT_PRIORITY if urgent else DEFAULT_PRIORITY
+    body = {"topic": settings.topic, "title": title, "message": message, "tags": TAGS, "priority": priority}
     try:
         response = requests.post(f"{settings.server}/", json=body, timeout=TIMEOUT_SECONDS)
         response.raise_for_status()
@@ -40,11 +45,13 @@ def send_notification(*, settings: NotificationSettings, title: str, message: st
 _pending: list[threading.Thread] = []
 
 
-def send_notification_in_background(*, settings: NotificationSettings, title: str, message: str) -> threading.Thread:
+def send_notification_in_background(
+    *, settings: NotificationSettings, title: str, message: str, urgent: bool = False
+) -> threading.Thread:
     """Send the notification in a background thread, so the update goes on meanwhile; failures are logged."""
     t = threading.Thread(
         target=send_notification,
-        kwargs={"settings": settings, "title": title, "message": message},
+        kwargs={"settings": settings, "title": title, "message": message, "urgent": urgent},
         daemon=True,  # a hung server must not keep the process alive past wait_for_pending_notifications()
         name="notifier",
     )
