@@ -42,13 +42,14 @@ def _never() -> bool:
 
 # ---------------------------------------------------------------- start
 def test_unavailable_system_sends_nothing_and_touches_nothing() -> None:
-    desktop = FakeDesktop(problem_list=["Tesseract OCR não encontrado"])
+    desktop = FakeDesktop(problem_list=["Tesseract OCR não encontrado", "sem DISPLAY"])
     session, _ = _session(desktop)
 
     with pytest.raises(AutomationUnavailable) as excinfo:
         session.start(_never)
 
-    assert excinfo.value.problems == ["Tesseract OCR não encontrado"]
+    assert excinfo.value.problems == ["Tesseract OCR não encontrado", "sem DISPLAY"]
+    assert str(excinfo.value) == "Tesseract OCR não encontrado; sem DISPLAY"  # as a traceback shows it
     assert not desktop.listening and desktop.clipboard_writes == []
 
 
@@ -228,6 +229,18 @@ def test_session_restores_the_clipboard_and_stops_listening() -> None:
     assert listening_during
     assert not desktop.listening
     assert desktop.clipboard_writes == ["anotação do usuário"]
+
+
+def test_closing_a_session_again_changes_nothing() -> None:
+    desktop = FakeDesktop(clipboard="anotação do usuário")
+    session, _ = _session(desktop)
+    session.start(_never)
+
+    session.close()
+    session.close()
+
+    assert not desktop.listening
+    assert desktop.clipboard_writes == ["anotação do usuário"]  # put back once, not emptied after
 
 
 def test_session_cleans_up_after_an_abort() -> None:

@@ -187,6 +187,19 @@ def test_ranking_entries_list_stored_items_and_set_apart_unknown_levels() -> Non
     assert unknown_level == [Row(FACA, "Faca", None, data.valuation(FACA))]
 
 
+def test_the_ranking_lists_only_the_items_with_a_price_record_unless_asked_for_every_recipe() -> None:
+    data = _setup(
+        {ESPADA: {"recipe": {FERRO: 2}}, MACHADO: {"recipe": {FERRO: 3}}},  # Machado: no price record
+        {ESPADA: {"sell_price": 1000}},
+        {FERRO: {"price": 100}},
+    )
+
+    ranking = data.ranking(sort_by_number(1))  # as the terminal asks for it
+
+    assert [row.name for row in ranking.ranked] == ["Espada"]
+    assert ranking.incomplete == [] and ranking.unknown_level == []
+
+
 def test_items_of_equal_value_are_ranked_from_a_to_z_read_from_the_best() -> None:
     same = {"recipe": {FERRO: 1}}
     price = {"sell_price": 1000}
