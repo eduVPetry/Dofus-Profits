@@ -449,7 +449,7 @@ def test_option1_shows_incomplete_calculation_when_an_ingredient_price_is_unknow
 
     shown = parse_items(app.displayed[-1])["Espada"]
     assert (shown.sell_price, shown.craft_cost, shown.profit) == (1000, None, None)
-    assert shown.missing == ["Madeira"]
+    assert shown.missing == ["[Madeira]"]
 
 
 def test_option1_skipped_blacklisted_price_stays_unknown(app: App) -> None:
@@ -484,7 +484,7 @@ def test_option2_incomplete_items_are_listed_after_profit_rankings(mixed: App, s
     mixed.run(terminal_options.option2, ["1", sort_option, "1-200"])
 
     assert split_ranking(mixed.displayed[-1]) == (["Espada"], ["Machado"])
-    assert parse_items(mixed.displayed[-1])["Machado"].missing == ["Couro"]
+    assert parse_items(mixed.displayed[-1])["Machado"].missing == ["[Couro]"]
 
 
 def test_option2_level_sort_keeps_incomplete_items_in_place(mixed: App) -> None:
