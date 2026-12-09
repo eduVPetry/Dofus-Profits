@@ -8,6 +8,7 @@ import sys
 import pyperclip
 import pytest
 
+from app.models.i18n import _
 from app.services import clipboard
 
 LINUX_ONLY = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
@@ -38,7 +39,7 @@ def test_x_clipboard_needed(monkeypatch: pytest.MonkeyPatch, wayland: bool, disp
 def test_missing_xclip_is_reported_under_wayland(monkeypatch: pytest.MonkeyPatch) -> None:
     _session(monkeypatch, wayland=True, display=True)
     monkeypatch.setattr(shutil, "which", lambda name: None)
-    assert clipboard.problem() == clipboard.XCLIP_MISSING
+    assert clipboard.problem() == _(clipboard.XCLIP_MISSING)
 
 
 def test_no_problem_outside_wayland(monkeypatch: pytest.MonkeyPatch) -> None:

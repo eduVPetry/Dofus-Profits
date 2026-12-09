@@ -28,12 +28,12 @@ def server_name(text: str) -> str:
     if not name or len(name) > MAX_NAME_LENGTH or _NAME.fullmatch(name) is None:
         raise ServerRefused(
             _(
-                "Nome de servidor inválido: use letras e números, com um espaço ou hífen entre as palavras, "
-                "até {max} caracteres."
+                "Invalid server name: use letters and digits, with one space or hyphen between words, up to "
+                "{max} characters."
             ).format(max=MAX_NAME_LENGTH)
         )
     if name in _RESERVED:
-        raise ServerRefused(_("O nome {0} não pode ser usado: o Windows o reserva.").format(text.strip()))
+        raise ServerRefused(_("The name {0} cannot be used: Windows reserves it.").format(text.strip()))
     return name
 
 

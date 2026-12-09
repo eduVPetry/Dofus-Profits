@@ -26,7 +26,7 @@ def add_server(config: Config, text: str) -> str:
     Raises ``ServerRefused`` for a name that cannot be used or is already on the list."""
     name = server_name(text)
     if name in (server.lower() for server in config.servers):
-        raise ServerRefused(_("{0} já está na lista de servidores.").format(server_label(name)))
+        raise ServerRefused(_("{0} is already on the server list.").format(server_label(name)))
     config.servers.append(name)
     try:
         save_state(config)
@@ -40,7 +40,7 @@ def remove_server(config: Config, server: str) -> None:
     """Take ``server`` off the list and save it; its prices are left where they are. Raises
     ``ServerRefused`` for the only server left: the program needs one."""
     if len(config.servers) <= 1:
-        raise ServerRefused(_("O único servidor da lista não pode ser removido."))
+        raise ServerRefused(_("The only server on the list cannot be removed."))
     position = config.servers.index(server)
     config.servers.remove(server)
     try:

@@ -1,8 +1,8 @@
 """The interface's language: every text the player reads goes through ``_`` (or ``ngettext`` when it
-counts something, ``pgettext`` when the same Portuguese means two things).
+counts something, ``pgettext`` when the same English means two things).
 
-The texts are written in Portuguese, which is also what is shown when a text has no translation.
-The other languages' translations are in ``app/locale/<language>/LC_MESSAGES/dofus_profits.po``,
+The texts are written in English, which is also what is shown when a text has no translation.
+The other languages' translations, Portuguese included, are in ``app/locale/<language>/LC_MESSAGES/dofus_profits.po``,
 compiled to the ``.mo`` file beside it; ``scripts/translations.py`` extracts the texts and compiles
 them. A text that must be written before the language is known (a constant) is marked with ``N_``,
 which only marks it, and translated with ``_`` where it is shown.
@@ -17,7 +17,7 @@ from __future__ import annotations
 import gettext
 from pathlib import Path
 
-# Each named in itself; Portuguese by default, the language the texts are written in
+# Each named in itself
 INTERFACE_LANGUAGES: dict[str, str] = {
     "pt": "Português",
     "en": "English",
@@ -25,22 +25,23 @@ INTERFACE_LANGUAGES: dict[str, str] = {
     "es": "Español",
     "de": "Deutsch",
 }
-INTERFACE_LANGUAGE_DEFAULT = "pt"
+INTERFACE_LANGUAGE_DEFAULT = "en"  # the language a new player starts in
+SOURCE_LANGUAGE = "en"  # the language the texts are written in: it needs no translation
 
 DOMAIN = "dofus_profits"
 LOCALE_DIR = Path(__file__).resolve().parent.parent / "locale"
 
 _translations: gettext.NullTranslations = gettext.NullTranslations()
-_language = INTERFACE_LANGUAGE_DEFAULT
+_language = SOURCE_LANGUAGE
 
 
 def set_language(language: str) -> None:
     """Show the interface in ``language`` from now on (one of ``INTERFACE_LANGUAGES``). A language
-    whose translations are missing shows the texts in Portuguese."""
+    whose translations are missing shows the texts in English."""
     global _translations, _language
     if language not in INTERFACE_LANGUAGES:
         raise ValueError(f"not an interface language: {language!r}")
-    if language == INTERFACE_LANGUAGE_DEFAULT:
+    if language == SOURCE_LANGUAGE:
         _translations = gettext.NullTranslations()
     else:
         _translations = gettext.translation(DOMAIN, LOCALE_DIR, languages=[language], fallback=True)
@@ -58,7 +59,7 @@ def _(text: str) -> str:
 
 
 def ngettext(singular: str, plural: str, n: int) -> str:
-    """The text for ``n`` things, in the interface's language: ``singular`` for 1 in Portuguese."""
+    """The text for ``n`` things, in the interface's language: ``singular`` for 1 in English."""
     return _translations.ngettext(singular, plural, n)
 
 

@@ -38,8 +38,8 @@ KEY_ESC, KEY_LEFTCTRL, KEY_A, KEY_V = 1, 29, 30, 47
 def uinput_missing() -> str:
     """Why the virtual mouse and keyboard cannot be made: no access to the kernel's device."""
     return _(
-        "sem acesso a {path}: em Wayland o mouse e o teclado são simulados por um dispositivo virtual "
-        "do kernel (no Fedora o usuário na frente do computador já tem acesso)"
+        "no access to {path}: on Wayland the mouse and keyboard are simulated by a virtual kernel "
+        "device (on Fedora the user at the computer already has access)"
     ).format(path=UINPUT_PATH)
 
 

@@ -154,7 +154,7 @@ def wrong_item(title: str) -> Reading:
     shown = " ".join(title.split())
     return Reading(
         Outcome.NOT_FOUND,
-        note=_('item aberto: "{title}"').format(title=shown) if shown else _("título do item ilegível"),
+        note=_('item opened: "{title}"').format(title=shown) if shown else _("item title unreadable"),
     )
 
 

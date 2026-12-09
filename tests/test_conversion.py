@@ -34,10 +34,10 @@ T1 = "2026-12-01T10:00:00"
 ESPADA, FERRO, PO_RESOURCE, PO_CONSUMABLE = 10, 100, 104, 105
 
 CATALOGUE: dict[ItemId, GameItem] = {
-    ESPADA: {"name": "Espada", "market": "equipamentos", "level": 10},
-    FERRO: {"name": "Ferro", "market": "recursos"},
-    PO_RESOURCE: {"name": "Pó", "market": "recursos"},
-    PO_CONSUMABLE: {"name": "Pó", "market": "consumíveis"},  # neither Pó is an ingredient: which one?
+    ESPADA: {"name": "Espada", "market": "equipment", "level": 10},
+    FERRO: {"name": "Ferro", "market": "resources"},
+    PO_RESOURCE: {"name": "Pó", "market": "resources"},
+    PO_CONSUMABLE: {"name": "Pó", "market": "consumables"},  # neither Pó is an ingredient: which one?
 }
 RECIPES: dict[ItemId, IdRecipeEntry] = {ESPADA: {"recipe": {FERRO: 3}}}
 
@@ -45,12 +45,12 @@ RECIPES: dict[ItemId, IdRecipeEntry] = {ESPADA: {"recipe": {FERRO: 3}}}
 def _write_game() -> None:
     """The catalogue and recipes by id, as a download writes them."""
     save_by_id(CATALOGUE, get_game_items_path())
-    save_by_id(RECIPES, get_game_recipes_path("ferreiro"))
+    save_by_id(RECIPES, get_game_recipes_path("smith"))
 
 
 def _write_old(server: str = SERVER) -> None:
     """A server's prices saved by name, as before the switch: one name no item has, one that two items have."""
-    save_data({"Espada": {"sell_price": 900, "time_updated": T1}}, get_profession_path(server, "ferreiro"))
+    save_data({"Espada": {"sell_price": 900, "time_updated": T1}}, get_profession_path(server, "smith"))
     save_data(
         {"Ferro": {"price": 10, "time_updated": T1}, "Fero": {"price": 1}, "Pó": {"price": 3}},
         get_resources_path(server),
@@ -72,7 +72,7 @@ def _config() -> Config:
     """A configuration whose recipes were never downloaded."""
     return Config(
         servers=[SERVER],
-        professions=["ferreiro"],
+        professions=["smith"],
         thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
     )
 

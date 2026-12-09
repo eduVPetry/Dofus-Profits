@@ -263,13 +263,13 @@ def move_mouse_with_randomness(target: Target, duration: float) -> None:
 
 # ---------------------------------------------------------------- one item
 # Why no price was read, in Portuguese; told to the player in the interface's language (``_not_found``)
-MARKET_NOT_FOUND = N_("mercado não encontrado na tela")
-NO_SEARCH_RESULT = N_("a busca não encontrou nenhum item")
-NO_PRICE_PANEL = N_("a janela de preços do item não abriu")
-NOT_FOR_SALE = N_("o item não está à venda no momento")
-UNREADABLE_PRICES = N_("preços ilegíveis")
-NO_OFFERS = N_("nenhuma oferta em nenhum lote")
-ONE_DIGIT_PRICE = N_("preço ilegível ou de um dígito")
+MARKET_NOT_FOUND = N_("market not found on screen")
+NO_SEARCH_RESULT = N_("the search found no item")
+NO_PRICE_PANEL = N_("the item's price window did not open")
+NOT_FOR_SALE = N_("the item is not for sale at the moment")
+UNREADABLE_PRICES = N_("unreadable prices")
+NO_OFFERS = N_("no offer in any lot")
+ONE_DIGIT_PRICE = N_("price unreadable or of one digit")
 
 
 def _open_item(language: str) -> tuple[Img, str | None]:
@@ -448,7 +448,7 @@ def _read_item(name: str, language: str, read_prices: PriceRule) -> Reading:
         rows = find_price_rows(shot)
         title, matches = _read_title(name, language, shot, rows[0])
         price_texts, prices = read_prices(shot, rows)
-        texts = [("título", title), *price_texts]
+        texts = [("title", title), *price_texts]
         # Another item opened (or the title was not read): its prices are not this one's
         reading = prices if matches else wrong_item(title)
     _debug_save(name, shot, texts, reading)
@@ -474,7 +474,7 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
-        return [("lotes", "nenhuma oferta")], _not_found(NO_OFFERS)
+        return [("lots", "no offer")], _not_found(NO_OFFERS)
     read = _ocr_cells([cell(row).crop(shot) for row in offered for cell in (lot_cell, price_cell)])
     texts = list(zip(read[::2], read[1::2], strict=True))  # (lot, price) of each row
     lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]

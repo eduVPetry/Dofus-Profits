@@ -15,9 +15,9 @@ ITEM_COLOR = "#00AAFF"
 PROFIT_COLOR = "#00FF00"
 LOSS_COLOR = "#FF0000"
 INCOMPLETE_COLOR = "#FF8C00"
-UNKNOWN = N_("desconhecido")  # a price or level not known; shown as _(UNKNOWN)
-INCOMPLETE_HEADER = N_("========== Cálculo incompleto (fora da classificação) ==========")
-UNKNOWN_LEVEL_HEADER = N_("========== Nível desconhecido (fora da classificação e do filtro de nível) ==========")
+UNKNOWN = N_("unknown")  # a price or level not known; shown as _(UNKNOWN)
+INCOMPLETE_HEADER = N_("========== Incomplete calculation (not ranked) ==========")
+UNKNOWN_LEVEL_HEADER = N_("========== Unknown level (not ranked, not filtered by level) ==========")
 
 
 def bracketed(name: str) -> str:
@@ -32,12 +32,12 @@ def format_price(value: int | None) -> str:
 
 def missing_inputs(valuation: Valuation) -> list[str]:
     """Human-readable list of what is missing for a complete calculation. An ingredient whose
-    price is missing is listed by its name alone, in brackets: "faltando: [Aveia], [Menta selvagem]"."""
+    price is missing is listed by its name alone, in brackets: "missing: [Oats], [Wild Mint]"."""
     missing: list[str] = []
     if valuation.sell_price is None:
-        missing.append(_("preço de venda"))
+        missing.append(_("sell price"))
     if valuation.recipe_unknown:
-        missing.append(_("receita"))
+        missing.append(_("recipe"))
     missing.extend(bracketed(name) for name in valuation.missing_ingredients)
     return missing
 
@@ -46,17 +46,17 @@ def render_item(name: str, level: int | None, valuation: Valuation) -> str:
     """One item as the terminal shows it: level, prices, profit and ROI, or what is missing."""
     # escape() keeps names that look like Rich tags (e.g. "bold") visible instead of styling the text
     shown_level = _(UNKNOWN) if level is None else level
-    title = f"[{ITEM_COLOR}]{escape(f'[{name}]')}[/{ITEM_COLOR}] " + _("(Nível {level})").format(level=shown_level)
+    title = f"[{ITEM_COLOR}]{escape(f'[{name}]')}[/{ITEM_COLOR}] " + _("(Level {level})").format(level=shown_level)
     lines = [
         title,
-        _("Preço de Venda: {price}").format(price=format_price(valuation.sell_price)),
-        _("Custo de Craft: {price}").format(price=format_price(valuation.craft_cost)),
+        _("Sell price: {price}").format(price=format_price(valuation.sell_price)),
+        _("Craft cost: {price}").format(price=format_price(valuation.craft_cost)),
     ]
     profit = valuation.profit
     if profit is None:
-        incomplete = f"[{INCOMPLETE_COLOR}]{escape(_('cálculo incompleto'))}[/{INCOMPLETE_COLOR}]"
+        incomplete = f"[{INCOMPLETE_COLOR}]{escape(_('incomplete calculation'))}[/{INCOMPLETE_COLOR}]"
         lines.append(
-            _("Lucro: {incomplete} (faltando: {missing})").format(
+            _("Profit: {incomplete} (missing: {missing})").format(
                 incomplete=incomplete, missing=escape(", ".join(missing_inputs(valuation)))
             )
         )
@@ -65,9 +65,9 @@ def render_item(name: str, level: int | None, valuation: Valuation) -> str:
         roi = valuation.roi
         amount = f"[{color}]{format_kamas(profit)}[/{color}]"
         if roi is None:
-            lines.append(_("Lucro: {profit} Kamas").format(profit=amount))
+            lines.append(_("Profit: {profit} Kamas").format(profit=amount))
         else:
-            lines.append(_("Lucro: {profit} Kamas (ROI: {roi}%)").format(profit=amount, roi=format_decimal(roi, 2)))
+            lines.append(_("Profit: {profit} Kamas (ROI: {roi}%)").format(profit=amount, roi=format_decimal(roi, 2)))
     return "\n".join(lines)
 
 

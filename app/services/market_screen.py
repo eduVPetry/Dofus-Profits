@@ -41,8 +41,8 @@ TITLE_SPAN_Y = (-4.6, -3.6)
 # the rows down: their title is this many row heights higher still (reads from -0.45
 # to -0.7 on a Fedora capture of Boonihime).
 SET_LINE_SHIFT = -0.56
-# "Preço médio" has a chart button, taller than the text, except for an item never sold
-# ("Preço médio: 0"): without it the lines are shorter, so the rows come up and the title is
+# "Average price" has a chart button, taller than the text, except for an item never sold
+# ("Average price: 0"): without it the lines are shorter, so the rows come up and the title is
 # this many row heights lower from them. Measured on Fedora captures:
 # Gorro do Gluende, a set item, read from -5.05 to -4.70 without the button, against -5.30 to
 # -4.90 for set items with it; its title was read as "Gorro do Eluende" and the item refused.

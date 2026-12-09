@@ -49,15 +49,15 @@ PA_LOW, PA_HIGH = 8, 7  # two resources named Pá, of levels 10 and 20
 CATALOGUE = GameItems(
     {
         **{
-            item: {"name": name, "market": "recursos"}
+            item: {"name": name, "market": "resources"}
             for item, name in zip(
                 (ANTIGO, BLOQUEADO, FRESCO, NOVO, RARO, VELHO),
                 ("Antigo", "Bloqueado", "Fresco", "Novo", "Raro", "Velho"),
                 strict=True,
             )
         },
-        PA_LOW: {"name": "Pá", "market": "recursos", "level": 10},
-        PA_HIGH: {"name": "Pá", "market": "recursos", "level": 20},
+        PA_LOW: {"name": "Pá", "market": "resources", "level": 10},
+        PA_HIGH: {"name": "Pá", "market": "resources", "level": 20},
     }
 )
 
@@ -132,7 +132,7 @@ class FakeIO:
 @pytest.fixture
 def book(tmp_path: Path) -> PriceBook[ResourceEntry]:
     """A resource price book with prices of different ages."""
-    path = tmp_path / "recursos.json"
+    path = tmp_path / "resources.json"
     save_by_id(
         {
             FRESCO: {"price": 10, "time_updated": (NOW - timedelta(minutes=30)).isoformat()},
@@ -157,7 +157,7 @@ def _run(
         blacklist,
         catalogue=CATALOGUE,
         label="Preço de compra",
-        category="recursos",
+        category="resources",
         policy=policy,
         io=io.io(),
     )
@@ -272,7 +272,7 @@ def test_with_reading_off_every_stale_price_is_typed_and_the_game_is_not_touched
     assert report.automated == [] and report.not_found == []  # nothing to offer afterwards
     label = "Preço de compra"
     assert io.events == [
-        TypingNotice("recursos"),
+        TypingNotice("resources"),
         ItemStarted(1, 3, label, "Fresco"),
         PriceKept("Fresco", 10),  # recent: kept, as when reading (the price update)
         ItemStarted(2, 3, label, "Novo"),
@@ -343,7 +343,7 @@ def test_answers_given_all_at_once_are_stored_by_name(book: PriceBook[ResourceEn
         (),
         catalogue=CATALOGUE,
         label="Preço de compra",
-        category="recursos",
+        category="resources",
         policy=option1_policy(2),
         io=_all_at_once(io, ask),
     )
@@ -366,7 +366,7 @@ def test_a_price_turning_old_while_the_list_is_filled_does_not_shift_the_answers
         (),
         catalogue=CATALOGUE,
         label="Preço de compra",
-        category="recursos",
+        category="resources",
         policy=option1_policy(2),
         io=_all_at_once(io, ask),
     )
@@ -399,7 +399,7 @@ def test_the_terminal_copies_each_name_just_before_asking_it(monkeypatch: pytest
 
 
 def test_the_terminal_says_that_reading_is_off(capsys: pytest.CaptureFixture[str]) -> None:
-    refresh_cli.show(TypingNotice("equipamentos"))
+    refresh_cli.show(TypingNotice("equipment"))
     assert capsys.readouterr().out == "Leitura automática de preços desligada: digite os preços dos equipamentos.\n"
 
 
@@ -482,7 +482,7 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
 
     label = "Preço de compra"
     assert io.events == [
-        BlacklistNotice("recursos"),
+        BlacklistNotice("resources"),
         ItemStarted(1, 1, label, "Bloqueado"),
         StepEnded(),
         ItemStarted(1, 4, label, "Fresco"),
@@ -507,7 +507,7 @@ def test_names_kept_without_a_session_are_counted_too(book: PriceBook[ResourceEn
 
     label = "Preço de compra"
     assert io.events == [
-        BlacklistNotice("recursos"),
+        BlacklistNotice("resources"),
         ItemStarted(1, 1, label, "Velho"),
         PriceKept("Velho", 20),
         StepEnded(),
@@ -523,7 +523,7 @@ def test_names_kept_without_a_session_are_counted_too(book: PriceBook[ResourceEn
 @pytest.mark.parametrize(
     "event, line",
     [
-        (BlacklistNotice("recursos"), "Alguns recursos estão na blacklist e precisam ser atualizados manualmente.\n"),
+        (BlacklistNotice("resources"), "Alguns recursos estão na blacklist e precisam ser atualizados manualmente.\n"),
         (PriceNotFound("Ferro", None), "não encontrado\n"),
         (PriceNotFound("Ferro", 'item aberto: "Ferro velho"'), 'não encontrado (item aberto: "Ferro velho")\n'),
         (PriceKept("Ferro", None), "desconhecido\n"),

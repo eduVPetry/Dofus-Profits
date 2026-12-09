@@ -27,9 +27,14 @@ from .game_items import GameItems
 from .game_recipes import every_ingredient, read_recipes_by_id
 from .i18n import _
 from .io_utils import load_items, load_resources, save_by_id
-from .path_utils import get_prices_dir, get_servers_dir
-
-RESOURCES_FILE = "recursos.json"
+from .path_utils import (
+    LEGACY_RESOURCES_FILE,
+    RESOURCES_FILE,
+    get_prices_dir,
+    get_servers_dir,
+    legacy_profession_file,
+)
+from .professions import LEGACY_PROFESSION_NAMES
 
 # Stored by older versions and never read (always computed from the current prices): not copied
 UNUSED_ITEM_FIELDS = ("craft_cost", "profit", "roi")
@@ -81,7 +86,7 @@ def match_prices(
         for name, entry in prices.items():
             item_id, matches = _the_one(name, crafted, catalogue)
             if item_id is None:
-                copy.left_out.append(LeftOut(f"{profession}.json", name, matches))
+                copy.left_out.append(LeftOut(legacy_profession_file(profession), name, matches))
                 continue
             copied[item_id] = cast(ItemEntry, {k: v for k, v in entry.items() if k not in UNUSED_ITEM_FIELDS})
         copy.items[profession] = copied
@@ -90,7 +95,7 @@ def match_prices(
     for name, resource in old_resources.items():
         item_id, matches = _the_one(name, ingredients, catalogue)
         if item_id is None:
-            copy.left_out.append(LeftOut(RESOURCES_FILE, name, matches))
+            copy.left_out.append(LeftOut(LEGACY_RESOURCES_FILE, name, matches))
         else:
             copy.resources[item_id] = resource
     return copy
@@ -109,10 +114,15 @@ def servers_to_copy() -> list[str]:
 
 
 def read_old_prices(server: str) -> tuple[dict[str, dict[str, ItemEntry]], dict[str, ResourceEntry]]:
-    """A server's prices in the old form: profession -> name -> record, and the resources'."""
+    """A server's prices in the old form: profession -> name -> record, and the resources'. The old
+    files have the professions' Portuguese names; the professions are given by their current ones."""
     folder = get_servers_dir() / server
-    items = {path.stem: load_items(path) for path in sorted(folder.glob("*.json")) if path.name != RESOURCES_FILE}
-    return items, load_resources(folder / RESOURCES_FILE)
+    items = {
+        LEGACY_PROFESSION_NAMES.get(path.stem, path.stem): load_items(path)
+        for path in sorted(folder.glob("*.json"))
+        if path.name != LEGACY_RESOURCES_FILE
+    }
+    return items, load_resources(folder / LEGACY_RESOURCES_FILE)
 
 
 def copy_server(server: str, catalogue: GameItems) -> list[LeftOut]:
@@ -122,16 +132,17 @@ def copy_server(server: str, catalogue: GameItems) -> list[LeftOut]:
     already copied, and ``DataFileError`` when an old file cannot be read: nothing is written then.
     """
     if not len(catalogue):
-        raise CopyError(_("o catálogo por id ainda não foi baixado"))
+        raise CopyError(_("the catalogue by id has not been downloaded yet"))
     final = get_prices_dir() / server
     if final.exists():
-        raise CopyError(_("os preços de {server} já foram copiados: {path}").format(server=server, path=final))
+        raise CopyError(_("the prices of {server} were already copied: {path}").format(server=server, path=final))
     old_items, old_resources = read_old_prices(server)
     copy = match_prices(old_items, old_resources, catalogue, read_recipes_by_id())
 
-    partial = get_prices_dir() / f".{server}.parcial"  # this copy's own work folder, never the player's data
-    if partial.exists():
-        shutil.rmtree(partial)  # a copy stopped halfway before: started again from the old files
+    partial = get_prices_dir() / f".{server}.partial"  # this copy's own work folder, never the player's data
+    for stopped in (partial, get_prices_dir() / f".{server}.parcial"):  # the latter: as older versions named it
+        if stopped.exists():
+            shutil.rmtree(stopped)  # a copy stopped halfway before: started again from the old files
     partial.mkdir(parents=True)
     for profession, prices in copy.items.items():
         save_by_id(prices, partial / f"{profession}.json")

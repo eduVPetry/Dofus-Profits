@@ -24,11 +24,11 @@ ITEMS = {
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
     """The test server with items chosen so that every sort gives a different order."""
     app = App(monkeypatch)
-    app.write_recipes("ferreiro", {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()})
+    app.write_recipes("smith", {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()})
     app.write_resources({"Ferro": {"price": 1, "time_updated": ts(1)}})
     # Stored records as the current code writes them (derived fields included)
     app.write_items(
-        "ferreiro",
+        "smith",
         {
             n: {
                 "sell_price": sell,

@@ -3,7 +3,7 @@
 Everything lives under one *data root* with the repository layout:
 
     <root>/data/game/items.json, recipes/<profession>.json   (the catalogue and recipes, by item id)
-    <root>/data/prices/<server>/<profession>.json, recursos.json   (the prices, by item id)
+    <root>/data/prices/<server>/<profession>.json, resources.json   (the prices, by item id)
     <root>/config/config.yaml, local.yaml, state.yaml
 
 The old form, by item name, is never written: ``data/servers/`` is read only to convert a server's
@@ -25,6 +25,7 @@ from pathlib import Path
 
 from .i18n import _
 from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+from .professions import LEGACY_PROFESSION_NAMES
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.py -> the repository
@@ -40,8 +41,21 @@ DATA_DIR = Path("data")
 OLD_DATA_DIR = Path("app")  # where the data folders were before they moved to data/
 DATA_FOLDERS = ("servers", "recipes", "game_data")
 
+RESOURCES_FILE = "resources.json"  # a server's resource prices, beside its professions' files
+LEGACY_RESOURCES_FILE = "recursos.json"  # the same file, as older versions named it
+_LEGACY_FILE_STEMS = {profession: legacy for legacy, profession in LEGACY_PROFESSION_NAMES.items()}
 
-class DataNotMovedError(Exception):
+
+def legacy_profession_file(profession: str) -> str:
+    """The name older versions gave a profession's file (``smith`` -> ``ferreiro.json``)."""
+    return f"{_LEGACY_FILE_STEMS.get(profession, profession)}.json"
+
+
+class DataLayoutError(Exception):
+    """The data is not laid out as this version reads it, and the player must act before it starts."""
+
+
+class DataNotMovedError(DataLayoutError):
     """Data is still in its old place (``app/``), where the program no longer looks."""
 
     def __init__(self, folders: list[Path]) -> None:
@@ -49,11 +63,12 @@ class DataNotMovedError(Exception):
         listed = "\n".join(f"  {folder}" for folder in folders)
         super().__init__(
             _(
-                "Os dados do programa agora ficam na pasta data/ (antes ficavam em app/), "
-                "mas ainda há dados no lugar antigo:\n{folders}\n"
-                "Mova cada uma dessas pastas para data/ (por exemplo, app/servers para data/servers) "
-                "e abra o programa de novo. Nenhum arquivo foi alterado. "
-                "Se quiser, faça antes um backup: python scripts/backup_data.py"
+                "The program's data now lives in the data/ folder (it was in app/ before), but there is "
+                "still data in the old place:\n"
+                "{folders}\n"
+                "Move each of these folders to data/ (for example, app/servers to data/servers) and open "
+                "the program again. No file was changed. If you like, make a backup first: python "
+                "scripts/backup_data.py"
             ).format(folders=listed)
         )
 
@@ -77,13 +92,14 @@ def get_absolute_path(relative: Path) -> Path:
 
 
 def get_profession_path(server: str, profession: str) -> Path:
-    """A profession's item prices on a server, by item name (the old form, read only to convert them)."""
-    return get_absolute_path(DATA_DIR / "servers" / server / f"{profession}.json")
+    """A profession's item prices on a server, by item name (the old form, read only to convert them).
+    Its file keeps the profession's old Portuguese name."""
+    return get_absolute_path(DATA_DIR / "servers" / server / legacy_profession_file(profession))
 
 
 def get_resources_path(server: str) -> Path:
     """A server's resource prices, by item name (the old form, read only to convert them)."""
-    return get_absolute_path(DATA_DIR / "servers" / server / "recursos.json")
+    return get_absolute_path(DATA_DIR / "servers" / server / LEGACY_RESOURCES_FILE)
 
 
 def get_game_dir() -> Path:
@@ -126,7 +142,7 @@ def get_item_prices_path(server: str, profession: str) -> Path:
 
 def get_resource_prices_path(server: str) -> Path:
     """A server's resource prices, by item id."""
-    return get_prices_dir() / server / "recursos.json"
+    return get_prices_dir() / server / RESOURCES_FILE
 
 
 def get_config_path() -> Path:
