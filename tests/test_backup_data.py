@@ -1,4 +1,5 @@
-"""The backup script: every file copied and verified, never over an existing folder."""
+"""The backup (``app/models/backup.py``) and its script: every file copied and verified, never over
+an existing folder."""
 
 from __future__ import annotations
 
@@ -8,6 +9,10 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
+from flow_harness import NOW, FakeClock
+
+from app.models import backup as backup_data
+from app.models import clock
 
 _SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "backup_data.py"
 
@@ -21,7 +26,7 @@ def _load_module() -> ModuleType:
     return module
 
 
-backup_data = _load_module()
+backup_script = _load_module()
 
 
 def _make_repo(root: Path) -> Path:
@@ -92,3 +97,61 @@ def test_backup_refuses_when_there_is_no_data(tmp_path: Path) -> None:
     with pytest.raises(backup_data.BackupError):
         backup_data.backup(empty_repo, tmp_path / "dest")
     assert not (tmp_path / "dest").exists()
+
+
+def test_backup_now_names_the_folder_after_the_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = _make_repo(tmp_path)
+    monkeypatch.setenv("DOFUS_PROFITS_DATA", str(repo))
+    monkeypatch.setattr(clock, "now", FakeClock(NOW))
+
+    dest, manifest = backup_data.backup_now(tmp_path / "backups")
+
+    assert dest == tmp_path / "backups" / NOW.strftime("%Y%m%d-%H%M%S")
+    assert "data/servers/draco/recursos.json" in manifest and (dest / "MANIFEST.json").is_file()
+
+
+def test_the_script_backs_up_to_the_folder_given(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DOFUS_PROFITS_DATA", str(_make_repo(tmp_path)))
+
+    assert backup_script.main(["--dest", str(tmp_path / "chosen")]) == 0
+
+    assert (tmp_path / "chosen" / "data/servers/draco/recursos.json").is_file()
+    assert "Backup concluído: 4 arquivo(s) verificados" in capsys.readouterr().out
+
+
+def test_the_script_backs_up_under_the_default_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DOFUS_PROFITS_DATA", str(_make_repo(tmp_path)))
+    monkeypatch.setattr(backup_script, "DEFAULT_BACKUP_ROOT", tmp_path / "home-backups")
+
+    assert backup_script.main([]) == 0
+
+    assert len(list((tmp_path / "home-backups").iterdir())) == 1
+
+
+def test_the_script_reports_a_refused_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = _make_repo(tmp_path)
+    monkeypatch.setenv("DOFUS_PROFITS_DATA", str(repo))
+
+    assert backup_script.main(["--dest", str(repo / "inside")]) == 1
+
+    assert "Backup não realizado: O destino do backup não pode ficar dentro do repositório" in capsys.readouterr().err
+
+
+def test_a_copy_that_does_not_match_its_original_fails_the_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _make_repo(tmp_path)
+    dest = tmp_path / "backups" / "b3"
+    real_sha256 = backup_data._sha256
+
+    def damaged_copy(path: Path) -> str:
+        return "0" * 64 if dest in path.parents else real_sha256(path)
+
+    monkeypatch.setattr(backup_data, "_sha256", damaged_copy)
+
+    with pytest.raises(backup_data.BackupError, match="Falha na verificação do arquivo copiado"):
+        backup_data.backup(repo, dest)
