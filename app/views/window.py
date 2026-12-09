@@ -5,8 +5,10 @@ one changes, best item first. Items the chosen sort cannot rank (they lack a val
 and items of unknown level are listed in their own groups, as in the terminal. The results come
 from ``Profession.ranking``, the same function the terminal's ranking uses, so both always agree.
 
-Prices can be typed here (``PriceDialog``): an item's sell price and its ingredients' prices,
-each saved as soon as it is confirmed, as in the terminal.
+Prices can be typed here: an item's sell price and its ingredients' prices (``PriceDialog``), or
+the buy prices of the resources selected (``ResourcePriceDialog``), each saved as soon as it is
+confirmed, as in the terminal. Each tab can also list what has no price yet: every item with a
+recipe, or every ingredient of every profession's recipes.
 
 Atualizar preços runs the terminal's price update for the profession and level range shown
 (``app/controllers/window_update.py``), and Reler preços rereads the prices of the items or
@@ -22,8 +24,8 @@ threshold (``app/controllers/recipes.py``). The window is locked and empty meanw
 are read. A data-file error is shown in the log with the file, the problem and how to restore a
 backup, and the file is left as it is.
 
-Items are known by their id (two may have the same name); the tables show each by its name, with
-its level when another item of the same market has that name too.
+Items are known by their id (two may have the same name); the tables show each by its name in
+brackets, as the terminal does, with its level when another item of the same market has that name too.
 
 Texts go through Qt's ``tr`` so they can be translated later.
 """
@@ -75,6 +77,7 @@ from ..models import backup
 from ..models.backup import BackupError
 from ..models.config import Config, load_config, save_state
 from ..models.dofus_types import ItemId
+from ..models.game_recipes import every_ingredient
 from ..models.io_utils import DataFileError
 from ..models.path_utils import DataNotMovedError, check_data_moved
 from ..models.price_copy import CopyError, LeftOut
@@ -84,7 +87,7 @@ from ..services import automation
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
 from .colors import LOSS_COLOR
-from .price_dialogs import PriceDialog, PriceListDialog
+from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .resource_table import ResourceTable
 from .update_log import UpdateLog
@@ -204,6 +207,7 @@ class RankingWindow(QMainWindow):
         self._config = config
         self._load = load
         self._data: Profession | None = None
+        self._ingredients: set[ItemId] | None = None  # every recipe's ingredients, read when first listed
         self._prompts = prompts or Prompts(
             confirm_update=self.confirm_update,
             go_to_market=self.ask_market_open,
@@ -280,6 +284,13 @@ class RankingWindow(QMainWindow):
         )
         self.reread_items = QPushButton(self.tr("Reler preços selecionados"))
         self.reread_items.setToolTip(self.tr("Lê de novo o preço de venda dos itens selecionados, mesmo os recentes"))
+        self.every_resource = QCheckBox(self.tr("Todos os recursos"))
+        self.every_resource.setToolTip(self.tr("Lista também os ingredientes das receitas que ainda não têm preço"))
+        self.edit_resources = QPushButton(self.tr("Editar preços…"))
+        self.edit_resources.setToolTip(
+            self.tr("Preço de compra dos recursos selecionados (ou clique duas vezes no recurso)")
+        )
+        self.edit_resources.setEnabled(False)
         self.reread_resources = QPushButton(self.tr("Reler preços selecionados"))
         self.reread_resources.setToolTip(
             self.tr("Lê de novo o preço de compra dos recursos selecionados, mesmo os recentes")
@@ -346,7 +357,9 @@ class RankingWindow(QMainWindow):
 
         resource_filters = QHBoxLayout()
         resource_filters.addWidget(self.resource_search)
+        resource_filters.addWidget(self.every_resource)
         resource_filters.addStretch()
+        resource_filters.addWidget(self.edit_resources)
         resource_filters.addWidget(self.reread_resources)
         resources_tab = QWidget()
         resources_layout = QVBoxLayout(resources_tab)
@@ -388,7 +401,10 @@ class RankingWindow(QMainWindow):
         self.update_selected.clicked.connect(self.start_selected_update)
         self.every_item.toggled.connect(self.show_ranking)
         self.reread_resources.clicked.connect(self.start_resources_reread)
+        self.every_resource.toggled.connect(self.show_resources)
+        self.edit_resources.clicked.connect(self.open_resource_dialog)
         self.table.itemDoubleClicked.connect(lambda *_: self.open_price_dialog())
+        self.resources.itemDoubleClicked.connect(lambda *_: self.open_resource_dialog())
         self.sort.currentIndexChanged.connect(self._box_changed)
         self.sort.activated.connect(self._box_chosen)
         self.table.header().sectionClicked.connect(self.sort_by_column)
@@ -410,6 +426,7 @@ class RankingWindow(QMainWindow):
             self.update_prices,
             self.reading,
             self.every_item,
+            self.every_resource,
         )
 
     def _search_box(self, placeholder: str) -> QLineEdit:
@@ -493,6 +510,7 @@ class RankingWindow(QMainWindow):
     def load_data(self) -> None:
         """Read the chosen server's and profession's files, then show the ranking and the resources."""
         self._data = None
+        self._ingredients = None  # the recipes may have changed too: read again when listed
         server, profession = self.server.currentData(), self.profession.currentData()
         if server is None or profession is None:
             self.statusBar().showMessage(self.tr("Nenhum servidor ou profissão em config/config.yaml."))
@@ -620,10 +638,26 @@ class RankingWindow(QMainWindow):
         self.show_resources()
 
     def show_resources(self) -> None:
-        """Every resource of the server with its buy price, in the order chosen."""
-        self.resources.fill(self._data)
+        """Every resource of the server with its buy price, in the order chosen; with Todos os
+        recursos, also every ingredient of the recipes that has no price yet."""
+        every = self._data is not None and self.every_resource.isChecked()
+        self.resources.fill(self._data, self._every_ingredient() if every else ())
         if self._data is not None:
             self._search_resources()
+
+    def _every_ingredient(self) -> set[ItemId]:
+        """Every ingredient of every profession's recipes, read once until the files are read again.
+        A damaged recipe file is said as any other and lists none of them; the rest is shown."""
+        if self._ingredients is None:
+            try:
+                self._ingredients = every_ingredient()
+            except DataFileError as error:
+                self.log.appendPlainText(
+                    data_file_error_text(error, self.tr("Os recursos sem preço não foram listados"))
+                )
+                self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
+                self._ingredients = set()
+        return self._ingredients
 
     def sort_resources_by_column(self, column: int) -> None:
         """A header clicked: its order, from A or the cheapest; the same header again: the other way
@@ -682,6 +716,7 @@ class RankingWindow(QMainWindow):
         self.edit_prices.setEnabled(idle and self.table.selected_item() is not None)
         self.reread_items.setEnabled(idle and bool(self.table.selected_items()))
         self.update_selected.setEnabled(idle and bool(self.table.selected_items()))
+        self.edit_resources.setEnabled(idle and bool(self.resources.selected()))
         self.reread_resources.setEnabled(idle and bool(self.resources.selected()))
 
     def open_price_dialog(self) -> None:
@@ -693,6 +728,16 @@ class RankingWindow(QMainWindow):
         dialog.exec()
         if dialog.saved:
             self.show_prices()  # prices were saved: rank again
+
+    def open_resource_dialog(self) -> None:
+        """Type the buy prices of the resources selected; the tables are shown again when any was saved."""
+        resources = self.resources.selected()
+        if self._data is None or not resources or self.running is not None:
+            return
+        dialog = ResourcePriceDialog(self._data, resources, self)
+        dialog.exec()
+        if dialog.saved:
+            self.show_prices()  # the items that use them are worth something else now
 
     # ---- reading prices from the game (the player's choice)
     def _explain_reading(self) -> None:

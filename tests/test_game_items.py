@@ -59,6 +59,16 @@ def test_an_item_is_shown_with_its_level_when_its_market_has_another_of_its_name
     assert items.label(500) == "Sortudo"  # the other Sortudo is in another market: its search is its own
 
 
+def test_items_are_ordered_by_level_from_the_highest_and_the_unknown_last() -> None:
+    items = GameItems(CATALOGUE)
+    given = [303, 44, 500, 46, 999, 501, 45]  # 303 and 999 (not in the catalogue): no level
+
+    # One level's items (500 and 501) keep the order given, either way
+    assert items.by_level(given) == [46, 45, 500, 501, 44, 303, 999]
+    assert items.by_level(given, reverse=True) == [44, 500, 501, 45, 46, 303, 999]  # unknown still last
+    assert items.by_level([501, 500]) == [501, 500] and items.by_level([]) == []
+
+
 def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
     items = GameItems(CATALOGUE)
 

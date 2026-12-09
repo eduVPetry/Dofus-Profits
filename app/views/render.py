@@ -18,6 +18,11 @@ INCOMPLETE_HEADER = "========== Cálculo incompleto (fora da classificação) ==
 UNKNOWN_LEVEL_HEADER = "========== Nível desconhecido (fora da classificação e do filtro de nível) =========="
 
 
+def bracketed(name: str) -> str:
+    """An item's or resource's name as both interfaces show it: "[Espada]"."""
+    return f"[{name}]"
+
+
 def format_price(value: int | None) -> str:
     """A price in kamas with thousands separators, or the unknown marker."""
     return UNKNOWN if value is None else format_kamas(value)

@@ -79,6 +79,16 @@ class GameItems:
         (``name_order``); items of the same name by level, an unknown level first; then by id."""
         return name_order(self.name(item_id)), self.level(item_id) or 0, item_id
 
+    def by_level(self, ids: Iterable[ItemId], *, reverse: bool = False) -> list[ItemId]:
+        """``ids`` from the highest level, as the window's Nível header sorts first; ``reverse``
+        (the header clicked again): from the lowest. Items of one level keep the order given, and
+        those of unknown level come last either way, as unknown prices do."""
+        listed = list(ids)
+        known = [item_id for item_id in listed if self.level(item_id) is not None]
+        unknown = [item_id for item_id in listed if self.level(item_id) is None]
+        # sorted() is stable, also with reverse=True: items of one level keep the order given
+        return sorted(known, key=lambda item_id: self.level(item_id) or 0, reverse=not reverse) + unknown
+
     def ids_named(self, name: str, market: str | None = None) -> list[ItemId]:
         """Every item with exactly this name, in ``market`` when given, in id order."""
         return sorted(

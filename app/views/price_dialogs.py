@@ -1,9 +1,10 @@
 """The dialogs for typing prices in the window.
 
-``PriceDialog`` types one item's sell price and its ingredients' prices, each saved as soon as it is
-confirmed. ``PriceListDialog`` types a list of prices an update asks for, in one form; the update
-saves the answers. Both put the name whose turn it is on the clipboard, for the market search.
-Both show each item as the player sees it: with its level when another item has the same name.
+``PriceDialog`` types one item's sell price and its ingredients' prices, and ``ResourcePriceDialog``
+the buy prices of the resources selected, each saved as soon as it is confirmed. ``PriceListDialog``
+types a list of prices an update asks for, in one form; the update saves the answers. All put the
+name whose turn it is on the clipboard, for the market search. All show each item as the player sees
+it, in brackets as the terminal does: with its level when another item has the same name.
 """
 
 from __future__ import annotations
@@ -13,8 +14,20 @@ from dataclasses import dataclass
 from functools import partial
 
 from pyperclip import PyperclipException
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QFocusEvent
-from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QDialog,
+    QFormLayout,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..controllers.refresh import PriceRequest
 from ..models.dofus_types import ItemId
@@ -23,7 +36,7 @@ from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
 from ..services import clipboard
 from .colors import LOSS_COLOR, PROFIT_COLOR
-from .render import format_price
+from .render import bracketed, format_price
 from .ui import parse_price
 
 
@@ -54,8 +67,8 @@ class PriceField:
     ok: bool = True  # False: that text was refused or could not be saved
 
 
-class PriceDialog(QDialog):
-    """Type an item's sell price and its ingredients' prices, as in the terminal.
+class _PriceForm(QDialog):
+    """Prices typed one at a time and saved as each is confirmed, as in the terminal.
 
     Each price is saved as soon as it is confirmed, with Enter or by leaving its field, so nothing
     is lost if the window closes; Enter then goes to the next price, as the terminal asks for the
@@ -63,24 +76,24 @@ class PriceDialog(QDialog):
     field keeps the focus; the other prices are not affected. Closing saves what was typed and not
     yet confirmed: nothing typed is thrown away. If that refuses a price, the dialog stays open
     once so the message is seen. As in the terminal's manual entry, the name of the price whose
-    turn it is goes to the clipboard, for the market search."""
+    turn it is goes to the clipboard, for the market search. More prices than fit scroll."""
 
-    def __init__(self, data: Profession, item: ItemId, parent: QWidget | None = None) -> None:
+    def __init__(self, data: Profession, parent: QWidget | None) -> None:
         super().__init__(parent)
         self._data = data
-        self.setWindowTitle(self.tr("Preços de {0}").format(data.label(item)))
         self.fields: list[PriceField] = []
         self.saved: list[str] = []  # the items whose price was saved, as shown, in order
         self._copied: PriceField | None = None
         self._error_of: PriceField | None = None
-        form = QFormLayout()
-        form.addRow(QLabel(self.tr("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
-        self._add(form, data.items, item, self.tr("Preço de venda de {0}").format(data.label(item)))
-        recipe = data.recipe(item)
-        if recipe:
-            form.addRow(QLabel(self.tr("Ingredientes (preço de compra por unidade)")))
-        for resource, quantity in recipe.items():
-            self._add(form, data.resources, resource, f"{data.label(resource)} ×{quantity}")
+        self._form = QFormLayout()
+        self._prices = QWidget()
+        self._prices.setLayout(self._form)
+        self._scroll = QScrollArea()
+        self._scroll.setWidget(self._prices)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # Tab and Enter go from price to price
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # as wide as they need
         self.error = QLabel()
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
         self.error.setWordWrap(True)
@@ -92,11 +105,22 @@ class PriceDialog(QDialog):
         buttons.addStretch()
         buttons.addWidget(close)
         layout = QVBoxLayout(self)
-        layout.addLayout(form)
+        layout.addWidget(QLabel(self.tr("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
+        layout.addWidget(self._scroll)
         layout.addWidget(self.error)
         layout.addLayout(buttons)
 
-    def _add(self, form: QFormLayout, book: AnyPriceBook, item: ItemId, label: str) -> None:
+    def _fit(self) -> None:
+        """Once the prices are in: as wide as they need, so only the height scrolls (Qt shows about
+        24 lines before it does)."""
+        bar = self._scroll.verticalScrollBar().sizeHint().width()
+        self._scroll.setMinimumWidth(self._prices.sizeHint().width() + bar)
+
+    def _section(self, title: str) -> None:
+        """A title over the prices that follow."""
+        self._form.addRow(QLabel(title))
+
+    def _add(self, book: AnyPriceBook, item: ItemId, label: str) -> None:
         """Add a price field for ``item`` to the form, with its current price and status."""
         status = QLabel()
         status.setMinimumWidth(status.fontMetrics().horizontalAdvance(self.tr("inválido, não salvo")))
@@ -110,13 +134,14 @@ class PriceDialog(QDialog):
         row = QHBoxLayout()
         row.addWidget(field.edit)
         row.addWidget(status)
-        form.addRow(label, row)
+        self._form.addRow(label, row)
         self.fields.append(field)
 
     # ---- one price at a time, as in the terminal
     def _turn_of(self, field: PriceField) -> None:
-        """A field got the focus: copy its name, once per turn (not again when the player comes
-        back from the game to the same field)."""
+        """A field got the focus (a click, Tab or Enter): scrolled into view, and its name copied,
+        once per turn (not again when the player comes back from the game to the same field)."""
+        self._scroll.ensureWidgetVisible(field.edit)
         if field is self._copied:
             return
         self._copied = field
@@ -158,7 +183,7 @@ class PriceDialog(QDialog):
                 self.tr(
                     "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
                     "ou deixe vazio para manter o preço atual."
-                ).format(field.shown),
+                ).format(bracketed(field.shown)),
             )
             return False
         try:
@@ -171,7 +196,7 @@ class PriceDialog(QDialog):
                     "Não foi possível salvar o preço de {0}. O arquivo abaixo não foi alterado.\n"
                     "Arquivo: {1}\nProblema: {2}\n"
                     "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
-                ).format(field.shown, error.path, error.detail),
+                ).format(bracketed(field.shown), error.path, error.detail),
             )
             return False
         self.saved.append(field.shown)
@@ -209,6 +234,38 @@ class PriceDialog(QDialog):
             self.error.hide()
 
 
+class PriceDialog(_PriceForm):
+    """Type an item's sell price and its ingredients' prices (the Itens tab's Editar preços)."""
+
+    def __init__(self, data: Profession, item: ItemId, parent: QWidget | None = None) -> None:
+        super().__init__(data, parent)
+        shown = bracketed(data.label(item))
+        self.setWindowTitle(self.tr("Preços de {0}").format(shown))
+        self._add(data.items, item, self.tr("Preço de venda de {0}").format(shown))
+        recipe = data.recipe(item)
+        if recipe:
+            self._section(self.tr("Ingredientes (preço de compra por unidade)"))
+        for resource, quantity in recipe.items():
+            self._add(data.resources, resource, f"{bracketed(data.label(resource))} ×{quantity}")
+        self._fit()
+
+
+class ResourcePriceDialog(_PriceForm):
+    """Type the buy prices of the resources selected (the Recursos tab's Editar preços), as the
+    item's dialog types its ingredients' prices."""
+
+    def __init__(self, data: Profession, resources: Sequence[ItemId], parent: QWidget | None = None) -> None:
+        super().__init__(data, parent)
+        if len(resources) == 1:
+            self.setWindowTitle(self.tr("Preço de compra de {0}").format(bracketed(data.label(resources[0]))))
+        else:
+            self.setWindowTitle(self.tr("Preços de compra de {0} recursos").format(len(resources)))
+        self._section(self.tr("Preço de compra por unidade"))
+        for resource in resources:
+            self._add(data.resources, resource, bracketed(data.label(resource)))
+        self._fit()
+
+
 class PriceListDialog(QDialog):
     """The prices of one list in an update, typed together in one form: a market's
     blacklisted names, the names that could not be read, or a whole market with reading off.
@@ -237,7 +294,7 @@ class PriceListDialog(QDialog):
             edit = _PriceEdit(partial(self._turn_of, request.name))
             edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(request.current)))
             edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price, then Salvar
-            form.addRow(request.shown, edit)
+            form.addRow(bracketed(request.shown), edit)
             self.edits.append(edit)
         self.error = QLabel()
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
@@ -280,7 +337,7 @@ class PriceListDialog(QDialog):
                     self.tr(
                         "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
                         "ou deixe vazio para manter o preço atual."
-                    ).format(request.shown)
+                    ).format(bracketed(request.shown))
                 )
                 return
         self.answers = answers

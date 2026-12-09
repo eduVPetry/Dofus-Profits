@@ -48,10 +48,10 @@ def test_each_name_is_one_line_and_moves_the_bar() -> None:
         "[4/4] Preço de venda de [Escudo]: não encontrado (nenhuma oferta)",
     ]
     assert progress == [
-        (1, 4, "Preço de venda de Espada"),
-        (2, 4, "Preço de venda de Arco"),
-        (3, 4, "Preço de venda de Machado"),
-        (4, 4, "Preço de venda de Escudo"),
+        (1, 4, "Preço de venda de [Espada]"),  # as the log names it
+        (2, 4, "Preço de venda de [Arco]"),
+        (3, 4, "Preço de venda de [Machado]"),
+        (4, 4, "Preço de venda de [Escudo]"),
     ]
 
 

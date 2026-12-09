@@ -1,8 +1,8 @@
 """The window's ranking table: the ranked items, then those that cannot be ranked, each in a group.
 
-The window decides what to rank (``Profession.ranking``); this table shows it. It keeps the selection
-while it is filled again, hides what the search leaves out, and says which items are selected, by
-their id: two items may have the same name.
+The window decides what to rank (``Profession.ranking``); this table shows it, each item's name in
+brackets as the terminal shows it. It keeps the selection while it is filled again, hides what the
+search leaves out, and says which items are selected, by their id: two items may have the same name.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from ..models.names import normalize_name
 from ..models.pricing import format_kamas
 from ..models.profession import Ranking, Row
 from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
-from .render import format_price, missing_inputs
+from .render import bracketed, format_price, missing_inputs
 
 # Columns of the table
 NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
@@ -87,7 +87,7 @@ class RankingTable(QTreeWidget):
         level, valuation = row.level, row.valuation
         profit, roi = valuation.profit, valuation.roi
         cells = [""] * self.columnCount()
-        cells[NAME] = row.name
+        cells[NAME] = bracketed(row.name)  # as the terminal shows it
         cells[LEVEL] = self.tr("desconhecido") if level is None else str(level)
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)
@@ -109,8 +109,9 @@ class RankingTable(QTreeWidget):
         item.setForeground(PROFIT, QBrush(QColor(color)))
 
     def search(self, text: str) -> None:
-        """Hide the items whose name does not have ``text``; a group without one is hidden, and its
-        count says how many are shown. Only what is shown changes, never what is updated."""
+        """Hide the items whose name does not have ``text`` (the brackets do not count); a group without
+        one is hidden, and its count says how many are shown. Only what is shown changes, never what
+        is updated."""
         wanted = normalize_name(text)
         for i in range(self.topLevelItemCount()):
             header = self.topLevelItem(i)
@@ -139,7 +140,8 @@ class RankingTable(QTreeWidget):
         return [item for item in items if isinstance(item, int)]
 
     def shown(self) -> dict[str, list[str]]:
-        """Each group's title (without its count) -> the item names in it, top to bottom."""
+        """Each group's title (without its count) -> the item names in it (without their brackets), top to
+        bottom."""
         groups: dict[str, list[str]] = {}
         for i in range(self.topLevelItemCount()):
             header = self.topLevelItem(i)
@@ -148,6 +150,6 @@ class RankingTable(QTreeWidget):
             for j in range(header.childCount()):
                 child = header.child(j)
                 assert child is not None
-                names.append(child.text(NAME))
+                names.append(child.text(NAME)[1:-1])
             groups[header.text(NAME).rsplit(" (", 1)[0]] = names
         return groups

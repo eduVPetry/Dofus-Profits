@@ -89,13 +89,13 @@ uv run python window.py        # with uv
 python window.py               # with the environment activated
 ```
 
-The server and **Recarregar** (reload) are at the top; below are two tabs.
+The server and **Recarregar** (reload) are at the top; below are two tabs. Both show item and resource names in brackets, `[Espada]`, as the terminal does.
 
 **Itens** (items) shows the **option 2 ranking**. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Nível, Preço de venda, Custo de craft, Lucro or ROI** (item, level, sell price, craft cost, profit, ROI), click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit×XP) are in **Ordenar por** (sort by), which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(invertida)" (reversed). The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups, as in the terminal.
 
-**Recursos** (resources) shows the server's resource buy prices, like **option 3**. Click the **Recurso** (resource) title for alphabetical order, or **Preço de compra** (buy price) to sort from the cheapest; another click on the same column reverses the order. Alphabetical order ignores case, accents and punctuation, like the search, and the Item column sorts the same way. Resources with an unknown price are always last.
+**Recursos** (resources) shows the server's resource buy prices, like **option 3**. Click the **Recurso** (resource) title for alphabetical order, **Nível** (level) to sort from the highest level, as in the Itens tab, or **Preço de compra** (buy price) to sort from the cheapest; another click on the same column reverses the order. Alphabetical order ignores case, accents and punctuation, like the search, and the Item column sorts the same way. Resources with an unknown level or price are always last; resources of the same level or price are in alphabetical order. **Todos os recursos** (all resources) also lists every ingredient of every profession's recipes that has no price yet.
 
-**Typing prices:** double-click an item (or select it and click **Editar preços…**, edit prices) to enter its sell price and the buy price of each ingredient. It works as in the terminal:
+**Typing prices:** double-click an item (or select it and click **Editar preços…**, edit prices) to enter its sell price and the buy price of each ingredient. In the Recursos tab, double-click a resource (or select several and click **Editar preços…**) to enter their buy prices in one form. Both work as in the terminal:
 
 - each price is saved as soon as it is confirmed, with Enter (which moves to the next) or by leaving the field;
 - an empty field keeps the current price; prices accept `1500` or `1.500`;
@@ -103,7 +103,7 @@ The server and **Recarregar** (reload) are at the top; below are two tabs.
 - closing the dialog saves what was typed but not confirmed;
 - the name of the current item or resource goes to the clipboard, to paste into the market's search.
 
-When the dialog closes, the ranking updates. The window and the terminal can be open at the same time: a price saved by one does not undo the other's.
+When the dialog closes, the ranking and the resources update. The window and the terminal can be open at the same time: a price saved by one does not undo the other's.
 
 **Atualizar preços…** (update prices) does **option 1** with what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. As in the terminal, it goes through the items first, then the ingredients, market by market, and recent prices are kept.
 
