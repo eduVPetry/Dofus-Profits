@@ -304,12 +304,12 @@ def test_the_last_notification_names_the_most_profitable_items(data: Profession)
 
     update_profits(data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
 
-    # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1860 %)
+    # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1.860 %)
     assert _notifications(fake)[-1] == Notification(
         subject="Ferreiro: atualização concluída",
         text="Recursos de ferreiro: 1 preço lido, 1 recente mantido.\n"
         "Mais lucrativos:\n"
-        "• Machado: 4.650 de lucro (ROI 1860 %)\n"
+        "• Machado: 4.650 de lucro (ROI 1.860 %)\n"
         "• Espada: 632 de lucro (ROI 253 %)",
     )
 

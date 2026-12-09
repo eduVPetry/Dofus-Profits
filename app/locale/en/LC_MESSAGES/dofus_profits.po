@@ -988,11 +988,12 @@ msgstr ""
 
 #: app/views/price_dialogs.py
 #, python-brace-format
-msgid "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) ou deixe vazio para manter o preço atual."
+msgid "Preço inválido para {0}: informe um inteiro positivo (ex.: {1}) ou deixe vazio para manter o preço atual."
 msgstr ""
 
 #: app/views/ui.py
-msgid "Preço inválido: informe um inteiro positivo (ex.: 1500 ou 1.500) ou deixe vazio para pular."
+#, python-brace-format
+msgid "Preço inválido: informe um inteiro positivo (ex.: {example}) ou deixe vazio para pular."
 msgstr ""
 
 #: app/views/price_dialogs.py
@@ -1630,6 +1631,11 @@ msgid_plural "{n} suspeitos"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/views/ui.py
+#, python-brace-format
+msgid "{plain} ou {grouped}"
+msgstr ""
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "{profession}: atualização concluída"
@@ -1643,6 +1649,12 @@ msgstr ""
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "{reason}. Outra janela pode ter ficado na frente do jogo"
+msgstr ""
+
+#. a percentage; French puts a space before the sign
+#: app/views/ranking_table.py
+#, python-brace-format
+msgid "{roi}%"
 msgstr ""
 
 #: app/views/ranking_table.py

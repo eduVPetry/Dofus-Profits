@@ -60,12 +60,13 @@ def report_unavailable(error: AutomationUnavailable) -> None:
     print(_("Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente.") + "\n")
 
 
-def refresh_io(fetch: FetchPrice, *, automated: bool = True) -> RefreshIO:
+def refresh_io(fetch: FetchPrice, *, game_language: str, automated: bool = True) -> RefreshIO:
     """The CLI's side effects for the refresh service, looked up at call time (tests replace them here).
-    ``automated``: the player's choice to read prices from the game; False: every price is typed."""
+    ``automated``: the player's choice to read prices from the game; False: every price is typed.
+    A typed price may be written as the game, in ``game_language``, writes it."""
     return RefreshIO(
         copy=copy,
-        ask_prices=lambda label, requests: refresh_cli.ask_prices(requests, copy),
+        ask_prices=lambda label, requests: refresh_cli.ask_prices(requests, copy, game_language),
         progress=refresh_cli.show,
         read_price=fetch,
         session=automated_reading,
@@ -122,7 +123,9 @@ def offer_manual_entry(category: str) -> bool:
 def update_io(config: Config) -> UpdateIO:
     """The terminal's side of the shared update steps (app/controllers/updates.py)."""
     return UpdateIO(
-        refresh=lambda category: refresh_io(fetcher(category, config.game_language), automated=config.automation),
+        refresh=lambda category: refresh_io(
+            fetcher(category, config.game_language), game_language=config.game_language, automated=config.automation
+        ),
         go_to_market=go_to_market,
         offer_manual_entry=offer_manual_entry,
         notify=lambda notification: notify(config, notification),

@@ -848,7 +848,7 @@ class RankingWindow(QMainWindow):
         item = self.table.selected_item()
         if self._data is None or item is None or self.running is not None:
             return
-        dialog = PriceDialog(self._data, item, self)
+        dialog = PriceDialog(self._data, item, game_language=self._config.game_language, parent=self)
         dialog.exec()
         if dialog.saved:
             self.show_prices()  # prices were saved: rank again
@@ -858,7 +858,7 @@ class RankingWindow(QMainWindow):
         resources = self.resources.selected()
         if self._data is None or not resources or self.running is not None:
             return
-        dialog = ResourcePriceDialog(self._data, resources, self)
+        dialog = ResourcePriceDialog(self._data, resources, game_language=self._config.game_language, parent=self)
         dialog.exec()
         if dialog.saved:
             self.show_prices()  # the items that use them are worth something else now
@@ -1107,7 +1107,7 @@ class RankingWindow(QMainWindow):
     def ask_price_list(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Ask for a list of prices in one form; None for each one left empty."""
         QApplication.alert(self)
-        dialog = PriceListDialog(label, category, requests, self)
+        dialog = PriceListDialog(label, category, requests, game_language=self._config.game_language, parent=self)
         dialog.exec()
         return dialog.answers
 

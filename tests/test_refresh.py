@@ -384,18 +384,18 @@ def test_manual_entry_answered_all_at_once(book: PriceBook[ResourceEntry]) -> No
 def test_the_terminal_copies_each_name_just_before_asking_it(monkeypatch: pytest.MonkeyPatch) -> None:
     steps: list[str] = []
 
-    def typed(end: str) -> int:
-        steps.append("asked")
+    def typed(game_language: str, end: str) -> int:
+        steps.append(f"asked in {game_language}")
         return 7
 
     monkeypatch.setattr(refresh_cli, "get_price_input", typed)
 
     requests = [PriceRequest("A", "A (nível 1)", None), PriceRequest("B", "B", 3)]
-    answers = refresh_cli.ask_prices(requests, lambda name: steps.append(name))
+    answers = refresh_cli.ask_prices(requests, lambda name: steps.append(name), "fr")
 
     assert steps == []  # nothing is asked until the service takes an answer
-    assert next(answers) == 7 and steps == ["A", "asked"]
-    assert next(answers) == 7 and steps == ["A", "asked", "B", "asked"]
+    assert next(answers) == 7 and steps == ["A", "asked in fr"]
+    assert next(answers) == 7 and steps == ["A", "asked in fr", "B", "asked in fr"]
 
 
 def test_the_terminal_says_that_reading_is_off(capsys: pytest.CaptureFixture[str]) -> None:

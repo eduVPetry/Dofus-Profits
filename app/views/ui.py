@@ -1,6 +1,6 @@
 """Terminal input and output: prompts that ask again until the answer is valid, and Rich printing."""
 
-from re import findall, fullmatch
+from re import findall
 from sys import maxsize
 from typing import Any
 
@@ -8,6 +8,7 @@ from rich.console import Console
 from rich.markup import escape
 
 from ..models.i18n import _, pgettext
+from ..models.numbers import format_kamas, parse_price
 
 # Rich print
 console = Console(highlight=False)
@@ -40,22 +41,15 @@ def get_integer_input(prompt: str = "", low: int = 0, high: int = maxsize, end: 
         show_error(_("Entrada inválida: informe {expected}.").format(expected=expected))
 
 
-def parse_price(raw: str) -> int:
-    """A typed price in kamas: a positive integer, optionally with "." as the thousands separator
-    ("1500" or "1.500"). Zero, decimals ("1.5") and anything else raise ValueError: only a positive
-    whole number is a price.
-    Shared by the terminal and the window."""
-    text = raw.strip()
-    if fullmatch(r"\d+|\d{1,3}(?:\.\d{3})+", text):
-        value = int(text.replace(".", ""))
-        if value > 0:
-            return value
-    raise ValueError(f"not a price: {raw!r}")
+def price_example() -> str:
+    """The examples of a valid price an invalid one's message gives: "1500 ou 1.500" in Portuguese."""
+    return _("{plain} ou {grouped}").format(plain=1500, grouped=format_kamas(1500))
 
 
-def get_price_input(prompt: str = "", end: str = "\n") -> int | None:
+def get_price_input(game_language: str, prompt: str = "", end: str = "\n") -> int | None:
     """
-    Prompt for a price in kamas (``parse_price``). An empty answer skips and returns None.
+    Prompt for a price in kamas (``parse_price``), written as the interface's language or the game's
+    (``game_language``) writes it. An empty answer skips and returns None.
     An invalid one is rejected with a message and asked again.
     """
     while True:
@@ -64,9 +58,13 @@ def get_price_input(prompt: str = "", end: str = "\n") -> int | None:
             print(end=end)
             return None
         try:
-            value = parse_price(raw)
+            value = parse_price(raw, game_language)
         except ValueError:
-            show_error(_("Preço inválido: informe um inteiro positivo (ex.: 1500 ou 1.500) ou deixe vazio para pular."))
+            show_error(
+                _("Preço inválido: informe um inteiro positivo (ex.: {example}) ou deixe vazio para pular.").format(
+                    example=price_example()
+                )
+            )
             prompt = _("Preço (vazio para pular): ")
             continue
         print(end=end)

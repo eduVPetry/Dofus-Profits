@@ -131,6 +131,22 @@ def untranslated(text: str, *allowed: str) -> list[str]:
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 SERVER = "draco"
 
+# A price typed in each pair of languages, both interfaces tested on the same: (the interface's
+# language, the game's, a text refused, a text read as 1500). The game's grouping is accepted too,
+# since the player copies the price from the game.
+TYPED_PRICES = [
+    ("pt", "pt", "1,500", "1.500"),
+    ("en", "en", "1.500", "1,500"),
+    ("fr", "fr", "1.500", "1\u00a0500"),
+    ("fr", "fr", "1,500", "1 500"),
+    ("es", "es", "1,500", "1.500"),
+    ("en", "fr", "1.500", "1 500"),
+    ("fr", "en", "1.500", "1,500"),
+    ("pt", "en", "1 500", "1,500"),
+    ("en", "pt", "1 500", "1,500"),  # the interface's grouping, the game in another language
+    ("fr", "es", "1,500", "1 500"),
+]
+
 Step = str | Callable[[str], str]
 Key = str | ItemId  # an item given by its name, or by its id when another item has the name
 Records = Mapping[Any, Any]  # records of items given as a Key each: by name, or by id
