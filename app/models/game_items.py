@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping
 from functools import cached_property
+from pathlib import Path
 
 from .dofus_types import MARKETS, GameItem, ItemId
 from .i18n import _
@@ -22,6 +23,20 @@ from .path_utils import get_game_items_path
 # Where an item comes in a list the player reads (``GameItems.order``)
 type ItemOrder = tuple[tuple[str, str], int, ItemId]
 
+# The last catalogue read from each file, with the file's bytes it was read from. The window reads
+# the catalogue again each time the server or the profession changes, and checking its 11,000 items
+# took about 15 ms; comparing the bytes takes well under one. The bytes, not the file's time, say
+# whether it changed: a file written twice within the same few milliseconds keeps its time.
+_loaded: dict[Path, tuple[bytes, GameItems]] = {}
+
+
+def _read_bytes(path: Path) -> bytes | None:
+    """The file's bytes; None when it cannot be read (the loader says why, or finds no file)."""
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
 
 class GameItems:
     """The catalogue: what the game says about each item id."""
@@ -31,8 +46,17 @@ class GameItems:
 
     @classmethod
     def load(cls, language: str = GAME_LANGUAGE_DEFAULT) -> GameItems:
-        """The downloaded catalogue in the game's ``language``; empty before the first download."""
-        return cls(load_game_items(get_game_items_path(language)))
+        """The downloaded catalogue in the game's ``language``; empty before the first download. The
+        file is read every time, but checked again only when it changed (``_loaded``)."""
+        path = get_game_items_path(language)
+        raw = _read_bytes(path)
+        known = _loaded.get(path)
+        if raw is not None and known is not None and known[0] == raw:
+            return known[1]
+        catalogue = cls(load_game_items(path))  # raises on a damaged file, saying why: nothing is kept
+        if raw is not None and _read_bytes(path) == raw:  # not replaced meanwhile: these bytes were checked
+            _loaded[path] = raw, catalogue
+        return catalogue
 
     def __contains__(self, item_id: object) -> bool:
         return item_id in self._items

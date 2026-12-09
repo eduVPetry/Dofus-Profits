@@ -29,7 +29,7 @@ from app.models.path_utils import (
     get_resources_path,
     get_servers_dir,
 )
-from app.models.price_copy import CopyError, LeftOut, copy_server, servers_to_copy
+from app.models.price_copy import CopyError, LeftOut, copy_server, match_prices, servers_to_copy
 
 SERVER = "draco"
 T1, T2 = "2026-12-01T10:00:00", "2026-12-02T11:00:00"
@@ -148,6 +148,23 @@ def test_a_resources_name_means_the_ingredient_of_that_name() -> None:
         106: {"price": 2, "time_updated": T1},
     }
     assert left_out == [LeftOut("recursos.json", "Pó", 2), LeftOut("recursos.json", "Desconhecido", 0)]
+
+
+def test_the_names_are_matched_by_the_recipes_given_not_those_on_disk() -> None:
+    # Nothing downloaded: only the recipes passed in say which items are crafted or ingredients
+    copy = match_prices(
+        {"ferreiro": {"Espada": {"sell_price": 1500}}, "alfaiate": {"Anel": {"sell_price": 40}}},
+        {"Sortudo": {"price": 300}},
+        GameItems(CATALOGUE),
+        RECIPES,
+    )
+
+    assert copy.items == {
+        "ferreiro": {10: {"sell_price": 1500}},
+        "alfaiate": {30: {"sell_price": 40}},  # no recipes for alfaiate: the only Anel in the catalogue
+    }
+    assert copy.resources == {102: {"price": 300}}  # the Sortudo a recipe given uses
+    assert copy.left_out == []
 
 
 def test_the_servers_still_to_copy() -> None:
