@@ -15,8 +15,8 @@ from . import i18n
 
 # The thousands separator and the decimal mark of each language (interface and game languages
 # share their codes). French groups with a space: a no-break one, so a price never wraps in two.
-THOUSANDS_SEPARATORS: dict[str, str] = {"pt": ".", "en": ",", "fr": " ", "es": "."}
-DECIMAL_MARKS: dict[str, str] = {"pt": ",", "en": ".", "fr": ",", "es": ","}
+THOUSANDS_SEPARATORS: dict[str, str] = {"pt": ".", "en": ",", "fr": " ", "es": ".", "de": "."}
+DECIMAL_MARKS: dict[str, str] = {"pt": ",", "en": ".", "fr": ",", "es": ",", "de": ","}
 # A space typed between groups: an ordinary one, or the no-break ones the game or a copy may give
 _SPACES = "   "
 

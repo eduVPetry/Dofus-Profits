@@ -145,6 +145,8 @@ TYPED_PRICES = [
     ("pt", "en", "1 500", "1,500"),
     ("en", "pt", "1 500", "1,500"),  # the interface's grouping, the game in another language
     ("fr", "es", "1,500", "1 500"),
+    ("de", "de", "1,500", "1.500"),
+    ("de", "fr", "1,500", "1 500"),
 ]
 
 Step = str | Callable[[str], str]

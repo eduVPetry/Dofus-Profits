@@ -71,7 +71,7 @@ PAGE_CONFIG = "--psm 11"  # scattered text
 NOTICE_READS = 2  # reads in a row before believing the notice while waiting: the window may still be loading
 # Tesseract's language for each game language: accents read correctly. Without its data installed,
 # English is used (accents are ignored anyway when names are compared)
-OCR_LANGUAGES = {"pt": "por", "en": "eng", "fr": "fra", "es": "spa"}
+OCR_LANGUAGES = {"pt": "por", "en": "eng", "fr": "fra", "es": "spa", "de": "deu"}
 OCR_FALLBACK = "eng"
 PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25

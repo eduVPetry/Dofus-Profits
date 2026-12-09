@@ -25,6 +25,7 @@ def test_every_language_has_its_marks() -> None:
         ("en", "1,234,567", "-1,500"),
         ("fr", f"1{NBSP}234{NBSP}567", f"-1{NBSP}500"),
         ("es", "1.234.567", "-1.500"),
+        ("de", "1.234.567", "-1.500"),
     ],
 )
 def test_prices_are_shown_as_the_interfaces_language_writes_them(language: str, big: str, negative: str) -> None:
@@ -34,7 +35,13 @@ def test_prices_are_shown_as_the_interfaces_language_writes_them(language: str, 
 
 @pytest.mark.parametrize(
     "language, two, none",
-    [("pt", "1.234,57", "292"), ("en", "1,234.57", "292"), ("fr", f"1{NBSP}234,57", "292"), ("es", "1.234,57", "292")],
+    [
+        ("pt", "1.234,57", "292"),
+        ("en", "1,234.57", "292"),
+        ("fr", f"1{NBSP}234,57", "292"),
+        ("es", "1.234,57", "292"),
+        ("de", "1.234,57", "292"),
+    ],
 )
 def test_decimals_are_shown_with_the_languages_mark(language: str, two: str, none: str) -> None:
     i18n.set_language(language)

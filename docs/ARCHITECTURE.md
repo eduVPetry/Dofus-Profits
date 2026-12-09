@@ -270,3 +270,4 @@ The decisions that shape the code:
 | D-43 | The game's language is done before the interface's |
 | D-44 | A blacklist per game language, editable by the player |
 | D-45 | Every game language's names downloaded at once, on the usual schedule; changing the language downloads nothing |
+| D-47 | German is a fifth language, for the game and the interface alike (owner, 2026-12-09) |
