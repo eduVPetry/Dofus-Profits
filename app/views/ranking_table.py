@@ -1,0 +1,150 @@
+"""The window's ranking table: the ranked items, then those that cannot be ranked, each in a group.
+
+The window decides what to rank (``Profession.ranking``); this table shows it. It keeps the selection
+while it is filled again, hides what the search leaves out, and says which items are selected.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from PySide6.QtCore import QItemSelectionModel, Qt
+from PySide6.QtGui import QBrush, QColor
+from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
+
+from ..models.names import normalize_name
+from ..models.profession import Ranking, Row
+from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
+from .render import format_kamas, format_price, missing_inputs
+
+# Columns of the table
+NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
+NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
+# These sorts are chosen by clicking the column's header, the others in the window's box.
+# The first click shows the best on top; a second click on the same header turns it around.
+# Item and Preço de venda sort in the window only (COLUMN_ONLY_SORTS); Faltando does not sort.
+SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # column -> the sort's number
+
+
+class RankingTable(QTreeWidget):
+    """The items of a ranking in three groups, with their prices, profit, ROI and what is missing."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._kept: tuple[set[str], str | None] = (set(), None)  # the selection, while the table is refilled
+        self.setHeaderLabels(
+            [
+                self.tr("Item"),
+                self.tr("Nível"),
+                self.tr("Preço de venda"),
+                self.tr("Custo de craft"),
+                self.tr("Lucro"),
+                self.tr("ROI"),
+                self.tr("Faltando"),
+            ]
+        )
+        self.setRootIsDecorated(False)
+        self.header().setSectionsClickable(True)
+        self.header().setSortIndicatorShown(True)
+        self.setUniformRowHeights(True)
+        self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
+
+    def clear_keeping_selection(self) -> None:
+        """Empty the table; the items selected now are selected again when it is filled."""
+        self._kept = set(self.selected_items()), self.selected_item()
+        self.clear()
+
+    def fill(self, ranking: Ranking, *, turned: bool) -> None:
+        """Show the ranked items, then the incomplete ones, then those of unknown level, each in its group."""
+        # The terminal puts the best item last, next to the prompt; a window shows it first, unless
+        # its header was clicked twice (``turned``)
+        ranked = ranking.ranked if turned else list(reversed(ranking.ranked))
+        self._group(self.tr("Classificação"), ranked)
+        self._group(self.tr("Cálculo incompleto (fora da classificação)"), ranking.incomplete)
+        self._group(self.tr("Nível desconhecido (fora da classificação e do filtro de nível)"), ranking.unknown_level)
+        self.expandAll()
+        for column in range(self.columnCount()):
+            self.resizeColumnToContents(column)
+
+    def _group(self, title: str, rows: Sequence[Row]) -> None:
+        """A group of rows under a title with its count; nothing when the group is empty."""
+        if not rows:
+            return
+        header = QTreeWidgetItem(self, [f"{title} ({len(rows)})"])
+        header.setData(NAME, Qt.ItemDataRole.UserRole + 1, title)  # the count changes with the search
+        header.setFirstColumnSpanned(True)
+        font = header.font(NAME)
+        font.setBold(True)
+        header.setFont(NAME, font)
+        for row in rows:
+            self._row(header, row)
+
+    def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
+        """One item's row: level, prices, profit, ROI and what is missing."""
+        name, level, valuation = row
+        profit, roi = valuation.profit, valuation.roi
+        cells = [""] * self.columnCount()
+        cells[NAME] = name
+        cells[LEVEL] = self.tr("desconhecido") if level is None else str(level)
+        cells[SELL] = format_price(valuation.sell_price)
+        cells[COST] = format_price(valuation.craft_cost)
+        cells[PROFIT] = self.tr("incompleto") if profit is None else format_kamas(profit)
+        cells[ROI] = "" if roi is None else f"{roi:.2f}%"
+        cells[MISSING] = ", ".join(missing_inputs(valuation))
+        item = QTreeWidgetItem(parent, cells)
+        item.setData(NAME, Qt.ItemDataRole.UserRole, name)  # group headers have none
+        selected, current = self._kept
+        if name == current:  # the item Editar preços acts on, without changing the selection
+            self.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
+        item.setSelected(name in selected)  # ranked again after prices change: the selection stays
+        for column in NUMBER_COLUMNS:
+            item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        if profit is None:
+            color = INCOMPLETE_COLOR
+        else:
+            color = PROFIT_COLOR if profit > 0 else LOSS_COLOR
+        item.setForeground(PROFIT, QBrush(QColor(color)))
+
+    def search(self, text: str) -> None:
+        """Hide the items whose name does not have ``text``; a group without one is hidden, and its
+        count says how many are shown. Only what is shown changes, never what is updated."""
+        wanted = normalize_name(text)
+        for i in range(self.topLevelItemCount()):
+            header = self.topLevelItem(i)
+            assert header is not None
+            rows = [header.child(j) for j in range(header.childCount())]
+            shown = 0
+            for row in rows:
+                assert row is not None
+                row.setHidden(wanted not in normalize_name(row.text(NAME)))
+                shown += not row.isHidden()
+            header.setHidden(shown == 0)
+            title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
+            header.setText(NAME, f"{title} ({total})" if shown == total else f"{title} ({shown} de {total})")
+
+    def selected_item(self) -> str | None:
+        """The item of the selected row, or None (nothing selected, or a group header)."""
+        row = self.currentItem()
+        chosen = row is not None and row.isSelected() and not row.isHidden()
+        name = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and chosen else None
+        return name if isinstance(name, str) else None
+
+    def selected_items(self) -> list[str]:
+        """The items of the selected rows that are shown (group headers are not items). A row the search
+        hides is left out: nothing hidden is updated."""
+        names = [row.data(NAME, Qt.ItemDataRole.UserRole) for row in self.selectedItems() if not row.isHidden()]
+        return [name for name in names if isinstance(name, str)]
+
+    def shown(self) -> dict[str, list[str]]:
+        """Each group's title (without its count) -> the item names in it, top to bottom."""
+        groups: dict[str, list[str]] = {}
+        for i in range(self.topLevelItemCount()):
+            header = self.topLevelItem(i)
+            assert header is not None
+            names: list[str] = []
+            for j in range(header.childCount()):
+                child = header.child(j)
+                assert child is not None
+                names.append(child.text(NAME))
+            groups[header.text(NAME).rsplit(" (", 1)[0]] = names
+        return groups

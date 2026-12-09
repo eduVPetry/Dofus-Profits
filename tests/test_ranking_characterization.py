@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 from flow_harness import App, parse_items, ts
 
-import main
+from app.views import terminal_options
 
 # name: (level, sell price, craft cost). All ingredients are Ferro at 1 kama.
 ITEMS = {
@@ -57,17 +57,17 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     ],
 )
 def test_option2_sort_order(app: App, sort_option: str, extra: str, expected: list[str]) -> None:
-    app.run(main.option2, ["1", sort_option, extra])
+    app.run(terminal_options.option2, ["1", sort_option, extra])
 
     assert list(parse_items(app.displayed[-1])) == expected
 
 
 def test_option2_level_range_filters_items(app: App) -> None:
-    app.run(main.option2, ["1", "2", "15-25"])
+    app.run(terminal_options.option2, ["1", "2", "15-25"])
     assert list(parse_items(app.displayed[-1])) == ["B", "D"]
 
 
 def test_option2_xp_sort_keeps_only_the_last_25_levels(app: App) -> None:
     # user level 45 -> window 21..45: A (10) and B (20) drop out
-    app.run(main.option2, ["1", "6", "45"])
+    app.run(terminal_options.option2, ["1", "6", "45"])
     assert set(parse_items(app.displayed[-1])) == {"C", "D"}

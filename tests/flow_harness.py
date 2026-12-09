@@ -1,17 +1,17 @@
-"""Test harness that drives the real ``main.py`` menu flows without a game client.
+"""Test harness that drives the real terminal menu flows without a game client.
 
 Seams (all patched per test via ``monkeypatch``):
 
 * user input    -> ``builtins.input``, answered by a scripted queue (``ScriptedInput``)
-* clipboard     -> ``main.copy`` records the copied names (``FakeClipboard``)
-* price source  -> ``main.fetch_*_price`` answered from a dict (``FakeMarket``);
+* clipboard     -> ``terminal_update.copy`` records the copied names (``FakeClipboard``)
+* price source  -> ``terminal_update.fetch_*_price`` answered from a dict (``FakeMarket``);
                    unknown names read as ``NOT_FOUND``; a value may also be a ``Reading``
-* desktop       -> ``main.automation_backend`` returns a ``FakeDesktop``: the real safety
+* desktop       -> ``terminal_update.automation_backend`` returns a ``FakeDesktop``: the real safety
                    session runs (focus wait, checkpoints, clipboard restore) on fake windows
-* notifications -> ``main.send_email_in_background`` records calls
+* notifications -> ``terminal_update.send_email_in_background`` records calls
 * time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
 * persistence   -> the real JSON/CSV code, inside the per-test CWD (``tmp_path``)
-* output        -> ``main.display_items`` captured and parsed (``parse_items``)
+* output        -> ``terminal_options.display_items`` captured and parsed (``parse_items``)
 """
 
 from __future__ import annotations
@@ -26,7 +26,6 @@ from typing import Any
 
 import pytest
 
-import main
 from app.models import clock
 from app.models.config import Config, NotificationSettings, Thresholds, save_state
 from app.models.io_utils import atomic_write_text, load_data, save_csv_data, save_data
@@ -42,6 +41,7 @@ from app.models.path_utils import (
 from app.services import automation
 from app.services.automation import Window
 from app.services.market_reading import NOT_FOUND, Reading, price
+from app.views import terminal_options, terminal_update
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 SERVER = "draco"
@@ -277,16 +277,16 @@ class App:
         self.config.current_server = SERVER
 
         monkeypatch.setattr(builtins, "input", self.input)
-        monkeypatch.setattr(main, "copy", self.clipboard)
-        monkeypatch.setattr(main, "automation_backend", lambda: self.desktop)
+        monkeypatch.setattr(terminal_update, "copy", self.clipboard)
+        monkeypatch.setattr(terminal_update, "automation_backend", lambda: self.desktop)
         # A wrong focus script must fail fast instead of waiting the real timeout
         monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
         monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
-        monkeypatch.setattr(main, "fetch_equipment_price", lambda n: self.market._fetch("equipamentos", n))
-        monkeypatch.setattr(main, "fetch_resource_price", lambda n: self.market._fetch("recursos", n))
-        monkeypatch.setattr(main, "fetch_consumable_price", lambda n: self.market._fetch("consumíveis", n))
-        monkeypatch.setattr(main, "send_email_in_background", lambda **kw: self.notifications.append(kw))
-        monkeypatch.setattr(main, "display_items", self.displayed.append)
+        monkeypatch.setattr(terminal_update, "fetch_equipment_price", lambda n: self.market._fetch("equipamentos", n))
+        monkeypatch.setattr(terminal_update, "fetch_resource_price", lambda n: self.market._fetch("recursos", n))
+        monkeypatch.setattr(terminal_update, "fetch_consumable_price", lambda n: self.market._fetch("consumíveis", n))
+        monkeypatch.setattr(terminal_update, "send_email_in_background", lambda **kw: self.notifications.append(kw))
+        monkeypatch.setattr(terminal_options, "display_items", self.displayed.append)
         monkeypatch.setattr(clock, "now", self.clock)
 
     # ---- answers that depend on what the app just copied to the clipboard
@@ -355,6 +355,6 @@ class App:
         self.input.assert_consumed()
 
     def view(self, profession_choice: str = "1") -> dict[str, ShownItem]:
-        """The ranking (``main.option2``), sorted by level over 1-200: what the user sees for a profession."""
-        self.run(main.option2, [profession_choice, "2", "1-200"])
+        """The ranking (``terminal_options.option2``), sorted by level over 1-200: what the user sees for a profession."""
+        self.run(terminal_options.option2, [profession_choice, "2", "1-200"])
         return parse_items(self.displayed[-1])
