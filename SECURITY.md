@@ -1,0 +1,35 @@
+# Security policy
+
+## Supported versions
+
+Dofus Profits has no releases yet. Fixes go to the `main` branch, and only the latest `main` is supported.
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for a vulnerability.** Report it privately through GitHub: on the repository's **Security** tab, choose **Report a vulnerability**. Only the maintainer sees the report.
+
+Please include:
+
+- what an attacker could do, and what they need first (a crafted file, a network position, access to your session…);
+- the steps to reproduce it, and the commit you ran (`git log --oneline -1`);
+- your system and desktop (Windows; Linux with X11, KDE on Wayland or another Wayland desktop).
+
+Never include your SMTP password, your `config/local.yaml`, or a game capture you have not cropped.
+
+Dofus Profits is maintained by one person in their spare time, so replies are best effort. Once a fix is merged, the report can be published, with credit if you want it.
+
+## What counts as a vulnerability here
+
+The program runs on your own computer, as your user. It reads and writes files in its data folder, downloads recipes, can send e-mail, and can send clicks and keys to the game. These are vulnerabilities:
+
+- **Input sent outside the game.** Automated clicks and keys are only sent while the game has the focus, and F8, the mouse in the top-left corner, or the game losing the focus stops them. A way to make the program send input to another window, or keep sending it after one of those stops, is a vulnerability.
+- **Leaking the SMTP password.** It is kept in the system keyring, never in a file. A way for it to end up in a file, a log, an e-mail or the repository is a vulnerability.
+- **Leaking personal data.** That means the e-mail addresses in `config/local.yaml`, and the screen captures saved when `DOFUS_PROFITS_OCR_DEBUG` is set, which show the whole screen. A way for these to be sent anywhere, or committed by following the documented steps, is a vulnerability.
+- **Files and downloads that do more than give data.** The configuration is read with a safe YAML loader, and data files and the API's answers are read as plain data. A crafted file or API answer that runs code, or writes outside the data folder, is a vulnerability.
+- **Weaker connections.** The API is reached over HTTPS, and e-mail is only sent over STARTTLS. A way to make either fall back to an unencrypted connection is a vulnerability.
+
+## Out of scope
+
+- **Anything that needs code already running as your user.** Such a program could do whatever Dofus Profits does. For example, any program on your D-Bus session could send the program false focus reports during automation on KDE, but it could also send input to the game itself.
+- **The game's terms of service.** Automating the game client may break them (see the README); that is a risk of using the program, not a vulnerability in it.
+- **Vulnerabilities in a dependency.** Report them to that project. If the version pinned in `constraints.txt` is affected, tell us here, and the pin will be updated.
