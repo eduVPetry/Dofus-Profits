@@ -25,7 +25,7 @@ item is incomplete. The next price set for the item removes it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Final
 
@@ -80,13 +80,21 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         """Every item with a record, in id order."""
         return list(self._entries)
 
-    def listing(self, order: Callable[[ItemId], ItemOrder], *, by_price: bool, reverse: bool = False) -> list[ItemId]:
+    def listing(
+        self,
+        order: Callable[[ItemId], ItemOrder],
+        *,
+        by_price: bool,
+        reverse: bool = False,
+        also: Iterable[ItemId] = (),
+    ) -> list[ItemId]:
         """The items in the resource price list's order: alphabetically, as ``order`` places them
         (``GameItems.order``: by name, case and accents aside, then level), or by price, cheapest
         first, ties alphabetically. Unknown prices cannot be ordered by price: they come last,
         alphabetically. ``reverse`` (the window's header clicked again): from Z, or the dearest
-        first; unknown prices still last."""
-        alphabetical = sorted(self.ids(), key=order)
+        first; unknown prices still last. ``also`` lists items without a record too, once each
+        (the window's Todos os recursos): their price is unknown."""
+        alphabetical = sorted(set(self.ids()).union(also), key=order)
         if not by_price:
             return alphabetical[::-1] if reverse else alphabetical
         known = [item_id for item_id in alphabetical if self.price(item_id) is not None]

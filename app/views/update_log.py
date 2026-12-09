@@ -20,7 +20,7 @@ from ..controllers.refresh import (
 )
 from ..models.pricing import format_kamas
 from .refresh_cli import SUSPICIOUS_TEXT
-from .render import format_price
+from .render import bracketed, format_price
 
 
 def tr(text: str) -> str:
@@ -45,8 +45,8 @@ class UpdateLog:
             case TypingNotice(category):
                 self._say(tr("Leitura automática de preços desligada: digite os preços dos {0}.").format(category))
             case ItemStarted(count, total, label, name):
-                self._line = f"[{count}/{total}] {label} de [{name}]: "
-                self._progress(count, total, f"{label} de {name}")
+                self._line = f"[{count}/{total}] {label} de {bracketed(name)}: "
+                self._progress(count, total, f"{label} de {bracketed(name)}")
             case PriceKept(_, price):
                 self._say(self._line + format_price(price))
             case PriceRead(_, price):
