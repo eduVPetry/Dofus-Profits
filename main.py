@@ -11,9 +11,10 @@ import sys
 from collections.abc import Callable
 from sys import exit
 
-from app.controllers.recipes import recipes_outdated, update_recipes
+from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from app.models.config import Config, load_config, save_state
 from app.models.io_utils import DataFileError
+from app.models.languages import GAME_LANGUAGES
 from app.models.path_utils import DataNotMovedError, check_data_moved
 from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
@@ -38,6 +39,29 @@ def toggle_automation(config: Config) -> None:
         print("Leitura automática de preços ligada: os preços são lidos do jogo.")
     else:
         print("Leitura automática de preços desligada: os preços serão digitados. Nenhum clique ou tecla é enviado.")
+
+
+def choose_game_language(config: Config) -> None:
+    """Ask the game's language; another one is saved for the next runs (state.yaml). Nothing is
+    downloaded: every language's names came with the last download. Prices are kept, by item id."""
+    languages = list(GAME_LANGUAGES)
+    print("========== Idioma do jogo ==========")
+    for i, language in enumerate(languages, start=1):
+        current = " (atual)" if language == config.game_language else ""
+        print(f"{i}. {GAME_LANGUAGES[language]}{current}")
+    back = len(languages) + 1
+    print(f"{back}. Voltar\n")
+    choice = get_integer_input("", low=1, high=back)
+    if choice == back or languages[choice - 1] == config.game_language:
+        return
+    chosen = GAME_LANGUAGES[languages[choice - 1]]
+    if change_game_language(config, languages[choice - 1]):
+        print(f"Idioma do jogo: {chosen}. Os nomes dos itens estão nesse idioma; os preços foram mantidos.")
+    else:
+        print(
+            f"\nOs nomes em {chosen} ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
+            f"ao iniciar com internet. O idioma continua {GAME_LANGUAGES[config.game_language]}.\n"
+        )
 
 
 def quit(config: Config) -> None:
@@ -70,9 +94,10 @@ def menu(config: Config) -> int:
         "5. Reler preços de compra de recursos\n"
         "6. Escolher servidor\n"
         f"7. Leitura automática de preços: {automation_label(config)}\n"
-        "8. Encerrar\n"
+        f"8. Idioma do jogo: {GAME_LANGUAGES[config.game_language]}\n"
+        "9. Encerrar\n"
     )
-    return get_integer_input("", low=1, high=8)
+    return get_integer_input("", low=1, high=9)
 
 
 # Type alias
@@ -145,6 +170,7 @@ def run() -> None:
         option5,
         choose_server,
         toggle_automation,
+        choose_game_language,
         quit,
     ]
 

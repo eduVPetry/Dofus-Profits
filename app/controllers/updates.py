@@ -109,9 +109,9 @@ class UpdateIO:
 def blacklists(config: Config) -> dict[str, set[str]]:
     """The names typed by hand in each market, because searching for them is unreliable."""
     return {
-        "equipamentos": set(config.equipment_blacklist),
-        "recursos": set(config.resources_blacklist),
-        "consumíveis": set(config.consumables_blacklist),
+        "equipamentos": set(config.blacklist.equipment),
+        "recursos": set(config.blacklist.resources),
+        "consumíveis": set(config.blacklist.consumables),
     }
 
 

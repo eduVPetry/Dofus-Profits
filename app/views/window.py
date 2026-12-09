@@ -20,7 +20,8 @@ While an update runs, the rest of the window is locked, so only the update write
 At start, as in the terminal, prices still saved by item name are converted to the files by item
 id once the player agrees (``app/controllers/conversion.py``): the window opens only after a yes.
 Then the recipes are downloaded again from the game's API when the last download is older than the
-threshold (``app/controllers/recipes.py``). The window is locked and empty meanwhile; then the files
+threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
+game language at the top downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
 are read. A data-file error is shown in the log with the file, the problem and how to restore a
 backup, and the file is left as it is.
 
@@ -60,7 +61,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..controllers.conversion import Conversion, Converted, NeedsInternet, conversion_needed, convert
-from ..controllers.recipes import recipes_outdated, update_recipes
+from ..controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from ..controllers.refresh import PriceRequest
 from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
 from ..controllers.window_update import (
@@ -77,8 +78,10 @@ from ..models import backup
 from ..models.backup import BackupError
 from ..models.config import Config, load_config, save_state
 from ..models.dofus_types import ItemId
+from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
 from ..models.io_utils import DataFileError
+from ..models.languages import GAME_LANGUAGES
 from ..models.path_utils import DataNotMovedError, check_data_moved
 from ..models.price_copy import CopyError, LeftOut
 from ..models.profession import Profession
@@ -96,7 +99,7 @@ logger = logging.getLogger(__name__)
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
 
-Loader = Callable[[str, str], Profession]  # (server, profession) -> its data
+Loader = Callable[[str, str, GameItems], Profession]  # (server, profession, catalogue) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
 
 # Time background notifications get to finish when the window closes, as in the terminal
@@ -241,6 +244,13 @@ class RankingWindow(QMainWindow):
         self.server = QComboBox()
         for server in config.servers:
             self.server.addItem(server.capitalize(), server)
+        self.game_language = QComboBox()
+        for language, name in GAME_LANGUAGES.items():
+            self.game_language.addItem(name, language)
+        self.game_language.setCurrentIndex(self.game_language.findData(config.game_language))
+        self.game_language.setToolTip(
+            self.tr("O idioma em que você joga: os nomes dos itens são baixados nele. Os preços são mantidos")
+        )
         self.profession = QComboBox()
         for profession in config.professions:
             self.profession.addItem(profession.capitalize(), profession)
@@ -320,6 +330,8 @@ class RankingWindow(QMainWindow):
         top = QHBoxLayout()
         top.addWidget(QLabel(self.tr("Servidor")))
         top.addWidget(self.server)
+        top.addWidget(QLabel(self.tr("Idioma do jogo")))
+        top.addWidget(self.game_language)
         top.addStretch()
         top.addWidget(self.reload)
 
@@ -414,6 +426,7 @@ class RankingWindow(QMainWindow):
         self.update_prices.clicked.connect(self.start_update)
         self.stop.clicked.connect(self.stop_update)
         self.reading.toggled.connect(self.switch_reading)
+        self.game_language.activated.connect(self.choose_game_language)  # chosen by the player only
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
             self.server,
@@ -425,6 +438,7 @@ class RankingWindow(QMainWindow):
             self.reload,
             self.update_prices,
             self.reading,
+            self.game_language,
             self.every_item,
             self.every_resource,
         )
@@ -516,7 +530,7 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(self.tr("Nenhum servidor ou profissão em config/config.yaml."))
         else:
             try:
-                self._data = self._load(server, profession)
+                self._data = self._load(server, profession, GameItems.load(self._config.game_language))
             except DataFileError as error:
                 # The file is never written: it may still be recovered
                 self.log.appendPlainText(data_file_error_text(error, self.tr("Os dados não foram carregados")))
@@ -594,6 +608,37 @@ class RankingWindow(QMainWindow):
             self.tr("A janela fecha quando a atualização das receitas terminar."),
         )
         self._start(self._download_recipes)
+
+    def choose_game_language(self) -> None:
+        """The same setting as the terminal's "Idioma do jogo": another language is saved for the
+        next runs (state.yaml) and its names shown. Nothing is downloaded: every language's names
+        came with the last download. Prices are kept, by item id."""
+        language = self.game_language.currentData()
+        if language == self._config.game_language:
+            return
+        chosen = GAME_LANGUAGES[language]
+        changed = False
+        try:
+            changed = change_game_language(self._config, language)
+        except DataFileError as error:
+            text = data_file_error_text(error, self.tr("A troca de idioma foi interrompida"))
+        else:
+            if changed:
+                text = self.tr(
+                    "Idioma do jogo: {0}. Os nomes dos itens estão nesse idioma; os preços foram mantidos."
+                ).format(chosen)
+            else:
+                text = self.tr(
+                    "Os nomes em {0} ainda não foram baixados: eles vêm com a próxima atualização das receitas, "
+                    "ao iniciar com internet. O idioma continua {1}."
+                ).format(chosen, GAME_LANGUAGES[self._config.game_language])
+        # The language saved, or the last one when it could not be
+        self.game_language.setCurrentIndex(self.game_language.findData(self._config.game_language))
+        self.log.appendPlainText(text)
+        if changed:
+            self.load_data()
+        if self._data is not None:  # else the status bar keeps why the files could not be read
+            self.statusBar().showMessage(text.splitlines()[0])
 
     def _download_recipes(self) -> None:
         """The download, in the background; its outcome goes back to the window's thread."""
@@ -846,7 +891,7 @@ class RankingWindow(QMainWindow):
         )
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
             return
-        book, catalogue, blacklist = self._data.resources, self._data.catalogue, self._config.resources_blacklist
+        book, catalogue, blacklist = self._data.resources, self._data.catalogue, self._config.blacklist.resources
         self._run(lambda io: update_resources(book, items, catalogue=catalogue, blacklist=blacklist, io=io))
 
     def _keep_listed(self, items: list[ItemId]) -> bool:

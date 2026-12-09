@@ -14,6 +14,7 @@ from functools import cached_property
 
 from .dofus_types import MARKETS, GameItem, ItemId
 from .io_utils import load_game_items
+from .languages import GAME_LANGUAGE_DEFAULT
 from .names import name_order, normalize_name
 from .path_utils import get_game_items_path
 
@@ -28,9 +29,9 @@ class GameItems:
         self._items = dict(items)
 
     @classmethod
-    def load(cls) -> GameItems:
-        """The downloaded catalogue; empty before the first download."""
-        return cls(load_game_items(get_game_items_path()))
+    def load(cls, language: str = GAME_LANGUAGE_DEFAULT) -> GameItems:
+        """The downloaded catalogue in the game's ``language``; empty before the first download."""
+        return cls(load_game_items(get_game_items_path(language)))
 
     def __contains__(self, item_id: object) -> bool:
         return item_id in self._items
