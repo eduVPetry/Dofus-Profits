@@ -29,7 +29,8 @@ from enum import Enum
 
 from .catalogue import classify_by_market, one_market_per_name
 from .config import Config, Thresholds
-from .price_book import PriceBook
+from .dofus_types import ResourceEntry
+from .price_book import AnyPriceBook, PriceBook
 from .profession import Profession
 from .refresh import (
     OPTION4_POLICY,
@@ -83,7 +84,7 @@ def blacklists(config: Config) -> dict[str, set[str]]:
 
 
 def update_market(
-    book: PriceBook,
+    book: AnyPriceBook,
     category: str,
     names: Iterable[str],
     *,
@@ -163,6 +164,8 @@ def update_items(
         )
 
 
-def update_resources(book: PriceBook, names: Iterable[str], *, blacklist: Iterable[str], io: UpdateIO) -> None:
+def update_resources(
+    book: PriceBook[ResourceEntry], names: Iterable[str], *, blacklist: Iterable[str], io: UpdateIO
+) -> None:
     """Option 5: the resources' buy prices, read again even when recent."""
     update_market(book, "recursos", names, label=BUY_PRICE, policy=OPTION5_POLICY, blacklist=blacklist, io=io)

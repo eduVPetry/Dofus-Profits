@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 
 from .automation import AutomationUnavailable, Session
 from .market_reading import Outcome, Reading
-from .price_book import PriceBook
+from .price_book import AnyPriceBook
 
 
 @dataclass(frozen=True)
@@ -162,7 +162,7 @@ class RefreshReport:
 
 
 def enter_manually(
-    book: PriceBook, names: Iterable[str], label: str, io: RefreshIO, report: RefreshReport | None = None
+    book: AnyPriceBook, names: Iterable[str], label: str, io: RefreshIO, report: RefreshReport | None = None
 ) -> RefreshReport:
     """Ask for each price, as one list; an empty answer leaves the stored price as it was."""
     report = report if report is not None else RefreshReport()
@@ -174,13 +174,13 @@ def enter_manually(
     return report
 
 
-def _ask(book: PriceBook, names: list[str], label: str, io: RefreshIO) -> Iterator[int | None]:
+def _ask(book: AnyPriceBook, names: list[str], label: str, io: RefreshIO) -> Iterator[int | None]:
     """The answers for ``names``, in order. Taken one at a time with ``next``, right after the
     name's ``ItemStarted``: the terminal asks each only then, on the line that event began."""
     return iter(io.ask_prices(label, [PriceRequest(name, book.price(name)) for name in names]))
 
 
-def _store_answer(book: PriceBook, name: str, price: int | None, report: RefreshReport) -> None:
+def _store_answer(book: AnyPriceBook, name: str, price: int | None, report: RefreshReport) -> None:
     if price is None:
         report.skipped.append(name)
     else:
@@ -189,7 +189,7 @@ def _store_answer(book: PriceBook, name: str, price: int | None, report: Refresh
 
 
 def refresh_prices(
-    book: PriceBook,
+    book: AnyPriceBook,
     names: Iterable[str],
     blacklist: Iterable[str],
     *,

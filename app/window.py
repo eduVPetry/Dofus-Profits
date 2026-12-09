@@ -56,7 +56,7 @@ from .config import Config, load_config, save_state
 from .io_utils import DataFileError
 from .mailer import wait_for_pending_emails
 from .market_reading import normalize_name
-from .price_book import PriceBook
+from .price_book import AnyPriceBook
 from .profession import Profession, Ranking, Row
 from .ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from .refresh import PriceRequest
@@ -874,7 +874,7 @@ class _PriceEdit(QLineEdit):
 class PriceField:
     """One price in the dialog: where it is saved, its name, its field and what became of it."""
 
-    book: PriceBook
+    book: AnyPriceBook
     name: str
     edit: QLineEdit
     status: QLabel
@@ -923,7 +923,7 @@ class PriceDialog(QDialog):
         layout.addWidget(self.error)
         layout.addLayout(buttons)
 
-    def _add(self, form: QFormLayout, book: PriceBook, name: str, label: str) -> None:
+    def _add(self, form: QFormLayout, book: AnyPriceBook, name: str, label: str) -> None:
         status = QLabel()
         status.setMinimumWidth(status.fontMetrics().horizontalAdvance(self.tr("inválido, não salvo")))
         field = PriceField(book, name, _PriceEdit(lambda: self._turn_of(field)), status)

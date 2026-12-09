@@ -25,7 +25,7 @@ from app import auto, clipboard, updates, window_update
 from app.io_utils import DataFileWriteError
 from app.market_reading import SUSPICIOUS, Reading
 from app.path_utils import get_state_path
-from app.price_book import PriceBook
+from app.price_book import AnyPriceBook, PriceBook
 from app.ranking import SORTS
 from app.refresh import PriceRequest
 from app.window import RESOURCE_PRICE, PriceListDialog, RankingWindow
@@ -351,7 +351,7 @@ def test_a_suspicious_reading_is_said_and_not_stored(app: App, qt: QApplication)
 def test_an_items_file_that_cannot_be_written_starts_nothing(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def full_disk(self: PriceBook, name: str) -> None:
+    def full_disk(self: AnyPriceBook, name: str) -> None:
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
     monkeypatch.setattr(PriceBook, "ensure_record", full_disk)
@@ -442,7 +442,7 @@ def test_a_data_file_error_stops_the_update_and_says_which_file(
 ) -> None:
     app.market.prices = {"Espada": 1000}
 
-    def full_disk(self: PriceBook, name: str, price: int) -> None:
+    def full_disk(self: AnyPriceBook, name: str, price: int) -> None:
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
     monkeypatch.setattr(PriceBook, "set_price", full_disk)
@@ -773,7 +773,7 @@ def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication)
 def test_selected_items_that_cannot_be_kept_listed_start_nothing(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def full_disk(self: PriceBook, name: str) -> None:
+    def full_disk(self: AnyPriceBook, name: str) -> None:
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
     prompts = FakePrompts()

@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .dofus_types import Recipe, RecipeEntry
+from .dofus_types import ItemEntry, Recipe, RecipeEntry, ResourceEntry
 from .io_utils import load_recipes, save_data
 from .path_utils import get_profession_path, get_recipes_path, get_resources_path
 from .price_book import PriceBook
@@ -35,9 +35,9 @@ class Ranking:
 @dataclass
 class Profession:
     name: str
-    items: PriceBook  # sell prices of this profession's items on the server
+    items: PriceBook[ItemEntry]  # sell prices of this profession's items on the server
     recipes: dict[str, RecipeEntry]
-    resources: PriceBook  # the server's resource prices, shared by every profession
+    resources: PriceBook[ResourceEntry]  # the server's resource prices, shared by every profession
     recipes_path: Path
 
     @classmethod
