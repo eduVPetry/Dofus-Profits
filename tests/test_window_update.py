@@ -19,7 +19,16 @@ from flow_harness import App, ts
 from pyperclip import PyperclipException
 from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton, QTreeWidget, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QFormLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QTreeWidget,
+    QWidget,
+)
 
 from app.controllers import updates, window_update
 from app.controllers.refresh import PriceRequest
@@ -115,7 +124,7 @@ class FakePrompts:
 
     def ask_prices(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Answer a price list from ``typed``."""
-        self._note("list", label, category, [(r.name, r.current) for r in requests])
+        self._note("list", label, category, [(r.shown, r.current) for r in requests])  # as the form shows them
         return [self.typed.get(r.name) for r in requests]
 
     def confirm_unverifiable(self) -> bool:
@@ -642,7 +651,7 @@ def test_rereading_the_selected_items_reads_them_even_when_recent(app: App, qt: 
     assert not window.reread_items.isEnabled()  # nothing selected
 
     _select(window.table, {"Espada", "Arco"})
-    assert set(window.table.selected_items()) == {"Arco", "Espada"}
+    assert set(window.table.selected_items()) == {app.id("Arco"), app.id("Espada")}
     window.reread_items.click()
 
     assert questions[0].startswith("Reler o preço de venda de 2 item(ns) selecionado(s), mesmo os recentes?")
@@ -718,9 +727,9 @@ def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QAppl
     window.sort_resources_by_column(RESOURCE_PRICE)
     window.reload.click()
 
-    assert set(window.table.selected_items()) == {"Espada", "Arco"}
+    assert set(window.table.selected_items()) == {app.id("Espada"), app.id("Arco")}
     assert window.table.selected_item() == current and current is not None  # Editar preços still acts on it
-    assert window.resources.selected() == ["Couro"]
+    assert window.resources.selected() == [app.id("Couro")]
 
 
 def test_declining_a_reread_reads_nothing(app: App, qt: QApplication) -> None:
@@ -772,9 +781,9 @@ def test_every_item_lists_the_recipes_without_a_price_too(app: App, qt: QApplica
 
     window.every_item.setChecked(True)
 
-    assert window.table.shown() == {INCOMPLETE: ["Machado", "Espada"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
+    assert window.table.shown() == {INCOMPLETE: ["Espada", "Machado"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
     window.last_level.setValue(200)
-    assert window.table.shown()[INCOMPLETE] == ["Machado", "Espada", "Arco"]  # each listed once
+    assert window.table.shown()[INCOMPLETE] == ["Arco", "Espada", "Machado"]  # each listed once, from A
 
     window.every_item.setChecked(False)
     assert window.table.shown() == {INCOMPLETE: ["Machado"]}
@@ -929,13 +938,22 @@ def test_the_game_is_read_with_the_market_readers() -> None:
 
 # ---------------------------------------------------------------- the list form
 def _list(qt: QApplication) -> PriceListDialog:
-    """A price list dialog for two resources, one with a price and one without."""
-    return PriceListDialog("Preço de compra", "recursos", [PriceRequest("Ferro", 1500), PriceRequest("Madeira", None)])
+    """A price list dialog for two resources, one with a price and one without; another item is
+    named Madeira too, so it is shown with its level."""
+    return PriceListDialog(
+        "Preço de compra",
+        "recursos",
+        [PriceRequest("Ferro", "Ferro", 1500), PriceRequest("Madeira", "Madeira (nível 20)", None)],
+    )
 
 
-def test_the_list_shows_each_name_with_its_current_price(qt: QApplication) -> None:
+def test_the_list_shows_each_item_with_its_current_price(qt: QApplication) -> None:
     dialog = _list(qt)
     assert dialog.windowTitle() == "Preço de compra — recursos"
+    form = dialog.findChild(QFormLayout)
+    assert form is not None
+    labels = [form.labelForField(edit) for edit in dialog.edits]
+    assert [label.text() for label in labels if isinstance(label, QLabel)] == ["Ferro", "Madeira (nível 20)"]
     assert [edit.placeholderText() for edit in dialog.edits] == ["atual: 1.500", "atual: desconhecido"]
 
 
@@ -964,7 +982,7 @@ def test_an_invalid_price_keeps_the_list_open(qt: QApplication) -> None:
     dialog.save.click()
 
     assert dialog.isVisible() and dialog.answers == [None, None]
-    assert dialog.error.text().startswith("Preço inválido para Madeira")
+    assert dialog.error.text().startswith("Preço inválido para Madeira (nível 20):")
     dialog.edits[1].setText("")
     dialog.save.click()
     assert not dialog.isVisible()
@@ -977,7 +995,7 @@ def test_a_field_copies_its_name_once_per_turn(qt: QApplication, copied: list[st
     for edit in (dialog.edits[0], dialog.edits[0], dialog.edits[1]):
         QApplication.sendEvent(edit, focus_in)
 
-    assert copied == ["Ferro", "Madeira"]
+    assert copied == ["Ferro", "Madeira"]  # the name the market's search knows
 
 
 def test_a_name_that_cannot_be_copied_is_said(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1062,4 +1080,30 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
         modal.save.click()
 
     _answer_next_dialog(fill)
-    assert window.ask_price_list("Preço de compra", "recursos", [PriceRequest("Ferro", None)]) == [42]
+    assert window.ask_price_list("Preço de compra", "recursos", [PriceRequest("Ferro", "Ferro", None)]) == [42]
+
+
+def test_the_start_asks_and_says_in_dialogs(app: App, qt: QApplication) -> None:
+    window = RankingWindow(app.config)
+    texts: list[str] = []
+
+    def read_then(which: QMessageBox.StandardButton) -> Callable[[QWidget], None]:
+        def act(modal: QWidget) -> None:
+            assert isinstance(modal, QMessageBox)
+            texts.append(modal.text())
+            _standard(which)(modal)
+
+        return act
+
+    _answer_next_dialog(read_then(QMessageBox.StandardButton.Yes))
+    assert window.confirm_conversion("Os preços agora são guardados pelo código.") is True
+    _answer_next_dialog(read_then(QMessageBox.StandardButton.No))
+    assert window.confirm_conversion("Os preços agora são guardados pelo código.") is False
+    _answer_next_dialog(read_then(QMessageBox.StandardButton.Ok))
+    window.conversion_failed("Nenhum preço foi convertido.")
+
+    assert texts == [
+        "Os preços agora são guardados pelo código.\n\nConverter os preços agora?",
+        "Os preços agora são guardados pelo código.\n\nConverter os preços agora?",
+        "Nenhum preço foi convertido.",
+    ]

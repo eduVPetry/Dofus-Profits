@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from rich.markup import escape
 
 from ..models.pricing import Valuation, format_kamas
+from ..models.profession import Row
 
 ITEM_COLOR = "#00AAFF"
 PROFIT_COLOR = "#00FF00"
@@ -57,16 +58,12 @@ def render_item(name: str, level: int | None, valuation: Valuation) -> str:
     return "\n".join(lines)
 
 
-def render_items(rows: Sequence[tuple[str, int | None, Valuation]]) -> str:
+def render_items(rows: Sequence[Row]) -> str:
     """Several items, one block each."""
-    return "\n\n".join(render_item(name, level, valuation) for name, level, valuation in rows)
+    return "\n\n".join(render_item(row.name, row.level, row.valuation) for row in rows)
 
 
-def render_ranking(
-    ranked: Sequence[tuple[str, int | None, Valuation]],
-    unrankable: Sequence[tuple[str, int | None, Valuation]],
-    unknown_level: Sequence[tuple[str, int | None, Valuation]] = (),
-) -> str:
+def render_ranking(ranked: Sequence[Row], unrankable: Sequence[Row], unknown_level: Sequence[Row] = ()) -> str:
     """Ranked items, then the items that cannot be ranked by the chosen sort (they lack a value it needs),
     then the items whose level is unknown (no level filter or level-based sort can place them)."""
     parts = [render_items(ranked)] if ranked else []

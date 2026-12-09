@@ -1,7 +1,8 @@
 """The window's ranking table: the ranked items, then those that cannot be ranked, each in a group.
 
 The window decides what to rank (``Profession.ranking``); this table shows it. It keeps the selection
-while it is filled again, hides what the search leaves out, and says which items are selected.
+while it is filled again, hides what the search leaves out, and says which items are selected, by
+their id: two items may have the same name.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from PySide6.QtCore import QItemSelectionModel, Qt
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
+from ..models.dofus_types import ItemId
 from ..models.names import normalize_name
 from ..models.pricing import format_kamas
 from ..models.profession import Ranking, Row
@@ -32,7 +34,7 @@ class RankingTable(QTreeWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        self._kept: tuple[set[str], str | None] = (set(), None)  # the selection, while the table is refilled
+        self._kept: tuple[set[ItemId], ItemId | None] = (set(), None)  # the selection, while the table is refilled
         self.setHeaderLabels(
             [
                 self.tr("Item"),
@@ -82,10 +84,10 @@ class RankingTable(QTreeWidget):
 
     def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
         """One item's row: level, prices, profit, ROI and what is missing."""
-        name, level, valuation = row
+        level, valuation = row.level, row.valuation
         profit, roi = valuation.profit, valuation.roi
         cells = [""] * self.columnCount()
-        cells[NAME] = name
+        cells[NAME] = row.name
         cells[LEVEL] = self.tr("desconhecido") if level is None else str(level)
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)
@@ -93,11 +95,11 @@ class RankingTable(QTreeWidget):
         cells[ROI] = "" if roi is None else f"{roi:.2f}%"
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
-        item.setData(NAME, Qt.ItemDataRole.UserRole, name)  # group headers have none
+        item.setData(NAME, Qt.ItemDataRole.UserRole, row.item)  # group headers have none
         selected, current = self._kept
-        if name == current:  # the item Editar preços acts on, without changing the selection
+        if row.item == current:  # the item Editar preços acts on, without changing the selection
             self.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
-        item.setSelected(name in selected)  # ranked again after prices change: the selection stays
+        item.setSelected(row.item in selected)  # ranked again after prices change: the selection stays
         for column in NUMBER_COLUMNS:
             item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         if profit is None:
@@ -123,18 +125,18 @@ class RankingTable(QTreeWidget):
             title, total = header.data(NAME, Qt.ItemDataRole.UserRole + 1), len(rows)
             header.setText(NAME, f"{title} ({total})" if shown == total else f"{title} ({shown} de {total})")
 
-    def selected_item(self) -> str | None:
+    def selected_item(self) -> ItemId | None:
         """The item of the selected row, or None (nothing selected, or a group header)."""
         row = self.currentItem()
         chosen = row is not None and row.isSelected() and not row.isHidden()
-        name = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and chosen else None
-        return name if isinstance(name, str) else None
+        item = row.data(NAME, Qt.ItemDataRole.UserRole) if row is not None and chosen else None
+        return item if isinstance(item, int) else None
 
-    def selected_items(self) -> list[str]:
+    def selected_items(self) -> list[ItemId]:
         """The items of the selected rows that are shown (group headers are not items). A row the search
         hides is left out: nothing hidden is updated."""
-        names = [row.data(NAME, Qt.ItemDataRole.UserRole) for row in self.selectedItems() if not row.isHidden()]
-        return [name for name in names if isinstance(name, str)]
+        items = [row.data(NAME, Qt.ItemDataRole.UserRole) for row in self.selectedItems() if not row.isHidden()]
+        return [item for item in items if isinstance(item, int)]
 
     def shown(self) -> dict[str, list[str]]:
         """Each group's title (without its count) -> the item names in it, top to bottom."""

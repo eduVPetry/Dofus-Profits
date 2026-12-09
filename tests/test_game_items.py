@@ -40,6 +40,55 @@ def test_names_shared_in_one_market_are_found() -> None:
     assert GameItems(CATALOGUE).shared_in_market() == {45, 46}
 
 
+def test_an_item_is_shown_with_its_level_when_its_market_has_another_of_its_name() -> None:
+    items = GameItems(
+        {
+            **CATALOGUE,
+            47: {"name": "Astuto", "market": "equipamentos", "level": 100, "type": "Troféu"},  # 46's twin
+            48: {"name": "Astuto", "market": "equipamentos"},  # no level from the API
+        }
+    )
+
+    assert [items.label(item) for item in (44, 45, 46, 47, 48)] == [
+        "Espada",
+        "Astuto (nível 59)",
+        "Astuto (nível 100, id 46)",  # the same name and level: only the id tells them apart
+        "Astuto (nível 100, id 47)",
+        "Astuto (nível desconhecido)",
+    ]
+    assert items.label(500) == "Sortudo"  # the other Sortudo is in another market: its search is its own
+
+
+def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
+    items = GameItems(CATALOGUE)
+
+    assert items.name(999) == items.label(999) == "Item 999 (fora do catálogo)"
+    assert (items.market(999), items.level(999), items.type(999)) == (None, None, None)
+    assert items.type(45) == "Varinha"
+
+
+def test_a_typed_name_means_its_exact_items_or_else_those_spelled_alike() -> None:
+    items = GameItems(
+        {**CATALOGUE, 600: {"name": "Pá", "market": "recursos"}, 601: {"name": "Pa", "market": "recursos"}}
+    )
+
+    assert items.matching("Pá") == [600]  # spelled as in the catalogue: that one only
+    assert items.matching("pa") == [600, 601]  # case and accents aside, either
+    assert items.matching("ASTUTO") == [45, 46]
+    assert items.matching("Fero") == []
+
+
+def test_items_are_grouped_by_market_in_the_order_the_markets_are_read() -> None:
+    items = GameItems(CATALOGUE)
+
+    assert items.by_market([501, 303, 46, 44, 999, 44]) == {
+        "equipamentos": [44, 46],
+        "recursos": [303],
+        "consumíveis": [501],
+    }  # 999 is in no market: it cannot be searched for
+    assert items.by_market([303]) == {"recursos": [303]}
+
+
 def test_the_catalogue_is_loaded_from_the_downloaded_file() -> None:
     assert len(GameItems.load()) == 0  # before the first download
 

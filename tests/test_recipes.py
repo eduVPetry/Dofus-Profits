@@ -13,6 +13,7 @@ from app.controllers import recipes
 from app.controllers.recipes import recipes_outdated, update_recipes
 from app.models.config import load_config
 from app.models.io_utils import DataFileWriteError
+from app.models.path_utils import get_game_items_path
 from app.services.game_api import ApiError
 
 
@@ -27,6 +28,12 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 
 def test_recipes_never_downloaded_are_outdated(app: App) -> None:
     app.config.last_api_update = None
+
+    assert recipes_outdated(app.config)
+
+
+def test_recipes_are_outdated_while_the_catalogue_by_id_was_never_downloaded(app: App) -> None:
+    get_game_items_path().unlink()  # recipes downloaded by an older version, which kept only the names
 
     assert recipes_outdated(app.config)
 
