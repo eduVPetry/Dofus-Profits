@@ -39,7 +39,7 @@ from app.models.price_book import AnyPriceBook, PriceBook
 from app.models.ranking import SORTS
 from app.services import auto, clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
-from app.views.price_dialogs import PriceListDialog
+from app.views.price_dialogs import PriceListDialog, ResourcePriceDialog
 from app.views.resource_table import RESOURCE_PRICE
 from app.views.window import RankingWindow
 
@@ -201,10 +201,10 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     window.update_prices.click()
 
     assert progress == [  # the bar follows each name
-        (1, 2, "Preço de venda de Espada"),
-        (2, 2, "Preço de venda de Machado"),
-        (1, 2, "Preço de compra de Ferro"),
-        (2, 2, "Preço de compra de Madeira"),
+        (1, 2, "Preço de venda de [Espada]"),
+        (2, 2, "Preço de venda de [Machado]"),
+        (1, 2, "Preço de compra de [Ferro]"),
+        (2, 2, "Preço de compra de [Madeira]"),
     ]
     assert questions[0].startswith(
         "Atualizar os preços de 2 itens de Ferreiro de nível 1-30 e dos seus ingredientes?\n\n"
@@ -563,6 +563,7 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
             "update_prices",
             "reading",
             "every_item",
+            "every_resource",
             "update_selected",
             "edit_prices",
         )
@@ -633,7 +634,7 @@ def _select(tree: QTreeWidget, names: set[str]) -> None:
         children = [row.child(j) for j in range(row.childCount())] or [row]
         for child in children:
             assert child is not None
-            child.setSelected(child.text(0) in names)
+            child.setSelected(child.text(0)[1:-1] in names)  # shown in brackets
 
 
 def _recent_prices(app: App) -> None:
@@ -748,24 +749,37 @@ def test_declining_a_reread_reads_nothing(app: App, qt: QApplication) -> None:
     assert prompts.asked == [] and window.running is None
 
 
-def test_the_reread_buttons_are_locked_during_an_update(app: App, qt: QApplication) -> None:
+def test_the_reread_buttons_are_locked_during_an_update(
+    app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
     _recent_prices(app)
-    states: list[tuple[bool, bool]] = []
+    states: list[tuple[bool, bool, bool]] = []
     window: RankingWindow | None = None
+    opened: list[str] = []
+
+    def record(dialog: ResourcePriceDialog) -> int:
+        opened.append(dialog.windowTitle())
+        return 0
+
+    monkeypatch.setattr(ResourcePriceDialog, "exec", record)
 
     def note() -> None:
         assert window is not None
-        states.append((window.reread_items.isEnabled(), window.reread_resources.isEnabled()))
+        states.append(
+            (window.reread_items.isEnabled(), window.reread_resources.isEnabled(), window.edit_resources.isEnabled())
+        )
+        window.open_resource_dialog()  # a double-click: does nothing while the update writes the prices
 
     window = _window(app, FakePrompts(on_question=note))
     _select(window.table, {"Espada"})
     _select(window.resources, {"Ferro"})
-    assert window.reread_items.isEnabled() and window.reread_resources.isEnabled()
+    assert window.reread_items.isEnabled() and window.reread_resources.isEnabled() and window.edit_resources.isEnabled()
 
     window.reread_items.click()
 
-    assert states and all(state == (False, False) for state in states)
-    assert window.reread_items.isEnabled() and window.reread_resources.isEnabled()
+    assert states and all(state == (False, False, False) for state in states)
+    assert opened == []  # the update's error handling would hide a failure raised in the dialog
+    assert window.reread_items.isEnabled() and window.reread_resources.isEnabled() and window.edit_resources.isEnabled()
 
 
 # ---------------------------------------------------------------- every item of the profession (step c)
@@ -953,7 +967,7 @@ def test_the_list_shows_each_item_with_its_current_price(qt: QApplication) -> No
     form = dialog.findChild(QFormLayout)
     assert form is not None
     labels = [form.labelForField(edit) for edit in dialog.edits]
-    assert [label.text() for label in labels if isinstance(label, QLabel)] == ["Ferro", "Madeira (nível 20)"]
+    assert [label.text() for label in labels if isinstance(label, QLabel)] == ["[Ferro]", "[Madeira (nível 20)]"]
     assert [edit.placeholderText() for edit in dialog.edits] == ["atual: 1.500", "atual: desconhecido"]
 
 
@@ -982,7 +996,7 @@ def test_an_invalid_price_keeps_the_list_open(qt: QApplication) -> None:
     dialog.save.click()
 
     assert dialog.isVisible() and dialog.answers == [None, None]
-    assert dialog.error.text().startswith("Preço inválido para Madeira (nível 20):")
+    assert dialog.error.text().startswith("Preço inválido para [Madeira (nível 20)]:")
     dialog.edits[1].setText("")
     dialog.save.click()
     assert not dialog.isVisible()

@@ -1213,6 +1213,29 @@ The window calls it once it is shown (`update_recipes_if_old`), in a background 
 
 **Approved by the owner (2026-12-09, D-40):** the two new rows in "Differences from the terminal" (the window stays open on a data-file error; the download's steps are not logged one by one).
 
+#### The resources tab like the items tab, and names in brackets (owner, 2026-12-09) — done (this pull request)
+
+Four requests, built on Phase 14 (d), as the window now works by id:
+
+- **Editar preços… in Recursos:** the buy prices of the resources selected, in one form (`ResourcePriceDialog`), or of one resource by double-clicking it. It types as the items' dialog does (D-23): saved as each is confirmed, empty keeps, invalid refused, closing saves, the name copied. Both dialogs now share that code (`_PriceForm`), and their prices scroll when there are more than about 24 (many resources can be selected), each field scrolled into view as Enter or Tab reaches it. The form lists the resources as the table does. Locked during an update, as the rest.
+- **Todos os recursos:** also lists every ingredient of every profession's recipes without a price record (owner's choice, 2026-12-09: the tab is the server's, shared by every profession, and `recursos.json` holds exactly these). Read once per Recarregar (`every_ingredient`); a damaged recipe file is explained in the log and the resources priced are still listed. Listing writes nothing (`PriceBook.listing(also=…)`).
+- **Nível in Recursos:** the catalogue's level; its header sorts as the items' Nível, the highest first, then turned around (`GameItems.by_level`). Unknown levels stay last either way, as unknown prices do; ties alphabetical, as the price order's.
+- **Names in brackets,** `[Espada]`, as the terminal shows them: both tables, the price dialogs (titles, fields, errors), the update form and the progress in the status bar (the log already had them). Group titles and the Faltando column keep the terminal's plain text. The search ignores the brackets (punctuation does not count).
+
+| Change | Files |
+|---|---|
+| `listing(also=…)` | `app/models/price_book.py` |
+| `by_level` | `app/models/game_items.py` |
+| `bracketed` | `app/views/render.py` |
+| The level column, the extra resources, brackets, the selection in the table's order | `app/views/resource_table.py` |
+| Brackets | `app/views/ranking_table.py`, `app/views/update_log.py` |
+| `_PriceForm`, `ResourcePriceDialog`, the scrolling, brackets | `app/views/price_dialogs.py` |
+| The checkbox, the button, the double-click | `app/views/window.py` |
+| README | `README.md` |
+| Tests: the level order and the extra ids; brackets in both tables (the option 2 check now compares them with the terminal's); the Nível header both ways with its arrow; every ingredient once, not written, read again with Recarregar; a damaged recipe file; one form for the resources selected, in the table's order, the items ranked again; the double-click and a hidden row; typing in the form; a long form scrolls; locked during an update | `tests/test_game_items.py`, `tests/test_price_book.py`, `tests/test_window.py`, `tests/test_window_update.py`, `tests/test_update_log.py` |
+
+**Verification:** 959 passed, 1 skipped; every changed file 100 % covered; ruff, mypy (Linux and Windows) and deptry clean; 22 planted bugs caught (among them: the level order not turned, unknown levels first, the extra ids ignored or listed twice, the arrow, the checkbox ignored or not locked, the ingredients never read again, the dialog opening during an update, a field not scrolled into view). Looked at offscreen.
+
 ### Phase 14 — Items stored by `ankama_id` — **in progress** (owner's decisions D-36 to D-39; steps b and c done, d built: the owner's check of the copy on their own data pending)
 
 **Why:** prices and recipes are stored by item name, but names are not unique (BL-05: 35 names are shared by several items in one market, 6 by items in two markets), and a name is only valid in one language. A player who changes the game's language (Phase 15) would find none of their prices. The game's id (`ankama_id`) is the same in every language and never shared.
