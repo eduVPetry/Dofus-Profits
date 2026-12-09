@@ -229,7 +229,8 @@ Without `local.yaml`, nothing is sent. Notifications pass through the ntfy serve
 The data is in the repository's `data/` folder, whatever folder the program is started from:
 - `data/servers/<server>/`: prices;
 - `data/recipes/`: recipes;
-- `data/game_data/`: the item catalogue.
+- `data/game_data/`: the item catalogue;
+- `data/game/`: the catalogue and the recipes again, by the game's item id. Downloaded with the recipes, not used yet: prices will move to item ids, so they survive a change of the game's language.
 
 **Upgrading from an earlier version:** until December 2026 these folders were in `app/`. If there is still data there, the program does not open and says which folders to move. Make a backup (`python scripts/backup_data.py`), then move each folder to `data/`:
 
@@ -326,6 +327,7 @@ Dofus-Profits/
 │   │   ├── price_book.py    # Saved prices (each price written at once)
 │   │   ├── catalogue.py     # The game's catalogue: the market that sells each name
 │   │   ├── dofus_types.py   # The format of the saved records
+│   │   ├── game_items.py    # The game's catalogue by item id: name, market, level
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
 │   │   ├── io_utils.py      # Safe reading and writing of JSON and CSV
 │   │   ├── path_utils.py    # Where the data is

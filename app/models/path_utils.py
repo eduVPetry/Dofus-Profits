@@ -5,6 +5,7 @@ Everything lives under one *data root* with the repository layout:
     <root>/data/servers/<server>/<profession>.json, recursos.json
     <root>/data/recipes/<profession>.json
     <root>/data/game_data/*.csv
+    <root>/data/game/items.json, recipes/<profession>.json   (the same, keyed by the game's item id)
     <root>/config/config.yaml, local.yaml, state.yaml
 
 The root is the repository that contains this code, found from the code's own
@@ -92,6 +93,26 @@ def get_recipes_dir() -> Path:
 def get_game_data_dir() -> Path:
     """The folder holding the game's catalogue."""
     return get_absolute_path(DATA_DIR / "game_data")
+
+
+def get_game_dir() -> Path:
+    """The folder holding the game's catalogue and recipes keyed by item id."""
+    return get_absolute_path(DATA_DIR / "game")
+
+
+def get_game_items_path() -> Path:
+    """The game's catalogue by item id: names, markets, levels and types."""
+    return get_game_dir() / "items.json"
+
+
+def get_game_recipes_dir() -> Path:
+    """The folder holding every profession's recipes by item id."""
+    return get_game_dir() / "recipes"
+
+
+def get_game_recipes_path(profession: str) -> Path:
+    """A profession's recipes by item id (shared by every server)."""
+    return get_game_recipes_dir() / f"{profession}.json"
 
 
 def get_game_data_equipment_path() -> Path:
