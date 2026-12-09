@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from app import io_utils
+from app.dofus_types import ItemEntry, RecipeEntry, ResourceEntry
 from app.io_utils import (
     CorruptDataFileError,
     DataFileReadError,
@@ -378,3 +379,19 @@ def test_load_csv_invalid_utf8_is_corrupt(tmp_path: Path) -> None:
     path.write_bytes(b"name\n\xff\n")
     with pytest.raises(CorruptDataFileError):
         io_utils.load_csv_data(path)
+
+
+# ---------------------------------------------------------------- one list of fields (dofus_types)
+@pytest.mark.parametrize(
+    "shape, rules",
+    [
+        (ItemEntry, io_utils._ITEM_RULES),
+        (ResourceEntry, io_utils._RESOURCE_RULES),
+        (RecipeEntry, io_utils._RECIPE_RULES),
+    ],
+    ids=["items", "resources", "recipes"],
+)
+def test_the_loaders_check_every_field_of_the_saved_shapes(shape: Any, rules: io_utils.Rules) -> None:
+    """A field added to a TypedDict (or to the rules) and not to the other is caught here: the
+    loader would let a wrong value through, or check a field the program never reads."""
+    assert set(rules) == shape.__required_keys__ | shape.__optional_keys__

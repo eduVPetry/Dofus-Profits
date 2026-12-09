@@ -798,6 +798,21 @@ The code follows "functional core, imperative shell": pricing, ranking and lot p
 
 The window itself is classes (Qt's widgets and table models), over the same pure functions.
 
+#### The saved records' types (`app/dofus_types.py`, owner, 2026-12-08) — done (this pull request)
+
+The TypedDicts of the saved items, recipes and resources stopped short of the code that uses them: the loaders' field rules (`app/io_utils.py`) repeated their fields, and `PriceBook` kept its records as `dict[str, Any]`, so mypy checked nothing there.
+
+| Change | Files |
+|---|---|
+| `PriceEntry`: the fields items and resources share (`time_updated`, `suspicious_reading`), the base of `ItemEntry` and `ResourceEntry` | `app/dofus_types.py` |
+| The loaders' rules typed (`Rules`); a missing required field taken from the TypedDict (`RecipeEntry.__required_keys__`), not written out | `app/io_utils.py` |
+| A test that each loader's rules name exactly the fields of its TypedDict: a field added to one and not the other is caught | `tests/test_io_utils.py` |
+| **`PriceBook` generic** over `ItemEntry` and `ResourceEntry` (`PriceBook.items()` gives `PriceBook[ItemEntry]`). A TypedDict takes no key held in a variable, so each kind passes the one function that writes its price field; everything else is checked. `AnyPriceBook` for the code that takes either (the price steps, the window's price dialog); `Profession` and `update_resources` name their kind | `app/price_book.py`, `app/profession.py`, `app/refresh.py`, `app/updates.py`, `app/window.py`, tests |
+
+No behaviour changes: the loaders check the same fields with the same messages. Three planted mistakes, each passing mypy before, are now refused by it: a misspelled field, a resources book given the item price writer, a time stored as a `datetime` instead of text.
+
+**Not done, decided (owner, 2026-12-08): the API's payload stays untyped.** The download checks only that each item has a name, and reads every other field defensively: an item with a missing or odd field is skipped, not fatal. Typing the payload would either state types nobody checks or need a stricter check under which one odd item fails the whole recipe download and the program starts offline. The owner rejected the latter, so the payload stays `dict[str, Any]`, checked where it is read.
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |
