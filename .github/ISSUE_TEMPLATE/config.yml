@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/eduVPetry/Dofus-Profits/security/advisories/new
+    about: Privately, not in a public issue. See SECURITY.md.
   - name: How the code is organized
     url: https://github.com/eduVPetry/Dofus-Profits/blob/main/docs/ARCHITECTURE.md
     about: The packages, how a price update runs, the data and the game's terms.
