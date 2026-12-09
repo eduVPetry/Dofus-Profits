@@ -13,9 +13,10 @@ from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
 from ..models.names import normalize_name
+from ..models.pricing import format_kamas
 from ..models.profession import Ranking, Row
 from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
-from .render import format_kamas, format_price, missing_inputs
+from .render import format_price, missing_inputs
 
 # Columns of the table
 NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)

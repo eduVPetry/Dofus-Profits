@@ -903,6 +903,18 @@ Before the repository is opened, a contributor needs to know how to set up, what
 
 **To do when the repository is made public:** turn on private vulnerability reporting (Settings → Code security). GitHub offers it only on public repositories, so until then the policy's link leads nowhere.
 
+#### Notifications that tell the player what to do (owner, 2026-12-09) — done (this pull request)
+
+A notification only said that a market's prices "were extracted successfully". The player, away from the computer, could not tell whether the program was waiting for them or had finished, nor what the update had found. Each notification now says:
+
+| Part | Example |
+|---|---|
+| What was read in the market, with the profession and levels | "Recursos de ferreiro dos níveis 1-50: 23 preços lidos, 4 recentes mantidos, 2 não lidos, 1 suspeito." |
+| What the program waits for, if anything | "Aguardando você para digitar 2 preços." or "Aguardando você para abrir o mercado de recursos no jogo." |
+| At the end, the most profitable of the chosen items (at most 3), with profit and ROI, and how many could not be valued | "• Machado: 4.650 de lucro (ROI 1860 %)"; "Nenhum item dá lucro com os preços atuais."; "1 item com cálculo incompleto." |
+
+The title says whether the player is needed ("Ferreiro: equipamentos craftáveis lidos, aguardando você") or the update is over ("Ferreiro: atualização concluída"), and a notification that waits for the player is sent with ntfy's high priority, so the phone alerts them. When a notification is sent does not change (more than 20 prices read in one market, price update only). `format_kamas` moved from the terminal's view to `app/models/pricing.py`, so the update steps format kamas as the views do.
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |

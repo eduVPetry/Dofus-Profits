@@ -205,7 +205,18 @@ A price update (option 1, or **Atualizar preços…** in the window) can notify 
    ```
 2. Copy `config/local.example.yaml` to `config/local.yaml` and set `topic` to that name. To use your own ntfy server instead of `ntfy.sh`, also set `server` (it must start with `https://`).
 
-Without `local.yaml`, nothing is sent. A notification says which prices were read (for example, "Os preços dos recursos de ferreiro dos níveis 1-50 foram extraídos com sucesso"), and it passes through the ntfy server. A failure to send is shown as a warning and does not stop the program.
+Each notification says how many prices were read, kept, not read and suspicious, then whether the program is waiting for you: to type the prices it could not read, or to open the next market in the game. Those that wait for you make the phone alert you. When the update is over, it names the most profitable items instead:
+
+```text
+Ferreiro: atualização concluída
+Recursos de ferreiro dos níveis 1-50: 23 preços lidos, 4 recentes mantidos.
+Mais lucrativos:
+• Machado: 4.650 de lucro (ROI 1860 %)
+• Espada: 632 de lucro (ROI 253 %)
+1 item com cálculo incompleto.
+```
+
+Without `local.yaml`, nothing is sent. Notifications pass through the ntfy server. A failure to send is shown as a warning and does not stop the program.
 
 **Upgrading from the e-mail notifications:** a `local.yaml` that still has `recipients` stops the program at start with a message saying what to change. Replace the `notifications` section as in `config/local.example.yaml`. The SMTP password stored in the system keyring (service `dofusprofits.smtp`) is no longer used, and you can delete it with your system's password manager.
 

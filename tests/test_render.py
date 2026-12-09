@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from rich.console import Console
 
-from app.models.pricing import Valuation, value_item
-from app.views.render import format_kamas, format_price, missing_inputs, render_item, render_items, render_ranking
+from app.models.pricing import Valuation, format_kamas, value_item
+from app.views.render import format_price, missing_inputs, render_item, render_items, render_ranking
 
 
 def _plain(markup: str) -> str:

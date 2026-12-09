@@ -19,6 +19,11 @@ from datetime import datetime, timedelta
 SALE_TAX_PERCENT = 2
 
 
+def format_kamas(value: int) -> str:
+    """1234567 -> '1.234.567' (Brazilian thousands separator)."""
+    return f"{value:,}".replace(",", ".")
+
+
 def sale_tax(sell_price: int) -> int:
     """2 % of ``sell_price``, rounded up to a whole kama, so profit is never overstated."""
     if sell_price < 0:
