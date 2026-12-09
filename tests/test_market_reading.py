@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.models.names import normalize_name
 from app.services.market_reading import (
     NOT_FOUND,
     SUSPICIOUS,
@@ -12,7 +13,6 @@ from app.services.market_reading import (
     Reading,
     equipment_reading,
     lots_reading,
-    normalize_name,
     parse_amount,
     parse_lot,
     price,

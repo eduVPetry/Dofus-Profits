@@ -280,10 +280,11 @@ Dofus-Profits/
 ├── main.py              # Menu e fluxos das opções
 ├── window.py            # Abre a janela (classificação da opção 2)
 ├── app/
-│   ├── models/              # Dados e regras, sem tela nem jogo
+│   ├── models/              # Dados e regras, sem tela nem jogo (cada pacote só usa os de cima; ver tests/test_layers.py)
 │   │   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
 │   │   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
-│   │   ├── names.py         # Ordem alfabética dos nomes (sem maiúsculas, acentos e pontuação)
+│   │   ├── names.py         # Nomes comparados sem maiúsculas, acentos e pontuação (busca e ordem)
+│   │   ├── professions.py   # Tipos de item de cada profissão
 │   │   ├── profession.py    # Dados de uma profissão num servidor e a classificação
 │   │   ├── price_book.py    # Preços salvos (grava cada preço na hora)
 │   │   ├── catalogue.py     # Catálogo do jogo: o mercado que vende cada nome
@@ -294,6 +295,7 @@ Dofus-Profits/
 │   │   └── clock.py         # Relógio (substituível nos testes)
 │   ├── views/               # O que o usuário vê: a janela e o terminal
 │   │   ├── window.py        # A janela (PySide6)
+│   │   ├── update_log.py    # O registro da atualização na janela, linha por linha
 │   │   ├── ui.py            # Leitura e validação da entrada do usuário
 │   │   ├── render.py        # Formatação da saída no terminal
 │   │   └── refresh_cli.py   # Mostra no terminal o andamento da atualização

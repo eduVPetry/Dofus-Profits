@@ -166,9 +166,23 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     questions: list[str] = []
     prompts = FakePrompts(confirm=_noting(questions))
     window = _window(app, prompts)
+    progress: list[tuple[int, int, str]] = []
+    shown = window._show_progress
+
+    def noting(count: int, total: int, text: str) -> None:
+        progress.append((count, total, text))
+        shown(count, total, text)
+
+    window._show_progress = noting  # type: ignore[method-assign]
 
     window.update_prices.click()
 
+    assert progress == [  # the bar follows each name
+        (1, 2, "Preço de venda de Espada"),
+        (2, 2, "Preço de venda de Machado"),
+        (1, 2, "Preço de compra de Ferro"),
+        (2, 2, "Preço de compra de Madeira"),
+    ]
     assert questions[0].startswith(
         "Atualizar os preços de 2 itens de Ferreiro de nível 1-30 e dos seus ingredientes?\n\n"
         "Os preços recentes são mantidos. O programa diz qual mercado abrir no jogo. "
