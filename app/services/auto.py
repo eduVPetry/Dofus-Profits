@@ -15,7 +15,8 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -77,6 +78,10 @@ PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appea
 PANEL_POLL_SECONDS = 0.25
 SEARCH_WAIT_SECONDS = 3.0  # how long to wait for the search results, after the first check
 SEARCH_POLL_SECONDS = 0.25
+# The lot and price cells of an item are read at once, each by its own Tesseract process: starting one
+# takes most of a cell's ~45 ms, and an item has up to 4 lots. Read one after another, a resource
+# with 4 lots took about 350 ms, against 65 ms in parallel
+OCR_WORKERS = 8
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
 
 
@@ -359,6 +364,12 @@ def _ocr(cell: Img) -> str:
     return str(image_to_string(prepare_for_ocr(cell), config=OCR_CONFIG)).strip()
 
 
+def _ocr_cells(cells: Sequence[Img]) -> list[str]:
+    """The digits of each cell, in the order given, read in parallel (``OCR_WORKERS``)."""
+    with ThreadPoolExecutor(max_workers=max(1, min(len(cells), OCR_WORKERS))) as pool:
+        return list(pool.map(_ocr, cells))
+
+
 _installed_languages: list[str] | None = None  # Tesseract's, asked once
 
 
@@ -464,7 +475,8 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
         return [("lotes", "nenhuma oferta")], _not_found(NO_OFFERS)
-    texts = [(_ocr(lot_cell(row).crop(shot)), _ocr(price_cell(row).crop(shot))) for row in offered]
+    read = _ocr_cells([cell(row).crop(shot) for row in offered for cell in (lot_cell, price_cell)])
+    texts = list(zip(read[::2], read[1::2], strict=True))  # (lot, price) of each row
     lots = [lot for lot in (parse_lot(size, total) for size, total in texts) if lot is not None]
     reading = lots_reading(lots)
     if reading.outcome is Outcome.NOT_FOUND:
