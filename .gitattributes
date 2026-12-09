@@ -1,0 +1,8 @@
+# Every text file is stored and checked out with LF line endings, on every system (D-31).
+* text=auto eol=lf
+
+# Never touched as text
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary

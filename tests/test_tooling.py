@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -35,3 +39,20 @@ def test_old_xlib_fork_is_never_installed() -> None:
     constraints = (ROOT / "constraints.txt").read_text(encoding="utf-8")
     assert re.search(r"^python3-xlib==\S+ ; sys_platform == 'never'", constraints, flags=re.MULTILINE)
     assert _pinned("python-xlib")
+
+
+@pytest.mark.skipif(shutil.which("git") is None or not (ROOT / ".git").exists(), reason="needs the git repository")
+def test_every_tracked_text_file_uses_lf() -> None:
+    # D-31: one line ending, so diffs show only real changes. .gitattributes makes git store and
+    # check out LF on every system; this catches a file committed before it, or an editor's CRLF.
+    assert "* text=auto eol=lf" in (ROOT / ".gitattributes").read_text(encoding="utf-8")
+    listing = subprocess.run(
+        ["git", "ls-files", "--eol"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.splitlines()
+    # Each line: "i/<index> w/<working tree> attr/...\t<path>"; a file with some CRLF lines is "mixed"
+    not_lf = [
+        line.split("\t")[-1]
+        for line in listing
+        if any(state.split("/")[1] in ("crlf", "mixed") for state in line.split()[:2])
+    ]
+    assert not_lf == [], f"CRLF line endings in: {not_lf}"
