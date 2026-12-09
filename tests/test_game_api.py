@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -10,156 +9,9 @@ from typing import Any
 import pytest
 import requests
 
-from app.models.io_utils import load_csv_data, load_data, load_game_items, load_game_recipes
+from app.models.io_utils import load_game_items, load_game_recipes
 from app.models.professions import PROFESSION_TO_ITEM_TYPE
 from app.services import game_api
-
-
-def test_build_id_name_map_merges_and_skips_missing() -> None:
-    coll1 = {
-        "items": [
-            {"ankama_id": 1, "name": "Madeira"},
-            {"ankama_id": 2, "name": "Ferro"},
-            {"ankama_id": None, "name": "??"},  # ignored
-            {"ankama_id": 3, "name": ""},  # ignored
-        ]
-    }
-    coll2 = {
-        "items": [
-            {"ankama_id": 4, "name": "Couro"},
-        ]
-    }
-
-    result = game_api.build_id_name_map(coll1, coll2)
-
-    assert result == {
-        1: "Madeira",
-        2: "Ferro",
-        4: "Couro",
-    }
-
-
-def test_build_recipes_creates_per_profession_dicts() -> None:
-    # suppose equipments endpoint returned this:
-    equipments = {
-        "items": [
-            {
-                "name": "Chapéu Teste",
-                "level": 50,
-                "type": {"name": "Chapéu"},  # -> alfaiate
-                "recipe": [
-                    {"item_ankama_id": 10, "quantity": 5},
-                    {"item_ankama_id": 11, "quantity": 2},
-                ],
-            },
-            {
-                "name": "Sem Receita",
-                "level": 10,
-                "type": {"name": "Chapéu"},
-                "recipe": [],
-            },
-        ]
-    }
-
-    # and we can resolve ankama_id -> name like this
-    id_to_name = {
-        10: "Lã de Papatudo",
-        11: "Pó de Eniripsa",
-    }
-
-    recipes = game_api.build_recipes(id_to_name, equipments)
-
-    # build_recipes always returns every profession as a key
-    assert "alfaiate" in recipes
-    # this one should have the crafted item
-    assert "Chapéu Teste" in recipes["alfaiate"]
-
-    hat_recipe = recipes["alfaiate"]["Chapéu Teste"]
-    assert hat_recipe["level"] == 50
-    assert hat_recipe["recipe"] == {
-        "Lã de Papatudo": 5,
-        "Pó de Eniripsa": 2,
-    }
-
-    # item without recipe should be ignored
-    assert "Sem Receita" not in recipes["alfaiate"]
-
-
-def test_build_recipes_skips_items_with_unknown_type() -> None:
-    equipments = {
-        "items": [
-            {
-                "name": "Coisa Estranha",
-                "level": 42,
-                "type": {"name": "Tipo Que Nao Existe"},  # not in ITEM_TYPE_TO_PROFESSION
-                "recipe": [
-                    {"item_ankama_id": 10, "quantity": 1},
-                ],
-            }
-        ]
-    }
-    id_to_name = {
-        10: "Madeira",
-    }
-
-    recipes = game_api.build_recipes(id_to_name, equipments)
-
-    # all professions should still exist (the function pre-fills them)
-    for prof in PROFESSION_TO_ITEM_TYPE:
-        assert prof in recipes
-
-    # but no recipe was actually added, because profession lookup failed
-    assert all(len(v) == 0 for v in recipes.values())
-
-
-def test_build_recipes_goes_on_after_an_item_it_leaves_out() -> None:
-    hat = {"name": "Chapéu", "level": 5, "type": {"name": "Chapéu"}, "recipe": [{"item_ankama_id": 10, "quantity": 2}]}
-    equipments = {
-        "items": [
-            {"name": "Sem receita", "level": 1, "type": {"name": "Chapéu"}, "recipe": []},
-            {"name": "Coisa Estranha", "level": 1, "type": {"name": "Tipo Que Nao Existe"}, "recipe": hat["recipe"]},
-            {
-                "name": "Ingrediente desconhecido",
-                "level": 1,
-                "type": {"name": "Chapéu"},
-                "recipe": [{"item_ankama_id": 99}],
-            },
-            hat,
-        ]
-    }
-
-    recipes = game_api.build_recipes({10: "Madeira"}, equipments)
-
-    # each of the first three is left out, and the item after them is still read
-    assert recipes["alfaiate"] == {"Chapéu": {"recipe": {"Madeira": 2}, "level": 5}}
-
-
-def test_an_ingredient_listed_without_a_quantity_counts_0() -> None:
-    # Never seen in the game data; kept as 0, so it adds nothing to the craft cost
-    equipments = {
-        "items": [{"name": "Chapéu", "level": 5, "type": {"name": "Chapéu"}, "recipe": [{"item_ankama_id": 10}]}]
-    }
-
-    recipes = game_api.build_recipes({10: "Madeira"}, equipments)
-
-    assert recipes["alfaiate"]["Chapéu"]["recipe"] == {"Madeira": 0}
-
-
-def test_build_recipes_leaves_out_an_unknown_level() -> None:
-    equipments = {
-        "items": [
-            {
-                "name": "Chapéu",
-                "level": None,
-                "type": {"name": "Chapéu"},
-                "recipe": [{"item_ankama_id": 10, "quantity": 1}],
-            },
-        ]
-    }
-
-    recipes = game_api.build_recipes({10: "Madeira"}, equipments)
-
-    assert recipes["alfaiate"]["Chapéu"] == {"recipe": {"Madeira": 1}}  # no "level": null
 
 
 def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -194,59 +46,23 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
 
 
 def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    # The autouse `_isolated_cwd` fixture makes tmp_path the CWD, so both
-    # data/recipes and data/game_data are written inside it, never in the real data.
-
-    # 1) fake fetch data: we return minimal payloads
-    def fake_fetch_json(
-        session: requests.Session, url: str, params: dict[str, Any]
-    ) -> dict[str, list[dict[str, Any]]] | None:
+    # The autouse `_isolated_cwd` fixture makes tmp_path the CWD: data/ is written inside it, never in the real data
+    def fake_fetch_json(session: object, url: str, params: object) -> dict[str, list[dict[str, Any]]]:
         if "equipment" in url:
-            # return 1 equipment with a recipe
-            return {
-                "items": [
-                    {
-                        "name": "Chapéu Teste",
-                        "level": 100,
-                        "type": {"name": "Chapéu"},
-                        "recipe": [
-                            {"item_ankama_id": 10, "quantity": 3},
-                        ],
-                    }
-                ]
-            }
-        else:
-            # for resources / consumables, just return an id-name
-            return {
-                "items": [
-                    {"ankama_id": 10, "name": "Lã de Papatudo"},
-                ]
-            }
+            hat = {"ankama_id": 1, "name": "Chapéu Teste", "level": 100, "type": {"name": "Chapéu"}}
+            return {"items": [{**hat, "recipe": [{"item_ankama_id": 10, "quantity": 3}]}]}
+        return {"items": [{"ankama_id": 10, "name": "Lã de Papatudo"}]}
 
     monkeypatch.setattr(game_api, "fetch_json", fake_fetch_json)
-
-    # 2) avoid real HTTP session config
     monkeypatch.setattr(game_api, "make_session", lambda: object())
 
-    # act
     game_api.download_from_api()
 
-    outdir = tmp_path / "data" / "recipes"
-    assert outdir.exists()
-    # we know only alfaiate will get data
-    alf_file = outdir / "alfaiate.json"
-    assert alf_file.exists()
-
-    saved = json.loads(alf_file.read_text(encoding="utf-8"))
-    # we should have exactly our crafted item in there
-    assert "Chapéu Teste" in saved
-    assert saved["Chapéu Teste"]["recipe"] == {"Lã de Papatudo": 3}
-
-    # catalogue CSVs must also land inside tmp_path, never in the real repo
-    game_data = tmp_path / "data" / "game_data"
-    assert (game_data / "equipments.csv").read_text(encoding="utf-8").splitlines() == ["name", "Chapéu Teste"]
-    assert (game_data / "resources.csv").exists()
-    assert (game_data / "consumables.csv").exists()
+    recipes = tmp_path / "data" / "game" / "recipes"
+    assert sorted(path.stem for path in recipes.glob("*.json")) == sorted(PROFESSION_TO_ITEM_TYPE)
+    assert load_game_recipes(recipes / "alfaiate.json") == {1: {"recipe": {10: 3}}}
+    # The old form by name is no longer written
+    assert not (tmp_path / "data" / "recipes").exists() and not (tmp_path / "data" / "game_data").exists()
 
 
 def test_make_session_sets_headers() -> None:
@@ -287,7 +103,7 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
     }
 
 
-def test_build_recipes_by_id_follows_the_rules_of_the_recipes_by_name() -> None:
+def test_build_recipes_by_id_keeps_each_crafted_item_with_its_known_ingredients() -> None:
     equipments = {
         "items": [
             {
@@ -321,6 +137,8 @@ def test_build_recipes_by_id_follows_the_rules_of_the_recipes_by_name() -> None:
                 "recipe": [{"item_ankama_id": 999, "quantity": 1}],
             },
             {"name": "Sem id", "type": {"name": "Espada"}, "recipe": [{"item_ankama_id": 303, "quantity": 1}]},
+            # After every item left out, the next is still read
+            {"ankama_id": 6, "name": "Machado", "type": {"name": "Machado"}, "recipe": [{"item_ankama_id": 303}]},
         ]
     }
     resources = {"items": [{"ankama_id": 303, "name": "Ferro"}]}
@@ -330,7 +148,7 @@ def test_build_recipes_by_id_follows_the_rules_of_the_recipes_by_name() -> None:
     recipes = game_api.build_recipes_by_id(items, equipments, resources, consumables)
 
     assert set(recipes) == set(PROFESSION_TO_ITEM_TYPE)
-    assert recipes["ferreiro"] == {1: {"recipe": {303: 3, 900: 0}}, 2: {"recipe": {303: 5}}}
+    assert recipes["ferreiro"] == {1: {"recipe": {303: 3, 900: 0}}, 2: {"recipe": {303: 5}}, 6: {"recipe": {303: 0}}}
     assert not any(recipes[p] for p in recipes if p != "ferreiro")
 
 
@@ -373,11 +191,17 @@ def _snapshot() -> dict[str, bytes]:
 def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_api(monkeypatch, GOOD_API)
 
+    old = {
+        Path("data/recipes/ferreiro.json"): b'{"Espada": {}}',
+        Path("data/game_data/resources.csv"): b"name\nFerro\n",
+    }
+    for path, content in old.items():  # the old form, from a version that still wrote it
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
     game_api.download_from_api()
 
-    assert load_data(Path("data/recipes/ferreiro.json")) == {"Espada": {"level": 10, "recipe": {"Ferro": 3}}}
-    assert load_csv_data(Path("data/game_data/resources.csv")) == ["Ferro"]
-    # The same, keyed by the game's item id
+    assert {path: path.read_bytes() for path in old} == old  # left as they are
     assert load_game_items(Path("data/game/items.json")) == {
         1: {"name": "Espada", "market": "equipamentos", "level": 10, "type": "Espada"},
         2: {"name": "Ferro", "market": "recursos"},
@@ -421,4 +245,4 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
     with pytest.raises(game_api.ApiError, match="nenhuma receita"):
         game_api.download_from_api()
 
-    assert not Path("data/recipes").exists()
+    assert not Path("data/game").exists()

@@ -28,23 +28,6 @@ class ItemEntry(PriceEntry, total=False):
     roi: float
 
 
-Recipe = dict[str, int]
-
-
-class _RecipeRequired(TypedDict):
-    """The part of a recipe record that is always present."""
-
-    recipe: Recipe
-
-
-class RecipeEntry(_RecipeRequired, total=False):
-    """A recipe record: the ingredients with their quantities, and the level when known."""
-
-    # Absent (or null in files written by older versions) when the level is unknown,
-    # e.g. for a recipe typed by the user. Only level sorting and filtering need it.
-    level: int | None
-
-
 class ResourceEntry(PriceEntry, total=False):
     """A resource's record in a server's price file."""
 

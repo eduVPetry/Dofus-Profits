@@ -12,9 +12,9 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId, RecipeEntry
-from ..models.io_utils import save_by_id, save_csv_data, save_data
-from ..models.path_utils import get_game_data_dir, get_game_items_path, get_game_recipes_path, get_recipes_dir
+from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId
+from ..models.io_utils import save_by_id
+from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
 
 BASE = "https://api.dofusdu.de/dofus3/v1/pt/items"
@@ -97,55 +97,6 @@ def download_all(session: requests.Session) -> dict[str, dict[str, Any]]:
     return data
 
 
-def build_id_name_map(*collections: dict[str, Any]) -> dict[int, str]:
-    """Map ankama_id -> name across multiple item collections."""
-    id_to_name: dict[int, str] = {}
-    for coll in collections:
-        for item in coll.get("items", []):
-            # Some endpoints may have missing fields; guard accordingly.
-            ankama_id = item.get("ankama_id")
-            name = item.get("name")
-            if ankama_id is not None and name:
-                id_to_name[ankama_id] = name
-    return id_to_name
-
-
-def build_recipes(id_to_name: dict[int, str], *collections: dict[str, Any]) -> dict[str, Any]:
-    """Build recipes per profession from multiple item collections."""
-    recipes: dict[str, dict[str, Any]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE.keys()}
-
-    for coll in collections:
-        for item in coll.get("items", []):
-            recipe = item.get("recipe")
-            if not recipe:
-                continue
-
-            # Determine profession by the equipment's type
-            item_type = (item.get("type") or {}).get("name", "")
-            profession = ITEM_TYPE_TO_PROFESSION.get(item_type)
-            if not profession:
-                continue
-
-            # Translate recipe component IDs -> names
-            recipe_dict: dict[str, int] = {}
-            for component in recipe:
-                rid = component.get("item_ankama_id")
-                qty = component.get("quantity", 0)
-                rname = id_to_name.get(rid)
-                if rname:  # skip if we couldn't resolve the name
-                    recipe_dict[rname] = qty
-
-            eq_name = item.get("name")
-            level = item.get("level")
-            if eq_name and recipe_dict:
-                entry: RecipeEntry = {"recipe": recipe_dict}
-                if isinstance(level, int) and not isinstance(level, bool):
-                    entry["level"] = level  # an unknown level is left out, never stored as null or 0
-                recipes[profession][eq_name] = entry
-
-    return recipes
-
-
 def _item_id(value: object) -> ItemId | None:
     """The item id the API gives, or None when it gives none usable."""
     return value if isinstance(value, int) and not isinstance(value, bool) else None
@@ -174,8 +125,10 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
 def build_recipes_by_id(
     items: dict[ItemId, GameItem], *collections: dict[str, Any]
 ) -> dict[str, dict[ItemId, IdRecipeEntry]]:
-    """The recipes per profession by item id, with the same rules as ``build_recipes``: an item
-    of no known profession is left out, and so is an ingredient the catalogue does not have."""
+    """The recipes per profession by item id; every profession is a key. An item without a recipe,
+    of no known profession, or missing from the catalogue is left out, and so is an ingredient the
+    catalogue does not have (an item left with none is left out too). An ingredient listed without a
+    quantity counts 0."""
     recipes: dict[str, dict[ItemId, IdRecipeEntry]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE}
     for coll in collections:
         for item in coll.get("items", []):
@@ -194,7 +147,9 @@ def build_recipes_by_id(
 
 
 def download_from_api() -> None:  # pragma: no mutate
-    """Download the recipes and the catalogue and save them, replacing the files of the last download."""
+    """Download the catalogue and the recipes, by item id, and save them, replacing the files of the
+    last download (``data/game/``). The old files by name (``data/recipes/``, ``data/game_data/``)
+    are no longer written: nothing reads them."""
     print("Atualizando as receitas pela API.")
 
     session = make_session()
@@ -204,33 +159,14 @@ def download_from_api() -> None:  # pragma: no mutate
     print("→ Baixando categorias...")
     data = download_all(session)
 
-    # Build a global ID -> name map from all categories
     print("→ Construindo mapa de IDs e receitas...")
-    id_to_name = build_id_name_map(*data.values())
-
-    # Build recipes
-    recipes = build_recipes(id_to_name, *data.values())
+    items = build_game_items(data)
+    recipes = build_recipes_by_id(items, *data.values())
     if not any(recipes.values()):
         raise ApiError("a API não retornou nenhuma receita reconhecível")
 
-    # Save all JSON to recipes/
     print("→ Salvando arquivos...")
-    recipes_dir = get_recipes_dir()
-
-    for profession, payload in recipes.items():
-        recipe_filename = recipes_dir / f"{profession}.json"
-        save_data(payload, recipe_filename)
-
-    # Save item names CSVs to game_data/
-    game_data_dir = get_game_data_dir()
-
-    for category in CATEGORIES.keys():
-        csv_path = game_data_dir / f"{category}.csv"
-        save_csv_data(data[category]["items"], csv_path, fields=["name"])
-
-    # The same, keyed by the game's item id
-    items = build_game_items(data)
-    for profession, by_id in build_recipes_by_id(items, *data.values()).items():
+    for profession, by_id in recipes.items():
         save_by_id(by_id, get_game_recipes_path(profession))
     save_by_id(items, get_game_items_path())
 

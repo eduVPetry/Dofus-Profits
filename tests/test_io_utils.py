@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from app.models import io_utils
-from app.models.dofus_types import GameItem, IdRecipeEntry, ItemEntry, RecipeEntry, ResourceEntry
+from app.models.dofus_types import GameItem, IdRecipeEntry, ItemEntry, ResourceEntry
 from app.models.io_utils import (
     CorruptDataFileError,
     DataFileReadError,
@@ -291,18 +291,11 @@ def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
         },
         "Chapéu": {},  # created by the price update before its price is read
     }
-    recipes = {
-        "Espada": {"level": 10, "recipe": {"Ferro": 3}},
-        "Sem nível": {"recipe": {}},  # level unknown (typed recipe)
-        "Nível null": {"level": None, "recipe": {"Ferro": 1}},  # written by older API refreshes
-    }
     resources = {"Ferro": {"price": 100, "time_updated": "2026-03-29T13:06:46"}, "Extra": {"price": 1, "id": 7}}
     (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
-    (tmp_path / "recipes.json").write_text(json.dumps(recipes), encoding="utf-8")
     (tmp_path / "resources.json").write_text(json.dumps(resources), encoding="utf-8")
 
     assert io_utils.load_items(Path("items.json")) == items
-    assert io_utils.load_recipes(Path("recipes.json")) == recipes
     assert io_utils.load_resources(Path("resources.json")) == resources
 
 
@@ -316,9 +309,6 @@ def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
         (io_utils.load_resources, {"Ferro": {"time_updated": 1765108800}}, "[Ferro].time_updated"),
         (io_utils.load_items, {"Espada": 5}, "[Espada]: esperado um objeto"),
         (io_utils.load_resources, {"Ferro": {"price": 1.5}}, "[Ferro].price"),
-        (io_utils.load_recipes, {"Espada": {"level": 10}}, "campo 'recipe' ausente"),
-        (io_utils.load_recipes, {"Espada": {"level": "10", "recipe": {}}}, "[Espada].level"),
-        (io_utils.load_recipes, {"Espada": {"level": 10, "recipe": {"Ferro": "3"}}}, "[Espada].recipe"),
     ],
 )
 def test_typed_loaders_reject_unexpected_structure(
@@ -345,56 +335,16 @@ def test_validation_reports_a_bounded_number_of_problems(tmp_path: Path) -> None
 
 
 # ---------------------------------------------------------------- CSV
-def test_load_csv_missing_returns_empty_without_creating(tmp_path: Path) -> None:
-    path = tmp_path / "game_data" / "equipments.csv"
-    assert io_utils.load_csv_data(path) == []
-    assert not path.parent.exists()
-
-
-def test_load_csv_empty_file_returns_empty(tmp_path: Path) -> None:
-    path = tmp_path / "equipments.csv"
-    path.write_text("", encoding="utf-8")
-    assert io_utils.load_csv_data(path) == []
-
-
-def test_csv_round_trip_unicode_and_line_endings(tmp_path: Path) -> None:
-    path = tmp_path / "game_data" / "resources.csv"
-
-    io_utils.save_csv_data([{"name": "Lã de Papatudo", "level": 1}, {"name": "Ágata"}], path, fields=["name"])
-
-    # same bytes as the previous csv.writer(newline="") implementation
-    assert path.read_bytes() == "name\r\nLã de Papatudo\r\nÁgata\r\n".encode()
-    assert io_utils.load_csv_data(path) == ["Lã de Papatudo", "Ágata"]
-    assert _tmp_files(path.parent) == []
-
-
-def test_save_csv_with_no_items_keeps_existing_file(tmp_path: Path) -> None:
-    path = tmp_path / "consumables.csv"
-    path.write_text("name\nPoção\n", encoding="utf-8")
-
-    io_utils.save_csv_data([], path)
-
-    assert path.read_text(encoding="utf-8") == "name\nPoção\n"
-
-
-def test_load_csv_invalid_utf8_is_corrupt(tmp_path: Path) -> None:
-    path = tmp_path / "equipments.csv"
-    path.write_bytes(b"name\n\xff\n")
-    with pytest.raises(CorruptDataFileError):
-        io_utils.load_csv_data(path)
-
-
 # ---------------------------------------------------------------- one list of fields (dofus_types)
 @pytest.mark.parametrize(
     "shape, rules",
     [
         (ItemEntry, io_utils._ITEM_RULES),
         (ResourceEntry, io_utils._RESOURCE_RULES),
-        (RecipeEntry, io_utils._RECIPE_RULES),
         (GameItem, io_utils._GAME_ITEM_RULES),
         (IdRecipeEntry, io_utils._ID_RECIPE_RULES),
     ],
-    ids=["items", "resources", "recipes", "game-items", "game-recipes"],
+    ids=["items", "resources", "game-items", "game-recipes"],
 )
 def test_the_loaders_check_every_field_of_the_saved_shapes(shape: Any, rules: io_utils.Rules) -> None:
     """A field added to a TypedDict (or to the rules) and not to the other is caught here: the
