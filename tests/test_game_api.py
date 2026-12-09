@@ -193,7 +193,7 @@ def test_fetch_json_uses_session_and_returns_json(monkeypatch: pytest.MonkeyPatc
 
 def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     # The autouse `_isolated_cwd` fixture makes tmp_path the CWD, so both
-    # app/recipes and app/game_data are written inside it (TST-01).
+    # data/recipes and data/game_data are written inside it (TST-01).
 
     # 1) fake fetch data: we return minimal payloads
     def fake_fetch_json(
@@ -229,7 +229,7 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
     # act
     game_api.download_from_api()
 
-    outdir = tmp_path / "app" / "recipes"
+    outdir = tmp_path / "data" / "recipes"
     assert outdir.exists()
     # we know only alfaiate will get data
     alf_file = outdir / "alfaiate.json"
@@ -241,7 +241,7 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
     assert saved["Chapéu Teste"]["recipe"] == {"Lã de Papatudo": 3}
 
     # catalogue CSVs must also land inside tmp_path, never in the real repo
-    game_data = tmp_path / "app" / "game_data"
+    game_data = tmp_path / "data" / "game_data"
     assert (game_data / "equipments.csv").read_text(encoding="utf-8").splitlines() == ["name", "Chapéu Teste"]
     assert (game_data / "resources.csv").exists()
     assert (game_data / "consumables.csv").exists()
@@ -282,7 +282,7 @@ def _fake_api(monkeypatch: pytest.MonkeyPatch, api: dict[str, Any]) -> None:
 
 
 def _snapshot() -> dict[str, bytes]:
-    return {str(p): p.read_bytes() for p in sorted(Path("app").rglob("*")) if p.is_file()}
+    return {str(p): p.read_bytes() for p in sorted(Path("data").rglob("*")) if p.is_file()}
 
 
 def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -290,8 +290,8 @@ def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPat
 
     game_api.download_from_api()
 
-    assert load_data(Path("app/recipes/ferreiro.json")) == {"Espada": {"level": 10, "recipe": {"Ferro": 3}}}
-    assert load_csv_data(Path("app/game_data/resources.csv")) == ["Ferro"]
+    assert load_data(Path("data/recipes/ferreiro.json")) == {"Espada": {"level": 10, "recipe": {"Ferro": 3}}}
+    assert load_csv_data(Path("data/game_data/resources.csv")) == ["Ferro"]
 
 
 @pytest.mark.parametrize(
@@ -328,4 +328,4 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
     with pytest.raises(game_api.ApiError, match="nenhuma receita"):
         game_api.download_from_api()
 
-    assert not Path("app/recipes").exists()
+    assert not Path("data/recipes").exists()

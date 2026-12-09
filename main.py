@@ -23,7 +23,7 @@ from app.models.config import Config, load_config, save_state
 from app.models.dofus_types import RecipeEntry
 from app.models.io_utils import DataFileError
 from app.models.names import normalize_name
-from app.models.path_utils import get_resources_path
+from app.models.path_utils import DataNotMovedError, check_data_moved, get_resources_path
 from app.models.price_book import PriceBook
 from app.models.pricing import is_fresh
 from app.models.profession import Profession
@@ -431,6 +431,9 @@ def main() -> None:
     except DataFileError as error:
         report_data_file_error(error)
         exit(1)
+    except DataNotMovedError as error:
+        print(f"\n{error}", file=sys.stderr)
+        exit(1)
     except KeyboardInterrupt, EOFError:
         # Ctrl+C outside an operation, or input closed (Ctrl+D / Ctrl+Z): leave cleanly.
         print("\nEncerrando...")
@@ -441,6 +444,7 @@ def main() -> None:
 
 def run() -> None:
     print("======================== Dofus Profits ========================\n")
+    check_data_moved()  # before anything is read or downloaded (D-32)
     config: Config = load_config()
 
     # Update the recipes from the API when they are older than the threshold

@@ -102,7 +102,7 @@ def test_load_data_permission_denied_raises_read_error(tmp_path: Path) -> None:
 
 # ---------------------------------------------------------------- save_data
 def test_save_data_writes_json_and_creates_parent_directories(tmp_path: Path) -> None:
-    target = tmp_path / "app" / "servers" / "draco" / "recursos.json"
+    target = tmp_path / "data" / "servers" / "draco" / "recursos.json"
     data = {"name": "Dofus", "level": 200}
 
     io_utils.save_data(data, target)
