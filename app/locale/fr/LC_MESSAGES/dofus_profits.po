@@ -301,6 +301,14 @@ msgid "Atualiza o preço de venda dos itens selecionados e os preços dos seus i
 msgstr "Met à jour le prix de vente des objets sélectionnés et les prix de leurs ingrédients ; les récents sont conservés"
 
 #: app/views/window.py
+msgid "Atualiza os preços de compra dos recursos listados; os recentes são mantidos"
+msgstr ""
+"{'en': 'Updates the buy prices of the resources listed; recent ones are kept', 'fr': \"Met à jour les prix d'achat "
+"des ressources listées ; les récents sont conservés\", 'es': 'Actualiza los precios de compra de los recursos "
+"listados; los recientes se conservan', 'de': 'Aktualisiert die Kaufpreise der aufgelisteten Ressourcen; aktuelle "
+"bleiben erhalten'}"
+
+#: app/views/window.py
 msgid "Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes"
 msgstr "Met à jour les prix des objets du métier aux niveaux choisis, et de leurs ingrédients"
 
@@ -311,6 +319,14 @@ msgstr "Mise à jour des recettes depuis l'API."
 #: app/views/window.py
 msgid "Atualizando as receitas pela API…"
 msgstr "Mise à jour des recettes depuis l'API…"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Atualizar os preços de compra de {0} recurso(s) listado(s)?"
+msgstr ""
+"{'en': 'Update the buy prices of {0} listed resource(s)?', 'fr': \"Mettre à jour les prix d'achat de {0} ressource(s)"
+" listée(s) ?\", 'es': '¿Actualizar los precios de compra de {0} recurso(s) listado(s)?', 'de': 'Die Kaufpreise von "
+"{0} aufgelisteten Ressource(n) aktualisieren?'}"
 
 #: app/views/window.py
 #, python-brace-format
@@ -851,6 +867,12 @@ msgstr "Il n'y a pas d'objets de {0} de niveau {1}-{2}."
 #, python-brace-format
 msgid "Não há itens de {profession} de nível {first}-{last}."
 msgstr "Il n'y a pas d'objets de {profession} de niveau {first}-{last}."
+
+#: app/views/window.py
+msgid "Não há recursos listados."
+msgstr ""
+"{'en': 'No resources are listed.', 'fr': \"Aucune ressource n'est listée.\", 'es': 'No hay recursos listados.', 'de':"
+" 'Es sind keine Ressourcen aufgelistet.'}"
 
 #: app/views/window.py
 msgid "Níveis"

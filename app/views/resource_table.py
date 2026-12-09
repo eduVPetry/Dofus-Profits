@@ -104,6 +104,12 @@ class ResourceTable(QTreeWidget):
         ]
         return [item for item in items if isinstance(item, int)]
 
+    def listed(self) -> list[ItemId]:
+        """Every resource listed, top to bottom, whether the search shows it or not."""
+        rows = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
+        items = [row.data(RESOURCE_NAME, Qt.ItemDataRole.UserRole) for row in rows if row is not None]
+        return [item for item in items if isinstance(item, int)]
+
     def shown(self) -> list[tuple[str, str]]:
         """The rows, top to bottom: (name without its brackets, price as shown)."""
         rows = []

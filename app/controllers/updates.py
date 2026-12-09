@@ -362,15 +362,17 @@ def update_resources(
     catalogue: GameItems,
     blacklist: Iterable[str],
     io: UpdateIO,
+    max_age_hours: int | None = None,
 ) -> None:
-    """Rereading resource prices: the resources' buy prices, read again even when recent."""
+    """The resources' buy prices: read again even when recent (rereading), or, with ``max_age_hours``,
+    those older than that only (the window's price update on the resources tab)."""
     update_market(
         book,
         "recursos",
         items,
         catalogue=catalogue,
         label=BUY_PRICE,
-        policy=OPTION5_POLICY,
+        policy=OPTION5_POLICY if max_age_hours is None else option1_policy(max_age_hours),
         blacklist=blacklist,
         io=io,
     )
