@@ -15,10 +15,15 @@ a background thread or typed, as the switch Ler preços do jogo automaticamente 
 setting as the terminal's). Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
-At start, as in the terminal, the recipes are downloaded again from the game's API when the last
-download is older than the threshold (``app/controllers/recipes.py``), the window locked and empty
-meanwhile; then the files are read. A data-file error is shown in the log with the file, the
-problem and how to restore a backup, and the file is left as it is.
+At start, as in the terminal, prices still saved by item name are converted to the files by item
+id once the player agrees (``app/controllers/conversion.py``): the window opens only after a yes.
+Then the recipes are downloaded again from the game's API when the last download is older than the
+threshold (``app/controllers/recipes.py``). The window is locked and empty meanwhile; then the files
+are read. A data-file error is shown in the log with the file, the problem and how to restore a
+backup, and the file is left as it is.
+
+Items are known by their id (two may have the same name); the tables show each by its name, with
+its level when another item of the same market has that name too.
 
 Texts go through Qt's ``tr`` so they can be translated later.
 """
@@ -29,6 +34,8 @@ import logging
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from functools import partial
 
 from PySide6.QtCore import QCoreApplication, Qt
 from PySide6.QtGui import QCloseEvent
@@ -50,6 +57,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..controllers.conversion import Conversion, Converted, NeedsInternet, conversion_needed, convert
 from ..controllers.recipes import recipes_outdated, update_recipes
 from ..controllers.refresh import PriceRequest
 from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
@@ -63,9 +71,13 @@ from ..controllers.window_update import (
     desktop_backend,
     game_readers,
 )
+from ..models import backup
+from ..models.backup import BackupError
 from ..models.config import Config, load_config, save_state
+from ..models.dofus_types import ItemId
 from ..models.io_utils import DataFileError
 from ..models.path_utils import DataNotMovedError, check_data_moved
+from ..models.price_copy import CopyError, LeftOut
 from ..models.profession import Profession
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..services import automation
@@ -98,6 +110,77 @@ def tr(text: str) -> str:
     return QCoreApplication.translate("RankingWindow", text)
 
 
+@dataclass(frozen=True)
+class StartDialogs:
+    """The question and the message of the start, before the window can be used (tests answer them)."""
+
+    convert: Callable[[str], bool]  # convert the prices as this text describes?
+    failed: Callable[[str], None]  # the conversion did not happen, for the reason in this text; the window closes
+
+
+def conversion_text(conversion: Conversion) -> str:
+    """What converting the prices means and involves, as the terminal says it."""
+    servers = ", ".join(server.capitalize() for server in conversion.servers)
+    steps = [tr("fazer um backup dos seus dados em {0};").format(backup.DEFAULT_BACKUP_ROOT)]
+    if conversion.download:
+        steps.append(tr("baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);"))
+    steps.append(
+        tr("copiar os preços para data/prices/. Os arquivos antigos, em data/servers/, não são alterados nem apagados.")
+    )
+    listed = "\n".join(f"  {number}. {step}" for number, step in enumerate(steps, start=1))
+    return tr(
+        "Os preços agora são guardados pelo código de cada item no jogo, e não mais pelo nome: "
+        "dois itens podem ter o mesmo nome, e os nomes mudam com o idioma do jogo.\n"
+        "Os preços destes servidores ainda estão guardados pelo nome: {0}.\n"
+        "Para continuar, o programa vai:\n{1}\n"
+        "Um preço cujo nome não está no catálogo do jogo, ou é o de mais de um item, não é copiado: "
+        "o programa diz quais, para você lê-los ou digitá-los de novo."
+    ).format(servers, listed)
+
+
+def _left_out_text(left: LeftOut) -> str:
+    """Why a saved price was not copied: its name is no item's, or several items'."""
+    if left.matches == 0:
+        return tr("{0}: [{1}] não está no catálogo do jogo").format(left.file, left.name)
+    return tr("{0}: [{1}] é o nome de {2} itens").format(left.file, left.name, left.matches)
+
+
+def converted_text(converted: Converted) -> str:
+    """How the conversion went, as the terminal says it: the backup, each server, the prices not copied."""
+    lines = [tr("Backup feito em {0}.").format(converted.backup)]
+    for server, left_out in converted.left_out.items():
+        if not left_out:
+            lines.append(tr("Preços de {0} convertidos.").format(server.capitalize()))
+            continue
+        lines.append(
+            tr("Preços de {0} convertidos, menos {1} que não puderam ser copiados:").format(
+                server.capitalize(), len(left_out)
+            )
+        )
+        lines.extend(f"  {_left_out_text(left)}" for left in left_out)
+    if any(converted.left_out.values()):
+        lines.append(tr("Leia ou digite esses preços de novo. Eles continuam nos arquivos antigos, em data/servers/."))
+    return "\n".join(lines)
+
+
+def not_converted_text(error: Exception) -> str:
+    """Why the prices were not converted, as the terminal says it."""
+    if isinstance(error, BackupError):
+        return tr("Não foi possível fazer o backup: {0}\nNenhum preço foi convertido. Nada foi alterado.").format(error)
+    if isinstance(error, NeedsInternet):
+        return tr(
+            "É preciso estar conectado à internet uma vez para converter os preços: o catálogo de itens do jogo "
+            "não pôde ser baixado ({0}).\nNenhum preço foi convertido. Tente de novo com acesso à internet."
+        ).format(error)
+    if isinstance(error, CopyError):
+        return tr("Não foi possível converter os preços: {0}. A conversão será tentada de novo na próxima vez.").format(
+            error
+        )
+    if isinstance(error, DataFileError):
+        return data_file_error_text(error, tr("A conversão dos preços foi interrompida"))
+    return tr("Não foi possível converter os preços: erro inesperado. A conversão será tentada de novo na próxima vez.")
+
+
 class RankingWindow(QMainWindow):
     """The main window: the ranking tab, the resources tab, and the price updates.
 
@@ -115,6 +198,7 @@ class RankingWindow(QMainWindow):
         backend: Callable[[], automation.Backend] = desktop_backend,
         readers: Callable[[], Mapping[str, Reader]] = game_readers,
         download: Callable[[], None] = download_from_api,
+        start_dialogs: StartDialogs | None = None,
     ) -> None:
         super().__init__()
         self._config = config
@@ -127,13 +211,17 @@ class RankingWindow(QMainWindow):
             ask_prices=self.ask_price_list,
             confirm_unverifiable=self.confirm_unverifiable_focus,
         )
+        self._start_dialogs = start_dialogs or StartDialogs(
+            convert=self.confirm_conversion, failed=self.conversion_failed
+        )
         self._start = start
         self._backend = backend
         self._readers = readers
         self._download = download
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
-        self.updating_recipes = False  # the recipes being downloaded at start
+        self.updating_recipes = False  # the prices being converted, or the recipes downloaded, at start
+        self._closing_note = ""  # what closing the window waits for, meanwhile
         self._close_when_done = False
         self.setWindowTitle("Dofus Profits")
 
@@ -417,20 +505,76 @@ class RankingWindow(QMainWindow):
                 self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
         self.show_prices()
 
+    def start_up(self) -> bool:
+        """At start, as in the terminal: convert the prices still saved by item name, once the player
+        agrees, then download the recipes when old. False when the player said no: the window is
+        not used, and the next start asks again."""
+        conversion = conversion_needed()
+        if conversion is None:
+            self.update_recipes_if_old()
+            return True
+        if not self._start_dialogs.convert(conversion_text(conversion)):
+            return False
+        self._busy(self.tr("Convertendo os preços…"), self.tr("A janela fecha quando a conversão dos preços terminar."))
+        self._start(partial(self._convert, conversion))
+        return True
+
+    def _busy(self, text: str, closing_note: str) -> None:
+        """Lock the window, empty, while the prices are converted or the recipes downloaded, so
+        nothing is ranked or saved with the files being replaced. ``closing_note`` says, if the
+        window is closed meanwhile, that it closes once they are done."""
+        self.updating_recipes = True
+        self._closing_note = closing_note
+        self._data = None
+        self.show_prices()
+        self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
+        self.progress.setRange(0, 0)  # busy: there is no count to show
+        self.log.appendPlainText(text)
+        self.statusBar().showMessage(text)
+
+    def _convert(self, conversion: Conversion) -> None:
+        """The conversion, in the background; its outcome goes back to the window's thread."""
+        outcome: Converted | Exception
+        try:
+            outcome = convert(self._config, conversion, self._download)
+        except (BackupError, NeedsInternet, CopyError, DataFileError) as error:
+            outcome = error
+        except Exception as error:
+            logger.exception("the conversion of the prices failed")
+            outcome = error
+        self._bridge.post(self._converted, outcome)
+
+    def _converted(self, outcome: Converted | Exception) -> None:
+        """Say how the conversion went. Converted: go on as at any start; not: say why and close, as
+        the terminal ends, so the next start tries again."""
+        self.updating_recipes = False
+        self._lock(False)
+        if not isinstance(outcome, Converted):
+            text = not_converted_text(outcome)
+            self.log.appendPlainText(text)
+            self._start_dialogs.failed(text)
+            self.close()
+            return
+        text = converted_text(outcome)
+        self.log.appendPlainText(text)
+        if self._close_when_done:
+            self.close()
+            return
+        self.load_data()
+        if self._data is not None:  # else the status bar keeps why the files could not be read
+            self.statusBar().showMessage(text.splitlines()[0])
+        self.update_recipes_if_old()
+
     def update_recipes_if_old(self) -> None:
         """At start, as in the terminal: download the recipes again when the last download is older
         than the threshold, then read the files again. The window is locked and empty meanwhile,
         so nothing is ranked or saved with the recipes being replaced."""
         if not recipes_outdated(self._config):
             return
-        self.updating_recipes = True
-        self._data = None
-        self.show_prices()
-        self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old recipes
-        self.progress.setRange(0, 0)  # busy: there is no count to show
-        text = self.tr("Atualizando as receitas pela API…")
-        self.log.appendPlainText(text)
-        self.statusBar().showMessage(text)
+        self._busy(
+            self.tr("Atualizando as receitas pela API…"),
+            self.tr("A janela fecha quando a atualização das receitas terminar."),
+        )
         self._start(self._download_recipes)
 
     def _download_recipes(self) -> None:
@@ -477,7 +621,7 @@ class RankingWindow(QMainWindow):
 
     def show_resources(self) -> None:
         """Every resource of the server with its buy price, in the order chosen."""
-        self.resources.fill(None if self._data is None else self._data.resources)
+        self.resources.fill(self._data)
         if self._data is not None:
             self._search_resources()
 
@@ -542,10 +686,10 @@ class RankingWindow(QMainWindow):
 
     def open_price_dialog(self) -> None:
         """Type the selected item's prices; the ranking is shown again when any was saved."""
-        name = self.table.selected_item()
-        if self._data is None or name is None or self.running is not None:
+        item = self.table.selected_item()
+        if self._data is None or item is None or self.running is not None:
             return
-        dialog = PriceDialog(self._data, name, self)
+        dialog = PriceDialog(self._data, item, self)
         dialog.exec()
         if dialog.saved:
             self.show_prices()  # prices were saved: rank again
@@ -594,79 +738,79 @@ class RankingWindow(QMainWindow):
             return
         data = self._data
         profession = self.profession.currentText()
-        names, unknown = data.recipes_in_levels(*levels)
-        if not names:
+        items, unknown = data.recipes_in_levels(*levels)
+        if not items:
             self.statusBar().showMessage(self.tr("Não há itens de {0} de nível {1}-{2}.").format(profession, *levels))
             return
         question = self.tr("Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?").format(
-            len(names), profession, *levels
+            len(items), profession, *levels
         )
         question += "\n\n" + self.tr("Os preços recentes são mantidos.") + " " + self._how_prices_come()
         if unknown:
             question += "\n\n" + self.tr("{0} receita(s) de {1} sem nível conhecido não entram no intervalo.").format(
                 unknown, profession
             )
-        if not self._prompts.confirm_update(question) or not self._keep_listed(names):
+        if not self._prompts.confirm_update(question) or not self._keep_listed(items):
             return
         config = self._config
         self._run(
             lambda io: update_profits(
-                data, names, thresholds=config.thresholds, blacklists=blacklists(config), io=io, levels=levels
+                data, items, thresholds=config.thresholds, blacklists=blacklists(config), io=io, levels=levels
             )
         )
 
     def start_selected_update(self) -> None:
         """The price update on the items selected (as the terminal's choice by name): their sell prices, then
         their ingredients' buy prices; recent prices are kept."""
-        names = self.table.selected_items()
-        if self._data is None or not names or self.running is not None:
+        items = self.table.selected_items()
+        if self._data is None or not items or self.running is not None:
             return
         question = self.tr("Atualizar os preços de {0} item(ns) selecionado(s) e dos seus ingredientes?").format(
-            len(names)
+            len(items)
         )
         question += "\n\n" + self.tr("Os preços recentes são mantidos.") + " " + self._how_prices_come()
-        if not self._prompts.confirm_update(question) or not self._keep_listed(names):
+        if not self._prompts.confirm_update(question) or not self._keep_listed(items):
             return
         data, config = self._data, self._config
         self._run(
-            lambda io: update_profits(data, names, thresholds=config.thresholds, blacklists=blacklists(config), io=io)
+            lambda io: update_profits(data, items, thresholds=config.thresholds, blacklists=blacklists(config), io=io)
         )
 
     def start_items_reread(self) -> None:
         """Reread the items selected: their sell prices, read again even when recent."""
-        names = self.table.selected_items()
-        if self._data is None or not names or self.running is not None:
+        items = self.table.selected_items()
+        if self._data is None or not items or self.running is not None:
             return
         question = self.tr("Reler o preço de venda de {0} item(ns) selecionado(s), mesmo os recentes?").format(
-            len(names)
+            len(items)
         )
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
             return
-        if not self._keep_listed(names):
+        if not self._keep_listed(items):
             return
         data, config = self._data, self._config
-        self._run(lambda io: update_items(data, names, blacklists=blacklists(config), io=io))
+        self._run(lambda io: update_items(data, items, blacklists=blacklists(config), io=io))
 
     def start_resources_reread(self) -> None:
         """Reread the resources selected: their buy prices, read again even when recent."""
-        names = self.resources.selected()
-        if self._data is None or not names or self.running is not None:
+        items = self.resources.selected()
+        if self._data is None or not items or self.running is not None:
             return
         question = self.tr("Reler o preço de compra de {0} recurso(s) selecionado(s), mesmo os recentes?").format(
-            len(names)
+            len(items)
         )
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
             return
-        book, blacklist = self._data.resources, self._config.resources_blacklist
-        self._run(lambda io: update_resources(book, names, blacklist=blacklist, io=io))
+        book, catalogue, blacklist = self._data.resources, self._data.catalogue, self._config.resources_blacklist
+        self._run(lambda io: update_resources(book, items, catalogue=catalogue, blacklist=blacklist, io=io))
 
-    def _keep_listed(self, names: list[str]) -> bool:
+    def _keep_listed(self, items: list[ItemId]) -> bool:
         """Every item updated stays listed, even while its price is unknown, as in the terminal.
         False when a file could not be written: the update does not start."""
         assert self._data is not None
         try:
-            for name in names:
-                self._data.items.ensure_record(name)
+            for item in items:
+                self._data.items.ensure_record(item)
         except DataFileError as error:
             self.log.appendPlainText(data_file_error_text(error, self.tr("A atualização não começou")))
             self.statusBar().showMessage(self.tr("Erro em um arquivo de dados: {0}").format(error))
@@ -743,10 +887,11 @@ class RankingWindow(QMainWindow):
     def closeEvent(self, event: QCloseEvent) -> None:
         """Closing during an update stops it first, so the automation ends cleanly (the clipboard
         restored, the focus tracker released); the window closes when it has stopped. During the
-        recipe download, it closes when the download ends, so its files are not left half replaced."""
+        conversion of the prices or the recipe download, it closes when they end, so their files are
+        not left half replaced."""
         if self.updating_recipes:
             self._close_when_done = True
-            self.statusBar().showMessage(self.tr("A janela fecha quando a atualização das receitas terminar."))
+            self.statusBar().showMessage(self._closing_note)
             event.ignore()
             return
         if self.running is None:
@@ -755,6 +900,16 @@ class RankingWindow(QMainWindow):
         self._close_when_done = True
         self.stop_update()
         event.ignore()
+
+    # ---- the start's question and message, as dialogs (tests answer them through ``start_dialogs``)
+    def confirm_conversion(self, text: str) -> bool:
+        """Ask the player to convert the prices before the window can be used."""
+        answer = QMessageBox.question(self, "Dofus Profits", text + "\n\n" + self.tr("Converter os preços agora?"))
+        return answer == QMessageBox.StandardButton.Yes
+
+    def conversion_failed(self, text: str) -> None:
+        """Say why the prices were not converted: the window closes after it."""
+        QMessageBox.critical(self, "Dofus Profits", text)
 
     # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
     def confirm_update(self, text: str) -> bool:
@@ -822,7 +977,8 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         return 1
     window = RankingWindow(config)
     window.show()
-    window.update_recipes_if_old()
+    if not window.start_up():  # the player would not convert the prices: nothing was changed
+        return 0
     try:
         return app.exec()
     finally:

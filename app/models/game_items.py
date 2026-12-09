@@ -1,18 +1,24 @@
-"""The game's catalogue by item id (``data/game/items.json``): each item's name, market and level.
+"""The game's catalogue by item id (``data/game/items.json``): each item's name, market, level and type.
 
 An item is known by its id; its name is only what the player sees, types and searches in the
 game's market. Names are not unique: two items of one market may share a name, and the market's
-search cannot tell them apart, so their prices are typed rather than read.
+search cannot tell them apart. Their prices are typed rather than read, and they are shown with
+their level (with their id too, when the level is shared as well), so the player can tell them apart.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from functools import cached_property
 
-from .dofus_types import GameItem, ItemId
+from .dofus_types import MARKETS, GameItem, ItemId
 from .io_utils import load_game_items
+from .names import name_order, normalize_name
 from .path_utils import get_game_items_path
+
+# Where an item comes in a list the player reads (``GameItems.order``)
+type ItemOrder = tuple[tuple[str, str], int, ItemId]
 
 
 class GameItems:
@@ -36,16 +42,42 @@ class GameItems:
         return len(self._items)
 
     def name(self, item_id: ItemId) -> str:
-        """The item's name in the game."""
-        return self._items[item_id]["name"]
+        """The item's name in the game. A price may outlive its item in the catalogue (removed from
+        the game): such an id is named by its number, so its price can still be seen."""
+        item = self._items.get(item_id)
+        return item["name"] if item is not None else f"Item {item_id} (fora do catálogo)"
 
-    def market(self, item_id: ItemId) -> str:
-        """The market that sells the item."""
-        return self._items[item_id]["market"]
+    def market(self, item_id: ItemId) -> str | None:
+        """The market that sells the item; None for an id the catalogue does not have."""
+        item = self._items.get(item_id)
+        return None if item is None else item["market"]
 
     def level(self, item_id: ItemId) -> int | None:
-        """The item's level; None when the API gives none."""
-        return self._items[item_id].get("level")
+        """The item's level; None when the API gives none, or the catalogue does not have the id."""
+        item = self._items.get(item_id)
+        return None if item is None else item.get("level")
+
+    def type(self, item_id: ItemId) -> str | None:
+        """The item's type in the game ("Espada", "Poção"…); None when unknown."""
+        item = self._items.get(item_id)
+        return None if item is None else item.get("type")
+
+    def label(self, item_id: ItemId) -> str:
+        """The item as the player sees it: its name, followed by its level when another item of the
+        same market has that name too, and by its id as well when their levels are the same."""
+        group = self._groups.get((self.market(item_id) or "", self.name(item_id)), [])
+        if len(group) < 2:
+            return self.name(item_id)
+        level = self.level(item_id)
+        detail = "nível desconhecido" if level is None else f"nível {level}"
+        if any(other != item_id and self.level(other) == level for other in group):
+            detail += f", id {item_id}"
+        return f"{self.name(item_id)} ({detail})"
+
+    def order(self, item_id: ItemId) -> ItemOrder:
+        """Where the item comes in a list the player reads: by name, case and accents aside
+        (``name_order``); items of the same name by level, an unknown level first; then by id."""
+        return name_order(self.name(item_id)), self.level(item_id) or 0, item_id
 
     def ids_named(self, name: str, market: str | None = None) -> list[ItemId]:
         """Every item with exactly this name, in ``market`` when given, in id order."""
@@ -55,10 +87,38 @@ class GameItems:
             if item["name"] == name and (market is None or item["market"] == market)
         )
 
+    def matching(self, typed: str) -> list[ItemId]:
+        """The items a name typed by the player may mean, in id order: those with exactly that name,
+        or else those whose name differs from it only in case, accents and punctuation."""
+        return self.ids_named(typed) or sorted(self._by_plain_name.get(normalize_name(typed), ()))
+
     def shared_in_market(self) -> set[ItemId]:
         """The items whose name another item of the same market also has: the market's search
         cannot tell them apart."""
-        by_name: defaultdict[tuple[str, str], list[ItemId]] = defaultdict(list)
+        return {item_id for ids in self._groups.values() if len(ids) > 1 for item_id in ids}
+
+    def by_market(self, ids: Iterable[ItemId]) -> dict[str, list[ItemId]]:
+        """``ids`` by the market that sells each, in the order the markets are read, each market's
+        ids in id order. An id the catalogue does not have is in none: it cannot be searched for."""
+        grouped: dict[str, list[ItemId]] = {market: [] for market in MARKETS}
+        for item_id in sorted(set(ids)):
+            market = self.market(item_id)
+            if market is not None:
+                grouped[market].append(item_id)
+        return {market: in_market for market, in_market in grouped.items() if in_market}
+
+    @cached_property
+    def _groups(self) -> dict[tuple[str, str], list[ItemId]]:
+        """The ids of each (market, name), to find the names a market's search cannot tell apart."""
+        groups: defaultdict[tuple[str, str], list[ItemId]] = defaultdict(list)
         for item_id, item in self._items.items():
-            by_name[item["market"], item["name"]].append(item_id)
-        return {item_id for ids in by_name.values() if len(ids) > 1 for item_id in ids}
+            groups[item["market"], item["name"]].append(item_id)
+        return dict(groups)
+
+    @cached_property
+    def _by_plain_name(self) -> dict[str, list[ItemId]]:
+        """The ids of each name with case, accents and punctuation removed."""
+        plain: defaultdict[str, list[ItemId]] = defaultdict(list)
+        for item_id, item in self._items.items():
+            plain[normalize_name(item["name"])].append(item_id)
+        return dict(plain)

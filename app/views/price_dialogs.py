@@ -3,6 +3,7 @@
 ``PriceDialog`` types one item's sell price and its ingredients' prices, each saved as soon as it is
 confirmed. ``PriceListDialog`` types a list of prices an update asks for, in one form; the update
 saves the answers. Both put the name whose turn it is on the clipboard, for the market search.
+Both show each item as the player sees it: with its level when another item has the same name.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from PySide6.QtGui import QFocusEvent
 from PySide6.QtWidgets import QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from ..controllers.refresh import PriceRequest
+from ..models.dofus_types import ItemId
 from ..models.io_utils import DataFileError
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
@@ -40,10 +42,12 @@ class _PriceEdit(QLineEdit):
 
 @dataclass
 class PriceField:
-    """One price in the dialog: where it is saved, its name, its field and what became of it."""
+    """One price in the dialog: where it is saved, its item, its field and what became of it."""
 
     book: AnyPriceBook
-    name: str
+    item: ItemId
+    name: str  # the item's name in the game: copied for the market's search
+    shown: str  # the item as the player sees it
     edit: QLineEdit
     status: QLabel
     handled: str = ""  # the text last saved, refused or left empty: confirming it again does nothing
@@ -61,21 +65,22 @@ class PriceDialog(QDialog):
     once so the message is seen. As in the terminal's manual entry, the name of the price whose
     turn it is goes to the clipboard, for the market search."""
 
-    def __init__(self, data: Profession, item: str, parent: QWidget | None = None) -> None:
+    def __init__(self, data: Profession, item: ItemId, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(self.tr("Preços de {0}").format(item))
+        self._data = data
+        self.setWindowTitle(self.tr("Preços de {0}").format(data.label(item)))
         self.fields: list[PriceField] = []
-        self.saved: list[str] = []  # names whose price was saved, in order
+        self.saved: list[str] = []  # the items whose price was saved, as shown, in order
         self._copied: PriceField | None = None
         self._error_of: PriceField | None = None
         form = QFormLayout()
         form.addRow(QLabel(self.tr("Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual.")))
-        self._add(form, data.items, item, self.tr("Preço de venda de {0}").format(item))
+        self._add(form, data.items, item, self.tr("Preço de venda de {0}").format(data.label(item)))
         recipe = data.recipe(item)
         if recipe:
             form.addRow(QLabel(self.tr("Ingredientes (preço de compra por unidade)")))
         for resource, quantity in recipe.items():
-            self._add(form, data.resources, resource, f"{resource} ×{quantity}")
+            self._add(form, data.resources, resource, f"{data.label(resource)} ×{quantity}")
         self.error = QLabel()
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
         self.error.setWordWrap(True)
@@ -91,11 +96,13 @@ class PriceDialog(QDialog):
         layout.addWidget(self.error)
         layout.addLayout(buttons)
 
-    def _add(self, form: QFormLayout, book: AnyPriceBook, name: str, label: str) -> None:
-        """Add a price field for ``name`` to the form, with its current price and status."""
+    def _add(self, form: QFormLayout, book: AnyPriceBook, item: ItemId, label: str) -> None:
+        """Add a price field for ``item`` to the form, with its current price and status."""
         status = QLabel()
         status.setMinimumWidth(status.fontMetrics().horizontalAdvance(self.tr("inválido, não salvo")))
-        field = PriceField(book, name, _PriceEdit(lambda: self._turn_of(field)), status)
+        catalogue = self._data.catalogue
+        edit = _PriceEdit(lambda: self._turn_of(field))
+        field = PriceField(book, item, catalogue.name(item), catalogue.label(item), edit, status)
         self._show_current(field)
         field.edit.textEdited.connect(lambda _: self._say(field, "", None))
         field.edit.returnPressed.connect(lambda: self._enter(field))
@@ -151,11 +158,11 @@ class PriceDialog(QDialog):
                 self.tr(
                     "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
                     "ou deixe vazio para manter o preço atual."
-                ).format(field.name),
+                ).format(field.shown),
             )
             return False
         try:
-            field.book.set_price(field.name, price)
+            field.book.set_price(field.item, price)
         except DataFileError as error:
             self._say(field, self.tr("não salvo"), LOSS_COLOR)
             self._show_error(
@@ -164,10 +171,10 @@ class PriceDialog(QDialog):
                     "Não foi possível salvar o preço de {0}. O arquivo abaixo não foi alterado.\n"
                     "Arquivo: {1}\nProblema: {2}\n"
                     "Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
-                ).format(field.name, error.path, error.detail),
+                ).format(field.shown, error.path, error.detail),
             )
             return False
-        self.saved.append(field.name)
+        self.saved.append(field.shown)
         self._say(field, self.tr("salvo"), PROFIT_COLOR)
         self._show_current(field)
         self._clear_error(field)
@@ -182,7 +189,7 @@ class PriceDialog(QDialog):
     # ---- what the dialog says
     def _show_current(self, field: PriceField) -> None:
         """Show the stored price as the empty field's placeholder."""
-        field.edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(field.book.price(field.name))))
+        field.edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(field.book.price(field.item))))
 
     def _say(self, field: PriceField, text: str, color: str | None) -> None:
         """Set the status next to a field (saved, refused…)."""
@@ -230,7 +237,7 @@ class PriceListDialog(QDialog):
             edit = _PriceEdit(partial(self._turn_of, request.name))
             edit.setPlaceholderText(self.tr("atual: {0}").format(format_price(request.current)))
             edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price, then Salvar
-            form.addRow(request.name, edit)
+            form.addRow(request.shown, edit)
             self.edits.append(edit)
         self.error = QLabel()
         self.error.setStyleSheet(f"color: {LOSS_COLOR}")
@@ -273,7 +280,7 @@ class PriceListDialog(QDialog):
                     self.tr(
                         "Preço inválido para {0}: informe um inteiro positivo (ex.: 1500 ou 1.500) "
                         "ou deixe vazio para manter o preço atual."
-                    ).format(request.name)
+                    ).format(request.shown)
                 )
                 return
         self.answers = answers

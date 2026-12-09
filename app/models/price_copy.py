@@ -24,8 +24,9 @@ from typing import NamedTuple, cast
 
 from .dofus_types import IdRecipeEntry, ItemEntry, ItemId, ResourceEntry
 from .game_items import GameItems
-from .io_utils import load_game_recipes, load_items, load_resources, save_by_id
-from .path_utils import get_game_recipes_dir, get_prices_dir, get_servers_dir
+from .game_recipes import every_ingredient, read_recipes_by_id
+from .io_utils import load_items, load_resources, save_by_id
+from .path_utils import get_prices_dir, get_servers_dir
 
 RESOURCES_FILE = "recursos.json"
 
@@ -84,9 +85,7 @@ def match_prices(
             copied[item_id] = cast(ItemEntry, {k: v for k, v in entry.items() if k not in UNUSED_ITEM_FIELDS})
         copy.items[profession] = copied
 
-    ingredients = {
-        ingredient for by_id in recipes.values() for entry in by_id.values() for ingredient in entry["recipe"]
-    }
+    ingredients = every_ingredient(recipes)
     for name, resource in old_resources.items():
         item_id, matches = _the_one(name, ingredients, catalogue)
         if item_id is None:
@@ -113,11 +112,6 @@ def read_old_prices(server: str) -> tuple[dict[str, dict[str, ItemEntry]], dict[
     folder = get_servers_dir() / server
     items = {path.stem: load_items(path) for path in sorted(folder.glob("*.json")) if path.name != RESOURCES_FILE}
     return items, load_resources(folder / RESOURCES_FILE)
-
-
-def read_recipes_by_id() -> dict[str, dict[ItemId, IdRecipeEntry]]:
-    """Every profession's recipes by item id, as downloaded."""
-    return {path.stem: load_game_recipes(path) for path in sorted(get_game_recipes_dir().glob("*.json"))}
 
 
 def copy_server(server: str, catalogue: GameItems) -> list[LeftOut]:

@@ -95,22 +95,25 @@ class Valuation:
         return 100 * profit / self.craft_cost if self.craft_cost > 0 else 0.0
 
 
-def value_item(
-    recipe: Mapping[str, int] | None,
-    ingredient_price: Callable[[str], int | None],
+def value_item[K](
+    recipe: Mapping[K, int] | None,
+    ingredient_price: Callable[[K], int | None],
     sell_price: int | None,
+    *,
+    name: Callable[[K], str] = str,
 ) -> Valuation:
-    """Value one item from its recipe, ingredient prices and sale price.
+    """Value one item from its recipe (ingredient -> quantity), ingredient prices and sale price.
+    ``name`` is how an ingredient whose price is missing is shown (an item id, by its name).
 
     An absent or empty recipe means the craft cost is unknown.
     """
     if not recipe:
         return Valuation(sell_price=sell_price, craft_cost=None, recipe_unknown=True)
 
-    prices = {name: ingredient_price(name) for name in recipe}
-    missing = tuple(sorted(name for name, price in prices.items() if price is None))
+    prices = {ingredient: ingredient_price(ingredient) for ingredient in recipe}
+    missing = tuple(sorted(name(ingredient) for ingredient, price in prices.items() if price is None))
     if missing:
         return Valuation(sell_price=sell_price, craft_cost=None, missing_ingredients=missing)
 
-    craft_cost = sum(qty * price for name, qty in recipe.items() if (price := prices[name]) is not None)
+    craft_cost = sum(qty * price for ingredient, qty in recipe.items() if (price := prices[ingredient]) is not None)
     return Valuation(sell_price=sell_price, craft_cost=craft_cost)
