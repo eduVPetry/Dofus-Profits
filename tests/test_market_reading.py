@@ -173,10 +173,12 @@ def test_wrong_item_is_not_found_and_says_what_opened() -> None:
         ("fr", "Cet objet n’est pas en vente actuellement"),
         ("es", "Este objeto no está actualmente en venta"),
         ("es", "Este objeto no esta\nactualmente en venta"),
+        ("de", "Dieser Gegenstand steht derzeit nicht zum Verkauf"),
+        ("de", "Dieser Gegenstand steht derzeit\nnicht zum Verkauf"),
     ],
 )
 def test_the_not_for_sale_notice_in_each_game_language(language: str, notice: str) -> None:
     assert says_not_for_sale(f"Aclou Mallet\n\n{notice}\n", language)
-    others = [other for other in ("pt", "en", "fr", "es") if other != language]
+    others = [other for other in ("pt", "en", "fr", "es", "de") if other != language]
     assert not any(says_not_for_sale(notice, other) for other in others)  # each language its own text
     assert not says_not_for_sale("Aclou Mallet\n1 2.660 COMPRAR", language)

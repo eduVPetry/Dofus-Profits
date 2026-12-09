@@ -260,7 +260,11 @@ def _notification(
         counts.append(ngettext("{n} suspeito", "{n} suspeitos", suspicious).format(n=suspicious))
     lines = [
         _("{what} de {profession}{scope}: {counts}.").format(
-            what=what.capitalize(), profession=name, scope=scope, counts=", ".join(counts)
+            # The first letter only: capitalize() would lower German nouns ("herstellbare Ausrüstung")
+            what=what[:1].upper() + what[1:],
+            profession=name,
+            scope=scope,
+            counts=", ".join(counts),
         )
     ]
     if not_found:

@@ -39,7 +39,7 @@ CATEGORY_PATHS: dict[str, str] = {
 
 
 def category_urls(language: str) -> dict[str, str]:
-    """Each category's address in a game ``language`` (``pt``, ``en``, ``fr`` or ``es``): the
+    """Each category's address in a game ``language`` (``pt``, ``en``, ``fr``, ``es`` or ``de``): the
     same items and ids in each, their names and types' names in that language."""
     if language not in GAME_LANGUAGES:
         raise ValueError(f"unknown game language: {language!r}")

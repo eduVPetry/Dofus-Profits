@@ -134,12 +134,13 @@ def title_matches(searched: str, title: str) -> bool:
 # every unsold item into a wrong reading):
 # "Este item não está à venda no momento", "This item is not currently for sale",
 # "Cet objet n'est pas en vente actuellement" ("n'est" may read as "nest"),
-# "Este objeto no está actualmente en venta"
+# "Este objeto no está actualmente en venta", "Dieser Gegenstand steht derzeit nicht zum Verkauf"
 NOT_FOR_SALE_TEXTS = {
     "pt": "item nao esta a venda",
     "en": "item is not currently for sale",
     "fr": "est pas en vente",
     "es": "objeto no esta actualmente en venta",
+    "de": "steht derzeit nicht zum verkauf",
 }
 
 

@@ -18,7 +18,13 @@ import gettext
 from pathlib import Path
 
 # Each named in itself; Portuguese by default, the language the texts are written in
-INTERFACE_LANGUAGES: dict[str, str] = {"pt": "Português", "en": "English", "fr": "Français", "es": "Español"}
+INTERFACE_LANGUAGES: dict[str, str] = {
+    "pt": "Português",
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "de": "Deutsch",
+}
 INTERFACE_LANGUAGE_DEFAULT = "pt"
 
 DOMAIN = "dofus_profits"

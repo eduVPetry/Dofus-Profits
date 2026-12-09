@@ -8,7 +8,7 @@
 
 Prices are read from the game's market by automation (mouse, keyboard and OCR) or typed by hand. Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
-The program speaks Portuguese, English, French and Spanish (**Idioma do programa**, below; the translations are new, and corrections are welcome). The game may be played in any of the four languages (**Idioma do jogo**). This README quotes the program's labels as they appear in Portuguese, with a translation.
+The program speaks Portuguese, English, French, Spanish and German (**Idioma do programa**, below; the translations are new, and corrections are welcome). The game may be played in any of the five languages (**Idioma do jogo**). This README quotes the program's labels as they appear in Portuguese, with a translation.
 
 > A tool for personal use. Automating the game may break *Dofus*'s terms of use; use it at your own risk.
 
@@ -19,10 +19,10 @@ The program speaks Portuguese, English, French and Spanish (**Idioma do programa
 - **Python 3.15.** CI tests only 3.15, on Linux and Windows; older versions are not supported.
   - Fedora: the system Python is already 3.15. Also run `sudo dnf install python3-devel gcc`: `evdev` (the keyboard on Linux, used by `pynput`) is compiled when it is installed.
   - Windows: the [python.org](https://www.python.org/downloads/) installer (3.15). If other versions are installed, create the environment with `py -3.15` (below).
-- **Tesseract OCR**, to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa` (English comes with Tesseract):
+- **Tesseract OCR**, to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa`, for German `deu` (English comes with Tesseract):
   - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
-  - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese** (or French, Spanish). Add the installation folder to `PATH`.
+  - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese** (or French, Spanish, German). Add the installation folder to `PATH`.
   - Without the game language's model, English is used. Accents are ignored when names are compared, but names are read less reliably.
 - **Linux: the clipboard.** Install **`xclip`** (Fedora: `sudo dnf install xclip`). On Wayland it is required: the game runs through XWayland and only pastes what is on the X clipboard, so `wl-clipboard` alone is not enough (the name searched for never reaches the game).
 
@@ -74,11 +74,11 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 5. Reler preços de compra de recursos (read resource buy prices again) | Reads the given resources' prices again, even recent ones |
 | 6. Escolher, adicionar ou remover servidor (choose, add or remove a server) | Changes the server. **Adicionar servidor** (add) asks for its name: letters and digits, with a space or hyphen between words. **Remover servidor** (remove) takes a server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time |
 | 7. Leitura automática de preços (automatic price reading) | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
-| 8. Idioma do jogo (game language) | The language you play the game in: Português, English, Français or Español. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
-| 9. Idioma do programa (program language) | The language of the program's own menus and messages: Português, English, Français or Español, apart from the game's. It changes at once and is saved for next time |
+| 8. Idioma do jogo (game language) | The language you play the game in: Português, English, Français, Español or Deutsch. Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*) |
+| 9. Idioma do programa (program language) | The language of the program's own menus and messages: Português, English, Français, Español or Deutsch, apart from the game's. It changes at once and is saved for next time |
 | 10. Encerrar (quit) | Quits |
 
-Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept plain digits (`1500`) or thousands grouped as the program's language or the game's writes them: `1.500` in Portuguese and Spanish, `1,500` in English, `1 500` in French. Leave a price empty to skip it. Prices and ROI are shown in the program's language.
+Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept plain digits (`1500`) or thousands grouped as the program's language or the game's writes them: `1.500` in Portuguese, Spanish and German, `1,500` in English, `1 500` in French. Leave a price empty to skip it. Prices and ROI are shown in the program's language.
 
 Each name typed is looked up in the game's catalogue: as written, or else ignoring case, accents and punctuation (`[espada]` is Espada). A name that is not in it is skipped with a warning. Some items share a name, such as two equipment items called "Astuto". The program then keeps those the chosen profession crafts (options 1 and 4) or that some recipe uses (option 5, and the resources of a typed recipe). If several are left, it asks which one, by level and type, with a last choice to skip the name.
 
