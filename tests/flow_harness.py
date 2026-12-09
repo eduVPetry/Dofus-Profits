@@ -16,7 +16,7 @@ Seams (all patched per test via ``monkeypatch``):
                    every translated text, so a text left out of the translations shows
 
 The program keeps items by the game's id. Tests write and read the data by name, as the player
-sees it: the harness gives each name an id in the catalogue it writes (``data/game/items.json``),
+sees it: the harness gives each name an id in the catalogue it writes (``data/game/items.<language>.json``),
 writes the files by id, and turns them back into names. Items that share a name are added with
 ``add_item`` and given by their ids wherever a name is (``Key``), and read back with ``*_by_id``.
 """

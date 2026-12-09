@@ -122,7 +122,7 @@ When the dialog closes, the ranking and the resources update. The window and the
 
 **Every item of the profession** also lists the items that have a recipe but no price yet; this is the terminal's "choose items by name" in options 1 and 4. Search for the item, select it and click **Update selected** (option 1: its sell price and its ingredients' prices, keeping recent ones) or **Reread selected prices** (option 4). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
-At start, the window converts your prices to item ids, if they are still saved by name, with the terminal's question and words (see [Where the data is kept](#where-the-data-is-kept)): answering no closes it. Then it updates the recipes from the API as the terminal does (at most once every `api_update_hours`). The window is locked and empty until the conversion and the download end; without internet, the download's warning appears below the table and the local data is used. A conversion that fails is explained, and the window closes. Closing the window during the conversion or the download closes it once they end.
+At start, the window updates the recipes from the API as the terminal does (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
 
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
@@ -232,32 +232,11 @@ Most profitable:
 
 Without `local.yaml`, nothing is sent. Notifications pass through the ntfy server. A failure to send is shown as a warning and does not stop the program.
 
-**Upgrading from the e-mail notifications:** a `local.yaml` that still has `recipients` stops the program at start with a message saying what to change. Replace the `notifications` section as in `config/local.example.yaml`. The SMTP password stored in the system keyring (service `dofusprofits.smtp`) is no longer used, and you can delete it with your system's password manager.
-
 ### Where the data is kept
 
 The data is in the repository's `data/` folder, whatever folder the program is started from:
 - `data/prices/<server>/`: prices, by the game's item id;
-- `data/game/`: the item catalogue (each item's name, market, level and type) and the recipes, by item id;
-- `data/servers/`, `data/recipes/`, `data/game_data/`: the same data in the old form, by item name, with the old Portuguese file names. The program no longer uses them: `data/servers/` is only read once, to convert your prices, and the other two are no longer read or written. They are never changed or deleted: you may keep them or delete them yourself.
-
-**Upgrading to prices by item id:** the prices used to be saved by the item's name, but two items may have the same name, and the names change with the game's language. The first start of this version (in the terminal or the window) finds the servers whose prices are still saved by name, says what it will do and asks first. On yes, it:
-1. backs up your data in `~/DofusProfits-backups/<date-time>` (as `scripts/backup_data.py` does);
-2. downloads the item catalogue by id, if it was never downloaded. **This needs the internet once**; without it, nothing is converted and the next start asks again;
-3. copies each server's prices to `data/prices/<server>/`, and lists the prices it could not copy: a name that is no item's, or that several items have (when the profession's recipes, or the ingredients, do not say which). Read or type those prices again.
-
-Answering no changes nothing and closes the program; the next start asks again. The old files stay as they were.
-
-**Upgrading to English file names:** older versions named the files after the professions in Portuguese (`ferreiro.json` instead of `smith.json`, `recursos.json` instead of `resources.json`). At start, both the terminal and the window rename them, and rename the markets in the catalogue; nothing else in the files changes. If the same file is there under both names, because an older version was opened after this one, nothing is changed and the program says which files to keep. A `config.yaml` that lists the professions in Portuguese still works.
-
-**Upgrading from an earlier version:** until December 2026 these folders were in `app/`. If there is still data there, the program does not open and says which folders to move. Make a backup (`python scripts/backup_data.py`), then move each folder to `data/`:
-
-```bash
-mkdir -p data && mv app/servers app/recipes app/game_data data/      # Linux
-```
-```powershell
-New-Item -ItemType Directory -Force data; Move-Item app\servers, app\recipes, app\game_data data\   # Windows (PowerShell)
-```
+- `data/game/`: the item catalogue (each item's name, market, level and type) in every game language, and the recipes, by item id.
 
 To use another folder (with the same layout, `config/` included), set `DOFUS_PROFITS_DATA`:
 
@@ -276,7 +255,7 @@ python scripts/backup_data.py --dest /another/place
 python scripts/backup_data.py --help              # how to run it
 ```
 
-The backup speaks the program language you chose. It copies the prices (both forms), recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
+The backup speaks the program language you chose. It copies the prices, recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
 
 ---
 
@@ -298,17 +277,16 @@ The backup speaks the program language you chose. It copies the prices (both for
 ## ✅ Manual test (before using a new version)
 
 1. Make a backup (`python scripts/backup_data.py`).
-2. **The first time with prices still saved by name:** answer yes to the conversion. Check the backup folder it names, and that option 2 shows the same items and prices as before. Read or type again the prices it lists as not copied.
-3. Start the program and choose the server. Check that the menu appears.
-4. **Option 5** with a resource you know, with the resources market open:
+2. Start the program and choose the server. Check that the menu appears.
+3. **Option 5** with a resource you know, with the resources market open:
    - click the game when asked;
    - compare the price read with the game.
-5. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
+4. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
    - "Automation stopped" should appear;
    - the prices already read stay saved.
-6. Do it again with **F8**, and by clicking the terminal during the reading.
-7. **Option 4** with an item whose price cannot be read, followed by one that can: the program reads both, and only then asks whether you want to type the missing price.
-8. **Option 2**, sorted by profit: incomplete items appear in the separate block.
+5. Do it again with **F8**, and by clicking the terminal during the reading.
+6. **Option 4** with an item whose price cannot be read, followed by one that can: the program reads both, and only then asks whether you want to type the missing price.
+7. **Option 2**, sorted by profit: incomplete items appear in the separate block.
 
 ---
 
@@ -351,13 +329,11 @@ Dofus-Profits/
 │   │   ├── dofus_types.py   # The format of the saved records
 │   │   ├── game_items.py    # The game's catalogue by item id: name, market, level; how each item is shown
 │   │   ├── game_recipes.py  # Every profession's recipes by item id, and their ingredients
-│   │   ├── price_copy.py    # The copy of the prices to the form keyed by item id
 │   │   ├── backup.py        # Backups of the data, each file checked
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
 │   │   ├── servers.py       # What makes a server's name, and how it is shown
 │   │   ├── io_utils.py      # Safe reading and writing of JSON
 │   │   ├── path_utils.py    # Where the data is
-│   │   ├── english_names.py # Renames at start the files older versions named in Portuguese
 │   │   └── clock.py         # The clock (replaced in the tests)
 │   ├── services/            # The outside world: the game, the API, notifications, the clipboard; imports only models
 │   │   ├── auto.py          # Mouse, keyboard, screen capture and OCR
@@ -372,7 +348,6 @@ Dofus-Profits/
 │   │   ├── game_api.py      # Recipes and catalogue from the API
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
-│   │   ├── conversion.py    # The conversion of the prices to item ids, at start (terminal and window)
 │   │   ├── recipes.py       # The recipe update at start (terminal and window)
 │   │   ├── refresh.py       # The price update (the rules of options 1, 4 and 5)
 │   │   ├── servers.py       # Adding and removing servers (terminal and window)
@@ -389,11 +364,10 @@ Dofus-Profits/
 │       ├── ui.py            # Reading and checking the user's input
 │       ├── render.py        # Formatting the terminal's output
 │       ├── refresh_cli.py   # Shows an update's progress in the terminal
-│       ├── terminal_conversion.py # The terminal's question and report for the conversion to item ids
 │       ├── terminal_options.py # The terminal menu's options, and the item a typed name means
 │       └── terminal_update.py  # The terminal's side of price updates
 ├── config/              # Configuration (see above)
-├── data/                # Your data: prices/ and game/; servers/, recipes/, game_data/ in the old form (not tracked; see DOFUS_PROFITS_DATA)
+├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
 ├── docs/                # ARCHITECTURE.md (how the code fits together), the code audit and the implementation plan
 ├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
 ├── scripts/             # backup_data.py (backs up the data), check_stubs.py (checks typings/), translations.py (updates the translation files)

@@ -37,7 +37,7 @@ from app.services.market_reading import (
         ("17. 500", 17500),  # a space inside
         ("", None),
         ("   ", None),
-        ("0", None),  # never a price: 0 meant a failed reading in older versions
+        ("0", None),  # never a price: the market does not accept a 0-kama listing
         ("17.50", None),  # malformed group: not guessed
         ("1.7500", None),
         (".500", None),

@@ -142,7 +142,7 @@ class Rig:
         monkeypatch.setattr(
             auto,
             "_ocr_title",
-            lambda cell, scale=3, language="pt": self.titles.pop(0) if len(self.titles) > 1 else self.titles[0],
+            lambda cell, language, scale=3: self.titles.pop(0) if len(self.titles) > 1 else self.titles[0],
         )
         monkeypatch.setattr(auto, "_ocr", lambda cell: self.cells.pop(0))
         # One after another, so the cells are given out in the order scripted (test_ocr_cells_* checks the parallel reading)
@@ -227,7 +227,7 @@ def test_reads_an_equipment_price(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Martelo de Fenrigor"]
     rig.cells = ["990"]
 
-    assert auto.fetch_equipment_price("Martelo de Fenrigor") == price(990)
+    assert auto.fetch_equipment_price("Martelo de Fenrigor", "pt") == price(990)
 
     # Click the search box, replace its text with the clipboard, open the first result, close it
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
@@ -242,7 +242,7 @@ def test_waits_for_the_search_results(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Adagas de graveto"]
     rig.cells = ["1.197"]
 
-    assert auto.fetch_equipment_price("Adagas de graveto") == price(1197)
+    assert auto.fetch_equipment_price("Adagas de graveto", "pt") == price(1197)
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
     assert _inside(rig.clicks()[1], FIRST_RESULT)
 
@@ -251,7 +251,7 @@ def test_gives_up_when_the_search_finds_nothing(monkeypatch: pytest.MonkeyPatch)
     rig = Rig(monkeypatch)
     rig.show(EMPTY)
 
-    reading = auto.fetch_equipment_price("Mangual")
+    reading = auto.fetch_equipment_price("Mangual", "pt")
 
     assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_SEARCH_RESULT))
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v"]  # no result clicked, and no Esc (it would close the market)
@@ -264,7 +264,7 @@ def test_no_market_on_screen_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> N
     rig = Rig(monkeypatch)
     rig.show(_screen(market=False))
 
-    assert auto.fetch_resource_price("Urtiga") == Reading(Outcome.NOT_FOUND, note=_(auto.MARKET_NOT_FOUND))
+    assert auto.fetch_resource_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.MARKET_NOT_FOUND))
     assert rig.actions() == []
 
 
@@ -275,7 +275,7 @@ def test_stops_before_the_first_capture_when_the_game_lost_the_focus(monkeypatch
     rig.desktop.focused = Window(handle=1, title="Administrador: Windows PowerShell")
 
     with pytest.raises(AutomationAborted, match="lost the focus"):
-        auto.fetch_resource_price("Osso de Chafer")
+        auto.fetch_resource_price("Osso de Chafer", "pt")
     assert rig.screen.captures == 0 and rig.actions() == []
 
 
@@ -283,7 +283,7 @@ def test_price_panel_that_never_opens(monkeypatch: pytest.MonkeyPatch) -> None:
     rig = Rig(monkeypatch)
     rig.show(EMPTY, RESULT)
 
-    reading = auto.fetch_equipment_price("Espada de graveto")
+    reading = auto.fetch_equipment_price("Espada de graveto", "pt")
 
     assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_PRICE_PANEL))
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click"]  # no Esc: no item window to close
@@ -321,7 +321,7 @@ def test_item_nobody_is_selling(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.show(EMPTY, RESULT)
     rig.page = "Aclou Mallet\n\nEste item não está à venda no momento\n"
 
-    reading = auto.fetch_equipment_price("Aclou Mallet")
+    reading = auto.fetch_equipment_price("Aclou Mallet", "pt")
 
     assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NOT_FOR_SALE))
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]
@@ -337,7 +337,7 @@ def test_a_notice_seen_once_is_not_believed(monkeypatch: pytest.MonkeyPatch) -> 
     rig.titles = ["Aclou Mallet"]
     rig.cells = ["2.660"]
 
-    assert auto.fetch_equipment_price("Aclou Mallet") == price(2660)
+    assert auto.fetch_equipment_price("Aclou Mallet", "pt") == price(2660)
 
 
 def test_notice_outside_the_expected_area_is_found_after_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -350,7 +350,7 @@ def test_notice_outside_the_expected_area_is_found_after_the_wait(monkeypatch: p
         lambda img, language="pt": "Este item não está à venda" if img.shape[0] == RESULT.shape[0] else "",
     )
 
-    assert auto.fetch_equipment_price("Aclou Mallet") == Reading(Outcome.NOT_FOUND, note=_(auto.NOT_FOR_SALE))
+    assert auto.fetch_equipment_price("Aclou Mallet", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.NOT_FOR_SALE))
     assert rig.actions()[-1] == "esc"
 
 
@@ -359,7 +359,7 @@ def test_the_title_is_read_in_the_game_language(monkeypatch: pytest.MonkeyPatch)
     rig.show(EMPTY, RESULT, PANEL)
     read_in: set[str] = set()
 
-    def ocr_title(cell: ms.Img, scale: int = 3, language: str = "pt") -> str:
+    def ocr_title(cell: ms.Img, language: str, scale: int = 3) -> str:
         read_in.add(language)
         return "Chapeau Pointu"
 
@@ -374,11 +374,11 @@ def test_title_read_again_at_another_scale(monkeypatch: pytest.MonkeyPatch) -> N
     rig = Rig(monkeypatch)
     rig.show(EMPTY, RESULT, PANEL)
     monkeypatch.setattr(
-        auto, "_ocr_title", lambda cell, scale=3, language="pt": "Machado Vôr'Om" if scale == 4 else "Machado Vôr'0Om"
+        auto, "_ocr_title", lambda cell, language, scale=3: "Machado Vôr'Om" if scale == 4 else "Machado Vôr'0Om"
     )
     rig.cells = ["3.200"]
 
-    assert auto.fetch_equipment_price("Machado Vôr'Om") == price(3200)
+    assert auto.fetch_equipment_price("Machado Vôr'Om", "pt") == price(3200)
 
 
 def test_stale_result_of_the_previous_search(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -387,7 +387,7 @@ def test_stale_result_of_the_previous_search(monkeypatch: pytest.MonkeyPatch) ->
     rig = Rig(monkeypatch)
     rig.show(RESULT, RESULT, EMPTY)
 
-    reading = auto.fetch_equipment_price("Mangual")
+    reading = auto.fetch_equipment_price("Mangual", "pt")
 
     assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_SEARCH_RESULT))
     assert "esc" not in rig.actions()
@@ -400,7 +400,7 @@ def test_clicks_follow_the_screen_scale(monkeypatch: pytest.MonkeyPatch) -> None
     rig.titles = ["Machado de Hemal"]
     rig.cells = ["275"]
 
-    assert auto.fetch_equipment_price("Machado de Hemal") == price(275)
+    assert auto.fetch_equipment_price("Machado de Hemal", "pt") == price(275)
     search, result = rig.clicks()
     assert _inside(search, SEARCH_BOX, scale=0.5) and _inside(result, FIRST_RESULT, scale=0.5)
 
@@ -412,7 +412,7 @@ def test_another_item_opened(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Astuto maior"]
     rig.cells = ["5.000"]
 
-    reading = auto.fetch_equipment_price("Astuto")
+    reading = auto.fetch_equipment_price("Astuto", "pt")
 
     assert reading.outcome is Outcome.NOT_FOUND and reading.price is None
     assert "Astuto maior" in (reading.note or "")
@@ -425,7 +425,7 @@ def test_set_item_title_one_line_higher(monkeypatch: pytest.MonkeyPatch) -> None
     rig.titles = ["Nív. 1 · Espada", "Boonihime"]  # the plain item's place reads the line under the title
     rig.cells = ["889"]
 
-    assert auto.fetch_equipment_price("Boonihime") == price(889)
+    assert auto.fetch_equipment_price("Boonihime", "pt") == price(889)
 
 
 def test_unreadable_equipment_price(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -434,7 +434,7 @@ def test_unreadable_equipment_price(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Pá de graveto"]
     rig.cells = ["7"]  # one digit: a misread
 
-    reading = auto.fetch_equipment_price("Pá de graveto")
+    reading = auto.fetch_equipment_price("Pá de graveto", "pt")
 
     assert reading == Reading(Outcome.NOT_FOUND, note="price unreadable or of one digit")
     assert rig.actions()[-1] == "esc"
@@ -446,7 +446,7 @@ def test_resource_lots_are_cross_checked(monkeypatch: pytest.MonkeyPatch) -> Non
     rig.titles = ["Lã celeste"]
     rig.cells = ["1", "110", "10", "1.187", "100", "19.900"]  # lot, price for each row
 
-    assert auto.fetch_resource_price("Lã celeste") == price(110)
+    assert auto.fetch_resource_price("Lã celeste", "pt") == price(110)
     assert rig.actions()[-1] == "esc"
 
 
@@ -459,7 +459,7 @@ def test_a_lot_nobody_sells_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None
     rig.titles = ["Madeira carcomida"]
     rig.cells = ["1", "1.390", "10", "13.997", "100", "133.333", "1.000", "1"]
 
-    assert auto.fetch_resource_price("Madeira carcomida") == price(1333)
+    assert auto.fetch_resource_price("Madeira carcomida", "pt") == price(1333)
     assert rig.cells == ["1.000", "1"]  # the fourth row was never read
 
 
@@ -468,7 +468,7 @@ def test_a_resource_with_no_offer_in_any_lot(monkeypatch: pytest.MonkeyPatch) ->
     rig.show(EMPTY, RESULT, PANEL_NO_OFFERS)
     rig.titles = ["Madeira carcomida"]
 
-    reading = auto.fetch_resource_price("Madeira carcomida")
+    reading = auto.fetch_resource_price("Madeira carcomida", "pt")
 
     assert reading == Reading(Outcome.NOT_FOUND, note=_(auto.NO_OFFERS))
     assert rig.actions()[-1] == "esc"  # the item window is closed
@@ -480,7 +480,7 @@ def test_another_resource_opened(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Madeira de freixo"]
     rig.cells = ["1", "76"]
 
-    reading = auto.fetch_resource_price("Madeira de castanheiro")
+    reading = auto.fetch_resource_price("Madeira de castanheiro", "pt")
 
     assert reading.outcome is Outcome.NOT_FOUND and "Madeira de freixo" in (reading.note or "")
     assert rig.actions()[-1] == "esc"
@@ -493,7 +493,7 @@ def test_correction_movement_stays_inside_the_target(monkeypatch: pytest.MonkeyP
     rig.titles = ["Urtiga"]
     rig.cells = ["1", "87"]
 
-    assert auto.fetch_resource_price("Urtiga") == price(87)
+    assert auto.fetch_resource_price("Urtiga", "pt") == price(87)
     search, result = rig.clicks()
     assert _inside(search, ms.Target(SEARCH_BOX.x, SEARCH_BOX.y, SEARCH_BOX.jitter_x + 2, SEARCH_BOX.jitter_y + 2))
     assert _inside(
@@ -507,7 +507,9 @@ def test_unreadable_lots(monkeypatch: pytest.MonkeyPatch) -> None:
     rig.titles = ["Óleo de Gergelim"]
     rig.cells = ["", "?"]
 
-    assert auto.fetch_consumable_price("Óleo de Gergelim") == Reading(Outcome.NOT_FOUND, note=_(auto.UNREADABLE_PRICES))
+    assert auto.fetch_consumable_price("Óleo de Gergelim", "pt") == Reading(
+        Outcome.NOT_FOUND, note=_(auto.UNREADABLE_PRICES)
+    )
 
 
 # ---------------------------------------------------------------- debug output and helpers
@@ -519,7 +521,7 @@ def test_debug_output_saves_the_capture_and_the_text(monkeypatch: pytest.MonkeyP
     rig.titles = ["Faca de caça"]
     rig.cells = ["1.199"]
 
-    auto.fetch_equipment_price("Faca de caça")
+    auto.fetch_equipment_price("Faca de caça", "pt")
 
     (png,) = folder.glob("*_Faca_de_caca.png")
     image = cv2.imdecode(np.fromfile(png, np.uint8), cv2.IMREAD_COLOR)
@@ -531,7 +533,7 @@ def test_debug_output_saves_the_capture_and_the_text(monkeypatch: pytest.MonkeyP
 def test_no_debug_output_unless_asked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     rig = Rig(monkeypatch)
     rig.show(EMPTY)
-    auto.fetch_equipment_price("Mangual")
+    auto.fetch_equipment_price("Mangual", "pt")
     assert list(tmp_path.rglob("*.png")) == []
 
 
@@ -551,7 +553,7 @@ def test_title_ocr_falls_back_to_english(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(auto, "get_languages", lambda config: ["eng", "osd"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
-    assert auto._ocr_title(np.zeros((36, 343, 3), np.uint8)) == "Urtiga"
+    assert auto._ocr_title(np.zeros((36, 343, 3), np.uint8), "pt") == "Urtiga"
     assert used == ["eng"]
 
 
@@ -570,7 +572,7 @@ def test_titles_and_notices_are_read_in_the_game_language(
     monkeypatch.setattr(auto, "_installed_languages", ["eng", "por", "fra", "spa", "deu"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
-    auto._ocr_title(np.zeros((36, 343, 3), np.uint8), language=language)
+    auto._ocr_title(np.zeros((36, 343, 3), np.uint8), language)
     auto._ocr_page(np.zeros((40, 80, 3), np.uint8), language)
     assert used == [tesseract, tesseract]
 
@@ -585,7 +587,7 @@ def test_page_ocr_reads_scattered_text(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(auto, "_installed_languages", ["por"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
-    assert auto._ocr_page(np.zeros((40, 80, 3), np.uint8)) == "Este item"
+    assert auto._ocr_page(np.zeros((40, 80, 3), np.uint8), "pt") == "Este item"
     assert configs == [auto.PAGE_CONFIG]
 
 
@@ -629,7 +631,7 @@ def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) ->
 
 # ---------------------------------------------------------------- real captures, when present
 REPLAY = Path(__file__).resolve().parent.parent / "screenshots" / "replay"
-FETCH: dict[str, Callable[[str], Reading]] = {
+FETCH: dict[str, Callable[[str, str], Reading]] = {
     "equipment": auto.fetch_equipment_price,
     "resources": auto.fetch_resource_price,
     "consumables": auto.fetch_consumable_price,
@@ -654,4 +656,4 @@ def test_replay_owner_capture(monkeypatch: pytest.MonkeyPatch, path: Path) -> No
     name = path.stem.partition("_")[2].replace("_", " ")  # "20261207-070958_Martelo_de_Fenrigor"; accents are lost
     recorded = path.with_suffix(".txt").read_text(encoding="utf-8").splitlines()[-1]
 
-    assert repr(FETCH[path.parent.name](name)) == recorded
+    assert repr(FETCH[path.parent.name](name, "pt")) == recorded

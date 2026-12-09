@@ -143,25 +143,6 @@ def test_main_reports_corrupt_data_file_and_exits_without_writing(app: App, caps
     assert config_file.read_text(encoding="utf-8") == "servers: [draco\n"
 
 
-def test_main_refuses_to_start_with_data_left_in_the_old_folders(
-    app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    # Prices left in app/servers would not be seen; starting would look like an empty program
-    old = Path("app/servers/draco/recursos.json")
-    old.parent.mkdir(parents=True)
-    old.write_text('{"Ferro": {"price": 10}}', encoding="utf-8")
-    monkeypatch.setattr(game_api, "download_from_api", lambda: pytest.fail("nothing may be downloaded"))
-
-    with pytest.raises(SystemExit) as excinfo:
-        main.main()
-
-    assert excinfo.value.code == 1
-    err = capsys.readouterr().err
-    assert "data/" in err and str(Path("app/servers").resolve()) in err
-    assert old.read_text(encoding="utf-8") == '{"Ferro": {"price": 10}}'  # left as it was
-    assert not Path("data/servers").exists()
-
-
 def test_ctrl_c_during_an_operation_returns_to_the_menu(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

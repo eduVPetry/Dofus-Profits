@@ -73,7 +73,7 @@ source_paths = ["app"]
 # Only the critical code, the rules a broken change would cost the player money or control over the
 # input: about 850 mutants in 7 minutes (the whole of app/, about 6,000 in 10). Empty it for a full run
 only_mutate = [
-  "app/models/pricing.py", "app/models/ranking.py", "app/models/price_book.py", "app/models/price_copy.py",
+  "app/models/pricing.py", "app/models/ranking.py", "app/models/price_book.py",
   "app/models/profession.py", "app/models/numbers.py", "app/services/market_reading.py",
   "app/services/automation.py",
 ]

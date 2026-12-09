@@ -56,8 +56,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ranking.py` | The sort orders (`SORTS`): profit, level, ROI, craft cost, the two experience-based sorts, name, sell price |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, and the catalogue that names them, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
-| `price_copy.py` | The copy of a server's prices from the files keyed by name to new ones keyed by item id: each name to the one item it means, the rest listed; the old files only read |
-| `backup.py` | Backups of the data and settings to a new folder, each file checked (`scripts/backup_data.py` and the program call it) |
+| `backup.py` | Backups of the data and settings to a new folder, each file checked (`scripts/backup_data.py` calls it) |
 | `professions.py` | Which item types each profession crafts, by the type's id in the API (the same in every language) |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
 | `languages.py` | The game languages the program knows, and the default |
@@ -69,7 +68,6 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `config.py` | `Config`: the settings from `config/*.yaml` |
 | `servers.py` | A server's name: `server_name` (kept in lower case, refused when it cannot name a folder on every system) and `server_label` (how it is shown) |
 | `path_utils.py` | Where each data file is |
-| `english_names.py` | The rename at start of the files older versions named in Portuguese |
 | `clock.py` | The current time, replaceable in tests |
 
 **services**
@@ -92,8 +90,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `conversion.py` | The switch of the saved prices to item ids at start: `conversion_needed` (the servers whose prices are still saved by name) and `convert` (reads every old file first, backs up, downloads the catalogue when it never was, then copies each server's prices) |
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, never downloaded, or the catalogue by item id missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`; returns the API's error, so each interface words it) and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`; returns the API's error, so each interface words it) and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
 | `servers.py` | `add_server` and `remove_server`, for both interfaces: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The interface supplies `UpdateIO` |
@@ -103,7 +100,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the conversion of the prices and the recipe update at start (`start_up`), the choices at the top, the two tabs, and the price updates with their questions |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`), the choices at the top, the two tabs, and the price updates with their questions |
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, their search and selection |
 | `resource_table.py` | `ResourceTable`: the resource prices, in the order the headers choose |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
@@ -112,15 +109,14 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ui.py` | The terminal's prompts and input checks |
 | `render.py` | The terminal's output (Rich markup) and price formatting |
 | `refresh_cli.py` | The terminal's side of a price update: shows its events, asks for prices |
-| `terminal_conversion.py` | The terminal's side of the switch to item ids at start: what will happen, the question, how it went |
 | `terminal_options.py` | The terminal menu's options 1–5, and the item a typed name means (`choose_item`: the player chooses when several items match) |
 | `terminal_update.py` | The terminal's side of the update steps: questions, the game's readers, the desktop, notifications |
 
 ## Starting up
 
-**Terminal** (`python main.py`): `main.run()` stops if data is left in `app/`, renames the files older versions named in Portuguese (see [Data](#data)), and loads the configuration. If some server's prices are still saved by item name (`data/servers/`), it explains the change to item ids and asks to convert them (`views/terminal_conversion.py`, `controllers/conversion.py`): every old file is read first, then the data is backed up, the catalogue by item id is downloaded if it never was (the internet is needed once), and each server's prices are copied to `data/prices/`; the prices whose name is no item's, or several items', are listed. Answering no ends the program with nothing changed; a conversion that fails ends it too, and the next start asks again. Then, if the recipes are older than `api_update_hours` or the catalogue by item id is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. It then asks for the server and loops over the menu.
+**Terminal** (`python main.py`): `main.run()` loads the configuration. If the recipes are older than `api_update_hours` or the catalogue is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. It then asks for the server and loops over the menu.
 
-**Window** (`python window.py`): `app/views/window.main()` makes the same checks and renames, loads the configuration, opens `RankingWindow` and calls `start_up`. It asks the terminal's question in a dialog, with the same words; on no, the program ends. The conversion, and then the recipe update, run in a background thread with the window locked and empty; then the files are read again. A conversion that fails is explained in a dialog, and the window closes. Closing the window meanwhile waits for the conversion or the download to end, so no file is left half replaced.
+**Window** (`python window.py`): `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ## The terminal menu
 
@@ -183,22 +179,17 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 |---|---|---|
 | `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → sell price and when it was read (`ItemEntry`) | No |
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
-| `data/game/items.json` | The game's catalogue in Portuguese: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources` or `consumables`. The other game languages' are `items.en.json`, `items.fr.json`, `items.es.json` and `items.de.json`, downloaded with it | No |
+| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources` or `consumables`. Every language's is downloaded at once | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API or typed | No |
-| `data/servers/`, `data/recipes/`, `data/game_data/` | The old form, keyed by item name, with the professions' old Portuguese file names (`ferreiro.json`, `recursos.json`). `data/servers/` is only read, to convert a server's prices at start (`price_copy.py`); the other two are no longer read or written. None is ever deleted or renamed | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
 | `config/state.yaml` | When the recipes were last downloaded, the reading switch, the game's and the interface's languages, and the player's servers once they changed `config.yaml`'s list | No |
-
-**Older layouts.** Until December 2026 the data folders were inside `app/`. Data still found there would not be seen, so both interfaces refuse to start and name the folders to move (`path_utils.check_data_moved`), rather than carry on as if the player had no data. The backup script copies both places.
-
-Older versions also named the professions and the markets in Portuguese, in the file names (`ferreiro.json`, `recursos.json`) and in the catalogue (`"market": "recursos"`). Both interfaces call `english_names.rename_to_english` at start, before anything is read: it renames those files and rewrites the catalogues' markets, changing nothing else. If a file is there under both names (an older version ran after this one), it changes nothing and the program does not start, naming both files. `config.yaml` may still list the professions by their Portuguese names; they are read as the English ones.
 
 A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups.
 
 ## Testing
 
-- **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it, and backs up into a folder of its own (`tests/conftest.py`). The run fails if any file under the real data folders changed, or a backup appeared in the player's backup folder.
+- **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`). The run fails if any file under the real data folders changed.
 - **The game is faked.** The flow tests (`tests/flow_harness.py`) drive the real terminal menu with scripted input, a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
 - **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
 - **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all: the tests and the stub check on Linux and on Windows, the rest on Linux.
@@ -207,10 +198,9 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 - **English:** every document, the code, comments and commit messages, and the interface's texts as the code writes them (the `msgid`s that `_()` translates).
 - **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`) are named in English in the code, `config.yaml` and the data files. Each is marked for translation as it is, and shown through `profession_label` and `market_label`, in the interface's language.
-- **Portuguese, in the code only:** the old names of the professions and markets, to rename the files older versions wrote and to read an older `config.yaml`; the old files by item name keep them.
 - **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`INTERFACE_LANGUAGE_DEFAULT`). `scripts/backup_data.py`, which players run, speaks the language saved, with its own help and errors instead of Python's argument parser, which only speaks English. `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
 - **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. Both interfaces show and read numbers only through it.
-- **The game's language** (`models/languages.py`) is a separate setting: the names downloaded, typed and read on screen. A new player plays in English (`GAME_LANGUAGE_DEFAULT`); Portuguese, the only language before the setting (`ORIGINAL_GAME_LANGUAGE`), is still what a `state.yaml` without one, the old files by name and the old blacklists mean, and its catalogue keeps the name `items.json`.
+- **The game's language** (`models/languages.py`) is a separate setting: the names downloaded, typed and read on screen. A new player plays in English (`GAME_LANGUAGE_DEFAULT`), as does a `state.yaml` without one.
 
 ## Glossary
 
@@ -230,7 +220,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Suspicious reading | A single-digit unit price that no other lot backs up: not trusted, not saved |
 | Blacklist | Names whose price is always typed, because the search may open the wrong item |
 | Stale, fresh | A price older or younger than the threshold in `config.yaml` (`item_update_hours`, `resource_update_hours`) |
-| Catalogue | The game's list of items: each one's id, name, level, type and the market that sells it (`data/game/items.json`) |
+| Catalogue | The game's list of items: each one's id, name, level, type and the market that sells it (`data/game/items.<language>.json`) |
 | Item id | The game's number for an item (`ankama_id`): the same in every language, never shared. Prices and recipes are stored by it |
 | Label | How an item is shown: its name, with its level when another item of the same market has that name too (and its id when the level is the same as well) |
 | XP window | The experience sorts only consider items up to 24 levels below the player's level |
@@ -264,14 +254,14 @@ The decisions that shape the code:
 | D-29 | The four packages and their import rule |
 | D-30 | Documents for contributors are in English |
 | D-31 | Every text file uses LF line endings |
-| D-32 | The player's data is in `data/`, not inside `app/`; data left in the old place stops the program from starting |
+| D-32 | The player's data is in `data/`, not inside `app/` |
 | D-33 | Comments and docstrings give the reason, not a code; every public name has a docstring |
 | D-34 | The README is in English |
 | D-35 | Notifications go to the player's phone through ntfy; there is no e-mail and no password |
-| D-36 | Prices are stored by the game's item id. Prices still saved by name are converted at start, after a backup and the player's yes; the old files are never changed or deleted |
-| D-37 | A saved price whose name matches several items is not converted, but listed |
+| D-36 | Prices are stored by the game's item id |
+| D-37 | A saved price whose name matched several items was not converted, but listed (the conversion is gone: D-53) |
 | D-38 | Names shared by two items of one market are always typed, shown with the item's level |
-| D-39 | The first start after the change needs the internet once; without it nothing is converted |
+| D-39 | The first start after the change needed the internet once (the conversion is gone: D-53) |
 | D-41 | English, French and Spanish texts drafted in the project, reviewed by the owner |
 | D-42 | The interface's language and the game's language are two settings |
 | D-43 | The game's language is done before the interface's |
@@ -279,7 +269,8 @@ The decisions that shape the code:
 | D-45 | Every game language's names downloaded at once, on the usual schedule; changing the language downloads nothing |
 | D-47 | The player adds and removes servers; a removed server's prices are kept |
 | D-48 | German is a fifth language, for the game and the interface alike |
-| D-49 | The code, the settings and the data files name professions and markets in English; files with the old Portuguese names are renamed at start |
+| D-49 | The code, the settings and the data files name professions and markets in English |
 | D-50 | The interface's texts are written in English in the code; Portuguese is a translation like the others |
 | D-51 | English is the interface's default language; every text a player reads is translated, the backup script's too |
 | D-52 | English is the game's default language too, and the tests read the program in English |
+| D-53 | No compatibility with older versions' files: every player starts from a fresh clone |

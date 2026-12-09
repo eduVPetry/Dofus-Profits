@@ -30,8 +30,6 @@ def test_override_points_every_path_at_the_data_directory(monkeypatch: pytest.Mo
     data = tmp_path / "dados"
     monkeypatch.setenv(path_utils.DATA_ROOT_ENV, str(data))
 
-    assert path_utils.get_profession_path("draco", "hunter") == data / "data" / "servers" / "draco" / "caçador.json"
-    assert path_utils.get_resources_path("draco") == data / "data" / "servers" / "draco" / "recursos.json"
     assert path_utils.get_resource_prices_path("draco") == data / "data" / "prices" / "draco" / "resources.json"
     assert path_utils.get_local_config_path() == data / "config" / "local.yaml"
     assert path_utils.get_state_path() == data / "config" / "state.yaml"
@@ -48,15 +46,13 @@ def test_relative_override_is_resolved_once(monkeypatch: pytest.MonkeyPatch, tmp
     "helper, expected",
     [
         (lambda: path_utils.get_absolute_path(Path("some/dir/file.json")), "some/dir/file.json"),
-        (lambda: path_utils.get_profession_path("talkasha", "tailor"), "data/servers/talkasha/alfaiate.json"),
         (lambda: path_utils.get_game_recipes_path("jeweller"), "data/game/recipes/jeweller.json"),
-        (path_utils.get_game_items_path, "data/game/items.json"),
-        (lambda: path_utils.get_game_items_path("pt"), "data/game/items.json"),
+        (lambda: path_utils.get_game_items_path("pt"), "data/game/items.pt.json"),
         (lambda: path_utils.get_game_items_path("en"), "data/game/items.en.json"),
         (lambda: path_utils.get_game_items_path("fr"), "data/game/items.fr.json"),
         (lambda: path_utils.get_game_items_path("es"), "data/game/items.es.json"),
         (lambda: path_utils.get_item_prices_path("talkasha", "tailor"), "data/prices/talkasha/tailor.json"),
-        (lambda: path_utils.get_resources_path("talkasha"), "data/servers/talkasha/recursos.json"),
+        (lambda: path_utils.get_resource_prices_path("talkasha"), "data/prices/talkasha/resources.json"),
         (path_utils.get_config_path, "config/config.yaml"),
         (path_utils.get_local_config_path, "config/local.yaml"),
         (path_utils.get_state_path, "config/state.yaml"),
@@ -75,26 +71,3 @@ def test_every_helper_is_absolute_under_the_data_root(
 def test_a_catalogue_in_an_unknown_language_has_no_path(language: str) -> None:
     with pytest.raises(ValueError, match="unknown game language"):
         path_utils.get_game_items_path(language)
-
-
-def test_data_left_in_the_old_folders_is_refused(tmp_path: Path) -> None:
-    # The data moved from app/ to data/; a copy left behind would not be seen
-    (tmp_path / "app" / "servers" / "draco").mkdir(parents=True)
-    (tmp_path / "app" / "servers" / "draco" / "recursos.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "app" / "recipes").mkdir(parents=True)  # empty: nothing left there
-    (tmp_path / "app" / "game_data").mkdir(parents=True)
-    (tmp_path / "app" / "game_data" / "resources.csv").write_text("name\n", encoding="utf-8")
-
-    with pytest.raises(path_utils.DataNotMovedError) as refused:
-        path_utils.check_data_moved()
-
-    assert refused.value.folders == [tmp_path / "app" / "servers", tmp_path / "app" / "game_data"]
-    assert "data/" in str(refused.value) and str(tmp_path / "app" / "servers") in str(refused.value)
-
-
-def test_moved_data_or_empty_old_folders_start_normally(tmp_path: Path) -> None:
-    (tmp_path / "data" / "servers" / "draco").mkdir(parents=True)
-    (tmp_path / "data" / "servers" / "draco" / "recursos.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "app" / "servers").mkdir(parents=True)  # left empty after the move
-
-    path_utils.check_data_moved()  # no error

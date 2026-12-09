@@ -63,15 +63,6 @@ def test_invalid_prices_are_never_stored(tmp_path: Path, bad: int) -> None:
     assert json.loads(path.read_text(encoding="utf-8"))["311"]["price"] == 100
 
 
-def test_legacy_zero_is_unknown_and_never_fresh(tmp_path: Path) -> None:
-    path = tmp_path / "smith.json"
-    _write(path, {"44": {"sell_price": 0, "time_updated": (NOW - timedelta(minutes=5)).isoformat()}})
-    book = PriceBook.items(path)
-
-    assert book.price(ESPADA) is None
-    assert book.is_fresh(ESPADA, 12) is False
-
-
 def test_freshness_requires_a_known_recent_price(tmp_path: Path) -> None:
     path = tmp_path / "resources.json"
     _write(
@@ -85,18 +76,6 @@ def test_freshness_requires_a_known_recent_price(tmp_path: Path) -> None:
     book = PriceBook.resources(path)
 
     assert [book.is_fresh(item, 2) for item in (1, 2, 3, 4)] == [True, False, False, False]  # 4: no record
-
-
-def test_legacy_derived_fields_are_left_untouched(tmp_path: Path) -> None:
-    path = tmp_path / "smith.json"
-    _write(path, {"44": {"sell_price": 900, "craft_cost": 1, "profit": 899, "roi": 1.0}})
-    book = PriceBook.items(path)
-
-    book.set_price(ESPADA, 1000)
-
-    stored = json.loads(path.read_text(encoding="utf-8"))["44"]
-    assert stored["sell_price"] == 1000
-    assert (stored["craft_cost"], stored["profit"], stored["roi"]) == (1, 899, 1.0)  # ignored, not deleted
 
 
 def test_ensure_record_creates_an_empty_entry_once(tmp_path: Path) -> None:
