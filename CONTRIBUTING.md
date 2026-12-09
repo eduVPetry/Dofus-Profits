@@ -2,11 +2,11 @@
 
 Thank you for helping. This guide covers setting up, the checks a change must pass, and the rules the code follows. For how the code fits together, read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) first: it describes the packages, how a price update runs, where the data lives, and the game's terms.
 
-The program is for Portuguese-speaking *Dofus* players, so its interface and the [README](README.md) are in Portuguese. The code, comments, commit messages and the documents for contributors are in English.
+The program works with the game in Portuguese, so its interface is in Portuguese. The [README](README.md), the code, comments, commit messages and the documents for contributors are in English.
 
 ## Setting up
 
-You need Python 3.15. On Linux, `evdev` is compiled when it is installed, so you also need the Python headers and a C compiler. On Fedora, that is `sudo dnf install python3-devel gcc`. The README's *Requisitos* section lists Tesseract and `xclip`. You only need them to read prices from the game; the tests run without them.
+You need Python 3.15. On Linux, `evdev` is compiled when it is installed, so you also need the Python headers and a C compiler. On Fedora, that is `sudo dnf install python3-devel gcc`. The README's *Requirements* section lists Tesseract and `xclip`. You only need them to read prices from the game; the tests run without them.
 
 ```bash
 git clone https://github.com/eduVPetry/Dofus-Profits.git
@@ -81,7 +81,7 @@ python scripts/check_stubs.py   # the hand-written types in typings/ match the l
 
 ## Reporting a bug
 
-Use the bug report template. Say which interface (terminal or window), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automação](README.md#-automação)) shows what the program saw. Crop out the chat and your character's name before attaching it.
+Use the bug report template. Say which interface (terminal or window), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
 
 ## Licence
 
