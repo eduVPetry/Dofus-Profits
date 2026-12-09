@@ -63,11 +63,12 @@ class DataNotMovedError(DataLayoutError):
         listed = "\n".join(f"  {folder}" for folder in folders)
         super().__init__(
             _(
-                "Os dados do programa agora ficam na pasta data/ (antes ficavam em app/), "
-                "mas ainda há dados no lugar antigo:\n{folders}\n"
-                "Mova cada uma dessas pastas para data/ (por exemplo, app/servers para data/servers) "
-                "e abra o programa de novo. Nenhum arquivo foi alterado. "
-                "Se quiser, faça antes um backup: python scripts/backup_data.py"
+                "The program's data now lives in the data/ folder (it was in app/ before), but there is "
+                "still data in the old place:\n"
+                "{folders}\n"
+                "Move each of these folders to data/ (for example, app/servers to data/servers) and open "
+                "the program again. No file was changed. If you like, make a backup first: python "
+                "scripts/backup_data.py"
             ).format(folders=listed)
         )
 

@@ -41,30 +41,30 @@ def test_the_template_holds_every_text_marked_in_the_code() -> None:
     assert translations.TEMPLATE.read_bytes() == translations.po_bytes(translations.extract()), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
+@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
 def test_each_language_has_a_file_with_every_text(language: str) -> None:
     template = translations.read_catalog(translations.TEMPLATE)
     path = translations.po_path(language)
     assert path.read_bytes() == translations.po_bytes(translations.updated(language, template)), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
+@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
 def test_each_compiled_file_is_its_po_compiled(language: str) -> None:
     catalog = translations.read_catalog(translations.po_path(language), language)
     assert translations.mo_path(language).read_bytes() == translations.mo_bytes(catalog), RUN_IT
 
 
-def test_every_language_but_portuguese_is_translated() -> None:
-    assert set(translations.LANGUAGES) == set(i18n.INTERFACE_LANGUAGES) - {"pt"}
+def test_every_language_but_english_is_translated() -> None:
+    assert set(translations.LANGUAGES) == set(i18n.INTERFACE_LANGUAGES) - {"en"}
 
 
 def _placeholders(text: str) -> set[str]:
     """The ``{name}`` and ``%d`` a text is completed with."""
-    # A name or a number, maybe with a format: "{id do ingrediente: quantidade inteira}" is a text
+    # A name or a number, maybe with a format: "{ingredient id: whole quantity}" is a text
     return set(re.findall(r"\{\w*(?:[:!][^{}]*)?\}|%[sd]", text))
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
+@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
 def test_a_translation_keeps_the_texts_placeholders(language: str) -> None:
     for message in translations.read_catalog(translations.po_path(language), language):
         if not message.id:
@@ -77,44 +77,53 @@ def test_a_translation_keeps_the_texts_placeholders(language: str) -> None:
             assert not string or _placeholders(string) <= wanted, (language, message.id, string)
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
+@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
+def test_a_translation_is_one_languages_text(language: str) -> None:
+    # Not every language's at once, as a dictionary pasted whole into one entry once was
+    for message in translations.read_catalog(translations.po_path(language), language):
+        texts = [*(message.id if isinstance(message.id, tuple) else (message.id,))]
+        texts += [*(message.string if isinstance(message.string, tuple) else (message.string,))]
+        assert not any(text.startswith("{'") for text in texts), (language, message.id)
+
+
+@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
 def test_every_text_is_translated(language: str) -> None:
     catalog = translations.read_catalog(translations.po_path(language), language)
 
     assert translations.translated(catalog) == len(catalog), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "es", "de"])
+@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
 def test_a_yes_or_no_question_shows_the_letters_its_language_takes(language: str) -> None:
     i18n.set_language(language)
-    yes, no = i18n.pgettext("yes", "s").upper(), i18n.pgettext("no", "n").upper()
-    questions = [text for text in translations.read_catalog(translations.TEMPLATE) if "[S/N]" in str(text.id)]
+    yes, no = i18n.pgettext("yes", "y").upper(), i18n.pgettext("no", "n").upper()
+    questions = [text for text in translations.read_catalog(translations.TEMPLATE) if "[Y/N]" in str(text.id)]
 
     assert questions  # the check reads something
     for question in questions:
         assert f"[{yes}/{no}]" in i18n._(question.id), question.id
-    ready = i18n._("Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] ")
+    ready = i18n._("Ready to start reading the {market} prices? [Enter y/Y] ")
     assert f"{yes.lower()}/{yes}]" in ready
 
 
 def test_the_files_are_made_again_when_the_code_changes(tmp_path: Path) -> None:
     code = tmp_path / "module.py"
-    code.write_text('from app.models.i18n import _\n\nprint(_("Olá"))\nprint("não marcado")\n', encoding="utf-8")
+    code.write_text('from app.models.i18n import _\n\nprint(_("Hello"))\nprint("not marked")\n', encoding="utf-8")
 
     catalog = translations.extract([code])
 
-    assert [message.id for message in catalog if message.id] == ["Olá"]
+    assert [message.id for message in catalog if message.id] == ["Hello"]
 
 
 def test_a_new_text_is_added_empty_and_an_old_one_dropped() -> None:
     template = translations.read_catalog(translations.TEMPLATE)
-    template.add("Um texto novo")
-    template.delete("Encerrar")
+    template.add("A new text")
+    template.delete("Quit")
 
-    catalog = translations.updated("en", template)
+    catalog = translations.updated("pt", template)
 
-    assert not catalog["Um texto novo"].string
-    assert catalog.get("Encerrar") is None and "Encerrar" not in catalog.obsolete
+    assert not catalog["A new text"].string
+    assert catalog.get("Quit") is None and "Quit" not in catalog.obsolete
 
 
 # ---------------------------------------------------------------- every text the player reads is marked
@@ -128,10 +137,13 @@ NOT_TRANSLATED = {
     ("app/models/languages.py", "Français"),
     ("app/models/languages.py", "Español"),
     ("app/models/languages.py", "Deutsch"),
-    ("app/models/config.py", None),  # the comment on top of state.yaml, a file, not the interface
+    ("app/models/config.py", None),
+    (
+        "app/models/dofus_types.py",
+        "consumíveis",
+    ),  # the markets' old names, to rename the files  # the comment on top of state.yaml, a file, not the interface
     ("app/models/professions.py", None),  # the game's item types, kept only to be read in the code
-    ("app/services/auto.py", "título"),  # the labels of the debug captures, for developers
-    ("app/services/auto.py", "nenhuma oferta"),
+    ("app/services/auto.py", "no offer"),  # the labels of the debug captures, for developers
     ("app/services/automation.py", "abort key"),  # names of the causes of a stop, for the code
     ("app/services/automation.py", "focus not given"),
     ("app/services/automation.py", "focus lost"),
@@ -195,43 +207,44 @@ def test_every_text_the_player_reads_is_marked_for_translation() -> None:
 def test_the_check_finds_an_unmarked_text(tmp_path: Path) -> None:
     code = tmp_path / "module.py"
     code.write_text(
-        '"""Um docstring."""\nprint(_("Texto marcado"))\nprint(f"Texto sem marca {1}")\nlog.debug("para devs")\n',
+        '"""A docstring."""\nprint(_("A marked text"))\nprint(f"Text without a mark {1}")\nlog.debug("for devs")\n',
         encoding="utf-8",
     )
 
-    assert _unmarked(code) == [(3, "Texto sem marca ")]
+    assert _unmarked(code) == [(3, "Text without a mark ")]
 
 
 # ---------------------------------------------------------------- choosing the language
-def test_portuguese_shows_the_texts_as_written() -> None:
-    i18n.set_language("pt")
-
-    assert i18n.language() == "pt"
-    assert i18n._("Encerrar") == "Encerrar"
-    assert i18n.ngettext("{n} item", "{n} itens", 1) == "{n} item"
-    assert i18n.ngettext("{n} item", "{n} itens", 2) == "{n} itens"
-    assert i18n.pgettext("yes", "s") == "s"
-
-
-def test_another_language_shows_its_translations_and_portuguese_where_it_has_none(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    translate_to(monkeypatch, tmp_path, "en", {"Encerrar": "Quit"})
-
+def test_english_shows_the_texts_as_written() -> None:
     i18n.set_language("en")
 
     assert i18n.language() == "en"
-    assert i18n._("Encerrar") == "Quit"
-    assert i18n._("Voltar") == "Voltar"  # not translated yet: as written
-    i18n.set_language("pt")
-    assert i18n._("Encerrar") == "Encerrar"
+    assert i18n._("Quit") == "Quit"
+    assert i18n.ngettext("{n} item", "{n} items", 1) == "{n} item"
+    assert i18n.ngettext("{n} item", "{n} items", 2) == "{n} items"
+    assert i18n.pgettext("yes", "y") == "y"
 
 
-def test_the_programs_own_files_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_another_language_shows_its_translations_and_english_where_it_has_none(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    translate_to(monkeypatch, tmp_path, "fr", {"Quit": "Partir"})
+
     i18n.set_language("fr")
 
-    assert i18n._("Encerrar") == "Quitter"
-    assert i18n._translations.info()["language"] == "fr"  # the file was found and read
+    assert i18n.language() == "fr"
+    assert i18n._("Quit") == "Partir"
+    assert i18n._("Back") == "Back"  # not translated yet: as written
+    i18n.set_language("pt")
+    assert i18n._("Quit") == "Encerrar"  # the other languages keep their own files
+
+
+@pytest.mark.parametrize(("language", "quit"), [("pt", "Encerrar"), ("fr", "Quitter")])
+def test_the_programs_own_files_are_read(language: str, quit: str) -> None:
+    i18n.set_language(language)
+
+    assert i18n._("Quit") == quit
+    assert i18n._translations.info()["language"] == language  # the file was found and read
 
 
 def test_a_language_the_program_does_not_know_is_refused() -> None:
@@ -241,9 +254,9 @@ def test_a_language_the_program_does_not_know_is_refused() -> None:
 
 
 def test_a_constant_marked_is_translated_where_it_is_shown(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    translate_to(monkeypatch, tmp_path, "en", {"recursos": "resources"})
-    market = i18n.N_("recursos")
+    translate_to(monkeypatch, tmp_path, "fr", {"resources": "ressources"})
+    market = i18n.N_("resources")
 
-    i18n.set_language("en")
+    i18n.set_language("fr")
 
-    assert market == "recursos" and i18n._(market) == "resources"
+    assert market == "resources" and i18n._(market) == "ressources"

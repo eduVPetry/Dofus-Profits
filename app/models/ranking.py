@@ -102,13 +102,13 @@ def _profit_times_xp(e: Entry, user_level: int) -> float | None:
 
 
 SORTS: tuple[Sort, ...] = (
-    Sort(1, N_("Lucro"), lambda e, _: e.valuation.profit, descending=False),
-    Sort(2, N_("Nível"), lambda e, _: e.level, descending=False),
-    Sort(3, N_("Retorno sobre investimento (ROI)"), lambda e, _: e.valuation.roi, descending=False),
-    Sort(4, N_("Custo de Craft"), lambda e, _: e.valuation.craft_cost, descending=True),
-    Sort(5, N_("min(Preço de Venda, Custo de Craft)"), _min_sell_or_cost, descending=True),
-    Sort(6, N_("Custo de Craft/XP"), _cost_per_xp, descending=True, uses_xp=True),
-    Sort(7, N_("Lucro*XP"), _profit_times_xp, descending=False, uses_xp=True),
+    Sort(1, N_("Profit"), lambda e, _: e.valuation.profit, descending=False),
+    Sort(2, N_("Level"), lambda e, _: e.level, descending=False),
+    Sort(3, N_("Return on investment (ROI)"), lambda e, _: e.valuation.roi, descending=False),
+    Sort(4, N_("Craft cost"), lambda e, _: e.valuation.craft_cost, descending=True),
+    Sort(5, N_("min(Sell price, Craft cost)"), _min_sell_or_cost, descending=True),
+    Sort(6, N_("Craft cost/XP"), _cost_per_xp, descending=True, uses_xp=True),
+    Sort(7, N_("Profit*XP"), _profit_times_xp, descending=False, uses_xp=True),
 )
 
 
@@ -118,12 +118,12 @@ def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
     return name_order(e.name), e.level, e.item
 
 
-# In the window, the columns Item and Preço de venda sort too. They are not in the terminal's
+# In the window, the columns Item and Sell price sort too. They are not in the terminal's
 # menu; their numbers follow its options so that every sort has one. The best item last as
 # well: the window shows the names from A and the highest sell price on top.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
     Sort(8, N_("Item"), _alphabetical, descending=True),
-    Sort(9, N_("Preço de venda"), lambda e, _: e.valuation.sell_price, descending=False),
+    Sort(9, N_("Sell price"), lambda e, _: e.valuation.sell_price, descending=False),
 )
 
 

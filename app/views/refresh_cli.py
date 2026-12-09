@@ -2,7 +2,7 @@
 
 ``app/controllers/refresh.py`` reports what happens as events and asks for typed prices with a
 list of ``PriceRequest``. This module prints them in the terminal:
-one line per name, ``[3/12] Preço de venda de [Espada]: 1.500``.
+one line per name, ``[3/12] Sell price of [Sword]: 1,500``.
 """
 
 from __future__ import annotations
@@ -27,12 +27,12 @@ from ..models.numbers import format_kamas
 from .render import format_price
 from .ui import get_price_input
 
-SUSPICIOUS_TEXT = N_("leitura suspeita (preço de um dígito sem confirmação de outro lote)")
+SUSPICIOUS_TEXT = N_("suspicious reading (a one-digit price not confirmed by another lot)")
 
 
 def item_line(label: str, name: str) -> str:
-    """What a price is and whose, as both interfaces say it: "Preço de venda de [Espada]"."""
-    return _("{label} de [{name}]").format(label=label, name=name)
+    """What a price is and whose, as both interfaces say it: "Sell price of [Sword]"."""
+    return _("{label} of [{name}]").format(label=label, name=name)
 
 
 def show(event: Event) -> None:
@@ -40,16 +40,12 @@ def show(event: Event) -> None:
     match event:
         case BlacklistNotice(category):
             print(
-                _("Alguns {market} estão na blacklist e precisam ser atualizados manualmente.").format(
+                _("The blacklist holds some {market}: their prices must be typed.").format(
                     market=market_label(category)
                 )
             )
         case TypingNotice(category):
-            print(
-                _("Leitura automática de preços desligada: digite os preços dos {market}.").format(
-                    market=market_label(category)
-                )
-            )
+            print(_("Automatic price reading is off: type the {market} prices.").format(market=market_label(category)))
         case ItemStarted(count, total, label, name):
             # The rest of the line follows: the price, a reason, or what the user types
             print(f"[{count}/{total}] " + item_line(label, name) + ": ", end="", flush=True)
@@ -60,7 +56,7 @@ def show(event: Event) -> None:
         case ReadingSuspicious():
             print(_(SUSPICIOUS_TEXT))
         case PriceNotFound(_, note):
-            print(_("não encontrado ({reason})").format(reason=note) if note else _("não encontrado"))
+            print(_("not found ({reason})").format(reason=note) if note else _("not found"))
         case StepEnded():
             print()
 

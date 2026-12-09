@@ -85,7 +85,7 @@ class ItemStarted:
 
     count: int
     total: int
-    label: str  # what the price is: "Preço de venda" or "Preço de compra"
+    label: str  # what the price is: "Sell price" or "Buy price"
     name: str
 
 
@@ -151,7 +151,7 @@ class RefreshIO:
     """The side effects the service needs, supplied by the CLI (and replaced in tests)."""
 
     copy: Callable[[str], None]  # put the name on the clipboard for the automatic market search
-    # Prices the user types (label: "Preço de venda" or "Preço de compra"): one answer per request, in
+    # Prices the user types (label: "Sell price" or "Buy price"): one answer per request, in
     # order; None = skipped. They may come all at once (the window's list) or each as it is taken (the
     # terminal asks one by one). Putting the names on the clipboard for the user's search is up to it.
     ask_prices: Callable[[str, Sequence[PriceRequest]], Iterable[int | None]]

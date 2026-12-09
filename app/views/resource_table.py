@@ -1,7 +1,7 @@
 """The window's resources table: every resource of the server with its level and buy price.
 
 Sorted by the headers, as the items: by name from A, or by price from the cheapest (the terminal's
-two orders), or by level from the highest, as the items' Nível header; the same header again turns
+two orders), or by level from the highest, as the items' Level header; the same header again turns
 it around, unknown prices and levels still last. Each row keeps the resource's id, which says which
 item it is when two have the same name. Names are shown in brackets, as the terminal shows them.
 """
@@ -40,7 +40,7 @@ class ResourceTable(QTreeWidget):
 
     def retranslate(self) -> None:
         """The headers in the interface's language; the rows are, once the table is filled again."""
-        self.setHeaderLabels([_("Recurso"), _("Nível"), _("Preço de compra")])
+        self.setHeaderLabels([_("Resource"), _("Level"), _("Buy price")])
 
     def choose_column(self, column: int) -> None:
         """A header clicked: its order, from A, the cheapest or the highest level; the same header
@@ -120,6 +120,6 @@ class ResourceTable(QTreeWidget):
         return rows
 
     def levels(self) -> list[str]:
-        """The levels shown, top to bottom ("desconhecido" when unknown)."""
+        """The levels shown, top to bottom ("unknown" when unknown)."""
         rows = [self.topLevelItem(i) for i in range(self.topLevelItemCount())]
         return [row.text(RESOURCE_LEVEL) for row in rows if row is not None]

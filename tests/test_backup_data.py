@@ -118,7 +118,7 @@ def test_the_script_backs_up_to_the_folder_given(
     assert backup_script.main(["--dest", str(tmp_path / "chosen")]) == 0
 
     assert (tmp_path / "chosen" / "data/servers/draco/recursos.json").is_file()
-    assert "Backup concluído: 4 arquivo(s) verificados" in capsys.readouterr().out
+    assert "Backup made: 4 file(s) checked" in capsys.readouterr().out
 
 
 def test_the_script_backs_up_under_the_default_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -138,7 +138,7 @@ def test_the_script_reports_a_refused_backup(
 
     assert backup_script.main(["--dest", str(repo / "inside")]) == 1
 
-    assert "Backup não realizado: O destino do backup não pode ficar dentro do repositório" in capsys.readouterr().err
+    assert "Backup not made: O destino do backup não pode ficar dentro do repositório" in capsys.readouterr().err
 
 
 def test_a_copy_that_does_not_match_its_original_fails_the_backup(

@@ -17,10 +17,10 @@ from flow_harness import (
     NOW,
     TYPED_PRICES,
     App,
+    numbers_in,
     parse_items,
     pseudo_language,
     split_ranking,
-    translate_to,
     ts,
     unknown_level_names,
     untranslated,
@@ -93,13 +93,12 @@ def test_prices_are_typed_and_shown_as_each_language_writes_them(
     refused: str,
     typed: str,
 ) -> None:
-    # The window types the same texts alike (tests/test_window.py). The texts stay as written: only
+    # The window types the same texts alike (tests/test_window.py). The texts stay in Portuguese: only
     # the numbers are this test's
-    translate_to(monkeypatch, tmp_path / "locale", interface, {})
+    numbers_in(monkeypatch, interface)
     app.config.automation = False
     app.config.game_language = game
     app.name_in(game, {"Espada": "Espada", "Ferro": "Ferro", "Madeira": "Madeira"})
-    i18n.set_language(interface)
     grouped = format_kamas(1500)
 
     app.run(terminal_options.option1, ["1", "1", "[Espada]", "s", refused, typed, "s", typed, "50"])
@@ -1215,30 +1214,21 @@ def test_a_game_language_never_downloaded_is_not_chosen(app: App, capsys: pytest
 
 
 # ----------------------------------------------------------------------------- the interface's language
-ENGLISH = {
-    "Idioma do programa: {language}.": "Interface language: {language}.",
-    "Idioma do programa: {language}": "Interface language: {language}",
-    "Encerrar": "Quit",
-    "Ver preços de recursos": "See resource prices",
-}
-
-
 def test_the_program_speaks_the_language_chosen_at_once_and_next_time(
     app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
     app.write_config()
 
     app.run(main.choose_interface_language, ["2"])  # English
 
-    assert "Interface language: English." in capsys.readouterr().out
+    assert "Program language: English." in capsys.readouterr().out
     assert (app.config.interface_language, i18n.language()) == ("en", "en")
     assert app.config.game_language == "pt"  # the game's language is another setting
     app.input.push(["10"])
     main.menu(app.config)
     out = capsys.readouterr().out
-    assert "3. See resource prices\n" in out and "9. Interface language: English\n10. Quit\n" in out
-    assert "1. Atualizar preços e calcular lucros\n" in out  # a text not translated yet: as written
+    assert "3. See resource prices\n" in out and "9. Program language: English\n10. Quit\n" in out
+    assert "1. Update prices and work out profits\n" in out
     # Kept for the next runs, read before the rest
     assert "interface_language: en\n" in get_state_path().read_text(encoding="utf-8")
     assert load_config().interface_language == "en" and saved_interface_language() == "en"
@@ -1276,8 +1266,8 @@ def test_every_text_of_the_terminal_is_translated(
     app.run(terminal_options.option2, ["1", "1", "1-200"])  # incomplete items too
     app.run(terminal_options.option2, ["1", "7", "200"])  # the XP sort asks for the level
     app.clock.advance(hours=24)  # every price old: each one asked
-    app.run(terminal_options.option1, ["1", "2", "1-200", "s", "s", "1500", "", "s", "", "", "120"])
-    app.run(terminal_options.option4, ["1", "[espada]", "s", "1600"])
+    app.run(terminal_options.option1, ["1", "2", "1-200", "y", "y", "1500", "", "y", "", "", "120"])  # English letters
+    app.run(terminal_options.option4, ["1", "[espada]", "y", "1600"])
     app.run(terminal_options.option5, ["[Ouro] [Ferro]", "90"])
     shown = "\n".join([capsys.readouterr().out, *app.displayed, *app.input.prompts])  # the questions too
 

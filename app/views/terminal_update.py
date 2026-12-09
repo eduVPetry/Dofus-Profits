@@ -40,12 +40,12 @@ def confirm_unverifiable_focus() -> bool:
     """Warn that the focused window cannot be checked here, and ask whether to go on."""
     print(
         _(
-            "Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
-            "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou "
-            "mouse no canto superior esquerdo da tela."
+            "Warning: on this system the window in focus cannot be checked (on Wayland, for example).\n"
+            "The automation will send clicks and keys to whichever window is in focus. To stop it: the "
+            "F8 key, or the mouse in the top left corner of the screen."
         )
     )
-    return get_bool_input(_("Deseja continuar mesmo assim? [S/N] "))
+    return get_bool_input(_("Continue anyway? [Y/N] "))
 
 
 def automated_reading() -> AbstractContextManager[automation.Session]:
@@ -55,10 +55,10 @@ def automated_reading() -> AbstractContextManager[automation.Session]:
 
 def report_unavailable(error: AutomationUnavailable) -> None:
     """Say why reading from the game is not possible; the prices can still be typed."""
-    print(_("A leitura automática de preços não está disponível:"))
+    print(_("Automatic price reading is not available:"))
     for problem in error.problems:
         print(f"  - {problem}")
-    print(_("Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente.") + "\n")
+    print(_("No click or key was sent. The prices can be typed by hand.") + "\n")
 
 
 def refresh_io(fetch: FetchPrice, *, game_language: str, automated: bool = True) -> RefreshIO:
@@ -91,7 +91,7 @@ def notify(config: Config, notification: Notification) -> None:
     """Notify the player's ntfy topic. Without config/local.yaml there is no topic and nothing is sent."""
     settings = config.notifications
     if settings is None:
-        print(_("(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"))
+        print(_("(Notification not sent: no ntfy topic set in config/local.yaml.)"))
         return
     send_notification_in_background(
         settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
@@ -99,27 +99,21 @@ def notify(config: Config, notification: Notification) -> None:
 
 
 STAGE_TEXT = {
-    Stage.ITEMS: N_("Iniciando a extração de preços de itens craftáveis."),
-    Stage.INGREDIENTS: N_("Iniciando a extração de preços de recursos para o craft."),
+    Stage.ITEMS: N_("Starting to read the prices of craftable items."),
+    Stage.INGREDIENTS: N_("Starting to read the prices of resources for crafting."),
 }
 
 
 def go_to_market(category: str) -> None:
     """Tell the user which market to open, and wait until they say it is ready."""
-    print(_("Vá para o mercado de {market}.").format(market=market_label(category)))
-    get_ready_input(
-        _("Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] ").format(
-            market=market_label(category)
-        )
-    )
+    print(_("Go to the {market} market.").format(market=market_label(category)))
+    get_ready_input(_("Ready to start reading the {market} prices? [Enter y/Y] ").format(market=market_label(category)))
 
 
 def offer_manual_entry(category: str) -> bool:
     """Ask whether to type the prices that could not be read."""
     return get_bool_input(
-        _("Os preços de alguns {market} não foram encontrados. Deseja atualizá-los manualmente? [S/N] ").format(
-            market=market_label(category)
-        )
+        _("The prices of some {market} were not found. Type them by hand? [Y/N] ").format(market=market_label(category))
     )
 
 

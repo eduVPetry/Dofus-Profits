@@ -205,10 +205,10 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 ## Languages
 
-- **English:** every document, the code, comments and commit messages. Documents quote the interface's texts as they appear in English.
-- **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`) are named in English in the code, `config.yaml` and the data files. Each is shown through its label (`profession_label`, `market_label`), in the interface's language.
-- **Portuguese, in the code only:** the interface's source texts (the `msgid`s that `_()` translates, including the professions' and markets' labels), and the old files by item name, which keep the names older versions gave them.
-- **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in Portuguese, its source language. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
+- **English:** every document, the code, comments and commit messages, and the interface's texts as the code writes them (the `msgid`s that `_()` translates).
+- **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`) are named in English in the code, `config.yaml` and the data files. Each is marked for translation as it is, and shown through `profession_label` and `market_label`, in the interface's language.
+- **Portuguese, in the code only:** the old names of the professions and markets, to rename the files older versions wrote and to read an older `config.yaml`; the old files by item name keep them.
+- **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. Portuguese is still the language a new player starts in (`INTERFACE_LANGUAGE_DEFAULT`). `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
 - **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. Both interfaces show and read numbers only through it.
 - **The game's language** (`models/languages.py`) is a separate setting: the names downloaded, typed and read on screen.
 
@@ -266,7 +266,7 @@ The decisions that shape the code:
 | D-31 | Every text file uses LF line endings |
 | D-32 | The player's data is in `data/`, not inside `app/`; data left in the old place stops the program from starting |
 | D-33 | Comments and docstrings give the reason, not a code; every public name has a docstring |
-| D-34 | The README is in English; the interface's source texts stay in Portuguese |
+| D-34 | The README is in English |
 | D-35 | Notifications go to the player's phone through ntfy; there is no e-mail and no password |
 | D-36 | Prices are stored by the game's item id. Prices still saved by name are converted at start, after a backup and the player's yes; the old files are never changed or deleted |
 | D-37 | A saved price whose name matches several items is not converted, but listed |
@@ -280,3 +280,4 @@ The decisions that shape the code:
 | D-47 | The player adds and removes servers; a removed server's prices are kept |
 | D-48 | German is a fifth language, for the game and the interface alike |
 | D-49 | The code, the settings and the data files name professions and markets in English; files with the old Portuguese names are renamed at start |
+| D-50 | The interface's texts are written in English in the code; Portuguese is a translation like the others, and still the default |

@@ -13,7 +13,7 @@ Each update reads its prices market by market. For one market (``update_market``
 
 A reading that stops while the player may be away (the game lost the focus, or an error) is
 notified too, in every update: the player learns to come back. A stop of the player's own (the
-abort key, the mouse corner, the window's Parar, Ctrl+C) is not.
+abort key, the mouse corner, the window's Stop, Ctrl+C) is not.
 
 What differs between the updates:
 
@@ -70,8 +70,8 @@ NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one m
 NOTIFY_BEST_ITEMS = 3  # how many of the most profitable items a finished update's notification names
 
 # What a price is, told before each name: in Portuguese here, in the interface's language when shown
-SELL_PRICE = N_("Preço de venda")
-BUY_PRICE = N_("Preço de compra")
+SELL_PRICE = N_("Sell price")
+BUY_PRICE = N_("Buy price")
 
 
 class Stage(Enum):
@@ -95,7 +95,7 @@ NotificationFor = Callable[[RefreshReport], Notification]
 
 
 class StoppedByPlayer(Exception):
-    """The player stopped the update from the interface (the window's Parar, or a market not opened)."""
+    """The player stopped the update from the interface (the window's Stop, or a market not opened)."""
 
 
 @dataclass(frozen=True)
@@ -167,12 +167,12 @@ def update_market(
         raise
     except AutomationAborted as stop:
         if stop.cause is StopCause.FOCUS_LOST:
-            reason = _("{reason}. Outra janela pode ter ficado na frente do jogo").format(reason=stop.reason)
+            reason = _("{reason}. Another window may have come in front of the game").format(reason=stop.reason)
             _notify_stop(io, _stopped(category, reason, saved))
         raise
     except Exception:
         # Only the computer shows the error: its text may hold paths, which must not leave it
-        _notify_stop(io, _stopped(category, _("um erro inesperado (veja a mensagem no computador)"), saved))
+        _notify_stop(io, _stopped(category, _("an unexpected error (see the message on the computer)"), saved))
         raise
     # Only prices really read count: none are when the automation could not start
     if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
@@ -186,11 +186,11 @@ def update_market(
 def _stopped(category: str, reason: str, saved: int) -> Notification:
     """The notification of a reading that stopped while the player may be away."""
     return Notification(
-        subject=_("Leitura de preços interrompida"),
+        subject=_("Price reading stopped"),
         text=_(
-            "A leitura do mercado de {market} parou: {reason}.\n"
-            "Preços lidos e salvos antes da parada: {saved}.\n"
-            "Volte ao computador para continuar."
+            "Reading the {market} market stopped: {reason}.\n"
+            "Prices read and saved before the stop: {saved}.\n"
+            "Come back to the computer to continue."
         ).format(market=market_label(category), reason=reason, saved=saved),
         waiting=True,
     )
@@ -211,23 +211,23 @@ def _best_items(data: Profession, items: Iterable[ItemId]) -> list[str]:
     best = sorted(((item, p, r) for item, p, r in profits if p > 0), key=lambda e: (-e[1], e[0]))[:NOTIFY_BEST_ITEMS]
     lines = []
     if best:
-        lines.append(_("Mais lucrativos:"))
+        lines.append(_("Most profitable:"))
         for item, profit, roi in best:
             if roi is None:
-                line = _("• {item}: {profit} de lucro").format(item=item, profit=format_kamas(profit))
+                line = _("• {item}: {profit} profit").format(item=item, profit=format_kamas(profit))
             else:
-                line = _("• {item}: {profit} de lucro (ROI {roi} %)").format(
+                line = _("• {item}: {profit} profit (ROI {roi}%)").format(
                     item=item, profit=format_kamas(profit), roi=format_decimal(roi, 0)
                 )
             lines.append(line)
     elif profits:
-        lines.append(_("Nenhum item dá lucro com os preços atuais."))
+        lines.append(_("No item makes a profit at the current prices."))
     incomplete = len(valued) - len(profits)
     if incomplete:
         lines.append(
-            ngettext("{n} item com cálculo incompleto.", "{n} itens com cálculo incompleto.", incomplete).format(
-                n=incomplete
-            )
+            ngettext(
+                "{n} item with an incomplete calculation.", "{n} items with an incomplete calculation.", incomplete
+            ).format(n=incomplete)
         )
     return lines
 
@@ -245,22 +245,22 @@ def _notification(
     what was read, whether the program now waits for them and for what, and, at the end, the best items."""
     name = profession_label(data.name)
     profession = name.capitalize()
-    scope = _(" dos níveis {first}-{last}").format(first=levels[0], last=levels[1]) if levels is not None else ""
+    scope = _(", levels {first}-{last}").format(first=levels[0], last=levels[1]) if levels is not None else ""
     read, cached, not_found, suspicious = (
         len(report.read),
         len(report.cached),
         len(report.not_found),
         len(report.suspicious),
     )
-    counts = [ngettext("{n} preço lido", "{n} preços lidos", read).format(n=read)]
+    counts = [ngettext("{n} price read", "{n} prices read", read).format(n=read)]
     if cached:
-        counts.append(ngettext("{n} recente mantido", "{n} recentes mantidos", cached).format(n=cached))
+        counts.append(ngettext("{n} recent one kept", "{n} recent ones kept", cached).format(n=cached))
     if not_found:
-        counts.append(ngettext("{n} não lido", "{n} não lidos", not_found).format(n=not_found))
+        counts.append(ngettext("{n} not read", "{n} not read", not_found).format(n=not_found))
     if suspicious:
-        counts.append(ngettext("{n} suspeito", "{n} suspeitos", suspicious).format(n=suspicious))
+        counts.append(ngettext("{n} suspicious", "{n} suspicious", suspicious).format(n=suspicious))
     lines = [
-        _("{what} de {profession}{scope}: {counts}.").format(
+        _("{what} ({profession}{scope}): {counts}.").format(
             # The first letter only: capitalize() would lower German nouns ("herstellbare Ausrüstung")
             what=what[:1].upper() + what[1:],
             profession=name,
@@ -270,21 +270,21 @@ def _notification(
     ]
     if not_found:
         lines.append(
-            ngettext(
-                "Aguardando você para digitar {n} preço.", "Aguardando você para digitar {n} preços.", not_found
-            ).format(n=not_found)
+            ngettext("Waiting for you to type {n} price.", "Waiting for you to type {n} prices.", not_found).format(
+                n=not_found
+            )
         )
     elif next_market is not None:
         lines.append(
-            _("Aguardando você para abrir o mercado de {market} no jogo.").format(market=market_label(next_market))
+            _("Waiting for you to open the {market} market in the game.").format(market=market_label(next_market))
         )
     else:
         return Notification(
-            subject=_("{profession}: atualização concluída").format(profession=profession),
+            subject=_("{profession}: update finished").format(profession=profession),
             text="\n".join([*lines, *_best_items(data, items)]),
         )
     return Notification(
-        subject=_("{profession}: {what} lidos, aguardando você").format(profession=profession, what=what),
+        subject=_("{profession}: {what} read, waiting for you").format(profession=profession, what=what),
         text="\n".join(lines),
         waiting=True,
     )
@@ -303,7 +303,7 @@ def update_profits(
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name)."""
     items = list(item_ids)
     steps = (
-        (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, N_("{market} craftáveis")),
+        (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, N_("craftable {market}")),
         (
             Stage.INGREDIENTS,
             data.resources,

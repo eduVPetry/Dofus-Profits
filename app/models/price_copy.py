@@ -132,10 +132,10 @@ def copy_server(server: str, catalogue: GameItems) -> list[LeftOut]:
     already copied, and ``DataFileError`` when an old file cannot be read: nothing is written then.
     """
     if not len(catalogue):
-        raise CopyError(_("o catálogo por id ainda não foi baixado"))
+        raise CopyError(_("the catalogue by id has not been downloaded yet"))
     final = get_prices_dir() / server
     if final.exists():
-        raise CopyError(_("os preços de {server} já foram copiados: {path}").format(server=server, path=final))
+        raise CopyError(_("the prices of {server} were already copied: {path}").format(server=server, path=final))
     old_items, old_resources = read_old_prices(server)
     copy = match_prices(old_items, old_resources, catalogue, read_recipes_by_id())
 

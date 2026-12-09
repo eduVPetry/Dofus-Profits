@@ -71,7 +71,7 @@ class GameItems:
         """The item's name in the game. A price may outlive its item in the catalogue (removed from
         the game): such an id is named by its number, so its price can still be seen."""
         item = self._items.get(item_id)
-        return item["name"] if item is not None else _("Item {id} (fora do catálogo)").format(id=item_id)
+        return item["name"] if item is not None else _("Item {id} (not in the catalogue)").format(id=item_id)
 
     def market(self, item_id: ItemId) -> str | None:
         """The market that sells the item; None for an id the catalogue does not have."""
@@ -84,7 +84,7 @@ class GameItems:
         return None if item is None else item.get("level")
 
     def type(self, item_id: ItemId) -> str | None:
-        """The item's type in the game ("Espada", "Poção"…); None when unknown."""
+        """The item's type in the game ("Sword", "Potion"…); None when unknown."""
         item = self._items.get(item_id)
         return None if item is None else item.get("type")
 
@@ -95,7 +95,7 @@ class GameItems:
         if len(group) < 2:
             return self.name(item_id)
         level = self.level(item_id)
-        detail = _("nível desconhecido") if level is None else _("nível {level}").format(level=level)
+        detail = _("unknown level") if level is None else _("level {level}").format(level=level)
         if any(other != item_id and self.level(other) == level for other in group):
             detail += f", id {item_id}"
         return f"{self.name(item_id)} ({detail})"
@@ -106,7 +106,7 @@ class GameItems:
         return name_order(self.name(item_id)), self.level(item_id) or 0, item_id
 
     def by_level(self, ids: Iterable[ItemId], *, reverse: bool = False) -> list[ItemId]:
-        """``ids`` from the highest level, as the window's Nível header sorts first; ``reverse``
+        """``ids`` from the highest level, as the window's Level header sorts first; ``reverse``
         (the header clicked again): from the lowest. Items of one level keep the order given, and
         those of unknown level come last either way, as unknown prices do."""
         listed = list(ids)

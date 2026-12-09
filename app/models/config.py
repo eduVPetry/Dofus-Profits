@@ -121,18 +121,16 @@ def _read_yaml_mapping(path: Path, *, required: bool) -> dict[str, Any] | None:
     except FileNotFoundError as exc:
         if not required:
             return None
-        raise DataFileReadError(path, _("arquivo de configuração não encontrado")) from exc
+        raise DataFileReadError(path, _("configuration file not found")) from exc
     except UnicodeDecodeError as exc:
-        raise CorruptDataFileError(path, _("o arquivo não está em UTF-8 ({reason})").format(reason=exc.reason)) from exc
+        raise CorruptDataFileError(path, _("the file is not in UTF-8 ({reason})").format(reason=exc.reason)) from exc
     except YAMLError as exc:
-        raise CorruptDataFileError(path, _("YAML inválido ({error})").format(error=exc)) from exc
+        raise CorruptDataFileError(path, _("Invalid YAML ({error})").format(error=exc)) from exc
     except OSError as exc:
-        raise DataFileReadError(path, _("não foi possível ler o arquivo ({error})").format(error=exc)) from exc
+        raise DataFileReadError(path, _("the file could not be read ({error})").format(error=exc)) from exc
 
     if not isinstance(raw, dict):
-        raise CorruptDataFileError(
-            path, _("esperado um mapeamento YAML, encontrado {kind}").format(kind=type(raw).__name__)
-        )
+        raise CorruptDataFileError(path, _("expected a YAML mapping, found {kind}").format(kind=type(raw).__name__))
     return raw
 
 
@@ -157,9 +155,9 @@ def _text_list(
         return []
     if not isinstance(value, list) or not all(_is_text(v) for v in value) or (required and not value):
         if required:
-            problems.append(_("'{key}' deve ser uma lista não vazia de textos").format(key=label or key))
+            problems.append(_("'{key}' must be a non-empty list of texts").format(key=label or key))
         else:
-            problems.append(_("'{key}' deve ser uma lista de textos").format(key=label or key))
+            problems.append(_("'{key}' must be a list of texts").format(key=label or key))
         return []
     return [str(v) for v in value]
 
@@ -176,7 +174,7 @@ def _timestamp(raw: dict[str, Any], key: str, problems: list[str]) -> datetime |
             return datetime.fromisoformat(value)
         except ValueError:
             pass
-    problems.append(_("'{key}' deve ser uma data ISO 8601 (ex.: 2026-12-07T12:00:00)").format(key=key))
+    problems.append(_("'{key}' must be an ISO 8601 date (e.g. 2026-12-07T12:00:00)").format(key=key))
     return None
 
 
@@ -200,17 +198,17 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     """The ``thresholds`` section: each age must be a positive whole number of hours."""
     value = raw.get("thresholds")
     if not isinstance(value, dict):
-        problems.append(_("'thresholds' deve ser um mapeamento com {keys}").format(keys=", ".join(_THRESHOLD_KEYS)))
+        problems.append(_("'thresholds' must be a mapping with {keys}").format(keys=", ".join(_THRESHOLD_KEYS)))
         return Thresholds(0, 0, 0)
     value = _with_new_names(value)
     unknown = sorted(set(value) - set(_THRESHOLD_KEYS))
     if unknown:
-        problems.append(_("'thresholds' tem chaves desconhecidas: {keys}").format(keys=", ".join(map(str, unknown))))
+        problems.append(_("'thresholds' has unknown keys: {keys}").format(keys=", ".join(map(str, unknown))))
     hours: list[int] = []
     for key in _THRESHOLD_KEYS:
         v = value.get(key)
         if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
-            problems.append(_("'thresholds.{key}' deve ser um número inteiro de horas maior que zero").format(key=key))
+            problems.append(_("'thresholds.{key}' must be a whole number of hours greater than zero").format(key=key))
             v = 0
         hours.append(v)
     return Thresholds(*hours)
@@ -229,10 +227,10 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
             GAME_LANGUAGE_DEFAULT: Blacklists(*(_text_list(raw, key, problems, required=False) for key in old_keys))
         }
     if any(key in raw for key in old_keys):
-        problems.append(_("'blacklists' substitui {keys}: deixe só 'blacklists'").format(keys=", ".join(old_keys)))
+        problems.append(_("'blacklists' replaces {keys}: keep only 'blacklists'").format(keys=", ".join(old_keys)))
     if not isinstance(section, dict):
         problems.append(
-            _("'blacklists' deve ser um mapeamento por idioma do jogo ({languages})").format(
+            _("'blacklists' must be a mapping by game language ({languages})").format(
                 languages=", ".join(GAME_LANGUAGES)
             )
         )
@@ -241,7 +239,7 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
     for language, markets in section.items():
         if not isinstance(language, str) or language not in GAME_LANGUAGES:
             problems.append(
-                _("'blacklists' tem um idioma desconhecido: {language} (conhecidos: {known})").format(
+                _("'blacklists' has an unknown language: {language} (known: {known})").format(
                     language=language, known=", ".join(GAME_LANGUAGES)
                 )
             )
@@ -250,7 +248,7 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
             markets = {}
         if not isinstance(markets, dict):
             problems.append(
-                _("'blacklists.{language}' deve ser um mapeamento com {keys}").format(
+                _("'blacklists.{language}' must be a mapping with {keys}").format(
                     language=language, keys=", ".join(BLACKLIST_MARKETS)
                 )
             )
@@ -258,9 +256,7 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
         unknown = sorted(set(map(str, markets)) - set(BLACKLIST_MARKETS))
         if unknown:
             problems.append(
-                _("'blacklists.{language}' tem chaves desconhecidas: {keys}").format(
-                    language=language, keys=", ".join(unknown)
-                )
+                _("'blacklists.{language}' has unknown keys: {keys}").format(language=language, keys=", ".join(unknown))
             )
         named = {str(k): v for k, v in markets.items()}
         lists[language] = Blacklists(
@@ -281,7 +277,7 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # the professions the code knows
     if unknown:
         problems.append(
-            _("profissões sem receitas conhecidas: {unknown} (conhecidas: {known})").format(
+            _("professions without known recipes: {unknown} (known: {known})").format(
                 unknown=", ".join(unknown), known=", ".join(PROFESSION_TO_ITEM_TYPE)
             )
         )
@@ -301,26 +297,26 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
     if section is None:
         return None
     if not isinstance(section, dict):
-        raise InvalidDataError(path, _("'notifications' deve ser um mapeamento com 'topic'"))
+        raise InvalidDataError(path, _("'notifications' must be a mapping with 'topic'"))
     if "recipients" in section or "sender" in section:
         # A file from when notifications were e-mails: ignoring it would leave the player
         # waiting for notifications that never come
         raise InvalidDataError(
             path,
             _(
-                "as notificações agora vão para o celular pelo ntfy, não por e-mail: "
-                "troque 'recipients' (e 'sender') por 'topic' (veja config/local.example.yaml)"
+                "notifications now go to the phone through ntfy, not by e-mail: replace 'recipients' (and "
+                "'sender') with 'topic' (see config/local.example.yaml)"
             ),
         )
     topic = section.get("topic")
     if not isinstance(topic, str) or NTFY_TOPIC.fullmatch(topic) is None:
         raise InvalidDataError(
-            path, _("'notifications.topic' deve ser o nome de um tópico do ntfy: letras, números, '-' e '_', até 64")
+            path, _("'notifications.topic' must be the name of an ntfy topic: letters, digits, '-' and '_', up to 64")
         )
     server = section.get("server", DEFAULT_NTFY_SERVER)
     # Only an encrypted connection: the topic travels with every notification, and it is the only secret
     if not isinstance(server, str) or re.fullmatch(r"https://[^\s/]+(/[^\s]*)?", server) is None:
-        raise InvalidDataError(path, _("'notifications.server' deve ser um endereço https://, como https://ntfy.sh"))
+        raise InvalidDataError(path, _("'notifications.server' must be an https:// address, such as https://ntfy.sh"))
     return NotificationSettings(topic=topic, server=server.rstrip("/"))
 
 
@@ -329,7 +325,7 @@ def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
     language = state.get(key, GAME_LANGUAGE_DEFAULT)
     if not isinstance(language, str) or language not in GAME_LANGUAGES:
         problems.append(
-            _("'{key}' deve ser um destes idiomas do jogo: {languages}").format(
+            _("'{key}' must be one of these game languages: {languages}").format(
                 key=key, languages=", ".join(GAME_LANGUAGES)
             )
         )
@@ -350,7 +346,7 @@ def _servers(state: dict[str, Any], problems: list[str]) -> list[str] | None:
         except ServerRefused:
             names = []
     if not names or len(set(names)) != len(names):
-        problems.append(_("'servers' deve ser uma lista não vazia de nomes de servidor diferentes"))
+        problems.append(_("'servers' must be a non-empty list of different server names"))
         return None
     return names
 
@@ -373,13 +369,13 @@ def load_config() -> Config:
     last_api_update = _timestamp(state, "last_api_update", problems)
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
-        problems.append(_("'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)"))
+        problems.append(_("'automation' must be true (read the prices from the game) or false (type them)"))
     game_language = _language(state, "game_language", problems)
     servers = _servers(state, problems)
     interface_language = state.get("interface_language", INTERFACE_LANGUAGE_DEFAULT)
     if interface_language not in INTERFACE_LANGUAGES:
         problems.append(
-            _("'interface_language' deve ser um destes idiomas: {languages}").format(
+            _("'interface_language' must be one of these languages: {languages}").format(
                 languages=", ".join(INTERFACE_LANGUAGES)
             )
         )

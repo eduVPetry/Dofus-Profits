@@ -44,9 +44,10 @@ class NamesConflictError(DataLayoutError):
         listed = "\n".join(f"  {old}\n  {new}" for old, new in pairs)
         super().__init__(
             _(
-                "Alguns arquivos de dados existem com o nome antigo e com o novo:\n{files}\n"
-                "Uma versão anterior do programa foi aberta depois desta. Mantenha um arquivo de cada par "
-                "(o mais recente) e apague o outro, depois abra o programa de novo. Nenhum arquivo foi alterado."
+                "Some data files exist under both their old name and their new one:\n"
+                "{files}\n"
+                "An older version of the program was opened after this one. Keep one file of each pair (the "
+                "most recent) and delete the other, then open the program again. No file was changed."
             ).format(files=listed)
         )
 

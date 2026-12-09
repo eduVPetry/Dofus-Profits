@@ -8,13 +8,14 @@ no item of the API has that type, so it has no id to keep."""
 
 from .i18n import N_, _
 
-# Each profession as config.yaml and the data files name it; shown with ``profession_label``
+# Each profession as config.yaml and the data files name it; shown with ``profession_label``, in the
+# interface's language
 PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
-    "tailor": {
+    N_("tailor"): {
         43: "Cloak",
         27: "Hat",
     },
-    "alchemist": {
+    N_("alchemist"): {
         151: "Drink",
         60: "Dungeon keeper essence",
         165: "Alchemy equipment",
@@ -24,31 +25,31 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         168: "Preparation",
         201: "Dye",
     },
-    "hunter": {
+    N_("hunter"): {
         150: "Edible meat",
     },
-    "carver": {
+    N_("carver"): {
         39: "Bow",
         125: "Staff",
         65: "Wand",
     },
-    "artificer": {
+    N_("artificer"): {
         87: "Shield",
         124: "Prysmaradite",
         23: "Trophy",
     },
-    "farmer": {
+    N_("farmer"): {
         30: "Treat",
         88: "Bread",
         129: "Oil",
     },
-    "handyman": {
+    N_("handyman"): {
         50: "Key",
         228: "Soul Splinter",
         104: "Prism",
         205: "Capturing net",
     },
-    "smith": {
+    N_("smith"): {
         93: "Dagger",
         80: "Sword",
         163: "Scythe",
@@ -58,26 +59,26 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         52: "Shovel",
         199: "Pickaxe",
     },
-    "jeweller": {
+    N_("jeweller"): {
         33: "Amulet",
         17: "Ring",
     },
-    "lumberjack": {
+    N_("lumberjack"): {
         62: "Substrate",
         149: "Smithmagic Engraving",
         170: "Plank",
     },
-    "miner": {
+    N_("miner"): {
         153: "Alloy",
         184: "Smithmagic orb",
         189: "Soul stone",
         66: "Precious stone",
     },
-    "fisherman": {
+    N_("fisherman"): {
         64: "Edible fish",
         72: "Liquid",
     },
-    "shoemaker": {
+    N_("shoemaker"): {
         45: "Boots",
         58: "Belt",
     },
@@ -86,29 +87,25 @@ ITEM_TYPE_TO_PROFESSION: dict[int, str] = {
     type_id: profession for profession, types in PROFESSION_TO_ITEM_TYPE.items() for type_id in types
 }
 
-# How each profession is shown, in the interface's language: the program's texts are written in
-# Portuguese and translated from there
-PROFESSION_LABELS: dict[str, str] = {
-    "tailor": N_("alfaiate"),
-    "alchemist": N_("alquimista"),
-    "hunter": N_("caçador"),
-    "carver": N_("escultor"),
-    "artificer": N_("fabricante"),
-    "farmer": N_("fazendeiro"),
-    "handyman": N_("faz-tudo"),
-    "smith": N_("ferreiro"),
-    "jeweller": N_("joalheiro"),
-    "lumberjack": N_("lenhador"),
-    "miner": N_("mineiro"),
-    "fisherman": N_("pescador"),
-    "shoemaker": N_("sapateiro"),
-}
-
 # The Portuguese names older versions gave the professions, in config.yaml and as the names of the
 # data files: still accepted in config.yaml, and used to find the files the program renames at start
-LEGACY_PROFESSION_NAMES: dict[str, str] = {legacy: profession for profession, legacy in PROFESSION_LABELS.items()}
+LEGACY_PROFESSION_NAMES: dict[str, str] = {
+    "alfaiate": "tailor",
+    "alquimista": "alchemist",
+    "caçador": "hunter",
+    "escultor": "carver",
+    "fabricante": "artificer",
+    "fazendeiro": "farmer",
+    "faz-tudo": "handyman",
+    "ferreiro": "smith",
+    "joalheiro": "jeweller",
+    "lenhador": "lumberjack",
+    "mineiro": "miner",
+    "pescador": "fisherman",
+    "sapateiro": "shoemaker",
+}
 
 
 def profession_label(profession: str) -> str:
     """How a profession is shown, in the interface's language ("smith" is "ferreiro" in Portuguese)."""
-    return _(PROFESSION_LABELS.get(profession, profession))
+    return _(profession)

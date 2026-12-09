@@ -1,11 +1,13 @@
-# The texts of Dofus Profits' interface, in French. Written in Portuguese in the code;
-# made by scripts/translations.py: only the msgstr lines are written by hand.
-# Distributed under the GNU GPL v3, as the program.
+# French translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
+#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Dofus Profits VERSION\n"
-"Report-Msgid-Bugs-To: https://github.com/eduVPetry/Dofus-Profits/issues\n"
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "Language: fr\n"
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
 "MIME-Version: 1.0\n"
@@ -14,530 +16,354 @@ msgstr ""
 "Generated-By: Babel 2.19.0\n"
 
 #: main.py
-msgid " (atual)"
+msgid " (current)"
 msgstr " (actuel)"
 
 #: app/views/window.py
-msgid " (invertida)"
+msgid " (reversed)"
 msgstr " (inversé)"
-
-#: app/controllers/updates.py
-#, python-brace-format
-msgid " dos níveis {first}-{last}"
-msgstr ", niveaux {first}-{last}"
 
 #: app/services/notifier.py
 #, python-format
-msgid "%d notificação(ões) ainda em envio foram abandonadas ao encerrar."
+msgid "%d notification(s) still being sent were dropped on closing."
 msgstr "%d notification(s) encore en cours d'envoi abandonnée(s) à la fermeture."
 
 #: app/views/window.py
-msgid "%v de %m"
+msgid "%v of %m"
 msgstr "%v sur %m"
 
 #: app/models/config.py
-msgid "'automation' deve ser true (ler os preços do jogo) ou false (digitá-los)"
+msgid "'automation' must be true (read the prices from the game) or false (type them)"
 msgstr "'automation' doit valoir true (lire les prix dans le jeu) ou false (les saisir)"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists' deve ser um mapeamento por idioma do jogo ({languages})"
-msgstr "'blacklists' doit être un dictionnaire par langue du jeu ({languages})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists' substitui {keys}: deixe só 'blacklists'"
-msgstr "'blacklists' remplace {keys} : ne gardez que 'blacklists'"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists' tem um idioma desconhecido: {language} (conhecidos: {known})"
+msgid "'blacklists' has an unknown language: {language} (known: {known})"
 msgstr "'blacklists' contient une langue inconnue : {language} (connues : {known})"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists.{language}' deve ser um mapeamento com {keys}"
-msgstr "'blacklists.{language}' doit être un dictionnaire avec {keys}"
+msgid "'blacklists' must be a mapping by game language ({languages})"
+msgstr "'blacklists' doit être un dictionnaire par langue du jeu ({languages})"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists.{language}' tem chaves desconhecidas: {keys}"
+msgid "'blacklists' replaces {keys}: keep only 'blacklists'"
+msgstr "'blacklists' remplace {keys} : ne gardez que 'blacklists'"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'blacklists.{language}' has unknown keys: {keys}"
 msgstr "'blacklists.{language}' contient des clés inconnues : {keys}"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'interface_language' deve ser um destes idiomas: {languages}"
+msgid "'blacklists.{language}' must be a mapping with {keys}"
+msgstr "'blacklists.{language}' doit être un dictionnaire avec {keys}"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'interface_language' must be one of these languages: {languages}"
 msgstr "'interface_language' doit être l'une de ces langues : {languages}"
 
 #: app/models/config.py
-msgid "'notifications' deve ser um mapeamento com 'topic'"
+msgid "'notifications' must be a mapping with 'topic'"
 msgstr "'notifications' doit être un dictionnaire avec 'topic'"
 
 #: app/models/config.py
-msgid "'notifications.server' deve ser um endereço https://, como https://ntfy.sh"
+msgid "'notifications.server' must be an https:// address, such as https://ntfy.sh"
 msgstr "'notifications.server' doit être une adresse https://, comme https://ntfy.sh"
 
 #: app/models/config.py
-msgid "'notifications.topic' deve ser o nome de um tópico do ntfy: letras, números, '-' e '_', até 64"
+msgid "'notifications.topic' must be the name of an ntfy topic: letters, digits, '-' and '_', up to 64"
 msgstr "'notifications.topic' doit être le nom d'un sujet ntfy : lettres, chiffres, '-' et '_', 64 au plus"
 
 #: app/models/config.py
-msgid "'servers' deve ser uma lista não vazia de nomes de servidor diferentes"
+msgid "'servers' must be a non-empty list of different server names"
 msgstr "'servers' doit être une liste non vide de noms de serveur différents"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'thresholds' deve ser um mapeamento com {keys}"
-msgstr "'thresholds' doit être un dictionnaire avec {keys}"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'thresholds' tem chaves desconhecidas: {keys}"
+msgid "'thresholds' has unknown keys: {keys}"
 msgstr "'thresholds' contient des clés inconnues : {keys}"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'thresholds.{key}' deve ser um número inteiro de horas maior que zero"
+msgid "'thresholds' must be a mapping with {keys}"
+msgstr "'thresholds' doit être un dictionnaire avec {keys}"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'thresholds.{key}' must be a whole number of hours greater than zero"
 msgstr "'thresholds.{key}' doit être un nombre entier d'heures supérieur à zéro"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'{key}' deve ser um destes idiomas do jogo: {languages}"
-msgstr "'{key}' doit être l'une de ces langues du jeu : {languages}"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'{key}' deve ser uma data ISO 8601 (ex.: 2026-12-07T12:00:00)"
-msgstr "'{key}' doit être une date ISO 8601 (ex. : 2026-12-07T12:00:00)"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'{key}' deve ser uma lista de textos"
+msgid "'{key}' must be a list of texts"
 msgstr "'{key}' doit être une liste de textes"
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'{key}' deve ser uma lista não vazia de textos"
+msgid "'{key}' must be a non-empty list of texts"
 msgstr "'{key}' doit être une liste de textes non vide"
 
-#: app/controllers/window_update.py app/views/terminal_update.py
-msgid "(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"
-msgstr "(Notification non envoyée : aucun sujet ntfy configuré dans config/local.yaml.)"
+#: app/models/config.py
+#, python-brace-format
+msgid "'{key}' must be an ISO 8601 date (e.g. 2026-12-07T12:00:00)"
+msgstr "'{key}' doit être une date ISO 8601 (ex. : 2026-12-07T12:00:00)"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'{key}' must be one of these game languages: {languages}"
+msgstr "'{key}' doit être l'une de ces langues du jeu : {languages}"
 
 #: app/views/render.py
 #, python-brace-format
-msgid "(Nível {level})"
+msgid "(Level {level})"
 msgstr "(Niveau {level})"
+
+#: app/controllers/window_update.py app/views/terminal_update.py
+msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
+msgstr "(Notification non envoyée : aucun sujet ntfy configuré dans config/local.yaml.)"
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid ", levels {first}-{last}"
+msgstr ", niveaux {first}-{last}"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "; e mais {count} problema(s)"
+msgid "; and {count} more problem(s)"
 msgstr " ; et {count} autre(s) problème(s)"
 
 #: main.py
 #, python-brace-format
-msgid "<Servidor: {server}>"
+msgid "<Server: {server}>"
 msgstr "<Serveur : {server}>"
 
-#: app/views/render.py
-msgid "========== Cálculo incompleto (fora da classificação) =========="
-msgstr "========== Calcul incomplet (hors classement) =========="
-
-#: app/views/terminal_options.py
-msgid "========== Entrada =========="
-msgstr "========== Choix des objets =========="
-
 #: app/views/ui.py
-msgid "========== Escolha uma profissão =========="
+msgid "========== Choose a profession =========="
 msgstr "========== Choisissez un métier =========="
 
-#: main.py
-msgid "========== Idioma do jogo =========="
-msgstr "========== Langue du jeu =========="
+#: app/views/terminal_options.py
+msgid "========== Choose items =========="
+msgstr "========== Choix des objets =========="
 
 #: main.py
-msgid "========== Idioma do programa =========="
-msgstr "========== Langue du programme =========="
+msgid "========== Game language =========="
+msgstr "========== Langue du jeu =========="
+
+#: app/views/render.py
+msgid "========== Incomplete calculation (not ranked) =========="
+msgstr "========== Calcul incomplet (hors classement) =========="
 
 #: main.py
 msgid "========== Menu =========="
 msgstr "========== Menu =========="
 
-#: app/views/render.py
-msgid "========== Nível desconhecido (fora da classificação e do filtro de nível) =========="
-msgstr "========== Niveau inconnu (hors classement et hors filtre de niveau) =========="
-
-#: app/views/terminal_options.py
-msgid "========== Ordenar por =========="
-msgstr "========== Trier par =========="
+#: main.py
+msgid "========== Program language =========="
+msgstr "========== Langue du programme =========="
 
 #: main.py
-msgid "========== Remover servidor =========="
+msgid "========== Remove server =========="
 msgstr "========== Retirer un serveur =========="
 
 #: main.py
-msgid "========== Servidor =========="
+msgid "========== Server =========="
 msgstr "========== Serveur =========="
 
-#: app/views/window.py
-msgid "A atualização das receitas foi interrompida"
-msgstr "La mise à jour des recettes a été interrompue"
-
-#: app/controllers/window_update.py
-msgid "A atualização foi interrompida"
-msgstr "La mise à jour a été interrompue"
-
-#: app/views/window.py
-msgid "A atualização não começou"
-msgstr "La mise à jour n'a pas commencé"
-
-#: app/views/window.py
-msgid "A conversão dos preços foi interrompida"
-msgstr "La conversion des prix a été interrompue"
-
-#: app/views/window.py
-#, python-brace-format
-msgid "A escolha não foi salva para as próximas vezes: {0}"
-msgstr "Le choix n'a pas été enregistré pour les prochaines fois : {0}"
-
-#: app/views/window.py
-msgid "A janela fecha quando a atualização das receitas terminar."
-msgstr "La fenêtre se ferme à la fin de la mise à jour des recettes."
-
-#: app/views/window.py
-msgid "A janela fecha quando a conversão dos preços terminar."
-msgstr "La fenêtre se ferme à la fin de la conversion des prix."
-
-#: app/views/window.py
-msgid "A janela não foi aberta"
-msgstr "La fenêtre n'a pas été ouverte"
-
-#: app/controllers/window_update.py app/views/terminal_update.py
-msgid "A leitura automática de preços não está disponível:"
-msgstr "La lecture automatique des prix n'est pas disponible :"
-
-#: app/views/window.py
-msgid "A leitura automática está desligada: você digita os preços."
-msgstr "La lecture automatique est désactivée : vous saisissez les prix."
-
-#: app/controllers/updates.py
-#, python-brace-format
-msgid ""
-"A leitura do mercado de {market} parou: {reason}.\n"
-"Preços lidos e salvos antes da parada: {saved}.\n"
-"Volte ao computador para continuar."
-msgstr ""
-"La lecture de l'hôtel de vente des {market} s'est arrêtée : {reason}.\n"
-"Prix lus et enregistrés avant l'arrêt : {saved}.\n"
-"Revenez à l'ordinateur pour continuer."
-
-#: app/views/window.py
-#, python-brace-format
-msgid "A lista de servidores não foi salva: {0}"
-msgstr "La liste des serveurs n'a pas été enregistrée : {0}"
-
 #: app/views/terminal_options.py
-#, python-brace-format
-msgid "A receita de [{item}] está faltando. É necessário adicionar sua receita."
-msgstr "La recette de [{item}] manque. Il faut ajouter sa recette."
+msgid "========== Sort by =========="
+msgstr "========== Trier par =========="
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "A receita de {item} está faltando. É necessário adicionar sua receita."
-msgstr "La recette de {item} manque. Il faut ajouter sa recette."
-
-#: app/views/window.py
-msgid "A troca de idioma foi interrompida"
-msgstr "Le changement de langue a été interrompu"
-
-#: app/views/window.py
-#, python-brace-format
-msgid "Abra o mercado de {0} no jogo e clique em Pronto."
-msgstr "Ouvrez l'hôtel de vente des {0} dans le jeu et cliquez sur Prêt."
+#: app/views/render.py
+msgid "========== Unknown level (not ranked, not filtered by level) =========="
+msgstr "========== Niveau inconnu (hors classement et hors filtre de niveau) =========="
 
 #: app/views/window.py main.py
-msgid "Adicionar servidor"
+msgid "Add server"
 msgstr "Ajouter un serveur"
 
-#: app/controllers/updates.py
-#, python-brace-format
-msgid "Aguardando você para abrir o mercado de {market} no jogo."
-msgstr "En attente : ouvrez l'hôtel de vente des {market} dans le jeu."
+#: app/views/terminal_options.py
+msgid "Alphabetical order"
+msgstr "Ordre alphabétique"
 
-#: app/controllers/updates.py
-#, python-brace-format
-msgid "Aguardando você para digitar {n} preço."
-msgid_plural "Aguardando você para digitar {n} preços."
-msgstr[0] "En attente : saisissez {n} prix."
-msgstr[1] "En attente : saisissez {n} prix."
-msgstr[2] "En attente : saisissez {n} prix."
+#: app/views/window.py
+msgid "Also lists the items with a recipe that have no price yet"
+msgstr "Liste aussi les objets avec recette qui n'ont pas encore de prix"
 
-#: app/models/english_names.py
+#: app/views/window.py
+msgid "Also lists the recipes' ingredients that have no price yet"
+msgstr "Liste aussi les ingrédients des recettes qui n'ont pas encore de prix"
+
+#: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
 msgid ""
-"Alguns arquivos de dados existem com o nome antigo e com o novo:\n"
-"{files}\n"
-"Uma versão anterior do programa foi aberta depois desta. Mantenha um arquivo de cada par (o mais recente) e apague o "
-"outro, depois abra o programa de novo. Nenhum arquivo foi alterado."
+"An internet connection is needed once to convert the prices: the game's item catalogue could not be downloaded ({0})."
+"\n"
+"No price was converted. Try again with internet access."
 msgstr ""
-"Certains fichiers de données existent sous leur ancien nom et sous le nouveau :\n"
-"{files}\n"
-"Une version précédente du programme a été ouverte après celle-ci. Gardez un fichier de chaque paire (le plus récent) "
-"et supprimez l'autre, puis rouvrez le programme. Aucun fichier n'a été modifié."
-
-#: app/views/update_log.py
-#, python-brace-format
-msgid "Alguns {0} estão na blacklist: seus preços são digitados."
-msgstr "La liste noire contient des {0} : leurs prix sont saisis."
-
-#: app/views/refresh_cli.py
-#, python-brace-format
-msgid "Alguns {market} estão na blacklist e precisam ser atualizados manualmente."
-msgstr "La liste noire contient des {market} : leurs prix doivent être saisis."
+"Une connexion à internet est nécessaire une fois pour convertir les prix : le catalogue des objets du jeu n'a pas pu "
+"être téléchargé ({0}).\n"
+"Aucun prix n'a été converti. Réessayez avec un accès à internet."
 
 #: app/views/ui.py
-msgid "As quantidades devem ser números inteiros maiores que zero."
-msgstr "Les quantités doivent être des nombres entiers supérieurs à zéro."
+msgid "Answer Y (yes) or N (no)."
+msgstr "Répondez O (oui) ou N (non)."
 
-#: app/views/terminal_update.py
-msgid ""
-"Atenção: neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
-"A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou mouse no canto "
-"superior esquerdo da tela."
-msgstr ""
-"Attention : sur ce système, impossible de vérifier quelle fenêtre a le focus (sous Wayland, par exemple).\n"
-"L'automatisation enverra clics et touches à la fenêtre qui a le focus. Pour l'arrêter : touche F8, ou souris dans le "
-"coin supérieur gauche de l'écran."
+#: app/controllers/window_update.py app/views/terminal_update.py
+msgid "Automatic price reading is not available:"
+msgstr "La lecture automatique des prix n'est pas disponible :"
 
-#: app/views/window.py
-msgid "Atualiza o preço de venda dos itens selecionados e os preços dos seus ingredientes; os recentes são mantidos"
-msgstr "Met à jour le prix de vente des objets sélectionnés et les prix de leurs ingrédients ; les récents sont conservés"
+#: app/views/window.py main.py
+msgid "Automatic price reading is off: the prices will be typed. No click or key is sent."
+msgstr "Lecture automatique des prix désactivée : les prix seront saisis. Aucun clic ni touche n'est envoyé."
 
-#: app/views/window.py
-msgid "Atualiza os preços de compra dos recursos listados; os recentes são mantidos"
-msgstr ""
-"{'en': 'Updates the buy prices of the resources listed; recent ones are kept', 'fr': \"Met à jour les prix d'achat "
-"des ressources listées ; les récents sont conservés\", 'es': 'Actualiza los precios de compra de los recursos "
-"listados; los recientes se conservan', 'de': 'Aktualisiert die Kaufpreise der aufgelisteten Ressourcen; aktuelle "
-"bleiben erhalten'}"
-
-#: app/views/window.py
-msgid "Atualiza os preços dos itens da profissão e dos níveis escolhidos, e dos seus ingredientes"
-msgstr "Met à jour les prix des objets du métier aux niveaux choisis, et de leurs ingrédients"
-
-#: app/services/game_api.py
-msgid "Atualizando as receitas pela API."
-msgstr "Mise à jour des recettes depuis l'API."
-
-#: app/views/window.py
-msgid "Atualizando as receitas pela API…"
-msgstr "Mise à jour des recettes depuis l'API…"
-
-#: app/views/window.py
+#: app/views/refresh_cli.py app/views/update_log.py
 #, python-brace-format
-msgid "Atualizar os preços de compra de {0} recurso(s) listado(s)?"
-msgstr ""
-"{'en': 'Update the buy prices of {0} listed resource(s)?', 'fr': \"Mettre à jour les prix d'achat de {0} ressource(s)"
-" listée(s) ?\", 'es': '¿Actualizar los precios de compra de {0} recurso(s) listado(s)?', 'de': 'Die Kaufpreise von "
-"{0} aufgelisteten Ressource(n) aktualisieren?'}"
+msgid "Automatic price reading is off: type the {market} prices."
+msgstr "Lecture automatique des prix désactivée : saisissez les prix des {market}."
 
-#: app/views/window.py
-#, python-brace-format
-msgid "Atualizar os preços de {0} item(ns) selecionado(s) e dos seus ingredientes?"
-msgstr "Mettre à jour les prix de {0} objet(s) sélectionné(s) et de leurs ingrédients ?"
-
-#: app/views/window.py
-#, python-brace-format
-msgid "Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?"
-msgstr "Mettre à jour les prix de {0} objets de {1} de niveau {2}-{3} et de leurs ingrédients ?"
-
-#: app/views/window.py
-msgid "Atualizar preços"
-msgstr "Mettre à jour les prix"
+#: app/views/window.py main.py
+msgid "Automatic price reading is on: the prices are read from the game."
+msgstr "Lecture automatique des prix activée : les prix sont lus dans le jeu."
 
 #: main.py
-msgid "Atualizar preços e calcular lucros"
-msgstr "Mettre à jour les prix et calculer les bénéfices"
+#, python-brace-format
+msgid "Automatic price reading: {state}"
+msgstr "Lecture automatique des prix : {state}"
 
 #: app/views/window.py
-msgid "Atualizar preços…"
-msgstr "Mettre à jour les prix…"
-
-#: app/views/window.py
-msgid "Atualizar selecionados"
-msgstr "Mettre à jour la sélection"
-
-#: app/controllers/window_update.py
-msgid "Atualização concluída."
-msgstr "Mise à jour terminée."
+msgid "Automatic reading is off: you type the prices."
+msgstr "La lecture automatique est désactivée : vous saisissez les prix."
 
 #: app/controllers/window_update.py
 #, python-brace-format
-msgid "Atualização interrompida por um erro. {0}"
-msgstr "Mise à jour interrompue par une erreur. {0}"
-
-#: app/controllers/window_update.py
-#, python-brace-format
-msgid "Atualização interrompida. {0}"
-msgstr "Mise à jour interrompue. {0}"
-
-#: app/controllers/window_update.py
-#, python-brace-format
-msgid "Automação interrompida: {0}. {1}"
+msgid "Automation stopped: {0}. {1}"
 msgstr "Automatisation arrêtée : {0}. {1}"
 
 #: main.py
 #, python-brace-format
-msgid "Automação interrompida: {reason}. {saved}"
+msgid "Automation stopped: {reason}. {saved}"
 msgstr "Automatisation arrêtée : {reason}. {saved}"
 
-#: app/services/automation.py
-#, python-brace-format
-msgid "Aviso: a tecla {key} não pode ser monitorada neste sistema."
-msgstr "Attention : la touche {key} ne peut pas être surveillée sur ce système."
-
-#: app/views/window.py
-#, python-brace-format
-msgid ""
-"Aviso: não foi possível atualizar as receitas pela API: {0}.\n"
-"Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução."
-msgstr ""
-"Attention : impossible de mettre à jour les recettes depuis l'API : {0}.\n"
-"Les données locales ont été conservées et seront utilisées. Une nouvelle tentative aura lieu au prochain lancement."
-
-#: main.py
-#, python-brace-format
-msgid ""
-"Aviso: não foi possível atualizar as receitas pela API: {error}.\n"
-"Os dados locais foram mantidos e serão usados. Uma nova tentativa será feita na próxima execução."
-msgstr ""
-"Attention : impossible de mettre à jour les recettes depuis l'API : {error}.\n"
-"Les données locales ont été conservées et seront utilisées. Une nouvelle tentative aura lieu au prochain lancement."
+#: app/views/terminal_options.py app/views/ui.py main.py
+msgid "Back"
+msgstr "Retour"
 
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
-msgid "Backup feito em {0}."
+msgid "Backup made in {0}."
 msgstr "Sauvegarde faite dans {0}."
 
-#: app/views/window.py
-msgid "Buscar item"
-msgstr "Chercher un objet"
+#: app/controllers/updates.py app/views/resource_table.py
+msgid "Buy price"
+msgstr "Prix d'achat"
 
 #: app/views/window.py
-msgid "Buscar recurso"
-msgstr "Chercher une ressource"
+msgid "Buy price of the selected resources (or double-click the resource)"
+msgstr "Prix d'achat des ressources sélectionnées (ou double-cliquez sur la ressource)"
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "Buy price of {0}"
+msgstr "Prix d'achat de {0}"
+
+#: app/views/price_dialogs.py
+msgid "Buy price per unit"
+msgstr "Prix d'achat à l'unité"
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "Buy prices of {0} resources"
+msgstr "Prix d'achat de {0} ressources"
 
 #: app/views/terminal_options.py
-msgid "Cada recurso da receita deve ser um item do catálogo, uma vez só. Informe os recursos de novo."
-msgstr "Chaque ressource de la recette doit être un objet du catalogue, une seule fois. Saisissez à nouveau les ressources."
+msgid "By name"
+msgstr "Par nom"
 
-#: app/views/window.py
-#, python-brace-format
-msgid "Classificados: {0} · Cálculo incompleto: {1} · Nível desconhecido: {2}"
-msgstr "Classés : {0} · Calcul incomplet : {1} · Niveau inconnu : {2}"
-
-#: app/views/ranking_table.py
-msgid "Classificação"
-msgstr "Classement"
+#: main.py
+msgid "Choose, add or remove a server"
+msgstr "Choisir, ajouter ou retirer un serveur"
 
 #: app/services/automation.py
 #, python-brace-format
-msgid "Clique na janela do Dofus agora. A automação começa em {seconds} s. {how_to_stop}."
+msgid "Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}."
 msgstr "Cliquez maintenant sur la fenêtre de Dofus. L'automatisation commence dans {seconds} s. {how_to_stop}."
 
 #: app/services/automation.py
 #, python-brace-format
-msgid "Clique na janela do Dofus para começar (aguardando até {seconds} s). {how_to_stop} ou tirar o foco do jogo."
+msgid "Click the Dofus window to start (waiting up to {seconds} s). {how_to_stop}, or take the focus away from the game."
 msgstr ""
 "Cliquez sur la fenêtre de Dofus pour commencer (attente jusqu'à {seconds} s). {how_to_stop}, ou retirer le focus du "
 "jeu."
 
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "Convertendo os preços…"
-msgstr "Conversion des prix…"
+#: app/views/price_dialogs.py
+msgid "Close"
+msgstr "Fermer"
+
+#: main.py
+msgid "Closing..."
+msgstr "Fermeture..."
+
+#: app/views/terminal_update.py
+msgid "Continue anyway? [Y/N] "
+msgstr "Continuer quand même ? [O/N] "
 
 #: app/views/window.py
-msgid "Converter os preços agora?"
+msgid "Convert the prices now?"
 msgstr "Convertir les prix maintenant ?"
 
 #: app/views/terminal_conversion.py
-msgid "Converter os preços agora? [S/N] "
+msgid "Convert the prices now? [Y/N] "
 msgstr "Convertir les prix maintenant ? [O/N] "
 
-#: app/models/ranking.py
-msgid "Custo de Craft"
+#: app/views/terminal_conversion.py app/views/window.py
+msgid "Converting the prices…"
+msgstr "Conversion des prix…"
+
+#: app/models/ranking.py app/views/ranking_table.py
+msgid "Craft cost"
 msgstr "Coût de craft"
 
 #: app/models/ranking.py
-msgid "Custo de Craft/XP"
+msgid "Craft cost/XP"
 msgstr "Coût de craft/XP"
 
 #: app/views/render.py
 #, python-brace-format
-msgid "Custo de Craft: {price}"
+msgid "Craft cost: {price}"
 msgstr "Coût de craft : {price}"
 
-#: app/views/ranking_table.py
-msgid "Custo de craft"
-msgstr "Coût de craft"
-
-#: app/views/ranking_table.py
-msgid "Cálculo incompleto (fora da classificação)"
-msgstr "Calcul incomplet (hors classement)"
-
-#: app/views/window.py
-msgid "Depois clique na janela do Dofus: a leitura começa."
-msgstr "Puis cliquez sur la fenêtre de Dofus : la lecture commence."
-
-#: app/views/terminal_update.py
-msgid "Deseja continuar mesmo assim? [S/N] "
-msgstr "Continuer quand même ? [O/N] "
-
 #: app/views/terminal_options.py
-msgid "Deseja prosseguir? [S/N] "
-msgstr "Continuer ? [O/N] "
+msgid "Each resource of the recipe must be an item of the catalogue, only once. Enter the resources again."
+msgstr "Chaque ressource de la recette doit être un objet du catalogue, une seule fois. Saisissez à nouveau les ressources."
 
 #: app/views/window.py
-msgid "Desligado: nenhum clique ou tecla é enviado ao jogo; você digita os preços"
-msgstr "Désactivé : aucun clic ni touche n'est envoyé au jeu ; vous saisissez les prix"
-
-#: app/views/price_dialogs.py
-msgid "Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."
-msgstr "Saisissez les prix. Vide garde le prix actuel. Chaque champ copie le nom pour la recherche de l'hôtel de vente."
-
-#: app/views/window.py
-msgid "Editar preços…"
+msgid "Edit prices…"
 msgstr "Modifier les prix…"
 
-#: main.py
-msgid "Encerrando..."
-msgstr "Fermeture..."
-
-#: main.py
-msgid "Encerrar"
-msgstr "Quitter"
-
 #: app/views/price_dialogs.py
-msgid "Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço atual."
+msgid "Enter (or moving to another field) saves the price. Empty keeps the current price."
 msgstr "Entrée (ou passer à un autre champ) enregistre le prix. Vide garde le prix actuel."
 
 #: app/views/ui.py
-#, python-brace-format
-msgid "Entrada inválida. Por favor, informe dois números separados por um traço (ex.: {low}-{high})."
-msgstr "Saisie invalide. Veuillez indiquer deux nombres séparés par un tiret (ex. : {low}-{high})."
+msgid "Enter the level range (e.g. 1-200): "
+msgstr "Indiquez la plage de niveaux (ex. : 1-200) : "
 
 #: app/views/ui.py
 #, python-brace-format
-msgid "Entrada inválida: informe {expected}."
-msgstr "Saisie invalide : indiquez {expected}."
+msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
+msgstr "Indiquez {count} quantité(s), une par ressource, séparées par des espaces."
 
 #: main.py
 #, python-brace-format
 msgid ""
-"Erro em um arquivo de dados. A operação foi interrompida e o arquivo abaixo não foi alterado.\n"
-"Arquivo: {path}\n"
-"Problema: {problem}\n"
-"Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
+"Error in a data file. The operation was stopped and the file below was not changed.\n"
+"File: {path}\n"
+"Problem: {problem}\n"
+"Fix the file or restore it from a backup (scripts/backup_data.py)."
 msgstr ""
 "Erreur dans un fichier de données. L'opération a été arrêtée et le fichier ci-dessous n'a pas été modifié.\n"
 "Fichier : {path}\n"
@@ -547,10 +373,10 @@ msgstr ""
 #: app/controllers/window_update.py
 #, python-brace-format
 msgid ""
-"Erro em um arquivo de dados. {0} e o arquivo abaixo não foi alterado.\n"
-"Arquivo: {1}\n"
-"Problema: {2}\n"
-"Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
+"Error in a data file. {0}, and the file below was not changed.\n"
+"File: {1}\n"
+"Problem: {2}\n"
+"Fix the file or restore it from a backup (scripts/backup_data.py)."
 msgstr ""
 "Erreur dans un fichier de données. {0}, et le fichier ci-dessous n'a pas été modifié.\n"
 "Fichier : {1}\n"
@@ -559,96 +385,97 @@ msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Erro em um arquivo de dados: {0}"
+msgid "Error in a data file: {0}"
 msgstr "Erreur dans un fichier de données : {0}"
 
-#: main.py
-msgid "Escolher, adicionar ou remover servidor"
-msgstr "Choisir, ajouter ou retirer un serveur"
-
-#: app/views/ui.py
-msgid "Escreva cada nome entre colchetes, por exemplo: [Espada] [Machado]."
-msgstr "Écrivez chaque nom entre crochets, par exemple : [Épée] [Hache]."
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "Falha na verificação do arquivo copiado: {path}"
-msgstr "Échec de la vérification du fichier copié : {path}"
-
-#: app/views/ranking_table.py
-msgid "Faltando"
-msgstr "Manquant"
-
-#: app/views/price_dialogs.py
-msgid "Fechar"
-msgstr "Fermer"
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Há {count} itens de {profession} de nível {first}-{last}."
-msgstr "Il y a {count} objets de {profession} de niveau {first}-{last}."
+#: app/views/window.py
+msgid "Every item of the profession"
+msgstr "Tous les objets du métier"
 
 #: app/views/window.py
-msgid "Idioma do jogo"
+msgid "Every resource"
+msgstr "Toutes les ressources"
+
+#: app/views/window.py
+msgid "Game language"
 msgstr "Langue du jeu"
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Idioma do jogo: {0}. Os nomes dos itens estão nesse idioma; os preços foram mantidos."
+msgid "Game language: {0}. The item names are in that language; the prices were kept."
 msgstr "Langue du jeu : {0}. Les noms des objets sont dans cette langue ; les prix ont été conservés."
 
 #: main.py
 #, python-brace-format
-msgid "Idioma do jogo: {language}"
+msgid "Game language: {language}"
 msgstr "Langue du jeu : {language}"
 
 #: main.py
 #, python-brace-format
-msgid "Idioma do jogo: {language}. Os nomes dos itens estão nesse idioma; os preços foram mantidos."
+msgid "Game language: {language}. The item names are in that language; the prices were kept."
 msgstr "Langue du jeu : {language}. Les noms des objets sont dans cette langue ; les prix ont été conservés."
 
-#: app/views/window.py
-msgid "Idioma do programa"
-msgstr "Langue du programme"
+#: app/views/terminal_options.py
+msgid "Go on? [Y/N] "
+msgstr "Continuer ? [O/N] "
 
-#: main.py
+#: app/views/terminal_update.py
 #, python-brace-format
-msgid "Idioma do programa: {language}"
-msgstr "Langue du programme : {language}"
+msgid "Go to the {market} market."
+msgstr "Allez à l'hôtel de vente des {market}."
 
-#: app/views/window.py main.py
-#, python-brace-format
-msgid "Idioma do programa: {language}."
-msgstr "Langue du programme : {language}."
+#: app/models/io_utils.py
+msgid "ISO 8601 date"
+msgstr "date ISO 8601"
 
-#: app/views/ui.py
-msgid "Informe o intervalo de níveis (ex.: 1-200): "
-msgstr "Indiquez la plage de niveaux (ex. : 1-200) : "
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "Informe {count} quantidade(s), uma por recurso, separadas por espaço."
-msgstr "Indiquez {count} quantité(s), une par ressource, séparées par des espaces."
+#: app/views/ranking_table.py
+msgid "Incomplete calculation (not ranked)"
+msgstr "Calcul incomplet (hors classement)"
 
 #: app/views/price_dialogs.py
-msgid "Ingredientes (preço de compra por unidade)"
+msgid "Ingredients (buy price per unit)"
 msgstr "Ingrédients (prix d'achat à l'unité)"
 
-#: app/controllers/window_update.py app/views/terminal_update.py
-msgid "Iniciando a extração de preços de itens craftáveis."
-msgstr "Début de la lecture des prix des objets craftables."
+#: app/models/io_utils.py
+#, python-brace-format
+msgid "Invalid JSON at line {line}, column {column}: {problem}"
+msgstr "JSON invalide à la ligne {line}, colonne {column} : {problem}"
 
-#: app/controllers/window_update.py app/views/terminal_update.py
-msgid "Iniciando a extração de preços de recursos para o craft."
-msgstr "Début de la lecture des prix des ressources pour le craft."
+#: app/models/config.py
+#, python-brace-format
+msgid "Invalid YAML ({error})"
+msgstr "YAML invalide ({error})"
+
+#: app/views/ui.py
+#, python-brace-format
+msgid "Invalid input. Please enter two numbers separated by a dash (e.g. {low}-{high})."
+msgstr "Saisie invalide. Veuillez indiquer deux nombres séparés par un tiret (ex. : {low}-{high})."
+
+#: app/views/ui.py
+#, python-brace-format
+msgid "Invalid input: enter {expected}."
+msgstr "Saisie invalide : indiquez {expected}."
 
 #: app/views/window.py
-msgid "Intervalo de níveis inválido: o primeiro nível deve ser menor ou igual ao último."
+msgid "Invalid level range: the first level must be lower than or equal to the last."
 msgstr "Plage de niveaux invalide : le premier niveau doit être inférieur ou égal au dernier."
 
-#: app/views/terminal_options.py
-msgid "Intervalo de nível"
-msgstr "Plage de niveaux"
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "Invalid price for {0}: enter a positive whole number (e.g. {1}) or leave it empty to keep the current price."
+msgstr "Prix invalide pour {0} : indiquez un entier positif (ex. : {1}) ou laissez vide pour garder le prix actuel."
+
+#: app/views/ui.py
+#, python-brace-format
+msgid "Invalid price: enter a positive whole number (e.g. {example}) or leave it empty to skip."
+msgstr "Prix invalide : indiquez un entier positif (ex. : {example}) ou laissez vide pour passer."
+
+#: app/models/servers.py
+#, python-brace-format
+msgid "Invalid server name: use letters and digits, with one space or hyphen between words, up to {max} characters."
+msgstr ""
+"Nom de serveur invalide : utilisez des lettres et des chiffres, avec une espace ou un tiret entre les mots, {max} "
+"caractères au plus."
 
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Item"
@@ -656,152 +483,94 @@ msgstr "Objet"
 
 #: app/models/game_items.py
 #, python-brace-format
-msgid "Item {id} (fora do catálogo)"
+msgid "Item {id} (not in the catalogue)"
 msgstr "Objet {id} (hors catalogue)"
 
 #: app/views/window.py
-msgid "Itens"
+msgid "Items"
 msgstr "Objets"
 
 #: app/views/terminal_options.py
-msgid "Itens (\"[item1] [item2] [item3] ...\") a serem atualizados: "
+msgid "Items (\"[item1] [item2] [item3] ...\") to update: "
 msgstr "Objets (\"[objet1] [objet2] [objet3] ...\") à mettre à jour : "
 
 #: app/views/terminal_options.py
-msgid "Itens (\"[item1] [item2] [item3] ...\") para calcular: "
+msgid "Items (\"[item1] [item2] [item3] ...\") to work out: "
 msgstr "Objets (\"[objet1] [objet2] [objet3] ...\") à calculer : "
 
-#: app/models/io_utils.py
-#, python-brace-format
-msgid "JSON inválido na linha {line}, coluna {column}: {problem}"
-msgstr "JSON invalide à la ligne {line}, colonne {column} : {problem}"
+#: app/models/ranking.py app/views/ranking_table.py app/views/resource_table.py
+msgid "Level"
+msgstr "Niveau"
 
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "Leia ou digite esses preços de novo. Eles continuam nos arquivos antigos, em data/servers/."
-msgstr "Relisez ou saisissez à nouveau ces prix. Ils restent dans les anciens fichiers, dans data/servers/."
+#: app/views/terminal_options.py
+msgid "Level range"
+msgstr "Plage de niveaux"
 
-#: app/views/refresh_cli.py app/views/update_log.py
-#, python-brace-format
-msgid "Leitura automática de preços desligada: digite os preços dos {market}."
-msgstr "Lecture automatique des prix désactivée : saisissez les prix des {market}."
+#: app/views/window.py
+msgid "Levels"
+msgstr "Niveaux"
 
-#: app/views/window.py main.py
-msgid "Leitura automática de preços desligada: os preços serão digitados. Nenhum clique ou tecla é enviado."
-msgstr "Lecture automatique des prix désactivée : les prix seront saisis. Aucun clic ni touche n'est envoyé."
-
-#: app/views/window.py main.py
-msgid "Leitura automática de preços ligada: os preços são lidos do jogo."
-msgstr "Lecture automatique des prix activée : les prix sont lus dans le jeu."
-
-#: main.py
-#, python-brace-format
-msgid "Leitura automática de preços: {state}"
-msgstr "Lecture automatique des prix : {state}"
+#: app/views/ranking_table.py
+msgid "Missing"
+msgstr "Manquant"
 
 #: app/controllers/updates.py
-msgid "Leitura de preços interrompida"
-msgstr "Lecture des prix interrompue"
-
-#: app/views/window.py
-msgid "Ler preços do jogo automaticamente"
-msgstr "Lire les prix dans le jeu automatiquement"
-
-#: app/views/window.py
-msgid "Ligado: o programa abre o mercado no jogo e lê os preços na tela"
-msgstr "Activé : le programme ouvre l'hôtel de vente dans le jeu et lit les prix à l'écran"
-
-#: app/views/window.py
-msgid "Lista também os ingredientes das receitas que ainda não têm preço"
-msgstr "Liste aussi les ingrédients des recettes qui n'ont pas encore de prix"
-
-#: app/views/window.py
-msgid "Lista também os itens com receita que ainda não têm preço"
-msgstr "Liste aussi les objets avec recette qui n'ont pas encore de prix"
-
-#: app/models/ranking.py app/views/ranking_table.py
-msgid "Lucro"
-msgstr "Bénéfice"
-
-#: app/models/ranking.py
-msgid "Lucro*XP"
-msgstr "Bénéfice*XP"
-
-#: app/views/render.py
-#, python-brace-format
-msgid "Lucro: {incomplete} (faltando: {missing})"
-msgstr "Bénéfice : {incomplete} (manquant : {missing})"
-
-#: app/views/render.py
-#, python-brace-format
-msgid "Lucro: {profit} Kamas"
-msgstr "Bénéfice : {profit} kamas"
-
-#: app/views/render.py
-#, python-brace-format
-msgid "Lucro: {profit} Kamas (ROI: {roi}%)"
-msgstr "Bénéfice : {profit} kamas (ROI : {roi} %)"
-
-#: app/views/window.py
-msgid "Lê de novo o preço de compra dos recursos selecionados, mesmo os recentes"
-msgstr "Relit le prix d'achat des ressources sélectionnées, même les récents"
-
-#: app/views/window.py
-msgid "Lê de novo o preço de venda dos itens selecionados, mesmo os recentes"
-msgstr "Relit le prix de vente des objets sélectionnés, même les récents"
-
-#: app/views/window.py
-msgid "Lê os arquivos de novo, depois de atualizar preços pelo terminal"
-msgstr "Relit les fichiers, après une mise à jour des prix dans le terminal"
-
-#: app/controllers/updates.py
-msgid "Mais lucrativos:"
+msgid "Most profitable:"
 msgstr "Les plus rentables :"
 
-#: app/views/terminal_options.py
-msgid "Manual"
-msgstr "Par nom"
-
-#: app/controllers/window_update.py
-#, python-brace-format
-msgid "Mercado de {0}."
-msgstr "Hôtel de vente des {0}."
-
-#: app/views/terminal_conversion.py
-msgid "Nada foi alterado. O programa precisa dos preços convertidos para continuar, e vai perguntar de novo na próxima vez."
-msgstr "Rien n'a été modifié. Le programme a besoin des prix convertis pour continuer, et redemandera la prochaine fois."
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Nenhum (ignorar [{name}])"
-msgstr "Aucun (ignorer [{name}])"
-
-#: app/controllers/window_update.py
-msgid "Nenhum clique ou tecla foi enviado. Os preços podem ser digitados."
-msgstr "Aucun clic ni touche n'a été envoyé. Les prix peuvent être saisis."
+#: main.py
+msgid "Name of the new server (empty to go back): "
+msgstr "Nom du nouveau serveur (vide pour revenir) : "
 
 #: app/views/terminal_update.py
-msgid "Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente."
+msgid "No click or key was sent. The prices can be typed by hand."
 msgstr "Aucun clic ni touche n'a été envoyé. Les prix peuvent être saisis à la main."
 
+#: app/controllers/window_update.py
+msgid "No click or key was sent. The prices can be typed."
+msgstr "Aucun clic ni touche n'a été envoyé. Les prix peuvent être saisis."
+
 #: app/models/backup.py
-msgid "Nenhum dado encontrado para backup."
+msgid "No data found to back up."
 msgstr "Aucune donnée à sauvegarder."
 
 #: app/controllers/updates.py
-msgid "Nenhum item dá lucro com os preços atuais."
+msgid "No item makes a profit at the current prices."
 msgstr "Aucun objet n'est rentable aux prix actuels."
 
 #: app/views/window.py
-msgid "Nenhum servidor ou profissão em config/config.yaml."
+msgid "No resources are listed."
+msgstr "Aucune ressource n'est listée."
+
+#: app/views/window.py
+msgid "No server or profession in config/config.yaml."
 msgstr "Aucun serveur ni métier dans config/config.yaml."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "None (skip [{name}])"
+msgstr "Aucun (ignorer [{name}])"
+
+#: app/views/terminal_conversion.py
+msgid "Nothing was changed. The program needs the prices converted to go on, and will ask again next time."
+msgstr "Rien n'a été modifié. Le programme a besoin des prix convertis pour continuer, et redemandera la prochaine fois."
+
+#: app/services/notifier.py
+#, python-format
+msgid "Notification not sent: %s: %s"
+msgstr "Notification non envoyée : %s : %s"
+
+#: app/views/window.py
+msgid "Off: no click or key is sent to the game; you type the prices"
+msgstr "Désactivé : aucun clic ni touche n'est envoyé au jeu ; vous saisissez les prix"
 
 #: app/views/window.py
 msgid ""
-"Neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
-"A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou mouse no canto "
-"superior esquerdo da tela.\n"
+"On this system the window in focus cannot be checked (on Wayland, for example).\n"
+"The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
+" top left corner of the screen.\n"
 "\n"
-"Deseja continuar mesmo assim?"
+"Continue anyway?"
 msgstr ""
 "Sur ce système, impossible de vérifier quelle fenêtre a le focus (sous Wayland, par exemple).\n"
 "L'automatisation enverra clics et touches à la fenêtre qui a le focus. Pour l'arrêter : touche F8, ou souris dans le "
@@ -809,202 +578,51 @@ msgstr ""
 "\n"
 "Continuer quand même ?"
 
-#: app/models/servers.py
-#, python-brace-format
-msgid "Nome de servidor inválido: use letras e números, com um espaço ou hífen entre as palavras, até {max} caracteres."
-msgstr ""
-"Nom de serveur invalide : utilisez des lettres et des chiffres, avec une espace ou un tiret entre les mots, {max} "
-"caractères au plus."
-
-#: main.py
-msgid "Nome do novo servidor (vazio para voltar): "
-msgstr "Nom du nouveau serveur (vide pour revenir) : "
-
 #: app/views/window.py
-msgid "Nome do servidor:"
-msgstr "Nom du serveur :"
-
-#: app/services/notifier.py
-#, python-format
-msgid "Notificação não enviada: %s: %s"
-msgstr "Notification non envoyée : %s : %s"
-
-#: app/views/window.py
-msgid "Não foi possível atualizar as receitas: erro inesperado. Os dados locais foram mantidos e serão usados."
-msgstr ""
-"Impossible de mettre à jour les recettes : erreur inattendue. Les données locales ont été conservées et seront "
-"utilisées."
-
-#: app/views/window.py
-msgid "Não foi possível converter os preços: erro inesperado. A conversão será tentada de novo na próxima vez."
-msgstr "Impossible de convertir les prix : erreur inattendue. La conversion sera retentée la prochaine fois."
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "Não foi possível converter os preços: {0}. A conversão será tentada de novo na próxima vez."
-msgstr "Impossible de convertir les prix : {0}. La conversion sera retentée la prochaine fois."
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Não foi possível copiar o nome para a área de transferência: {0}"
-msgstr "Impossible de copier le nom dans le presse-papiers : {0}"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid ""
-"Não foi possível fazer o backup: {0}\n"
-"Nenhum preço foi convertido. Nada foi alterado."
-msgstr ""
-"Impossible de faire la sauvegarde : {0}\n"
-"Aucun prix n'a été converti. Rien n'a été modifié."
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid ""
-"Não foi possível salvar o preço de {0}. O arquivo abaixo não foi alterado.\n"
-"Arquivo: {1}\n"
-"Problema: {2}\n"
-"Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
-msgstr ""
-"Impossible d'enregistrer le prix de {0}. Le fichier ci-dessous n'a pas été modifié.\n"
-"Fichier : {1}\n"
-"Problème : {2}\n"
-"Corrigez le fichier ou restaurez-le depuis une sauvegarde (scripts/backup_data.py)."
+msgid "On: the program opens the market in the game and reads the prices on screen"
+msgstr "Activé : le programme ouvre l'hôtel de vente dans le jeu et lit les prix à l'écran"
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Não há itens de {0} de nível {1}-{2}."
-msgstr "Il n'y a pas d'objets de {0} de niveau {1}-{2}."
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Não há itens de {profession} de nível {first}-{last}."
-msgstr "Il n'y a pas d'objets de {profession} de niveau {first}-{last}."
-
-#: app/views/window.py
-msgid "Não há recursos listados."
-msgstr ""
-"{'en': 'No resources are listed.', 'fr': \"Aucune ressource n'est listée.\", 'es': 'No hay recursos listados.', 'de':"
-" 'Es sind keine Ressourcen aufgelistet.'}"
-
-#: app/views/window.py
-msgid "Níveis"
-msgstr "Niveaux"
-
-#: app/models/ranking.py app/views/ranking_table.py app/views/resource_table.py
-msgid "Nível"
-msgstr "Niveau"
-
-#: app/views/ranking_table.py
-msgid "Nível desconhecido (fora da classificação e do filtro de nível)"
-msgstr "Niveau inconnu (hors classement et hors filtre de niveau)"
-
-#: app/views/window.py
-msgid "O andamento das atualizações de preços aparece aqui."
-msgstr "L'avancement des mises à jour des prix s'affiche ici."
-
-#: app/views/terminal_options.py
-msgid ""
-"O catálogo do jogo ainda não foi baixado, e os nomes são procurados nele. Abra o programa com acesso à internet para "
-"baixá-lo."
-msgstr ""
-"Le catalogue du jeu n'a pas encore été téléchargé, et les noms y sont cherchés. Ouvrez le programme avec un accès à "
-"internet pour le télécharger."
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "O destino do backup já existe e não será sobrescrito: {path}"
-msgstr "La destination de la sauvegarde existe déjà et ne sera pas écrasée : {path}"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "O destino do backup não pode ficar dentro do repositório: {path}"
-msgstr "La destination de la sauvegarde ne peut pas être dans le dépôt : {path}"
-
-#: app/views/window.py
-msgid "O idioma dos textos do programa; o do jogo não muda"
-msgstr "La langue des textes du programme ; celle du jeu ne change pas"
-
-#: app/views/window.py
-msgid "O idioma em que você joga: os nomes dos itens são baixados nele. Os preços são mantidos"
-msgstr "La langue dans laquelle vous jouez : les noms des objets sont téléchargés dans celle-ci. Les prix sont conservés"
-
-#: app/models/servers.py
-#, python-brace-format
-msgid "O nome {0} não pode ser usado: o Windows o reserva."
-msgstr "Le nom {0} ne peut pas être utilisé : Windows le réserve."
-
-#: app/views/terminal_options.py
-msgid "O preço de alguns recursos não foi encontrado. Deseja atualizá-los manualmente? [S/N] "
-msgstr "Le prix de quelques ressources n'a pas été trouvé. Les saisir à la main ? [O/N] "
-
-#: app/views/window.py
-msgid "O programa diz qual mercado abrir no jogo."
-msgstr "Le programme indique quel hôtel de vente ouvrir dans le jeu."
-
-#: app/controllers/servers.py app/views/window.py main.py
-msgid "O único servidor da lista não pode ser removido."
-msgstr "Le seul serveur de la liste ne peut pas être retiré."
+msgid "Open the {0} market in the game and click Ready."
+msgstr "Ouvrez l'hôtel de vente des {0} dans le jeu et cliquez sur Prêt."
 
 #: main.py
 #, python-brace-format
-msgid "Operação interrompida. {saved}"
+msgid "Operation stopped. {saved}"
 msgstr "Opération interrompue. {saved}"
 
+#: app/views/window.py
+msgid "Other orders; to sort by a column, click its title"
+msgstr "Autres tris ; pour trier selon une colonne, cliquez sur son titre"
+
+#: app/views/ui.py
+#, python-brace-format
+msgid "Please enter a valid range within {low}-{high}, where start ≤ end."
+msgstr "Veuillez indiquer une plage valide entre {low}-{high}, où début ≤ fin."
+
 #: app/views/terminal_options.py
-msgid "Ordem alfabética"
-msgstr "Ordre alphabétique"
+msgid "Price"
+msgstr "Prix"
 
-#: app/views/window.py
-msgid "Ordenar por"
-msgstr "Trier par"
+#: app/views/ui.py
+msgid "Price (empty to skip): "
+msgstr "Prix (vide pour passer) : "
 
-#: app/models/path_utils.py
-#, python-brace-format
-msgid ""
-"Os dados do programa agora ficam na pasta data/ (antes ficavam em app/), mas ainda há dados no lugar antigo:\n"
-"{folders}\n"
-"Mova cada uma dessas pastas para data/ (por exemplo, app/servers para data/servers) e abra o programa de novo. Nenhum"
-" arquivo foi alterado. Se quiser, faça antes um backup: python scripts/backup_data.py"
-msgstr ""
-"Les données du programme sont désormais dans le dossier data/ (auparavant dans app/), mais il reste des données à "
-"l'ancien emplacement :\n"
-"{folders}\n"
-"Déplacez chacun de ces dossiers dans data/ (par exemple, app/servers vers data/servers) et rouvrez le programme. "
-"Aucun fichier n'a été modifié. Si vous le souhaitez, faites d'abord une sauvegarde : python scripts/backup_data.py"
-
-#: app/views/window.py
-msgid "Os dados não foram carregados"
-msgstr "Les données n'ont pas été chargées"
-
-#: app/views/window.py
-#, python-brace-format
-msgid ""
-"Os nomes em {0} ainda não foram baixados: eles vêm com a próxima atualização das receitas, ao iniciar com internet. O"
-" idioma continua {1}."
-msgstr ""
-"Les noms en {0} n'ont pas encore été téléchargés : ils viendront avec la prochaine mise à jour des recettes, au "
-"lancement avec internet. La langue reste {1}."
-
-#: main.py
-#, python-brace-format
-msgid ""
-"Os nomes em {language} ainda não foram baixados: eles vêm com a próxima atualização das receitas, ao iniciar com "
-"internet. O idioma continua {current}."
-msgstr ""
-"Les noms en {language} n'ont pas encore été téléchargés : ils viendront avec la prochaine mise à jour des recettes, "
-"au lancement avec internet. La langue reste {current}."
+#: app/controllers/updates.py
+msgid "Price reading stopped"
+msgstr "Lecture des prix interrompue"
 
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
 msgid ""
-"Os preços agora são guardados pelo código de cada item no jogo, e não mais pelo nome: dois itens podem ter o mesmo "
-"nome, e os nomes mudam com o idioma do jogo.\n"
-"Os preços destes servidores ainda estão guardados pelo nome: {0}.\n"
-"Para continuar, o programa vai:\n"
+"Prices are now kept by each item's id in the game, no longer by name: two items may have the same name, and names "
+"change with the game's language.\n"
+"The prices of these servers are still kept by name: {0}.\n"
+"To go on, the program will:\n"
 "{1}\n"
-"Um preço cujo nome não está no catálogo do jogo, ou é o de mais de um item, não é copiado: o programa diz quais, para"
-" você lê-los ou digitá-los de novo."
+"A price whose name is not in the game's catalogue, or is the name of more than one item, is not copied: the program "
+"says which, so you can read or type them again."
 msgstr ""
 "Les prix sont désormais gardés par l'identifiant de chaque objet dans le jeu, et non plus par son nom : deux objets "
 "peuvent avoir le même nom, et les noms changent avec la langue du jeu.\n"
@@ -1014,472 +632,823 @@ msgstr ""
 "Un prix dont le nom n'est pas dans le catalogue du jeu, ou est celui de plusieurs objets, n'est pas copié : le "
 "programme indique lesquels, pour que vous les relisiez ou les saisissiez à nouveau."
 
-#: app/views/window.py
-#, python-brace-format
-msgid "Os preços de alguns {0} não foram lidos. Deseja digitá-los?"
-msgstr "Les prix de quelques {0} n'ont pas été lus. Les saisir ?"
-
-#: app/views/terminal_update.py
-#, python-brace-format
-msgid "Os preços de alguns {market} não foram encontrados. Deseja atualizá-los manualmente? [S/N] "
-msgstr "Les prix de quelques {market} n'ont pas été trouvés. Les saisir à la main ? [O/N] "
-
-#: app/controllers/window_update.py main.py
-msgid "Os preços obtidos até aqui foram salvos."
-msgstr "Les prix obtenus jusqu'ici ont été enregistrés."
-
-#: app/views/window.py
-msgid "Os preços recentes são mantidos."
-msgstr "Les prix récents sont conservés."
-
-#: app/views/window.py
-msgid ""
-"Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, mouse no canto superior "
-"esquerdo da tela, clicar em outra janela ou o botão Parar."
-msgstr ""
-"Les prix sont lus dans le jeu quand vous cliquez sur la fenêtre de Dofus. Pour arrêter : touche F8, souris dans le "
-"coin supérieur gauche de l'écran, clic sur une autre fenêtre ou bouton Arrêter."
-
-#: app/views/window.py
-msgid "Os recursos sem preço não foram listados"
-msgstr "Les ressources sans prix n'ont pas été listées"
-
-#: app/views/window.py
-msgid "Outras ordenações; para ordenar por uma coluna, clique no título dela"
-msgstr "Autres tris ; pour trier selon une colonne, cliquez sur son titre"
-
-#: app/services/automation.py
-#, python-brace-format
-msgid "Para interromper: tecla {key}, mouse no canto superior esquerdo da tela"
-msgstr "Pour arrêter : touche {key}, souris dans le coin supérieur gauche de l'écran"
-
-#: app/views/window.py
-msgid "Parando a atualização…"
-msgstr "Arrêt de la mise à jour…"
-
-#: app/views/window.py
-msgid "Parar"
-msgstr "Arrêter"
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid ""
-"Pode ser que a profissão selecionada ({profession}) seja incorreta para este item. Neste caso, volte e tente "
-"novamente."
-msgstr ""
-"Le métier choisi ({profession}) n'est peut-être pas le bon pour cet objet. Dans ce cas, revenez en arrière et "
-"réessayez."
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "Por favor, informe um intervalo válido entre {low}-{high}, onde começo ≤ fim."
-msgstr "Veuillez indiquer une plage valide entre {low}-{high}, où début ≤ fin."
-
-#: app/views/terminal_options.py
-msgid "Preço"
-msgstr "Prix"
-
-#: app/views/ui.py
-msgid "Preço (vazio para pular): "
-msgstr "Prix (vide pour passer) : "
-
-#: app/views/render.py
-#, python-brace-format
-msgid "Preço de Venda: {price}"
-msgstr "Prix de vente : {price}"
-
-#: app/controllers/updates.py app/views/resource_table.py
-msgid "Preço de compra"
-msgstr "Prix d'achat"
-
 #: app/views/price_dialogs.py
 #, python-brace-format
-msgid "Preço de compra de {0}"
-msgstr "Prix d'achat de {0}"
-
-#: app/views/window.py
-msgid "Preço de compra dos recursos selecionados (ou clique duas vezes no recurso)"
-msgstr "Prix d'achat des ressources sélectionnées (ou double-cliquez sur la ressource)"
-
-#: app/views/price_dialogs.py
-msgid "Preço de compra por unidade"
-msgstr "Prix d'achat à l'unité"
-
-#: app/controllers/updates.py app/models/ranking.py app/views/ranking_table.py
-msgid "Preço de venda"
-msgstr "Prix de vente"
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Preço de venda de {0}"
-msgstr "Prix de vente de {0}"
-
-#: app/views/window.py
-msgid "Preço de venda do item e preços dos ingredientes (ou clique duas vezes no item)"
-msgstr "Prix de vente de l'objet et prix des ingrédients (ou double-cliquez sur l'objet)"
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Preço inválido para {0}: informe um inteiro positivo (ex.: {1}) ou deixe vazio para manter o preço atual."
-msgstr "Prix invalide pour {0} : indiquez un entier positif (ex. : {1}) ou laissez vide pour garder le prix actuel."
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "Preço inválido: informe um inteiro positivo (ex.: {example}) ou deixe vazio para pular."
-msgstr "Prix invalide : indiquez un entier positif (ex. : {example}) ou laissez vide pour passer."
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Preços de compra de {0} recursos"
-msgstr "Prix d'achat de {0} ressources"
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Preços de {0}"
+msgid "Prices of {0}"
 msgstr "Prix de {0}"
 
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
-msgid "Preços de {0} convertidos, menos {1} que não puderam ser copiados:"
+msgid "Prices of {0} converted, except {1} that could not be copied:"
 msgstr "Prix de {0} convertis, sauf {1} qui n'ont pas pu être copiés :"
 
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
-msgid "Preços de {0} convertidos."
+msgid "Prices of {0} converted."
 msgstr "Prix de {0} convertis."
 
 #: app/views/window.py
-msgid "Profissão"
+msgid "Profession"
 msgstr "Métier"
 
+#: app/models/ranking.py app/views/ranking_table.py
+msgid "Profit"
+msgstr "Bénéfice"
+
+#: app/models/ranking.py
+msgid "Profit*XP"
+msgstr "Bénéfice*XP"
+
+#: app/views/render.py
+#, python-brace-format
+msgid "Profit: {incomplete} (missing: {missing})"
+msgstr "Bénéfice : {incomplete} (manquant : {missing})"
+
+#: app/views/render.py
+#, python-brace-format
+msgid "Profit: {profit} Kamas"
+msgstr "Bénéfice : {profit} kamas"
+
+#: app/views/render.py
+#, python-brace-format
+msgid "Profit: {profit} Kamas (ROI: {roi}%)"
+msgstr "Bénéfice : {profit} kamas (ROI : {roi} %)"
+
 #: app/views/window.py
-msgid "Pronto"
-msgstr "Prêt"
+msgid "Program language"
+msgstr "Langue du programme"
 
-#: app/views/terminal_update.py
+#: main.py
 #, python-brace-format
-msgid "Pronto para iniciar a extração de preços dos {market}? [Entre com s/S] "
-msgstr "Prêt à lire les prix des {market} ? [Tapez o/O] "
+msgid "Program language: {language}"
+msgstr "Langue du programme : {language}"
+
+#: app/views/window.py main.py
+#, python-brace-format
+msgid "Program language: {language}."
+msgstr "Langue du programme : {language}."
 
 #: app/views/terminal_options.py
 #, python-brace-format
-msgid "Qual é seu nível de {profession}? "
-msgstr "Quel est votre niveau de {profession} ? "
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Quantidades (separadas por espaço) de recursos da receita de [{item}]: "
+msgid "Quantities (separated by spaces) of the resources of the recipe of [{item}]: "
 msgstr "Quantités (séparées par des espaces) des ressources de la recette de [{item}] : "
+
+#: main.py
+msgid "Quit"
+msgstr "Quitter"
 
 #: app/views/ranking_table.py
 msgid "ROI"
 msgstr "ROI"
 
 #: app/views/window.py
-msgid "Recarregar"
-msgstr "Recharger"
+#, python-brace-format
+msgid "Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}"
+msgstr "Classés : {0} · Calcul incomplet : {1} · Niveau inconnu : {2}"
 
-#: app/services/game_api.py app/views/window.py
-msgid "Receitas atualizadas pela API."
-msgstr "Recettes mises à jour depuis l'API."
+#: app/views/ranking_table.py
+msgid "Ranking"
+msgstr "Classement"
 
-#: app/views/resource_table.py
-msgid "Recurso"
-msgstr "Ressource"
+#: app/views/terminal_conversion.py app/views/window.py
+msgid "Read or type these prices again. They are still in the old files, in data/servers/."
+msgstr "Relisez ou saisissez à nouveau ces prix. Ils restent dans les anciens fichiers, dans data/servers/."
 
 #: app/views/window.py
-msgid "Recursos"
-msgstr "Ressources"
-
-#: app/views/terminal_options.py
-msgid "Recursos (\"[rec1] [rec2] [rec3] ...\") a serem atualizados: "
-msgstr "Ressources (\"[res1] [res2] [res3] ...\") à mettre à jour : "
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Recursos (\"[rec1] [rec2] [rec3] ...\") da receita de [{item}]: "
-msgstr "Ressources (\"[res1] [res2] [res3] ...\") de la recette de [{item}] : "
+msgid "Read prices from the game automatically"
+msgstr "Lire les prix dans le jeu automatiquement"
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Reler o preço de compra de {0} recurso(s) selecionado(s), mesmo os recentes?"
+msgid "Read the buy price of {0} selected resource(s) again, even recent ones?"
 msgstr "Relire le prix d'achat de {0} ressource(s) sélectionnée(s), même les récents ?"
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Reler o preço de venda de {0} item(ns) selecionado(s), mesmo os recentes?"
+msgid "Read the sell price of {0} selected item(s) again, even recent ones?"
 msgstr "Relire le prix de vente de {0} objet(s) sélectionné(s), même les récents ?"
 
-#: main.py
-msgid "Reler preços de compra de recursos"
-msgstr "Relire les prix d'achat des ressources"
-
-#: main.py
-msgid "Reler preços de venda de itens"
-msgstr "Relire les prix de vente des objets"
+#: app/controllers/updates.py
+#, python-brace-format
+msgid ""
+"Reading the {market} market stopped: {reason}.\n"
+"Prices read and saved before the stop: {saved}.\n"
+"Come back to the computer to continue."
+msgstr ""
+"La lecture de l'hôtel de vente des {market} s'est arrêtée : {reason}.\n"
+"Prix lus et enregistrés avant l'arrêt : {saved}.\n"
+"Revenez à l'ordinateur pour continuer."
 
 #: app/views/window.py
-msgid "Reler preços selecionados"
-msgstr "Relire les prix sélectionnés"
+msgid "Reads the buy price of the selected resources again, even recent ones"
+msgstr "Relit le prix d'achat des ressources sélectionnées, même les récents"
 
 #: app/views/window.py
-msgid "Remover o servidor escolhido da lista; os preços dele não são apagados"
-msgstr "Retirer le serveur choisi de la liste ; ses prix ne sont pas supprimés"
+msgid "Reads the files again, after updating prices in the terminal"
+msgstr "Relit les fichiers, après une mise à jour des prix dans le terminal"
+
+#: app/views/window.py
+msgid "Reads the sell price of the selected items again, even recent ones"
+msgstr "Relit le prix de vente des objets sélectionnés, même les récents"
+
+#: app/views/window.py
+msgid "Ready"
+msgstr "Prêt"
+
+#: app/views/terminal_update.py
+#, python-brace-format
+msgid "Ready to start reading the {market} prices? [Enter y/Y] "
+msgstr "Prêt à lire les prix des {market} ? [Tapez o/O] "
+
+#: app/views/window.py
+msgid "Recent prices are kept."
+msgstr "Les prix récents sont conservés."
+
+#: app/services/game_api.py app/views/window.py
+msgid "Recipes updated from the API."
+msgstr "Recettes mises à jour depuis l'API."
+
+#: app/views/window.py
+msgid "Reload"
+msgstr "Recharger"
 
 #: app/views/window.py main.py
-msgid "Remover servidor"
+msgid "Remove server"
 msgstr "Retirer un serveur"
 
 #: app/views/window.py
+msgid "Remove the chosen server from the list; its prices are not deleted"
+msgstr "Retirer le serveur choisi de la liste ; ses prix ne sont pas supprimés"
+
+#: app/views/window.py
 #, python-brace-format
-msgid "Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for adicionado de novo."
+msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again."
 msgstr ""
 "Retirer {0} de la liste ? Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à "
 "nouveau."
 
 #: main.py
 #, python-brace-format
-msgid ""
-"Remover {0} da lista? Os preços dele não são apagados: continuam em {1}, e voltam se ele for adicionado de novo. "
-"[S/N] "
+msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again. [Y/N] "
 msgstr ""
 "Retirer {0} de la liste ? Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à "
 "nouveau. [O/N] "
 
-#: app/views/ui.py
-msgid "Responda S (sim) ou N (não)."
-msgstr "Répondez O (oui) ou N (non)."
+#: main.py
+msgid "Reread item sell prices"
+msgstr "Relire les prix de vente des objets"
+
+#: main.py
+msgid "Reread resource buy prices"
+msgstr "Relire les prix d'achat des ressources"
+
+#: app/views/window.py
+msgid "Reread selected prices"
+msgstr "Relire les prix sélectionnés"
+
+#: app/views/resource_table.py
+msgid "Resource"
+msgstr "Ressource"
+
+#: app/views/window.py
+msgid "Resources"
+msgstr "Ressources"
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "Resources (\"[res1] [res2] [res3] ...\") of the recipe of [{item}]: "
+msgstr "Ressources (\"[res1] [res2] [res3] ...\") de la recette de [{item}] : "
+
+#: app/views/terminal_options.py
+msgid "Resources (\"[res1] [res2] [res3] ...\") to update: "
+msgstr "Ressources (\"[res1] [res2] [res3] ...\") à mettre à jour : "
+
+#: app/views/window.py
+msgid "Resources without a price were not listed"
+msgstr "Les ressources sans prix n'ont pas été listées"
 
 #: app/models/ranking.py
-msgid "Retorno sobre investimento (ROI)"
+msgid "Return on investment (ROI)"
 msgstr "Retour sur investissement (ROI)"
 
 #: app/views/price_dialogs.py
-msgid "Salvar"
+msgid "Save"
 msgstr "Enregistrer"
 
 #: app/views/window.py
-msgid "Servidor"
+msgid "Search item"
+msgstr "Chercher un objet"
+
+#: app/views/window.py
+msgid "Search resource"
+msgstr "Chercher une ressource"
+
+#: main.py
+msgid "See resource prices"
+msgstr "Voir les prix des ressources"
+
+#: main.py
+msgid "See the item ranking"
+msgstr "Voir le classement des objets"
+
+#: app/controllers/updates.py app/models/ranking.py app/views/ranking_table.py
+msgid "Sell price"
+msgstr "Prix de vente"
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "Sell price of {0}"
+msgstr "Prix de vente de {0}"
+
+#: app/views/render.py
+#, python-brace-format
+msgid "Sell price: {price}"
+msgstr "Prix de vente : {price}"
+
+#: app/views/window.py
+msgid "Server"
 msgstr "Serveur"
+
+#: app/views/window.py
+msgid "Server name:"
+msgstr "Nom du serveur :"
 
 #: app/views/window.py main.py
 #, python-brace-format
-msgid "Servidor {0} adicionado."
+msgid "Server {0} added."
 msgstr "Serveur {0} ajouté."
 
 #: app/views/window.py main.py
 #, python-brace-format
-msgid "Servidor {0} removido da lista."
+msgid "Server {0} removed from the list."
 msgstr "Serveur {0} retiré de la liste."
 
+#: app/models/english_names.py
+#, python-brace-format
+msgid ""
+"Some data files exist under both their old name and their new one:\n"
+"{files}\n"
+"An older version of the program was opened after this one. Keep one file of each pair (the most recent) and delete "
+"the other, then open the program again. No file was changed."
+msgstr ""
+"Certains fichiers de données existent sous leur ancien nom et sous le nouveau :\n"
+"{files}\n"
+"Une version précédente du programme a été ouverte après celle-ci. Gardez un fichier de chaque paire (le plus récent) "
+"et supprimez l'autre, puis rouvrez le programme. Aucun fichier n'a été modifié."
+
 #: app/views/window.py
-msgid "Seu nível na profissão"
-msgstr "Votre niveau dans le métier"
+msgid "Sort by"
+msgstr "Trier par"
+
+#: app/controllers/window_update.py app/views/terminal_update.py
+msgid "Starting to read the prices of craftable items."
+msgstr "Début de la lecture des prix des objets craftables."
+
+#: app/controllers/window_update.py app/views/terminal_update.py
+msgid "Starting to read the prices of resources for crafting."
+msgstr "Début de la lecture des prix des ressources pour le craft."
+
+#: app/views/window.py
+msgid "Stop"
+msgstr "Arrêter"
+
+#: app/views/window.py
+msgid "Stopping the update…"
+msgstr "Arrêt de la mise à jour…"
 
 #: app/services/desktop.py
-msgid "Tesseract OCR não encontrado (instale-o e verifique se está no PATH)"
+msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
 msgstr "Tesseract OCR introuvable (installez-le et vérifiez qu'il est dans le PATH)"
 
-#: app/views/window.py
-msgid "Todos os itens da profissão"
-msgstr "Tous les objets du métier"
+#: app/views/terminal_conversion.py app/views/window.py
+#, python-brace-format
+msgid ""
+"The backup could not be made: {0}\n"
+"No price was converted. Nothing was changed."
+msgstr ""
+"Impossible de faire la sauvegarde : {0}\n"
+"Aucun prix n'a été converti. Rien n'a été modifié."
+
+#: app/models/backup.py
+#, python-brace-format
+msgid "The backup's destination already exists and will not be overwritten: {path}"
+msgstr "La destination de la sauvegarde existe déjà et ne sera pas écrasée : {path}"
+
+#: app/models/backup.py
+#, python-brace-format
+msgid "The backup's destination cannot be inside the repository: {path}"
+msgstr "La destination de la sauvegarde ne peut pas être dans le dépôt : {path}"
+
+#: app/views/update_log.py
+#, python-brace-format
+msgid "The blacklist holds some {0}: their prices are typed."
+msgstr "La liste noire contient des {0} : leurs prix sont saisis."
+
+#: app/views/refresh_cli.py
+#, python-brace-format
+msgid "The blacklist holds some {market}: their prices must be typed."
+msgstr "La liste noire contient des {market} : leurs prix doivent être saisis."
+
+#: app/models/backup.py
+#, python-brace-format
+msgid "The check of the copied file failed: {path}"
+msgstr "Échec de la vérification du fichier copié : {path}"
 
 #: app/views/window.py
-msgid "Todos os recursos"
-msgstr "Toutes les ressources"
+#, python-brace-format
+msgid "The choice was not saved for next time: {0}"
+msgstr "Le choix n'a pas été enregistré pour les prochaines fois : {0}"
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "The chosen profession ({profession}) may be wrong for this item. If so, go back and try again."
+msgstr ""
+"Le métier choisi ({profession}) n'est peut-être pas le bon pour cet objet. Dans ce cas, revenez en arrière et "
+"réessayez."
+
+#: app/views/window.py
+msgid "The data was not loaded"
+msgstr "Les données n'ont pas été chargées"
+
+#: app/views/terminal_options.py
+msgid ""
+"The game's catalogue has not been downloaded yet, and names are looked up in it. Open the program with internet "
+"access to download it."
+msgstr ""
+"Le catalogue du jeu n'a pas encore été téléchargé, et les noms y sont cherchés. Ouvrez le programme avec un accès à "
+"internet pour le télécharger."
+
+#: app/views/window.py
+msgid "The item's sell price and its ingredients' prices (or double-click the item)"
+msgstr "Prix de vente de l'objet et prix des ingrédients (ou double-cliquez sur l'objet)"
+
+#: app/views/window.py
+msgid "The language change was interrupted"
+msgstr "Le changement de langue a été interrompu"
+
+#: app/views/window.py
+msgid "The language of the program's texts; the game's does not change"
+msgstr "La langue des textes du programme ; celle du jeu ne change pas"
+
+#: app/views/window.py
+msgid "The language you play in: the item names are downloaded in it. The prices are kept"
+msgstr "La langue dans laquelle vous jouez : les noms des objets sont téléchargés dans celle-ci. Les prix sont conservés"
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "The name could not be copied to the clipboard: {0}"
+msgstr "Impossible de copier le nom dans le presse-papiers : {0}"
+
+#: app/models/servers.py
+#, python-brace-format
+msgid "The name {0} cannot be used: Windows reserves it."
+msgstr "Le nom {0} ne peut pas être utilisé : Windows le réserve."
+
+#: app/views/window.py
+#, python-brace-format
+msgid ""
+"The names in {0} have not been downloaded yet: they come with the next recipe update, when starting with internet. "
+"The language stays {1}."
+msgstr ""
+"Les noms en {0} n'ont pas encore été téléchargés : ils viendront avec la prochaine mise à jour des recettes, au "
+"lancement avec internet. La langue reste {1}."
 
 #: main.py
-msgid "Ver classificação de itens"
-msgstr "Voir le classement des objets"
+#, python-brace-format
+msgid ""
+"The names in {language} have not been downloaded yet: they come with the next recipe update, when starting with "
+"internet. The language stays {current}."
+msgstr ""
+"Les noms en {language} n'ont pas encore été téléchargés : ils viendront avec la prochaine mise à jour des recettes, "
+"au lancement avec internet. La langue reste {current}."
 
-#: main.py
-msgid "Ver preços de recursos"
-msgstr "Voir les prix des ressources"
+#: app/controllers/servers.py app/views/window.py main.py
+msgid "The only server on the list cannot be removed."
+msgstr "Le seul serveur de la liste ne peut pas être retiré."
 
-#: app/views/terminal_options.py app/views/ui.py main.py
-msgid "Voltar"
-msgstr "Retour"
+#: app/views/window.py
+msgid "The price conversion was interrupted"
+msgstr "La conversion des prix a été interrompue"
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid ""
+"The price of {0} could not be saved. The file below was not changed.\n"
+"File: {1}\n"
+"Problem: {2}\n"
+"Fix the file or restore it from a backup (scripts/backup_data.py)."
+msgstr ""
+"Impossible d'enregistrer le prix de {0}. Le fichier ci-dessous n'a pas été modifié.\n"
+"Fichier : {1}\n"
+"Problème : {2}\n"
+"Corrigez le fichier ou restaurez-le depuis une sauvegarde (scripts/backup_data.py)."
+
+#: app/views/window.py
+msgid ""
+"The prices are read from the game when you click the Dofus window. To stop: the F8 key, the mouse in the top left "
+"corner of the screen, a click on another window, or the Stop button."
+msgstr ""
+"Les prix sont lus dans le jeu quand vous cliquez sur la fenêtre de Dofus. Pour arrêter : touche F8, souris dans le "
+"coin supérieur gauche de l'écran, clic sur une autre fenêtre ou bouton Arrêter."
+
+#: app/views/window.py
+msgid "The prices could not be converted: an unexpected error. The conversion will be tried again next time."
+msgstr "Impossible de convertir les prix : erreur inattendue. La conversion sera retentée la prochaine fois."
+
+#: app/views/terminal_conversion.py app/views/window.py
+#, python-brace-format
+msgid "The prices could not be converted: {0}. The conversion will be tried again next time."
+msgstr "Impossible de convertir les prix : {0}. La conversion sera retentée la prochaine fois."
+
+#: app/controllers/window_update.py main.py
+msgid "The prices obtained so far were saved."
+msgstr "Les prix obtenus jusqu'ici ont été enregistrés."
+
+#: app/views/terminal_options.py
+msgid "The prices of some resources were not found. Type them by hand? [Y/N] "
+msgstr "Le prix de quelques ressources n'a pas été trouvé. Les saisir à la main ? [O/N] "
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The prices of some {0} were not read. Type them?"
+msgstr "Les prix de quelques {0} n'ont pas été lus. Les saisir ?"
 
 #: app/views/terminal_update.py
 #, python-brace-format
-msgid "Vá para o mercado de {market}."
-msgstr "Allez à l'hôtel de vente des {market}."
+msgid "The prices of some {market} were not found. Type them by hand? [Y/N] "
+msgstr "Les prix de quelques {market} n'ont pas été trouvés. Les saisir à la main ? [O/N] "
 
-#: app/models/config.py
+#: app/views/window.py
+msgid "The program says which market to open in the game."
+msgstr "Le programme indique quel hôtel de vente ouvrir dans le jeu."
+
+#: app/models/path_utils.py
 #, python-brace-format
-msgid "YAML inválido ({error})"
-msgstr "YAML invalide ({error})"
+msgid ""
+"The program's data now lives in the data/ folder (it was in app/ before), but there is still data in the old place:\n"
+"{folders}\n"
+"Move each of these folders to data/ (for example, app/servers to data/servers) and open the program again. No file "
+"was changed. If you like, make a backup first: python scripts/backup_data.py"
+msgstr ""
+"Les données du programme sont désormais dans le dossier data/ (auparavant dans app/), mais il reste des données à "
+"l'ancien emplacement :\n"
+"{folders}\n"
+"Déplacez chacun de ces dossiers dans data/ (par exemple, app/servers vers data/servers) et rouvrez le programme. "
+"Aucun fichier n'a été modifié. Si vous le souhaitez, faites d'abord une sauvegarde : python scripts/backup_data.py"
+
+#: app/views/window.py
+msgid "The progress of price updates shows here."
+msgstr "L'avancement des mises à jour des prix s'affiche ici."
+
+#: app/views/ui.py
+msgid "The quantities must be whole numbers greater than zero."
+msgstr "Les quantités doivent être des nombres entiers supérieurs à zéro."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "The recipe of [{item}] is missing. Its recipe must be added."
+msgstr "La recette de [{item}] manque. Il faut ajouter sa recette."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "The recipe of {item} is missing. Its recipe must be added."
+msgstr "La recette de {item} manque. Il faut ajouter sa recette."
+
+#: app/views/window.py
+msgid "The recipe update was interrupted"
+msgstr "La mise à jour des recettes a été interrompue"
+
+#: app/views/window.py
+msgid "The recipes could not be updated: an unexpected error. The local data was kept and will be used."
+msgstr ""
+"Impossible de mettre à jour les recettes : erreur inattendue. Les données locales ont été conservées et seront "
+"utilisées."
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The server list was not saved: {0}"
+msgstr "La liste des serveurs n'a pas été enregistrée : {0}"
+
+#: app/views/window.py
+msgid "The update did not start"
+msgstr "La mise à jour n'a pas commencé"
+
+#: app/controllers/window_update.py
+msgid "The update was interrupted"
+msgstr "La mise à jour a été interrompue"
+
+#: app/views/window.py
+msgid "The window closes when the price conversion ends."
+msgstr "La fenêtre se ferme à la fin de la conversion des prix."
+
+#: app/views/window.py
+msgid "The window closes when the recipe update ends."
+msgstr "La fenêtre se ferme à la fin de la mise à jour des recettes."
+
+#: app/views/window.py
+msgid "The window was not opened"
+msgstr "La fenêtre n'a pas été ouverte"
+
+#: app/views/window.py
+msgid "Then click the Dofus window: the reading starts."
+msgstr "Puis cliquez sur la fenêtre de Dofus : la lecture commence."
+
+#: app/views/window.py
+#, python-brace-format
+msgid "There are no {0} items of level {1}-{2}."
+msgstr "Il n'y a pas d'objets de {0} de niveau {1}-{2}."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "There are no {profession} items of level {first}-{last}."
+msgstr "Il n'y a pas d'objets de {profession} de niveau {first}-{last}."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "There are {count} {profession} items of level {first}-{last}."
+msgstr "Il y a {count} objets de {profession} de niveau {first}-{last}."
+
+#: app/services/automation.py
+#, python-brace-format
+msgid "To stop: the {key} key, the mouse in the top left corner of the screen"
+msgstr "Pour arrêter : touche {key}, souris dans le coin supérieur gauche de l'écran"
+
+#: app/views/price_dialogs.py
+msgid "Type the prices. Empty keeps the current price. Each field copies the name for the market's search."
+msgstr "Saisissez les prix. Vide garde le prix actuel. Chaque champ copie le nom pour la recherche de l'hôtel de vente."
+
+#: app/views/ranking_table.py
+msgid "Unknown level (not ranked, not filtered by level)"
+msgstr "Niveau inconnu (hors classement et hors filtre de niveau)"
+
+#: app/controllers/window_update.py
+msgid "Update finished."
+msgstr "Mise à jour terminée."
+
+#: app/controllers/window_update.py
+#, python-brace-format
+msgid "Update interrupted by an error. {0}"
+msgstr "Mise à jour interrompue par une erreur. {0}"
+
+#: app/controllers/window_update.py
+#, python-brace-format
+msgid "Update interrupted. {0}"
+msgstr "Mise à jour interrompue. {0}"
+
+#: app/views/window.py
+msgid "Update prices"
+msgstr "Mettre à jour les prix"
+
+#: main.py
+msgid "Update prices and work out profits"
+msgstr "Mettre à jour les prix et calculer les bénéfices"
+
+#: app/views/window.py
+msgid "Update prices…"
+msgstr "Mettre à jour les prix…"
+
+#: app/views/window.py
+msgid "Update selected"
+msgstr "Mettre à jour la sélection"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the buy prices of {0} listed resource(s)?"
+msgstr "Mettre à jour les prix d'achat de {0} ressource(s) listée(s) ?"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the prices of {0} selected item(s) and of their ingredients?"
+msgstr "Mettre à jour les prix de {0} objet(s) sélectionné(s) et de leurs ingrédients ?"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
+msgstr "Mettre à jour les prix de {0} objets de {1} de niveau {2}-{3} et de leurs ingrédients ?"
+
+#: app/views/window.py
+msgid "Updates the buy prices of the resources listed; recent ones are kept"
+msgstr "Met à jour les prix d'achat des ressources listées ; les récents sont conservés"
+
+#: app/views/window.py
+msgid "Updates the prices of the profession's items at the chosen levels, and of their ingredients"
+msgstr "Met à jour les prix des objets du métier aux niveaux choisis, et de leurs ingrédients"
+
+#: app/views/window.py
+msgid "Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept"
+msgstr "Met à jour le prix de vente des objets sélectionnés et les prix de leurs ingrédients ; les récents sont conservés"
+
+#: app/services/game_api.py
+msgid "Updating the recipes from the API."
+msgstr "Mise à jour des recettes depuis l'API."
+
+#: app/views/window.py
+msgid "Updating the recipes from the API…"
+msgstr "Mise à jour des recettes depuis l'API…"
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "Waiting for you to open the {market} market in the game."
+msgstr "En attente : ouvrez l'hôtel de vente des {market} dans le jeu."
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "Waiting for you to type {n} price."
+msgid_plural "Waiting for you to type {n} prices."
+msgstr[0] "En attente : saisissez {n} prix."
+msgstr[1] "En attente : saisissez {n} prix."
+msgstr[2] "En attente : saisissez {n} prix."
+
+#: app/views/terminal_update.py
+msgid ""
+"Warning: on this system the window in focus cannot be checked (on Wayland, for example).\n"
+"The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
+" top left corner of the screen."
+msgstr ""
+"Attention : sur ce système, impossible de vérifier quelle fenêtre a le focus (sous Wayland, par exemple).\n"
+"L'automatisation enverra clics et touches à la fenêtre qui a le focus. Pour l'arrêter : touche F8, ou souris dans le "
+"coin supérieur gauche de l'écran."
+
+#: app/views/window.py
+#, python-brace-format
+msgid ""
+"Warning: the recipes could not be updated from the API: {0}.\n"
+"The local data was kept and will be used. It will be tried again next time the program starts."
+msgstr ""
+"Attention : impossible de mettre à jour les recettes depuis l'API : {0}.\n"
+"Les données locales ont été conservées et seront utilisées. Une nouvelle tentative aura lieu au prochain lancement."
+
+#: main.py
+#, python-brace-format
+msgid ""
+"Warning: the recipes could not be updated from the API: {error}.\n"
+"The local data was kept and will be used. It will be tried again next time the program starts."
+msgstr ""
+"Attention : impossible de mettre à jour les recettes depuis l'API : {error}.\n"
+"Les données locales ont été conservées et seront utilisées. Une nouvelle tentative aura lieu au prochain lancement."
+
+#: app/services/automation.py
+#, python-brace-format
+msgid "Warning: the {key} key cannot be watched on this system."
+msgstr "Attention : la touche {key} ne peut pas être surveillée sur ce système."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "What is your {profession} level? "
+msgstr "Quel est votre niveau de {profession} ? "
+
+#: app/views/ui.py
+msgid "Write each name in square brackets, for example: [Sword] [Axe]."
+msgstr "Écrivez chaque nom entre crochets, par exemple : [Épée] [Hache]."
+
+#: app/views/window.py
+msgid "Your level in the profession"
+msgstr "Votre niveau dans le métier"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "[{key}]: esperado o id numérico de um item"
+msgid "[{key}]: expected an item's numeric id"
 msgstr "[{key}] : identifiant numérique d'un objet attendu"
 
 #: app/views/terminal_options.py
 #, python-brace-format
-msgid "[{name}] está no catálogo como [{found}]."
+msgid "[{name}] is in the catalogue as [{found}]."
 msgstr "[{name}] est dans le catalogue sous le nom [{found}]."
 
 #: app/views/terminal_options.py
 #, python-brace-format
-msgid "[{name}] não está no catálogo do jogo: confira o nome. Ignorado."
+msgid "[{name}] is not in the game's catalogue: check the name. Skipped."
 msgstr "[{name}] n'est pas dans le catalogue du jeu : vérifiez le nom. Ignoré."
 
 #: app/views/terminal_options.py
 #, python-brace-format
-msgid "[{name}] é o nome de {count} itens. Qual deles?"
+msgid "[{name}] is the name of {count} items. Which one?"
 msgstr "[{name}] est le nom de {count} objets. Lequel ?"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "[{name}].{key}: esperado {expected}, encontrado {value}"
+msgid "[{name}].{key}: expected {expected}, found {value}"
 msgstr "[{name}].{key} : {expected} attendu, trouvé {value}"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "[{name}]: campo '{key}' ausente"
-msgstr "[{name}] : champ '{key}' absent"
+msgid "[{name}]: expected an object, found {kind}"
+msgstr "[{name}] : objet attendu, trouvé {kind}"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "[{name}]: esperado um objeto, encontrado {kind}"
-msgstr "[{name}] : objet attendu, trouvé {kind}"
+msgid "[{name}]: field '{key}' missing"
+msgstr "[{name}] : champ '{key}' absent"
 
-#: app/views/window.py
-msgid "a"
-msgstr "à"
-
-#: app/services/game_api.py
-msgid "a API não retornou nenhuma receita reconhecível"
-msgstr "l'API n'a renvoyé aucune recette reconnaissable"
-
-#: app/services/auto.py
-msgid "a busca não encontrou nenhum item"
-msgstr "la recherche n'a trouvé aucun objet"
-
-#: app/services/auto.py
-msgid "a janela de preços do item não abriu"
-msgstr "la fenêtre des prix de l'objet ne s'est pas ouverte"
-
-#: app/services/automation.py
+#: app/views/ui.py
 #, python-brace-format
-msgid "a janela do Dofus não recebeu o foco em {seconds} s"
-msgstr "la fenêtre de Dofus n'a pas reçu le focus en {seconds} s"
+msgid "a whole number between {low} and {high}"
+msgstr "un nombre entier entre {low} et {high}"
 
-#: app/services/automation.py
-msgid "a janela do Dofus perdeu o foco"
-msgstr "la fenêtre de Dofus a perdu le focus"
-
-#: app/models/professions.py
-msgid "alfaiate"
-msgstr "tailleur"
+#: app/views/ui.py
+#, python-brace-format
+msgid "a whole number from {low} up"
+msgstr "un nombre entier à partir de {low}"
 
 #: app/models/professions.py
-msgid "alquimista"
+msgid "alchemist"
 msgstr "alchimiste"
 
-#: app/models/config.py
-msgid "arquivo de configuração não encontrado"
-msgstr "fichier de configuration introuvable"
-
-#: app/models/config.py
-msgid ""
-"as notificações agora vão para o celular pelo ntfy, não por e-mail: troque 'recipients' (e 'sender') por 'topic' "
-"(veja config/local.example.yaml)"
-msgstr ""
-"les notifications vont désormais au téléphone par ntfy, et non par e-mail : remplacez 'recipients' (et 'sender') par "
-"'topic' (voir config/local.example.yaml)"
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "atual: {0}"
-msgstr "actuel : {0}"
-
-#: app/views/terminal_conversion.py app/views/window.py
-msgid "baixar o catálogo de itens do jogo pela API (é preciso estar conectado à internet);"
-msgstr "télécharger le catalogue des objets du jeu depuis l'API (une connexion à internet est nécessaire) ;"
+#: app/controllers/updates.py
+msgid "an unexpected error (see the message on the computer)"
+msgstr "une erreur inattendue (voir le message sur l'ordinateur)"
 
 #: app/models/professions.py
-msgid "caçador"
-msgstr "chasseur"
+msgid "artificer"
+msgstr "façonneur"
+
+#: app/models/professions.py
+msgid "carver"
+msgstr "sculpteur"
+
+#: app/services/desktop.py
+#, python-brace-format
+msgid "clipboard unavailable ({kind}). On Linux xclip, xsel or wl-clipboard is needed"
+msgstr "presse-papiers indisponible ({kind}). Sous Linux, xclip, xsel ou wl-clipboard est nécessaire"
+
+#: app/services/clipboard.py
+msgid ""
+"clipboard: on Wayland the game (XWayland) pastes text only from the X clipboard. Install xclip (Fedora: sudo dnf "
+"install xclip)"
+msgstr ""
+"presse-papiers : sous Wayland, le jeu (XWayland) ne colle que le texte du presse-papiers X. Installez xclip (Fedora :"
+" sudo dnf install xclip)"
+
+#: app/models/config.py
+msgid "configuration file not found"
+msgstr "fichier de configuration introuvable"
 
 #: app/models/dofus_types.py
-msgid "consumíveis"
+msgid "consumables"
 msgstr "consommables"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "conteúdo com estrutura inesperada: {detail}"
+msgid "content with an unexpected structure: {detail}"
 msgstr "contenu à la structure inattendue : {detail}"
 
 #: app/views/terminal_conversion.py app/views/window.py
-msgid "copiar os preços para data/prices/. Os arquivos antigos, em data/servers/, não são alterados nem apagados."
+msgid "copy the prices to data/prices/. The old files, in data/servers/, are neither changed nor deleted."
 msgstr "copier les prix dans data/prices/. Les anciens fichiers, dans data/servers/, ne sont ni modifiés ni supprimés."
 
-#: app/views/render.py
-msgid "cálculo incompleto"
-msgstr "calcul incomplet"
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "craftable {market}"
+msgstr "{market} craftables"
 
-#: app/models/io_utils.py
-msgid "data ISO 8601"
-msgstr "date ISO 8601"
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "current: {0}"
+msgstr "actuel : {0}"
 
-#: app/views/ranking_table.py app/views/render.py
-msgid "desconhecido"
-msgstr "inconnu"
-
-#: main.py
-msgid "desligada"
-msgstr "désactivée"
+#: app/views/terminal_conversion.py app/views/window.py
+msgid "download the game's item catalogue from the API (an internet connection is needed);"
+msgstr "télécharger le catalogue des objets du jeu depuis l'API (une connexion à internet est nécessaire) ;"
 
 #: app/models/dofus_types.py
-msgid "equipamentos"
+msgid "equipment"
 msgstr "équipements"
 
 #. the three markets as the files write them: keep the three words in English
 #: app/models/io_utils.py
-msgid "equipment ou resources ou consumables"
+msgid "equipment or resources or consumables"
 msgstr "equipment ou resources ou consumables"
-
-#: app/models/professions.py
-msgid "escultor"
-msgstr "sculpteur"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "esperado um mapeamento YAML, encontrado {kind}"
-msgstr "dictionnaire YAML attendu, trouvé {kind}"
 
 #: app/models/io_utils.py
 #, python-brace-format
-msgid "esperado um objeto JSON, encontrado {kind}"
+msgid "expected a JSON object, found {kind}"
 msgstr "objet JSON attendu, trouvé {kind}"
 
-#: app/models/professions.py
-msgid "fabricante"
-msgstr "façonneur"
+#: app/models/config.py
+#, python-brace-format
+msgid "expected a YAML mapping, found {kind}"
+msgstr "dictionnaire YAML attendu, trouvé {kind}"
 
 #: app/services/game_api.py
 #, python-brace-format
-msgid "falha ao baixar {category} ({kind}: {error})"
+msgid "failed to download {category} ({kind}: {error})"
 msgstr "échec du téléchargement de {category} ({kind} : {error})"
 
 #: app/models/professions.py
-msgid "faz-tudo"
+msgid "farmer"
+msgstr "paysan"
+
+#: app/models/professions.py
+msgid "fisherman"
+msgstr "pêcheur"
+
+#: app/models/professions.py
+msgid "handyman"
 msgstr "bricoleur"
 
 #: app/models/professions.py
-msgid "fazendeiro"
-msgstr "paysan"
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid "fazer um backup dos seus dados em {0};"
-msgstr "faire une sauvegarde de vos données dans {0} ;"
-
-#: app/models/professions.py
-msgid "ferreiro"
-msgstr "forgeron"
+msgid "hunter"
+msgstr "chasseur"
 
 #: app/views/terminal_options.py
 #, python-brace-format
@@ -1487,57 +1456,59 @@ msgid "id {id}"
 msgstr "id {id}"
 
 #: app/views/ranking_table.py
-msgid "incompleto"
+msgid "incomplete"
 msgstr "incomplet"
 
-#: app/models/io_utils.py
-msgid "inteiro"
-msgstr "entier"
+#: app/views/render.py
+msgid "incomplete calculation"
+msgstr "calcul incomplet"
 
 #: app/views/price_dialogs.py
-msgid "inválido, não salvo"
+msgid "invalid, not saved"
 msgstr "invalide, non enregistré"
 
 #: app/services/market_reading.py
 #, python-brace-format
-msgid "item aberto: \"{title}\""
+msgid "item opened: \"{title}\""
 msgstr "objet ouvert : \"{title}\""
 
+#: app/services/market_reading.py
+msgid "item title unreadable"
+msgstr "titre de l'objet illisible"
+
 #: app/models/professions.py
-msgid "joalheiro"
+msgid "jeweller"
 msgstr "bijoutier"
 
-#: app/views/refresh_cli.py
-msgid "leitura suspeita (preço de um dígito sem confirmação de outro lote)"
-msgstr "lecture suspecte (prix à un chiffre sans confirmation par un autre lot)"
+#: app/models/game_items.py app/views/terminal_options.py
+#, python-brace-format
+msgid "level {level}"
+msgstr "niveau {level}"
 
 #: app/models/professions.py
-msgid "lenhador"
+msgid "lumberjack"
 msgstr "bûcheron"
 
-#: main.py
-msgid "ligada"
-msgstr "activée"
+#: app/views/terminal_conversion.py app/views/window.py
+#, python-brace-format
+msgid "make a backup of your data in {0};"
+msgstr "faire une sauvegarde de vos données dans {0} ;"
 
 #: app/services/auto.py
-msgid "mercado não encontrado na tela"
+msgid "market not found on screen"
 msgstr "hôtel de vente introuvable à l'écran"
 
 #: app/models/ranking.py
-msgid "min(Preço de Venda, Custo de Craft)"
+msgid "min(Sell price, Craft cost)"
 msgstr "min(Prix de vente, Coût de craft)"
 
 #: app/models/professions.py
-msgid "mineiro"
+msgid "miner"
 msgstr "mineur"
-
-#: app/services/automation.py
-msgid "mouse no canto superior esquerdo da tela"
-msgstr "souris dans le coin supérieur gauche de l'écran"
 
 #: app/services/desktop.py
 #, python-brace-format
-msgid "mouse, teclado ou captura de tela indisponíveis ({kind}: {error})"
+msgid "mouse, keyboard or screen capture unavailable ({kind}: {error})"
 msgstr "souris, clavier ou capture d'écran indisponibles ({kind} : {error})"
 
 #. the one letter typed to answer no, in lower case
@@ -1548,199 +1519,237 @@ msgstr "n"
 
 #: app/services/desktop.py
 msgid ""
-"nenhum servidor X disponível (DISPLAY não definido). Em Wayland a automação só funciona com XWayland; em Wayland puro"
-" informe os preços manualmente"
+"no X server available (DISPLAY not set). On Wayland the automation works only with XWayland; on pure Wayland type the"
+" prices by hand"
 msgstr ""
 "aucun serveur X disponible (DISPLAY non défini). Sous Wayland, l'automatisation ne fonctionne qu'avec XWayland ; sous"
 " Wayland pur, saisissez les prix à la main"
 
-#: app/services/auto.py
-msgid "nenhuma oferta em nenhum lote"
-msgstr "aucune offre dans aucun lot"
-
-#: app/views/refresh_cli.py app/views/update_log.py
-msgid "não encontrado"
-msgstr "non trouvé"
-
-#: app/views/refresh_cli.py app/views/update_log.py
-#, python-brace-format
-msgid "não encontrado ({reason})"
-msgstr "non trouvé ({reason})"
-
-#: app/models/io_utils.py
-#, python-brace-format
-msgid "não foi possível gravar o arquivo ({error})"
-msgstr "impossible d'écrire le fichier ({error})"
-
-#: app/models/config.py app/models/io_utils.py
-#, python-brace-format
-msgid "não foi possível ler o arquivo ({error})"
-msgstr "impossible de lire le fichier ({error})"
-
-#: app/views/price_dialogs.py
-msgid "não salvo"
-msgstr "non enregistré"
-
-#: app/services/automation.py
-msgid "não é possível verificar a janela em foco e o uso não foi confirmado"
-msgstr "impossible de vérifier la fenêtre qui a le focus, et l'utilisation n'a pas été confirmée"
-
-#: app/models/game_items.py app/views/terminal_options.py
-msgid "nível desconhecido"
-msgstr "niveau inconnu"
-
-#: app/models/game_items.py app/views/terminal_options.py
-#, python-brace-format
-msgid "nível {level}"
-msgstr "niveau {level}"
-
-#: app/models/io_utils.py
-msgid "número"
-msgstr "nombre"
-
-#: app/models/io_utils.py
-msgid "o arquivo está vazio (provavelmente uma gravação interrompida)"
-msgstr "le fichier est vide (sans doute une écriture interrompue)"
-
-#: app/models/config.py app/models/io_utils.py
-#, python-brace-format
-msgid "o arquivo não está em UTF-8 ({reason})"
-msgstr "le fichier n'est pas en UTF-8 ({reason})"
-
-#: app/models/price_copy.py
-msgid "o catálogo por id ainda não foi baixado"
-msgstr "le catalogue par identifiant n'a pas encore été téléchargé"
-
-#: app/services/auto.py
-msgid "o item não está à venda no momento"
-msgstr "l'objet n'est pas en vente en ce moment"
-
-#: app/models/io_utils.py
-#, python-brace-format
-msgid "objeto {id do ingrediente: quantidade inteira}"
-msgstr "objet {id de l'ingrédient : quantité entière}"
-
-#: app/models/price_copy.py
-#, python-brace-format
-msgid "os preços de {server} já foram copiados: {path}"
-msgstr "les prix de {server} ont déjà été copiés : {path}"
-
-#: app/models/professions.py
-msgid "pescador"
-msgstr "pêcheur"
-
-#: app/views/render.py
-msgid "preço de venda"
-msgstr "prix de vente"
-
-#: app/services/auto.py
-msgid "preço ilegível ou de um dígito"
-msgstr "prix illisible ou à un chiffre"
-
-#: app/services/auto.py
-msgid "preços ilegíveis"
-msgstr "prix illisibles"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "profissões sem receitas conhecidas: {unknown} (conhecidas: {known})"
-msgstr "métiers sans recettes connues : {unknown} (connus : {known})"
-
-#: app/views/render.py
-msgid "receita"
-msgstr "recette"
-
-#: app/models/dofus_types.py
-msgid "recursos"
-msgstr "ressources"
-
-#: app/services/game_api.py
-#, python-brace-format
-msgid "resposta da API para {category} não é JSON válido"
-msgstr "la réponse de l'API pour {category} n'est pas du JSON valide"
-
-#: app/services/game_api.py
-#, python-brace-format
-msgid "resposta inesperada da API para {category}: esperado um objeto"
-msgstr "réponse inattendue de l'API pour {category} : objet attendu"
-
-#: app/services/game_api.py
-#, python-brace-format
-msgid "resposta inesperada da API para {category}: lista de itens ausente ou vazia"
-msgstr "réponse inattendue de l'API pour {category} : liste d'objets absente ou vide"
-
-#: app/services/game_api.py
-#, python-brace-format
-msgid "resposta inesperada da API para {category}: {count} item(ns) sem nome"
-msgstr "réponse inattendue de l'API pour {category} : {count} objet(s) sans nom"
-
-#. the one letter typed to answer yes, in lower case ("y" in English)
-#: app/views/ui.py
-msgctxt "yes"
-msgid "s"
-msgstr "o"
-
-#: app/views/price_dialogs.py
-msgid "salvo"
-msgstr "enregistré"
-
-#: app/models/professions.py
-msgid "sapateiro"
-msgstr "cordonnier"
-
 #: app/services/uinput_input.py
 #, python-brace-format
 msgid ""
-"sem acesso a {path}: em Wayland o mouse e o teclado são simulados por um dispositivo virtual do kernel (no Fedora o "
-"usuário na frente do computador já tem acesso)"
+"no access to {path}: on Wayland the mouse and keyboard are simulated by a virtual kernel device (on Fedora the user "
+"at the computer already has access)"
 msgstr ""
 "pas d'accès à {path} : sous Wayland, la souris et le clavier sont simulés par un périphérique virtuel du noyau (sous "
 "Fedora, l'utilisateur devant l'ordinateur y a déjà accès)"
 
-#: app/services/automation.py
-#, python-brace-format
-msgid "tecla {key} pressionada"
-msgstr "touche {key} appuyée"
+#: app/services/auto.py
+msgid "no offer in any lot"
+msgstr "aucune offre dans aucun lot"
 
 #: app/models/io_utils.py
-msgid "texto"
-msgstr "texte"
-
-#: app/models/io_utils.py
-msgid "texto não vazio"
+msgid "non-empty text"
 msgstr "texte non vide"
 
-#: app/services/market_reading.py
-msgid "título do item ilegível"
-msgstr "titre de l'objet illisible"
+#: app/views/refresh_cli.py app/views/update_log.py
+msgid "not found"
+msgstr "non trouvé"
 
-#: app/controllers/updates.py
-msgid "um erro inesperado (veja a mensagem no computador)"
-msgstr "une erreur inattendue (voir le message sur l'ordinateur)"
-
-#: app/views/ui.py
+#: app/views/refresh_cli.py app/views/update_log.py
 #, python-brace-format
-msgid "um número inteiro a partir de {low}"
-msgstr "un nombre entier à partir de {low}"
+msgid "not found ({reason})"
+msgstr "non trouvé ({reason})"
 
-#: app/views/ui.py
+#: app/views/price_dialogs.py
+msgid "not saved"
+msgstr "non enregistré"
+
+#: app/models/config.py
+msgid ""
+"notifications now go to the phone through ntfy, not by e-mail: replace 'recipients' (and 'sender') with 'topic' (see "
+"config/local.example.yaml)"
+msgstr ""
+"les notifications vont désormais au téléphone par ntfy, et non par e-mail : remplacez 'recipients' (et 'sender') par "
+"'topic' (voir config/local.example.yaml)"
+
+#: app/models/io_utils.py
+msgid "number"
+msgstr "nombre"
+
+#: app/models/io_utils.py
 #, python-brace-format
-msgid "um número inteiro entre {low} e {high}"
-msgstr "un nombre entier entre {low} et {high}"
+msgid "object {ingredient id: whole quantity}"
+msgstr "objet {id de l'ingrédient : quantité entière}"
+
+#: main.py
+msgid "off"
+msgstr "désactivée"
+
+#: main.py
+msgid "on"
+msgstr "activée"
+
+#: app/services/auto.py
+msgid "price unreadable or of one digit"
+msgstr "prix illisible ou à un chiffre"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "professions without known recipes: {unknown} (known: {known})"
+msgstr "métiers sans recettes connues : {unknown} (connus : {known})"
+
+#: app/views/render.py
+msgid "recipe"
+msgstr "recette"
+
+#: app/models/dofus_types.py
+msgid "resources"
+msgstr "ressources"
+
+#: app/views/price_dialogs.py
+msgid "saved"
+msgstr "enregistré"
+
+#: app/views/render.py
+msgid "sell price"
+msgstr "prix de vente"
+
+#: app/models/professions.py
+msgid "shoemaker"
+msgstr "cordonnier"
+
+#: app/models/professions.py
+msgid "smith"
+msgstr "forgeron"
+
+#: app/views/refresh_cli.py
+msgid "suspicious reading (a one-digit price not confirmed by another lot)"
+msgstr "lecture suspecte (prix à un chiffre sans confirmation par un autre lot)"
+
+#: app/models/professions.py
+msgid "tailor"
+msgstr "tailleur"
+
+#: app/models/io_utils.py
+msgid "text"
+msgstr "texte"
+
+#: app/services/game_api.py
+msgid "the API returned no recipe it could read"
+msgstr "l'API n'a renvoyé aucune recette reconnaissable"
+
+#: app/services/game_api.py
+#, python-brace-format
+msgid "the API's answer for {category} is not valid JSON"
+msgstr "la réponse de l'API pour {category} n'est pas du JSON valide"
+
+#: app/services/automation.py
+#, python-brace-format
+msgid "the Dofus window did not get the focus within {seconds} s"
+msgstr "la fenêtre de Dofus n'a pas reçu le focus en {seconds} s"
+
+#: app/services/automation.py
+msgid "the Dofus window lost the focus"
+msgstr "la fenêtre de Dofus a perdu le focus"
+
+#: app/models/price_copy.py
+msgid "the catalogue by id has not been downloaded yet"
+msgstr "le catalogue par identifiant n'a pas encore été téléchargé"
+
+#: app/models/config.py app/models/io_utils.py
+#, python-brace-format
+msgid "the file could not be read ({error})"
+msgstr "impossible de lire le fichier ({error})"
+
+#: app/models/io_utils.py
+#, python-brace-format
+msgid "the file could not be written ({error})"
+msgstr "impossible d'écrire le fichier ({error})"
+
+#: app/models/io_utils.py
+msgid "the file is empty (probably an interrupted write)"
+msgstr "le fichier est vide (sans doute une écriture interrompue)"
+
+#: app/models/config.py app/models/io_utils.py
+#, python-brace-format
+msgid "the file is not in UTF-8 ({reason})"
+msgstr "le fichier n'est pas en UTF-8 ({reason})"
+
+#: app/services/auto.py
+msgid "the item is not for sale at the moment"
+msgstr "l'objet n'est pas en vente en ce moment"
+
+#: app/services/auto.py
+msgid "the item's price window did not open"
+msgstr "la fenêtre des prix de l'objet ne s'est pas ouverte"
+
+#: app/services/automation.py
+msgid "the mouse in the top left corner of the screen"
+msgstr "souris dans le coin supérieur gauche de l'écran"
+
+#: app/models/price_copy.py
+#, python-brace-format
+msgid "the prices of {server} were already copied: {path}"
+msgstr "les prix de {server} ont déjà été copiés : {path}"
+
+#: app/services/auto.py
+msgid "the search found no item"
+msgstr "la recherche n'a trouvé aucun objet"
+
+#: app/services/automation.py
+msgid "the window in focus cannot be checked and its use was not confirmed"
+msgstr "impossible de vérifier la fenêtre qui a le focus, et l'utilisation n'a pas été confirmée"
+
+#: app/views/window.py
+msgid "to"
+msgstr "à"
+
+#: app/services/game_api.py
+#, python-brace-format
+msgid "unexpected answer from the API for {category}: expected an object"
+msgstr "réponse inattendue de l'API pour {category} : objet attendu"
+
+#: app/services/game_api.py
+#, python-brace-format
+msgid "unexpected answer from the API for {category}: item list missing or empty"
+msgstr "réponse inattendue de l'API pour {category} : liste d'objets absente ou vide"
+
+#: app/services/game_api.py
+#, python-brace-format
+msgid "unexpected answer from the API for {category}: {count} item(s) without a name"
+msgstr "réponse inattendue de l'API pour {category} : {count} objet(s) sans nom"
+
+#: app/views/ranking_table.py app/views/render.py
+msgid "unknown"
+msgstr "inconnu"
+
+#: app/models/game_items.py app/views/terminal_options.py
+msgid "unknown level"
+msgstr "niveau inconnu"
+
+#: app/services/auto.py
+msgid "unreadable prices"
+msgstr "prix illisibles"
+
+#: app/models/io_utils.py
+msgid "whole number"
+msgstr "entier"
+
+#. the one letter typed to answer yes, in lower case ("y" in English)
+#: app/views/ui.py
+msgctxt "yes"
+msgid "y"
+msgstr "o"
 
 #: app/views/price_dialogs.py
 #, python-brace-format
-msgid "{0} copiado para a área de transferência"
+msgid "{0} copied to the clipboard"
 msgstr "{0} copié dans le presse-papiers"
 
 #: app/controllers/servers.py
 #, python-brace-format
-msgid "{0} já está na lista de servidores."
+msgid "{0} is already on the server list."
 msgstr "{0} est déjà dans la liste des serveurs."
+
+#: app/controllers/window_update.py
+#, python-brace-format
+msgid "{0} market."
+msgstr "Hôtel de vente des {0}."
 
 #: app/views/window.py
 #, python-brace-format
-msgid "{0} receita(s) de {1} sem nível conhecido não entram no intervalo."
+msgid "{0} {1} recipe(s) without a known level are left out of the range."
 msgstr "{0} recette(s) de {1} sans niveau connu n'entrent pas dans la plage."
 
 #: app/views/price_dialogs.py
@@ -1750,92 +1759,92 @@ msgstr "{0} — {1}"
 
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
-msgid "{0}: [{1}] não está no catálogo do jogo"
+msgid "{0}: [{1}] is not in the game's catalogue"
 msgstr "{0} : [{1}] n'est pas dans le catalogue du jeu"
 
 #: app/views/terminal_conversion.py app/views/window.py
 #, python-brace-format
-msgid "{0}: [{1}] é o nome de {2} itens"
+msgid "{0}: [{1}] is the name of {2} items"
 msgstr "{0} : [{1}] est le nom de {2} objets"
 
 #: app/controllers/window_update.py
 #, python-brace-format
-msgid "{0}: {1} de {2} preços digitados."
+msgid "{0}: {1} of {2} prices typed."
 msgstr "{0} : {1} prix saisis sur {2}."
 
 #: app/views/terminal_options.py
 #, python-brace-format
-msgid "{count} receita(s) de {profession} sem nível conhecido não entram no intervalo."
+msgid "{count} {profession} recipe(s) without a known level are left out of the range."
 msgstr "{count} recette(s) de {profession} sans niveau connu n'entrent pas dans la plage."
+
+#: app/services/automation.py
+#, python-brace-format
+msgid "{key} key pressed"
+msgstr "touche {key} appuyée"
 
 #: app/views/refresh_cli.py
 #, python-brace-format
-msgid "{label} de [{name}]"
+msgid "{label} of [{name}]"
 msgstr "{label} de [{name}]"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{market} craftáveis"
-msgstr "{market} craftables"
-
-#: app/controllers/updates.py
-#, python-brace-format
-msgid "{n} item com cálculo incompleto."
-msgid_plural "{n} itens com cálculo incompleto."
+msgid "{n} item with an incomplete calculation."
+msgid_plural "{n} items with an incomplete calculation."
 msgstr[0] "{n} objet au calcul incomplet."
 msgstr[1] "{n} objets au calcul incomplet."
 msgstr[2] "{n} objets au calcul incomplet."
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{n} não lido"
-msgid_plural "{n} não lidos"
+msgid "{n} not read"
+msgid_plural "{n} not read"
 msgstr[0] "{n} non lu"
 msgstr[1] "{n} non lus"
 msgstr[2] "{n} non lus"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{n} preço lido"
-msgid_plural "{n} preços lidos"
+msgid "{n} price read"
+msgid_plural "{n} prices read"
 msgstr[0] "{n} prix lu"
 msgstr[1] "{n} prix lus"
 msgstr[2] "{n} prix lus"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{n} recente mantido"
-msgid_plural "{n} recentes mantidos"
+msgid "{n} recent one kept"
+msgid_plural "{n} recent ones kept"
 msgstr[0] "{n} récent conservé"
 msgstr[1] "{n} récents conservés"
 msgstr[2] "{n} récents conservés"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{n} suspeito"
-msgid_plural "{n} suspeitos"
+msgid "{n} suspicious"
+msgid_plural "{n} suspicious"
 msgstr[0] "{n} suspect"
 msgstr[1] "{n} suspects"
 msgstr[2] "{n} suspects"
 
 #: app/views/ui.py
 #, python-brace-format
-msgid "{plain} ou {grouped}"
+msgid "{plain} or {grouped}"
 msgstr "{plain} ou {grouped}"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{profession}: atualização concluída"
+msgid "{profession}: update finished"
 msgstr "{profession} : mise à jour terminée"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{profession}: {what} lidos, aguardando você"
+msgid "{profession}: {what} read, waiting for you"
 msgstr "{profession} : lecture des {what} terminée, en attente"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{reason}. Outra janela pode ter ficado na frente do jogo"
+msgid "{reason}. Another window may have come in front of the game"
 msgstr "{reason}. Une autre fenêtre est peut-être passée devant le jeu"
 
 #. a percentage; French puts a space before the sign
@@ -1846,57 +1855,33 @@ msgstr "{roi} %"
 
 #: app/views/ranking_table.py
 #, python-brace-format
-msgid "{shown} de {total}"
+msgid "{shown} of {total}"
 msgstr "{shown} sur {total}"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "{what} de {profession}{scope}: {counts}."
+msgid "{what} ({profession}{scope}): {counts}."
 msgstr "{what} ({profession}{scope}) : {counts}."
-
-#: app/views/terminal_conversion.py app/views/window.py
-#, python-brace-format
-msgid ""
-"É preciso estar conectado à internet uma vez para converter os preços: o catálogo de itens do jogo não pôde ser "
-"baixado ({0}).\n"
-"Nenhum preço foi convertido. Tente de novo com acesso à internet."
-msgstr ""
-"Une connexion à internet est nécessaire une fois pour convertir les prix : le catalogue des objets du jeu n'a pas pu "
-"être téléchargé ({0}).\n"
-"Aucun prix n'a été converti. Réessayez avec un accès à internet."
-
-#: app/services/desktop.py
-#, python-brace-format
-msgid "área de transferência indisponível ({kind}). No Linux é necessário xclip, xsel ou wl-clipboard"
-msgstr "presse-papiers indisponible ({kind}). Sous Linux, xclip, xsel ou wl-clipboard est nécessaire"
-
-#: app/services/clipboard.py
-msgid ""
-"área de transferência: em Wayland o jogo (XWayland) só cola texto da área de transferência do X. Instale o xclip "
-"(Fedora: sudo dnf install xclip)"
-msgstr ""
-"presse-papiers : sous Wayland, le jeu (XWayland) ne colle que le texte du presse-papiers X. Installez xclip (Fedora :"
-" sudo dnf install xclip)"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "• {item}: {profit} de lucro"
+msgid "• {item}: {profit} profit"
 msgstr "• {item} : {profit} de bénéfice"
 
 #: app/controllers/updates.py
 #, python-brace-format
-msgid "• {item}: {profit} de lucro (ROI {roi} %)"
+msgid "• {item}: {profit} profit (ROI {roi}%)"
 msgstr "• {item} : {profit} de bénéfice (ROI {roi} %)"
 
 #: app/services/game_api.py
-msgid "→ Baixando categorias..."
-msgstr "→ Téléchargement des catégories..."
-
-#: app/services/game_api.py
-msgid "→ Construindo mapa de IDs e receitas..."
+msgid "→ Building the map of IDs and recipes..."
 msgstr "→ Construction de la table des IDs et des recettes..."
 
 #: app/services/game_api.py
-msgid "→ Salvando arquivos..."
+msgid "→ Downloading categories..."
+msgstr "→ Téléchargement des catégories..."
+
+#: app/services/game_api.py
+msgid "→ Saving files..."
 msgstr "→ Enregistrement des fichiers..."
 

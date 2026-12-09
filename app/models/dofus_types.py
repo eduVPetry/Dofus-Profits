@@ -6,19 +6,16 @@ from typing import TypedDict
 
 from .i18n import N_, _
 
-# The in-game markets, in the order their prices are read, as the files name them
-MARKETS = ("equipment", "resources", "consumables")
+# The in-game markets, in the order their prices are read, as the files name them; each is shown
+# with ``market_label``, in the interface's language
+MARKETS = (N_("equipment"), N_("resources"), N_("consumables"))
 
-# How each market is shown, in the interface's language: the program's texts are written in Portuguese
-# and translated from there
-MARKET_LABELS: dict[str, str] = {
-    "equipment": N_("equipamentos"),
-    "resources": N_("recursos"),
-    "consumables": N_("consumíveis"),
+# The Portuguese names older versions gave the markets in the catalogue, renamed at start
+LEGACY_MARKET_NAMES: dict[str, str] = {
+    "equipamentos": "equipment",
+    "recursos": "resources",
+    "consumíveis": "consumables",
 }
-
-# The names older versions gave the markets in the catalogue, renamed at start
-LEGACY_MARKET_NAMES: dict[str, str] = {legacy: market for market, legacy in MARKET_LABELS.items()}
 
 # The game's id of an item (``ankama_id``): the same in every language, and never shared by two items
 ItemId = int
@@ -74,4 +71,4 @@ class IdRecipeEntry(TypedDict):
 
 def market_label(market: str) -> str:
     """How a market is shown, in the interface's language ("resources" is "recursos" in Portuguese)."""
-    return _(MARKET_LABELS.get(market, market))
+    return _(market)

@@ -93,7 +93,7 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         first, ties alphabetically. Unknown prices cannot be ordered by price: they come last,
         alphabetically. ``reverse`` (the window's header clicked again): from Z, or the dearest
         first; unknown prices still last. ``also`` lists items without a record too, once each
-        (the window's Todos os recursos): their price is unknown."""
+        (the window's Every resource): their price is unknown."""
         alphabetical = sorted(set(self.ids()).union(also), key=order)
         if not by_price:
             return alphabetical[::-1] if reverse else alphabetical
