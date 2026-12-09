@@ -45,8 +45,8 @@ from ..models.config import Config, Thresholds
 from ..models.dofus_types import ItemId, ResourceEntry
 from ..models.game_items import GameItems
 from ..models.i18n import N_, _, ngettext
+from ..models.numbers import format_decimal, format_kamas
 from ..models.price_book import AnyPriceBook, PriceBook
-from ..models.pricing import format_kamas
 from ..models.profession import Profession
 from ..services.automation import AutomationAborted, StopCause
 from .refresh import (
@@ -216,7 +216,7 @@ def _best_items(data: Profession, items: Iterable[ItemId]) -> list[str]:
                 line = _("• {item}: {profit} de lucro").format(item=item, profit=format_kamas(profit))
             else:
                 line = _("• {item}: {profit} de lucro (ROI {roi} %)").format(
-                    item=item, profit=format_kamas(profit), roi=f"{roi:.0f}"
+                    item=item, profit=format_kamas(profit), roi=format_decimal(roi, 0)
                 )
             lines.append(line)
     elif profits:

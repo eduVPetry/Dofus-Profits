@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 from ..models.dofus_types import ItemId
 from ..models.i18n import _
 from ..models.names import normalize_name
-from ..models.pricing import format_kamas
+from ..models.numbers import format_decimal, format_kamas
 from ..models.profession import Ranking, Row
 from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
 from .render import bracketed, format_price, missing_inputs
@@ -97,7 +97,8 @@ class RankingTable(QTreeWidget):
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)
         cells[PROFIT] = _("incompleto") if profit is None else format_kamas(profit)
-        cells[ROI] = "" if roi is None else f"{roi:.2f}%"
+        # TRANSLATORS: a percentage; French puts a space before the sign
+        cells[ROI] = "" if roi is None else _("{roi}%").format(roi=format_decimal(roi, 2))
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
         item.setData(NAME, Qt.ItemDataRole.UserRole, row.item)  # group headers have none

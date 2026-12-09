@@ -78,7 +78,7 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | 9. Idioma do programa (program language) | The language of the program's own menus and messages: Português, English, Français or Español, apart from the game's. It changes at once and is saved for next time |
 | 10. Encerrar (quit) | Quits |
 
-Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept `1500` or `1.500` (a dot separates thousands); leave a price empty to skip it.
+Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept plain digits (`1500`) or thousands grouped as the program's language or the game's writes them: `1.500` in Portuguese and Spanish, `1,500` in English, `1 500` in French. Leave a price empty to skip it. Prices and ROI are shown in the program's language.
 
 Each name typed is looked up in the game's catalogue: as written, or else ignoring case, accents and punctuation (`[espada]` is Espada). A name that is not in it is skipped with a warning. Some items share a name, such as two equipment items called "Astuto". The program then keeps those the chosen profession crafts (options 1 and 4) or that some recipe uses (option 5, and the resources of a typed recipe). If several are left, it asks which one, by level and type, with a last choice to skip the name.
 
@@ -100,7 +100,7 @@ The server, **Idioma do jogo** (game language), **Idioma do programa** (program 
 **Typing prices:** double-click an item (or select it and click **Editar preços…**, edit prices) to enter its sell price and the buy price of each ingredient. In the Recursos tab, double-click a resource (or select several and click **Editar preços…**) to enter their buy prices in one form. Both work as in the terminal:
 
 - each price is saved as soon as it is confirmed, with Enter (which moves to the next) or by leaving the field;
-- an empty field keeps the current price; prices accept `1500` or `1.500`;
+- an empty field keeps the current price; prices accept `1500` or thousands grouped as the program's or the game's language writes them (`1.500`, `1,500`, `1 500`);
 - an invalid price is refused with a message, and the other prices are not affected;
 - closing the dialog saves what was typed but not confirmed;
 - the name of the current item or resource goes to the clipboard, to paste into the market's search.
@@ -337,6 +337,7 @@ Dofus-Profits/
 ├── app/                 # Four packages; each imports only those it may (see tests/test_layers.py)
 │   ├── models/              # Data and rules, with no screen or game; imports no other package
 │   │   ├── pricing.py       # Price rules: sale tax, unknown prices, an item's valuation
+│   │   ├── numbers.py       # Numbers as each language writes them, shown and typed
 │   │   ├── ranking.py       # Option 2's sorts (XP tables)
 │   │   ├── names.py         # Names compared ignoring case, accents and punctuation (search and order)
 │   │   ├── professions.py   # Each profession's item types
