@@ -94,11 +94,15 @@ jobs:
           enable-cache: true
           cache-dependency-glob: constraints.txt
           cache-suffix: ${{ github.job }}
-      - name: Install Qt's system libraries (Linux)
-        # The window's tests (tests/test_window.py) load QtGui, which needs the graphics and font
-        # libraries every desktop has; the runner image lacks libEGL
+      - name: Install libEGL (Linux)
+        # The window's tests (tests/test_window.py) load QtGui, which links libEGL: the runner image
+        # has its other libraries but not this one. Only the library is installed, without its Mesa
+        # driver (an upgrade of the image's Mesa, 13 MB): the tests never draw with OpenGL
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libfontconfig1 libxkbcommon0
+        run: |
+          sudo apt-get update
+          apt-get download libegl1
+          sudo dpkg --force-depends -i libegl1_*.deb
       - name: Install dependencies
         # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files
         shell: bash
