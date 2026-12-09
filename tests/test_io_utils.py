@@ -195,6 +195,16 @@ def test_failure_during_write_keeps_previous_file(
     assert _tmp_files(tmp_path) == []
 
 
+def test_save_flushes_the_file_to_disk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The tests skip the flush (conftest.py): this one checks a save still asks for it
+    flushed: list[int] = []
+    monkeypatch.setattr(os, "fsync", flushed.append)
+
+    io_utils.save_data({"new": 2}, tmp_path / "data.json")
+
+    assert flushed  # the temporary file's, before it replaces the old one (and the folder's, on POSIX)
+
+
 def test_keyboard_interrupt_during_write_keeps_previous_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "data.json"
     target.write_text('{"keep": 1}', encoding="utf-8")
