@@ -257,7 +257,7 @@ python scripts/backup_data.py                # creates ~/DofusProfits-backups/<d
 python scripts/backup_data.py --dest /another/place
 ```
 
-The backup copies the prices, recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
+The backup copies the prices (both forms), recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
 
 ---
 
@@ -328,6 +328,8 @@ Dofus-Profits/
 │   │   ├── catalogue.py     # The game's catalogue: the market that sells each name
 │   │   ├── dofus_types.py   # The format of the saved records
 │   │   ├── game_items.py    # The game's catalogue by item id: name, market, level
+│   │   ├── price_copy.py    # The copy of the prices to the form keyed by item id
+│   │   ├── backup.py        # Backups of the data, each file checked
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
 │   │   ├── io_utils.py      # Safe reading and writing of JSON and CSV
 │   │   ├── path_utils.py    # Where the data is

@@ -52,6 +52,8 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ranking.py` | The sort orders (`SORTS`): profit, level, ROI, craft cost, the two experience-based sorts, name, sell price |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources); every price is written to disk as soon as it is set |
+| `price_copy.py` | The copy of a server's prices from the files keyed by name to new ones keyed by item id: each name to the one item it means, the rest listed; the old files only read |
+| `backup.py` | Backups of the data and settings to a new folder, each file checked (`scripts/backup_data.py` and the program call it) |
 | `catalogue.py` | Which market sells each name, from the game's catalogue files |
 | `professions.py` | Which item types each profession crafts |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
@@ -170,6 +172,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 | `data/servers/<server>/recursos.json` | Resource name → price and when it was read (`ResourceEntry`), for all professions | No |
 | `data/recipes/<profession>.json` | Item name → ingredients and quantities, and level (`RecipeEntry`), from the API or typed | No |
 | `data/game_data/*.csv` | The game's catalogue: every equipment, resource and consumable name, from the API | No |
+| `data/prices/<server>/<profession>.json`, `recursos.json` | The prices keyed by item id, copied from `data/servers/` (`price_copy.py`). Read from the switch to item ids on (see the plan, Phase 14) | No |
 | `data/game/items.json`, `data/game/recipes/<profession>.json` | The same catalogue and recipes keyed by the game's item id (`GameItem`, `IdRecipeEntry`), from the API. Written by every download; read from the switch to item ids on (see the plan, Phase 14) | No |
 | `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
