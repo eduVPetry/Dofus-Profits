@@ -28,6 +28,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
+from ..models.languages import GAME_LANGUAGE_DEFAULT
 from ..models.names import normalize_name
 
 LOT_SIZES = (1, 10, 100, 1000)
@@ -127,9 +128,23 @@ def title_matches(searched: str, title: str) -> bool:
     return bool(expected) and normalize_name(title) == expected
 
 
-def says_not_for_sale(screen_text: str) -> bool:
-    """The item window of an item nobody is selling: "Este item não está à venda no momento"."""
-    return "item nao esta a venda" in normalize_name(screen_text)
+# What the item window of an item nobody sells says, by game language, normalised: a part only, so
+# a line break or a misread word around it does not count. As the game words it (a guess would turn
+# every unsold item into a wrong reading):
+# "Este item não está à venda no momento", "This item is not currently for sale",
+# "Cet objet n'est pas en vente actuellement" ("n'est" may read as "nest"),
+# "Este objeto no está actualmente en venta"
+NOT_FOR_SALE_TEXTS = {
+    "pt": "item nao esta a venda",
+    "en": "item is not currently for sale",
+    "fr": "est pas en vente",
+    "es": "objeto no esta actualmente en venta",
+}
+
+
+def says_not_for_sale(screen_text: str, language: str = GAME_LANGUAGE_DEFAULT) -> bool:
+    """The item window of an item nobody is selling, in the game's ``language``."""
+    return NOT_FOR_SALE_TEXTS[language] in normalize_name(screen_text)
 
 
 def wrong_item(title: str) -> Reading:

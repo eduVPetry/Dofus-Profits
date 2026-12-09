@@ -71,13 +71,15 @@ def refresh_io(fetch: FetchPrice, *, automated: bool = True) -> RefreshIO:
     )
 
 
-def fetcher(category: str) -> FetchPrice:
-    """OCR price reader for a market category (resolved at call time, so tests can replace the readers)."""
-    return {
+def fetcher(category: str, language: str) -> FetchPrice:
+    """OCR price reader for a market category, the game in ``language`` (resolved at call time, so tests
+    can replace the readers)."""
+    fetch = {
         "equipamentos": fetch_equipment_price,
         "recursos": fetch_resource_price,
         "consumíveis": fetch_consumable_price,
     }[category]
+    return lambda name: fetch(name, language)
 
 
 def notify(config: Config, notification: Notification) -> None:
@@ -113,7 +115,7 @@ def offer_manual_entry(category: str) -> bool:
 def update_io(config: Config) -> UpdateIO:
     """The terminal's side of the shared update steps (app/controllers/updates.py)."""
     return UpdateIO(
-        refresh=lambda category: refresh_io(fetcher(category), automated=config.automation),
+        refresh=lambda category: refresh_io(fetcher(category, config.game_language), automated=config.automation),
         go_to_market=go_to_market,
         offer_manual_entry=offer_manual_entry,
         notify=lambda notification: notify(config, notification),
