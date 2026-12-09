@@ -10,12 +10,24 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
-from flow_harness import NOW, App, parse_items, split_ranking, ts, unknown_level_names
+from flow_harness import (
+    NOW,
+    App,
+    parse_items,
+    pseudo_language,
+    split_ranking,
+    translate_to,
+    ts,
+    unknown_level_names,
+    untranslated,
+)
 
 import main
-from app.models.config import Blacklists, Config
+from app.models import i18n
+from app.models.config import Blacklists, Config, load_config, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import load_data
 from app.models.path_utils import get_game_items_path, get_resource_prices_path, get_state_path
@@ -1054,13 +1066,84 @@ def test_a_game_language_never_downloaded_is_not_chosen(app: App, capsys: pytest
     assert app.config.game_language == "pt"
 
 
-def test_the_main_menu_offers_options_1_to_9(app: App, capsys: pytest.CaptureFixture[str]) -> None:
-    app.input.push(["0", "10", "9"])
+# ----------------------------------------------------------------------------- the interface's language
+ENGLISH = {
+    "Idioma do programa: {language}.": "Interface language: {language}.",
+    "Idioma do programa: {language}": "Interface language: {language}",
+    "Encerrar": "Quit",
+    "Ver preços de recursos": "See resource prices",
+}
 
-    assert main.menu(app.config) == 9
+
+def test_the_program_speaks_the_language_chosen_at_once_and_next_time(
+    app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    translate_to(monkeypatch, tmp_path / "locale", "en", ENGLISH)
+    app.write_config()
+
+    app.run(main.choose_interface_language, ["2"])  # English
+
+    assert "Interface language: English." in capsys.readouterr().out
+    assert (app.config.interface_language, i18n.language()) == ("en", "en")
+    assert app.config.game_language == "pt"  # the game's language is another setting
+    app.input.push(["10"])
+    main.menu(app.config)
     out = capsys.readouterr().out
-    assert out.count("entre 1 e 9") == 2
-    # Names that tell the price update and rereading apart, the automation switch and the game's language
+    assert "3. See resource prices\n" in out and "9. Interface language: English\n10. Quit\n" in out
+    assert "1. Atualizar preços e calcular lucros\n" in out  # a text not translated yet: as written
+    # Kept for the next runs, read before the rest
+    assert "interface_language: en\n" in get_state_path().read_text(encoding="utf-8")
+    assert load_config().interface_language == "en" and saved_interface_language() == "en"
+
+    app.run(main.choose_interface_language, ["1"])  # and back
+
+    assert "Idioma do programa: Português." in capsys.readouterr().out
+    assert i18n.language() == "pt" and saved_interface_language() == "pt"
+
+
+def test_choosing_the_same_interface_language_or_back_changes_nothing(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.run(main.choose_interface_language, ["1"])  # Portuguese, the current one
+    app.run(main.choose_interface_language, ["5"])  # Voltar
+
+    out = capsys.readouterr().out
+    assert "========== Idioma do programa ==========\n1. Português (atual)\n2. English\n" in out
+    assert i18n.language() == "pt" and not get_state_path().exists()
+
+
+def test_every_text_of_the_terminal_is_translated(
+    mixed: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
+    app = mixed
+    app.config.automation = False  # every price typed: the questions of an update, without the game
+
+    app.input.push(["10"])
+    main.menu(app.config)
+    app.run(main.choose_server, ["1"])
+    app.run(main.choose_game_language, ["5"])
+    app.run(main.choose_interface_language, ["5"])
+    app.run(terminal_options.option3, ["2"])
+    app.run(terminal_options.option2, ["1", "1", "1-200"])  # incomplete items too
+    app.run(terminal_options.option2, ["1", "7", "200"])  # the XP sort asks for the level
+    app.clock.advance(hours=24)  # every price old: each one asked
+    app.run(terminal_options.option1, ["1", "2", "1-200", "s", "s", "1500", "", "s", "", "", "120"])
+    app.run(terminal_options.option4, ["1", "[espada]", "s", "1600"])
+    app.run(terminal_options.option5, ["[Ouro] [Ferro]", "90"])
+    shown = "\n".join([capsys.readouterr().out, *app.displayed, *app.input.prompts])  # the questions too
+
+    # The names allowed: the server's, the languages' (each in itself) and an ingredient's that is missing
+    assert untranslated(shown, "Draco", "Português", "English", "Français", "Español", "Couro") == []
+
+
+def test_the_main_menu_offers_options_1_to_10(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.input.push(["0", "11", "10"])
+
+    assert main.menu(app.config) == 10
+    out = capsys.readouterr().out
+    assert out.count("entre 1 e 10") == 2
+    # Names that tell the price update and rereading apart, the automation switch and the two languages
     assert (
         "1. Atualizar preços e calcular lucros\n"
         "2. Ver classificação de itens\n"
@@ -1070,7 +1153,8 @@ def test_the_main_menu_offers_options_1_to_9(app: App, capsys: pytest.CaptureFix
         "6. Escolher servidor\n"
         "7. Leitura automática de preços: ligada\n"
         "8. Idioma do jogo: Português\n"
-        "9. Encerrar\n"
+        "9. Idioma do programa: Português\n"
+        "10. Encerrar\n"
     ) in out
 
 

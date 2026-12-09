@@ -52,7 +52,7 @@ jobs:
           cache-suffix: ${{ github.job }}
       - name: Install dependencies
         # The application's packages and the tests' (both are type-checked), with the type packages
-        run: uv pip install --system -r requirements.txt mypy pytest pytest-mock types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
+        run: uv pip install --system -r requirements.txt babel mypy pytest pytest-mock types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
       - name: Run Mypy
         run: mypy --platform ${{ matrix.platform }} .
 
@@ -100,9 +100,9 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libfontconfig1 libxkbcommon0
       - name: Install dependencies
-        # mypy runs the stub check (scripts/check_stubs.py)
+        # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files
         shell: bash
-        run: uv pip install --system -r requirements.txt pytest pytest-cov pytest-mock mypy ${{ env.PINS }}
+        run: uv pip install --system -r requirements.txt babel pytest pytest-cov pytest-mock mypy ${{ env.PINS }}
       - name: Run Pytest
         run: pytest
       - name: Check typings/ against the libraries

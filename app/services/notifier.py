@@ -17,6 +17,7 @@ import time
 import requests
 
 from ..models.config import NotificationSettings
+from ..models.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +38,7 @@ def send_notification(*, settings: NotificationSettings, title: str, message: st
         response = requests.post(f"{settings.server}/", json=body, timeout=TIMEOUT_SECONDS)
         response.raise_for_status()
     except requests.RequestException as exc:
-        log.warning("Notificação não enviada: %s: %s", exc.__class__.__name__, exc)
+        log.warning(_("Notificação não enviada: %s: %s"), exc.__class__.__name__, exc)
         return False
     return True
 
@@ -67,5 +68,5 @@ def wait_for_pending_notifications(timeout: float) -> int:
         t.join(max(0.0, deadline - time.monotonic()))
     _pending[:] = [t for t in _pending if t.is_alive()]
     if _pending:
-        log.warning("%d notificação(ões) ainda em envio foram abandonadas ao encerrar.", len(_pending))
+        log.warning(_("%d notificação(ões) ainda em envio foram abandonadas ao encerrar."), len(_pending))
     return len(_pending)

@@ -6,12 +6,15 @@ A type is known by its id in the API, the same in every language of the game; it
 name is kept beside it, only to be read here. "Item de criação" (faz-tudo) was listed by name
 before, but no item of the API has that type, so it has no id to keep."""
 
+from .i18n import N_
+
+# Each profession as config.yaml names it, in Portuguese; shown as ``_(profession)``, in the interface's language
 PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
-    "alfaiate": {
+    N_("alfaiate"): {
         43: "Capa",
         27: "Chapéu",
     },
-    "alquimista": {
+    N_("alquimista"): {
         151: "Bebida",
         60: "Essência de guardião de calabouço",
         165: "Material de alquimia",
@@ -21,31 +24,31 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         168: "Preparação",
         201: "Tintura",
     },
-    "caçador": {
+    N_("caçador"): {
         150: "Carne comestível",
     },
-    "escultor": {
+    N_("escultor"): {
         39: "Arco",
         125: "Bastão",
         65: "Varinha",
     },
-    "fabricante": {
+    N_("fabricante"): {
         87: "Escudo",
         124: "Prismaradita",
         23: "Troféu",
     },
-    "fazendeiro": {
+    N_("fazendeiro"): {
         30: "Guloseima",
         88: "Pão",
         129: "Óleo",
     },
-    "faz-tudo": {
+    N_("faz-tudo"): {
         50: "Chave",
         228: "Fragmalma",
         104: "Prisma",
         205: "Rede de captura",
     },
-    "ferreiro": {
+    N_("ferreiro"): {
         93: "Adaga",
         80: "Espada",
         163: "Gadanha",
@@ -55,26 +58,26 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         52: "Pá",
         199: "Picareta",
     },
-    "joalheiro": {
+    N_("joalheiro"): {
         33: "Amuleto",
         17: "Anel",
     },
-    "lenhador": {
+    N_("lenhador"): {
         62: "Extrato",
         149: "Gravura de forjamagia",
         170: "Tábua",
     },
-    "mineiro": {
+    N_("mineiro"): {
         153: "Liga",
         184: "Orbe de forjamagia",
         189: "Pedra de alma",
         66: "Pedra preciosa",
     },
-    "pescador": {
+    N_("pescador"): {
         64: "Peixe comestível",
         72: "Líquido",
     },
-    "sapateiro": {
+    N_("sapateiro"): {
         45: "Botas",
         58: "Cinto",
     },

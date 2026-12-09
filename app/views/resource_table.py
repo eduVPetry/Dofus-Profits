@@ -14,6 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
 
 from ..models.dofus_types import ItemId
+from ..models.i18n import _
 from ..models.names import normalize_name
 from ..models.profession import Profession
 from .render import UNKNOWN, bracketed, format_price
@@ -28,7 +29,7 @@ class ResourceTable(QTreeWidget):
         super().__init__()
         self._column = RESOURCE_NAME
         self._turned = False
-        self.setHeaderLabels([self.tr("Recurso"), self.tr("Nível"), self.tr("Preço de compra")])
+        self.retranslate()
         self.setRootIsDecorated(False)
         self.setUniformRowHeights(True)
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)
@@ -36,6 +37,10 @@ class ResourceTable(QTreeWidget):
         header.setSectionsClickable(True)
         header.setSortIndicatorShown(True)
         header.setStretchLastSection(False)  # the price next to its name, not at the far edge
+
+    def retranslate(self) -> None:
+        """The headers in the interface's language; the rows are, once the table is filled again."""
+        self.setHeaderLabels([_("Recurso"), _("Nível"), _("Preço de compra")])
 
     def choose_column(self, column: int) -> None:
         """A header clicked: its order, from A, the cheapest or the highest level; the same header
@@ -70,7 +75,7 @@ class ResourceTable(QTreeWidget):
             level = data.level(item)
             cells = [
                 bracketed(data.label(item)),
-                UNKNOWN if level is None else str(level),
+                _(UNKNOWN) if level is None else str(level),
                 format_price(book.price(item)),
             ]
             row = QTreeWidgetItem(self, cells)

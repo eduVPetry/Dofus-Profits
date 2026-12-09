@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import requests
-from flow_harness import NOW, App
+from flow_harness import NOW, App, translate_to
 
 import main
 from app.models.config import load_config
@@ -43,7 +43,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     refreshed: list[bool] = []
     monkeypatch.setattr(main, "download_from_api", lambda: refreshed.append(True))
-    app.input.push(["1", "9"])  # server draco, then "Encerrar"
+    app.input.push(["1", "10"])  # server draco, then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -52,11 +52,41 @@ def test_run_skips_refresh_when_recent_and_reaches_the_menu(app: App, monkeypatc
     assert refreshed == []
 
 
+def test_the_program_starts_in_the_language_saved_before_reading_anything(
+    app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    translate_to(
+        monkeypatch, tmp_path / "locale", "en", {"========== Servidor ==========": "========== Server =========="}
+    )
+    app.config.interface_language = "en"
+    app.write_config()
+    app.input.push(["1", "10"])
+
+    with pytest.raises(SystemExit):
+        main.run()
+
+    assert "========== Server ==========" in capsys.readouterr().out
+
+
+def test_a_problem_with_the_files_is_told_in_the_language_saved(
+    app: App, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    translate_to(monkeypatch, tmp_path / "locale", "en", {"arquivo de configuração não encontrado": "no settings file"})
+    app.config.interface_language = "en"
+    app.write_config()
+    (tmp_path / "config" / "config.yaml").unlink()
+
+    with pytest.raises(SystemExit):
+        main.main()
+
+    assert "no settings file" in capsys.readouterr().err
+
+
 def test_run_refreshes_when_stale_and_records_the_time(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     app.clock.advance(hours=25)
     refreshed: list[bool] = []
     monkeypatch.setattr(main, "download_from_api", lambda: refreshed.append(True))
-    app.input.push(["1", "9"])
+    app.input.push(["1", "10"])
 
     with pytest.raises(SystemExit):
         main.run()
@@ -77,7 +107,7 @@ def test_run_continues_offline_and_keeps_last_api_update(
 
     monkeypatch.setattr(game_api, "make_session", lambda: object())
     monkeypatch.setattr(game_api, "fetch_json", offline)
-    app.input.push(["1", "9"])
+    app.input.push(["1", "10"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
@@ -128,13 +158,13 @@ def test_ctrl_c_during_an_operation_returns_to_the_menu(
         raise KeyboardInterrupt
 
     monkeypatch.setattr(main, "option3", interrupted)
-    app.input.push(["1", "3", "9"])  # server, "Ver preços de recursos" (interrupted), then "Encerrar"
+    app.input.push(["1", "3", "10"])  # server, "Ver preços de recursos" (interrupted), then "Encerrar"
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()
 
     assert excinfo.value.code == 0
-    assert main.INTERRUPTED_MESSAGE.strip() in capsys.readouterr().out
+    assert main.interrupted_message().strip() in capsys.readouterr().out
 
 
 def test_closed_input_exits_cleanly(app: App, capsys: pytest.CaptureFixture[str]) -> None:
@@ -157,7 +187,7 @@ def test_automation_abort_returns_to_the_menu(
         raise AutomationAborted("tecla F8 pressionada", StopCause.ABORT_KEY)
 
     monkeypatch.setattr(main, "option5", aborted)
-    app.input.push(["1", "5", "9"])
+    app.input.push(["1", "5", "10"])
 
     with pytest.raises(SystemExit) as excinfo:
         main.run()

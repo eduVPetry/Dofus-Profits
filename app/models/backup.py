@@ -14,6 +14,7 @@ import shutil
 from pathlib import Path
 
 from . import clock
+from .i18n import _
 from .path_utils import data_root
 
 # Paths relative to the data root that hold the player's data
@@ -68,13 +69,13 @@ def backup(repo_root: Path, dest: Path, data_paths: tuple[str, ...] = DATA_PATHS
     dest = dest.resolve()
 
     if dest == repo_root or repo_root in dest.parents:
-        raise BackupError(f"O destino do backup não pode ficar dentro do repositório: {dest}")
+        raise BackupError(_("O destino do backup não pode ficar dentro do repositório: {path}").format(path=dest))
     if dest.exists():
-        raise BackupError(f"O destino do backup já existe e não será sobrescrito: {dest}")
+        raise BackupError(_("O destino do backup já existe e não será sobrescrito: {path}").format(path=dest))
 
     sources = [f for rel in data_paths for f in _iter_files(repo_root / rel)]
     if not sources:
-        raise BackupError("Nenhum dado encontrado para backup.")
+        raise BackupError(_("Nenhum dado encontrado para backup."))
 
     dest.mkdir(parents=True)
     manifest: dict[str, str] = {}
@@ -85,7 +86,7 @@ def backup(repo_root: Path, dest: Path, data_paths: tuple[str, ...] = DATA_PATHS
         shutil.copy2(src, target)
         src_hash, dst_hash = _sha256(src), _sha256(target)
         if src_hash != dst_hash:
-            raise BackupError(f"Falha na verificação do arquivo copiado: {rel}")
+            raise BackupError(_("Falha na verificação do arquivo copiado: {path}").format(path=rel))
         manifest[rel.as_posix()] = src_hash
 
     (dest / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -23,6 +23,7 @@ refuse to start until it is moved (``check_data_moved``).
 import os
 from pathlib import Path
 
+from .i18n import _
 from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
@@ -47,11 +48,13 @@ class DataNotMovedError(Exception):
         self.folders = folders
         listed = "\n".join(f"  {folder}" for folder in folders)
         super().__init__(
-            "Os dados do programa agora ficam na pasta data/ (antes ficavam em app/), "
-            f"mas ainda há dados no lugar antigo:\n{listed}\n"
-            "Mova cada uma dessas pastas para data/ (por exemplo, app/servers para data/servers) "
-            "e abra o programa de novo. Nenhum arquivo foi alterado. "
-            "Se quiser, faça antes um backup: python scripts/backup_data.py"
+            _(
+                "Os dados do programa agora ficam na pasta data/ (antes ficavam em app/), "
+                "mas ainda há dados no lugar antigo:\n{folders}\n"
+                "Mova cada uma dessas pastas para data/ (por exemplo, app/servers para data/servers) "
+                "e abra o programa de novo. Nenhum arquivo foi alterado. "
+                "Se quiser, faça antes um backup: python scripts/backup_data.py"
+            ).format(folders=listed)
         )
 
 

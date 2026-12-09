@@ -17,6 +17,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from .dofus_types import ItemId
+from .i18n import N_
 from .names import name_order
 from .pricing import Valuation
 
@@ -101,13 +102,13 @@ def _profit_times_xp(e: Entry, user_level: int) -> float | None:
 
 
 SORTS: tuple[Sort, ...] = (
-    Sort(1, "Lucro", lambda e, _: e.valuation.profit, descending=False),
-    Sort(2, "Nível", lambda e, _: e.level, descending=False),
-    Sort(3, "Retorno sobre investimento (ROI)", lambda e, _: e.valuation.roi, descending=False),
-    Sort(4, "Custo de Craft", lambda e, _: e.valuation.craft_cost, descending=True),
-    Sort(5, "min(Preço de Venda, Custo de Craft)", _min_sell_or_cost, descending=True),
-    Sort(6, "Custo de Craft/XP", _cost_per_xp, descending=True, uses_xp=True),
-    Sort(7, "Lucro*XP", _profit_times_xp, descending=False, uses_xp=True),
+    Sort(1, N_("Lucro"), lambda e, _: e.valuation.profit, descending=False),
+    Sort(2, N_("Nível"), lambda e, _: e.level, descending=False),
+    Sort(3, N_("Retorno sobre investimento (ROI)"), lambda e, _: e.valuation.roi, descending=False),
+    Sort(4, N_("Custo de Craft"), lambda e, _: e.valuation.craft_cost, descending=True),
+    Sort(5, N_("min(Preço de Venda, Custo de Craft)"), _min_sell_or_cost, descending=True),
+    Sort(6, N_("Custo de Craft/XP"), _cost_per_xp, descending=True, uses_xp=True),
+    Sort(7, N_("Lucro*XP"), _profit_times_xp, descending=False, uses_xp=True),
 )
 
 
@@ -121,8 +122,8 @@ def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
 # menu; their numbers follow its options so that every sort has one. The best item last as
 # well: the window shows the names from A and the highest sell price on top.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
-    Sort(8, "Item", _alphabetical, descending=True),
-    Sort(9, "Preço de venda", lambda e, _: e.valuation.sell_price, descending=False),
+    Sort(8, N_("Item"), _alphabetical, descending=True),
+    Sort(9, N_("Preço de venda"), lambda e, _: e.valuation.sell_price, descending=False),
 )
 
 

@@ -5,8 +5,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QCoreApplication
-
 from ..controllers.refresh import (
     BlacklistNotice,
     Event,
@@ -18,14 +16,10 @@ from ..controllers.refresh import (
     StepEnded,
     TypingNotice,
 )
+from ..models.i18n import _
 from ..models.pricing import format_kamas
-from .refresh_cli import SUSPICIOUS_TEXT
-from .render import bracketed, format_price
-
-
-def tr(text: str) -> str:
-    """The update's other lines are in this context too: one place to translate them when other languages come."""
-    return QCoreApplication.translate("PriceUpdate", text)
+from .refresh_cli import SUSPICIOUS_TEXT, item_line
+from .render import format_price
 
 
 class UpdateLog:
@@ -41,20 +35,25 @@ class UpdateLog:
         """Add the line for one event of the reading loop."""
         match event:
             case BlacklistNotice(category):
-                self._say(tr("Alguns {0} estão na blacklist: seus preços são digitados.").format(category))
+                self._say(_("Alguns {0} estão na blacklist: seus preços são digitados.").format(_(category)))
             case TypingNotice(category):
-                self._say(tr("Leitura automática de preços desligada: digite os preços dos {0}.").format(category))
+                self._say(
+                    _("Leitura automática de preços desligada: digite os preços dos {market}.").format(
+                        market=_(category)
+                    )
+                )
             case ItemStarted(count, total, label, name):
-                self._line = f"[{count}/{total}] {label} de {bracketed(name)}: "
-                self._progress(count, total, f"{label} de {bracketed(name)}")
+                self._line = f"[{count}/{total}] {item_line(label, name)}: "
+                self._progress(count, total, item_line(label, name))
             case PriceKept(_, price):
                 self._say(self._line + format_price(price))
             case PriceRead(_, price):
                 self._say(self._line + format_kamas(price))
             case ReadingSuspicious():
-                self._say(self._line + tr(SUSPICIOUS_TEXT))
+                self._say(self._line + _(SUSPICIOUS_TEXT))
             case PriceNotFound(_, note):
-                found = tr("não encontrado")
-                self._say(self._line + (f"{found} ({note})" if note else found))
+                self._say(
+                    self._line + (_("não encontrado ({reason})").format(reason=note) if note else _("não encontrado"))
+                )
             case StepEnded():
                 self._line = ""
