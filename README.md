@@ -1,42 +1,44 @@
 # 🪙 Dofus Profits
 
 [![CI](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml/badge.svg)](https://github.com/eduVPetry/Dofus-Profits/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.15%2B-blue)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/python-3.15-blue)](https://www.python.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
-**Dofus Profits** é uma ferramenta de linha de comando para calcular o **lucro de craft** no *Dofus*: quanto custa produzir um item com os preços atuais dos recursos e quanto ele rende ao ser vendido no mercado.
+**Dofus Profits** calculates **crafting profit** in *Dofus*: what an item costs to craft at the current resource prices, and what it earns when sold at the market. It has a terminal menu and a desktop window (in development); both give the same results from the same files.
 
-Os preços são lidos do mercado do jogo por automação (mouse, teclado e OCR) ou digitados à mão. As receitas vêm da API pública [dofusdu.de](https://api.dofusdu.de).
+Prices are read from the game's market by automation (mouse, keyboard and OCR) or typed by hand. Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
-> Ferramenta de uso pessoal. A automação do jogo pode violar os termos de uso do *Dofus*; use por sua conta e risco.
+The program is in Portuguese and works with the game in Portuguese: its menus and messages, the item names and the recipes it downloads are all in Portuguese. This README quotes the program's labels as they appear, with a translation.
+
+> A tool for personal use. Automating the game may break *Dofus*'s terms of use; use it at your own risk.
 
 ---
 
-## ⚙️ Requisitos
+## ⚙️ Requirements
 
-- **Python 3.15 ou mais recente** (a CI roda os testes em 3.15, Linux e Windows). Com uma versão anterior o programa não inicia.
-  - Fedora: o Python do sistema já é 3.15. Instale também `sudo dnf install python3-devel gcc`: o `evdev` (teclado no Linux, usado pelo `pynput`) é compilado na instalação.
-  - Windows: instalador do [python.org](https://www.python.org/downloads/) (3.15). Se houver outras versões instaladas, crie o ambiente com `py -3.15` (abaixo).
-- **Tesseract OCR**, para ler os preços da tela, com o **modelo de português** (lê os nomes dos itens com acentos):
+- **Python 3.15.** CI tests only 3.15, on Linux and Windows; older versions are not supported.
+  - Fedora: the system Python is already 3.15. Also run `sudo dnf install python3-devel gcc`: `evdev` (the keyboard on Linux, used by `pynput`) is compiled when it is installed.
+  - Windows: the [python.org](https://www.python.org/downloads/) installer (3.15). If other versions are installed, create the environment with `py -3.15` (below).
+- **Tesseract OCR**, to read prices off the screen, with the **Portuguese model** (it reads item names with accents):
   - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
-  - Windows: instalador do [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki); em *Additional language data*, marque **Portuguese**. Adicione a pasta de instalação ao `PATH`.
-  - Sem o modelo de português, o inglês é usado; os acentos são ignorados na comparação, mas a leitura dos nomes é menos confiável.
-- **Linux: área de transferência.** Instale o **`xclip`** (Fedora: `sudo dnf install xclip`). Em Wayland ele é obrigatório: o jogo roda via XWayland e só cola o que está na área de transferência do X; o `wl-clipboard` sozinho não basta (o nome buscado não chega ao jogo).
+  - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese**. Add the installation folder to `PATH`.
+  - Without the Portuguese model, English is used. Accents are ignored when names are compared, but names are read less reliably.
+- **Linux: the clipboard.** Install **`xclip`** (Fedora: `sudo dnf install xclip`). On Wayland it is required: the game runs through XWayland and only pastes what is on the X clipboard, so `wl-clipboard` alone is not enough (the name searched for never reaches the game).
 
-Sem Tesseract, ou sem acesso a mouse, teclado e tela, o programa continua funcionando: os preços são digitados à mão (veja [Automação](#-automação)).
+Without Tesseract, or without access to the mouse, keyboard and screen, the program still works: prices are typed by hand (see [Automation](#-automation)).
 
-## 📦 Instalação
+## 📦 Installation
 
 ```bash
 git clone https://github.com/eduVPetry/Dofus-Profits.git
 cd Dofus-Profits
 
-# Com uv (recomendado no Linux, veja abaixo)
+# With uv (recommended on Linux, see below)
 uv venv --python 3.15 .venv
 uv pip install -r requirements.txt -c constraints.txt --override overrides.txt
 
-# Ou com pip
+# Or with pip
 python3 -m venv .venv          # Linux/macOS
 py -3.15 -m venv .venv         # Windows
 source .venv/bin/activate      # Linux/macOS
@@ -44,169 +46,174 @@ source .venv/bin/activate      # Linux/macOS
 pip install -r requirements.txt -c constraints.txt
 ```
 
-As versões testadas estão fixadas em `constraints.txt`.
+The tested versions are pinned in `constraints.txt`.
 
-**Linux com pip:** o `pyautogui` ainda exige o `python3-xlib`, um fork antigo que instala o mesmo pacote `Xlib` do `python-xlib` (usado pelo `pynput`) e sobrescreve parte dele; a automação fica indisponível ("module 'Xlib.X' has no attribute …"). O uv evita isso com `--override overrides.txt`. O pip não tem essa opção; depois de instalar, rode:
+**Linux with pip:** `pyautogui` still requires `python3-xlib`, an old fork that installs the same `Xlib` package as `python-xlib` (used by `pynput`) and overwrites part of it. Automation then stops working ("module 'Xlib.X' has no attribute …"). uv avoids this with `--override overrides.txt`. pip has no such option; after installing, run:
 ```bash
 pip uninstall -y python3-xlib && pip install --force-reinstall --no-deps -c constraints.txt python-xlib
 ```
-No Windows nenhum dos dois é instalado.
+On Windows neither is installed.
 
-## ▶️ Uso
+## ▶️ Usage
 
 ```bash
-uv run python main.py          # com uv, sem ativar o ambiente
-python main.py                 # com o ambiente ativado
+uv run python main.py          # with uv, without activating the environment
+python main.py                 # with the environment activated
 ```
 
-Ao iniciar, as receitas são atualizadas pela API (no máximo uma vez a cada `api_update_hours`). Sem internet, aparece um aviso e os dados locais são usados.
+At start, the recipes are updated from the API (at most once every `api_update_hours`). Without internet, a warning is shown and the local data is used.
 
-| Opção | O que faz |
+| Option | What it does |
 |---|---|
-| 1. Atualizar preços e calcular lucros | Escolhe itens (por nome ou intervalo de nível), lê os preços que estão velhos e mostra custo, lucro e ROI |
-| 2. Ver classificação de itens | Lista os itens de uma profissão, ordenados por lucro, nível, ROI, custo, min(venda, custo), custo/XP ou lucro×XP |
-| 3. Ver preços de recursos | Lista os recursos, em ordem alfabética (sem diferenciar maiúsculas e acentos) ou por preço |
-| 4. Reler preços de venda de itens | **Correção manual**: relê o preço dos itens indicados, mesmo que sejam recentes |
-| 5. Reler preços de compra de recursos | Relê o preço dos recursos indicados, mesmo que sejam recentes. O nome é ajustado à grafia do catálogo (maiúsculas, acentos); nomes que não estão nele são ignorados com um aviso |
-| 6 | Troca o servidor |
-| 7. Leitura automática de preços | Liga ou desliga a leitura dos preços no jogo (veja Automação). Desligada, cada preço é digitado. A escolha fica salva para as próximas vezes |
+| 1. Atualizar preços e calcular lucros (update prices and calculate profits) | Choose items (by name or by level range); the prices that are out of date are read, then cost, profit and ROI are shown |
+| 2. Ver classificação de itens (item ranking) | Lists a profession's items, sorted by profit, level, ROI, cost, min(sell, cost), cost/XP or profit×XP |
+| 3. Ver preços de recursos (resource prices) | Lists the resources, in alphabetical order (ignoring case and accents) or by price |
+| 4. Reler preços de venda de itens (read item sell prices again) | **Manual correction**: reads the given items' prices again, even recent ones |
+| 5. Reler preços de compra de recursos (read resource buy prices again) | Reads the given resources' prices again, even recent ones. Each name is matched to the catalogue's spelling (case, accents); names that are not in it are skipped with a warning |
+| 6. Escolher servidor (choose server) | Changes the server |
+| 7. Leitura automática de preços (automatic price reading) | Turns reading prices from the game on or off (see [Automation](#-automation)). When it is off, every price is typed. The choice is saved for next time |
+| 8. Encerrar (quit) | Quits |
 
-Nomes de itens são digitados entre colchetes: `[Espada] [Machado]`. Preços aceitam `1500` ou `1.500`; deixe vazio para pular.
+Item names are typed in square brackets: `[Espada] [Machado]`. Prices accept `1500` or `1.500` (a dot separates thousands); leave a price empty to skip it.
 
-**Ctrl+C** durante uma operação volta ao menu. Os preços já obtidos continuam salvos.
+**Ctrl+C** during an operation returns to the menu. The prices already obtained stay saved.
 
-### Janela (em desenvolvimento)
+### The window (in development)
 
 ```bash
-uv run python window.py        # com uv
-python window.py               # com o ambiente ativado
+uv run python window.py        # with uv
+python window.py               # with the environment activated
 ```
 
-O servidor e **Recarregar** ficam no alto; embaixo, duas abas.
+The server and **Recarregar** (reload) are at the top; below are two tabs.
 
-**Itens** mostra a **classificação da opção 2**: escolha profissão, ordenação e intervalo de níveis (ou seu nível na profissão, nas ordenações por XP), e a tabela se atualiza na hora, com **o melhor item no topo**. Para ordenar por **Item, Nível, Preço de venda, Custo de craft, Lucro ou ROI**, clique no título da coluna: o primeiro clique põe o melhor no topo (de A a Z; o maior nível, preço de venda, lucro e ROI; o menor custo), e outro clique na mesma coluna inverte. As outras ordenações (min(venda, custo), custo/XP, lucro×XP) ficam em **Ordenar por**, que fica vazio enquanto a tabela está ordenada por uma coluna; escolher de novo a mesma ordenação inverte, como clicar de novo na coluna (o campo mostra "(invertida)"). A janela abre ordenada por lucro. Itens com cálculo incompleto e de nível desconhecido ficam em grupos separados, como no terminal.
+**Itens** (items) shows the **option 2 ranking**. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Nível, Preço de venda, Custo de craft, Lucro or ROI** (item, level, sell price, craft cost, profit, ROI), click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit×XP) are in **Ordenar por** (sort by), which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(invertida)" (reversed). The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups, as in the terminal.
 
-**Recursos** mostra os preços de compra dos recursos do servidor, como a **opção 3**: clique no título **Recurso** para a ordem alfabética (sem diferenciar maiúsculas, acentos e pontuação, como a busca; também na coluna Item) ou em **Preço de compra** para ordenar do mais barato; outro clique na mesma coluna inverte. Os de preço desconhecido ficam sempre no fim.
+**Recursos** (resources) shows the server's resource buy prices, like **option 3**. Click the **Recurso** (resource) title for alphabetical order, or **Preço de compra** (buy price) to sort from the cheapest; another click on the same column reverses the order. Alphabetical order ignores case, accents and punctuation, like the search, and the Item column sorts the same way. Resources with an unknown price are always last.
 
-**Digitar preços:** clique duas vezes num item (ou selecione-o e clique em **Editar preços…**) para informar o preço de venda dele e o preço de compra de cada ingrediente. Funciona como no terminal:
+**Typing prices:** double-click an item (or select it and click **Editar preços…**, edit prices) to enter its sell price and the buy price of each ingredient. It works as in the terminal:
 
-- cada preço é salvo assim que confirmado, com Enter (que passa ao próximo) ou ao sair do campo;
-- campo vazio mantém o preço atual; os preços aceitam `1500` ou `1.500`;
-- um preço inválido é recusado com uma mensagem e os outros não são afetados;
-- ao fechar, o que foi digitado e não confirmado é salvo;
-- o nome do item ou recurso da vez vai para a área de transferência, para colar na busca do mercado.
+- each price is saved as soon as it is confirmed, with Enter (which moves to the next) or by leaving the field;
+- an empty field keeps the current price; prices accept `1500` or `1.500`;
+- an invalid price is refused with a message, and the other prices are not affected;
+- closing the dialog saves what was typed but not confirmed;
+- the name of the current item or resource goes to the clipboard, to paste into the market's search.
 
-Ao fechar, a classificação se atualiza. A janela e o terminal podem ficar abertos juntos: cada preço salvo por um não desfaz os do outro.
+When the dialog closes, the ranking updates. The window and the terminal can be open at the same time: a price saved by one does not undo the other's.
 
-**Atualizar preços…** faz a **opção 1** com o que a janela mostra: os itens da profissão e do intervalo de níveis escolhidos (nas ordenações por XP, os itens ao alcance do seu nível), depois de confirmar quantos são. Como no terminal: primeiro os itens, depois os ingredientes, mercado por mercado; os preços recentes são mantidos.
+**Atualizar preços…** (update prices) does **option 1** with what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. As in the terminal, it goes through the items first, then the ingredients, market by market, and recent prices are kept.
 
-- A janela diz qual mercado abrir no jogo; clique em **Pronto** quando ele estiver aberto (ou **Parar**).
-- Com **Ler preços do jogo automaticamente** marcado, a leitura começa quando você clica na janela do Dofus (veja Automação). Desmarcado, nenhum clique ou tecla é enviado e você digita os preços. É a mesma escolha da opção 7 do terminal, e fica salva.
-- Os preços a digitar vêm numa **lista por mercado**, um campo por nome: os da blacklist (antes da leitura), os que não foram lidos (no fim do mercado, se você quiser) ou, com a leitura desligada, todos. Cada campo copia o nome para a busca no mercado; vazio mantém o preço atual; fechar a lista guarda o que foi digitado.
-- O andamento aparece embaixo da tabela, uma linha por nome, como no terminal.
-- **Parar** interrompe antes da próxima leitura, mercado ou pergunta. Clicar na janela durante a leitura também interrompe (o jogo perde o foco), assim como F8 e o canto da tela. Os preços já obtidos ficam salvos. Fechar a janela durante uma atualização para a atualização primeiro.
-- Enquanto a atualização roda, o resto da janela fica bloqueado; no fim, a classificação se atualiza.
+- The window says which market to open in the game; click **Pronto** (ready) when it is open, or **Parar** (stop).
+- With **Ler preços do jogo automaticamente** (read prices from the game automatically) ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). Unticked, no click or key is sent and you type the prices. It is the same setting as the terminal's option 7, and it is saved.
+- The prices to type come in **one list per market**, with a field per name: the blacklisted names (before reading), the names that could not be read (at the end of the market, if you want), or every name when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
+- The progress appears below the table, one line per name, as in the terminal.
+- **Parar** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
+- While the update runs, the rest of the window is locked; at the end, the ranking updates.
 
-**Buscar:** cada aba tem um campo de busca que mostra só os nomes com o texto digitado, sem diferenciar maiúsculas, acentos e pontuação ("la" encontra "Lã"). A busca só muda o que é mostrado: Atualizar preços continua usando o intervalo de níveis, e um item escondido pela busca não é relido nem editado.
+**Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("la" finds "Lã"). The search only changes what is shown: **Atualizar preços…** still uses the level range, and an item hidden by the search is neither read again nor edited.
 
-**Reler preços selecionados** faz as **opções 4 e 5** com o que está selecionado (Ctrl ou Shift para selecionar vários): na aba Itens, relê o preço de venda dos itens; na aba Recursos, o preço de compra dos recursos. Lê de novo mesmo os preços recentes, como no terminal, sem os ingredientes. O resto funciona como em Atualizar preços: o mercado a abrir, a lista dos que não foram lidos, Parar. A seleção continua depois da atualização.
+**Reler preços selecionados** (read selected prices again) does **options 4 and 5** with what is selected (Ctrl or Shift selects several). In the Itens tab, it reads the items' sell prices again; in the Recursos tab, the resources' buy prices. It reads even recent prices again, as in the terminal, without the ingredients. The rest works as in **Atualizar preços…**: the market to open, the list of names not read, **Parar**. The selection is kept after the update.
 
-**Todos os itens da profissão** lista também os itens que têm receita mas ainda não têm preço (é o "escolher itens por nome" das opções 1 e 4 do terminal): busque o item, selecione e clique em **Atualizar selecionados** (opção 1: o preço de venda e os dos ingredientes, mantendo os recentes) ou em **Reler preços selecionados** (opção 4). Um item atualizado continua listado, mesmo sem preço. Na janela não se digita receita: só aparecem itens com receita.
+**Todos os itens da profissão** (all the profession's items) also lists the items that have a recipe but no price yet; this is the terminal's "choose items by name" in options 1 and 4. Search for the item, select it and click **Atualizar selecionados** (update selected; option 1: its sell price and its ingredients' prices, keeping recent ones) or **Reler preços selecionados** (option 4). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
-A janela ainda não atualiza as receitas pela API; o `main.py` faz isso ao iniciar.
+The window does not update the recipes from the API yet; `main.py` does so at start.
 
 ---
 
-## 📐 Regras de cálculo
+## 📐 Pricing rules
 
-- **Taxa de venda:** 2 % sobre o preço de venda, arredondada para cima.
-  `lucro = (venda − taxa) − custo de craft`; `ROI = lucro / custo × 100`.
-- **Custo de craft:** soma de `quantidade × preço` dos recursos da receita.
-- **Preço de recursos e consumíveis:** o mercado mostra lotes ×1, ×10, ×100 e ×1000. Vale o **menor preço por unidade** entre os lotes lidos.
-- **Preço desconhecido não é zero.** Se faltar o preço de venda, o preço de algum recurso ou a receita, o item aparece como **"cálculo incompleto"** com a lista do que falta. Nenhum custo, lucro ou ROI enganoso é mostrado.
-  - Na opção 2, itens incompletos ficam num bloco separado ("Cálculo incompleto") e não entram em classificações que dependem do valor ausente. Na ordenação por nível eles aparecem no lugar normal.
-  - Itens sem nível conhecido ficam num bloco "Nível desconhecido", fora de filtros e ordenações por nível.
-- **Falha de leitura (OCR)** nunca é gravada e nunca substitui um preço já salvo.
-- **Preço por unidade menor que 10 kamas** (recursos e consumíveis): o OCR às vezes perde dígitos ("7.000" lido como "7"), então esse preço só é aceito se **outro lote também der menos de 10 por unidade** (um 6 de verdade vem com ×10 ≈ 60). Sem essa confirmação a leitura é **suspeita**: não é gravada, não é pedida à mão, e o item fica com **cálculo incompleto** (fora das classificações) até uma leitura confiável ou um preço digitado. O preço antigo continua no arquivo, mas não é usado. Abaixo de 1 kama por unidade, vale 1.
-- **Equipamentos:** vale o primeiro anúncio (o mais barato). Um preço de um dígito é tratado como falha de leitura.
-- **Ordenações por XP (6 e 7)** consideram só itens até 24 níveis abaixo do seu nível na profissão.
+- **Sale tax:** 2 % of the sell price, rounded up.
+  `profit = (sell − tax) − craft cost`; `ROI = profit / cost × 100`.
+- **Craft cost:** the sum of `quantity × price` over the recipe's resources.
+- **Resource and consumable prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used.
+- **An unknown price is not zero.** If the sell price, a resource's price or the recipe is missing, the item is shown as **"cálculo incompleto"** (incomplete calculation), with a list of what is missing. No misleading cost, profit or ROI is shown.
+  - In option 2, incomplete items are in a separate block ("Cálculo incompleto") and stay out of the sorts that depend on the missing value. In the sort by level they appear in their usual place.
+  - Items with no known level are in a "Nível desconhecido" (unknown level) block, outside the level filters and sorts.
+- **A failed reading (OCR)** is never saved and never replaces a saved price.
+- **A price under 10 kamas per unit** (resources and consumables): OCR sometimes loses digits ("7.000" read as "7"), so such a price is only accepted if **another lot also gives less than 10 per unit** (a real 6 comes with a ×10 lot near 60). Without that confirmation the reading is **suspicious**: it is not saved, it is not asked for by hand, and the item's calculation is **incomplete** (out of the rankings) until a trusted reading or a typed price. The old price stays in the file but is not used. Under 1 kama per unit, the price counts as 1.
+- **Equipment:** the first listing (the cheapest) is used. A one-digit price is treated as a failed reading.
+- **The XP sorts (6 and 7)** only consider items up to 24 levels below your level in the profession.
 
 ## 🚫 Blacklist
 
-Alguns nomes não podem ser buscados com segurança no mercado. Por exemplo, buscar "Astuto" também mostra "Astuto maior", e o primeiro resultado pode ser o item errado. Os itens em `equipment_blacklist`, `resources_blacklist` e `consumables_blacklist` (em `config/config.yaml`) **sempre têm o preço digitado à mão**. O nome é copiado para a área de transferência para facilitar a busca.
+Some names cannot be searched for safely at the market. For example, searching for "Astuto" also shows "Astuto maior", and the first result may be the wrong item. The prices of the names in `equipment_blacklist`, `resources_blacklist` and `consumables_blacklist` (in `config/config.yaml`) **are always typed by hand**. The name is copied to the clipboard to make the search easier.
 
-## ✏️ Opção 4: correção manual
+## ✏️ Option 4: manual correction
 
-Use a opção 4 quando um preço salvo estiver errado. Ela relê o preço de cada item indicado, mesmo que seja recente, e não envia notificações. O programa pede o mercado de cada tipo de item (equipamentos, recursos ou consumíveis), conforme o catálogo. Se a leitura falhar, o programa avisa e **mantém o preço anterior**. Como nas opções 1 e 5, os preços que não puderam ser lidos só são pedidos **depois que todos os itens do mercado foram lidos**: o programa pergunta se você quer informá-los manualmente:
-- um inteiro positivo é salvo;
-- deixar vazio mantém o preço anterior (ou deixa o preço desconhecido, se não havia um).
+Use option 4 when a saved price is wrong. It reads the price of each given item again, even a recent one, and sends no notifications. The program asks you to open the market for each kind of item (equipment, resources or consumables), as the catalogue says. If a reading fails, the program says so and **keeps the previous price**. As in options 1 and 5, the prices that could not be read are only asked for **after every item of the market has been read**; the program asks whether you want to type them:
+- a positive integer is saved;
+- an empty answer keeps the previous price (or leaves the price unknown, if there was none).
 
-Se um item não tiver receita, as opções 1 e 4 pedem os recursos e as quantidades e salvam a receita. Uma atualização futura da API pode substituí-la.
+If an item has no recipe, options 1 and 4 ask for its resources and quantities and save the recipe. A later API update may replace it.
 
 ---
 
-## 🤖 Automação
+## 🤖 Automation
 
-A leitura automática de preços pode ser **ligada ou desligada na opção 7** do menu; a escolha fica salva em `config/state.yaml`. Por enquanto ela começa **ligada**; na primeira versão para jogadores começará desligada. Desligada, o programa não envia nenhum clique ou tecla ao jogo: ele diz qual mercado abrir, copia cada nome para a área de transferência (para a busca no mercado) e pede o preço. Os preços recentes continuam sendo mantidos na opção 1.
+Automatic price reading is **turned on or off with option 7** of the menu, or with **Ler preços do jogo automaticamente** in the window; the choice is saved in `config/state.yaml`. For now it starts **on**; in the first version for players it will start off. When it is off, the program sends no click or key to the game: it says which market to open, copies each name to the clipboard (for the market's search) and asks for the price. Recent prices are still kept in option 1.
 
-Com a leitura ligada, antes de enviar qualquer clique ou tecla, o programa:
-1. **Verifica** se mouse, teclado, captura de tela, Tesseract e área de transferência estão disponíveis. Se algo faltar, lista o problema, **não envia nada** e pede os preços à mão.
-2. **Espera você clicar na janela do Dofus.** Nenhuma entrada é enviada para outra janela, nem para o terminal (mesmo que o título dele contenha "Dofus"). Onde o sistema informa o processo de cada janela (Windows; KDE em Wayland), o jogo é reconhecido **só pelo processo** (`Dofus.exe`, `Dofus.x64`): outra janela com "Dofus" no título (outro terminal, uma aba do navegador) nunca é tomada pelo jogo. Se você já tiver clicado no jogo quando a automação começar, ela começa na hora.
+With reading on, before sending any click or key, the program:
+1. **Checks** that the mouse, keyboard, screen capture, Tesseract and clipboard are available. If something is missing, it lists the problem, **sends nothing** and asks for the prices by hand.
+2. **Waits for you to click the Dofus window.** No input is sent to another window, nor to the terminal (even if its title contains "Dofus"). Where the system tells each window's process (Windows; KDE on Wayland), the game is recognised **only by its process** (`Dofus.exe`, `Dofus.x64`): another window with "Dofus" in its title (another terminal, a browser tab) is never taken for the game. If you have already clicked the game when the automation begins, it starts at once.
 
-**Para interromper** a qualquer momento:
-- tecla **F8**;
-- mouse no **canto superior esquerdo** da tela;
-- clicar em **outra janela**: o jogo perde o foco.
+**To stop it** at any moment:
+- press **F8**;
+- move the mouse to the **top-left corner** of the screen;
+- click **another window**: the game loses the focus.
 
-A área de transferência é restaurada ao final.
+The clipboard is put back as it was at the end.
 
-| Sistema | Situação |
+| System | Status |
 |---|---|
-| Windows | **Testado com o jogo** (Windows 11, 2560 × 1440). O jogo é reconhecido pelo processo `Dofus.exe`, porque o título da janela do Dofus 3 não contém "Dofus". F8, o canto do mouse e a interrupção ao perder o foco funcionaram |
-| Linux X11 | Suportado: detecção de janela com python-xlib. **Ainda não testado com o jogo** |
-| Linux Wayland | O jogo precisa rodar via **XWayland** (no Fedora/KDE ele roda). O X continua informando o jogo como ativo mesmo com o terminal em foco, então **no KDE o foco é perguntado ao gerenciador de janelas (KWin)**: durante a automação, um pequeno script do KWin informa cada troca de foco e a posição do cursor ao programa por D-Bus, e é removido no fim. Assim o programa começa assim que você clica no jogo e **interrompe se o jogo perder o foco**, como no Windows (o processo do jogo é `Dofus.x64`). **Em outros ambientes Wayland** (GNOME e outros) não é possível saber qual janela está em foco nem onde está o cursor: o programa pede confirmação, dá 5 segundos para você clicar no jogo e não interrompe ao perder o foco nem pelo canto do mouse; use F8. Nesses ambientes o cursor pode pular para outro ponto da tela no início de um movimento. O mouse e o teclado são simulados por dispositivos virtuais do kernel (`/dev/uinput`; no Fedora o usuário já tem acesso), porque o mouse simulado pelo X não move o cursor real em Wayland. **Leitura de preços testada com o jogo** no Fedora/KDE; F8 e o canto do mouse funcionaram |
+| Windows | **Tested with the game** (Windows 11, 2560 × 1440). The game is recognised by its process, `Dofus.exe`, because the Dofus 3 window's title does not contain "Dofus". F8, the mouse corner and stopping when the focus is lost all worked |
+| Linux X11 | Supported: the focused window is found with python-xlib. **Not yet tested with the game** |
+| Linux Wayland | The game must run through **XWayland** (on Fedora/KDE it does). X keeps reporting the game as active even while the terminal has the focus, so **on KDE the focus is asked of the window manager (KWin)**. During automation, a small KWin script reports each change of focus and the cursor's position to the program over D-Bus, and it is removed at the end. So the program starts as soon as you click the game and **stops if the game loses the focus**, as on Windows (the game's process is `Dofus.x64`). **On other Wayland desktops** (GNOME and others) there is no way to know which window has the focus or where the cursor is: the program asks for confirmation, gives you 5 seconds to click the game, and stops neither when the focus is lost nor at the mouse corner; use F8. On those desktops the cursor may jump to another spot on the screen at the start of a movement. The mouse and the keyboard are simulated with the kernel's virtual devices (`/dev/uinput`; on Fedora the user already has access), because the mouse simulated through X does not move the real cursor on Wayland. **Price reading tested with the game** on Fedora/KDE; F8 and the mouse corner worked |
 
-Onde não é possível saber qual janela está em foco, o programa pede confirmação e dá 5 segundos para você clicar no jogo.
+Where there is no way to know which window has the focus, the program asks for confirmation and gives you 5 seconds to click the game.
 
-**Como os preços são encontrados na tela.** Deixe o mercado aberto. O programa localiza a lista de resultados do mercado e as linhas de preço pela cor, em vez de usar posições fixas da tela: o jogo desenha a interface em tamanhos diferentes conforme o sistema (com 2560 × 1440 e escala de 125 %, ela fica 1,25 vez maior no Windows do que no Fedora). Depois de buscar, o programa espera o resultado aparecer; se nada aparecer em alguns segundos, nenhum clique é feito. Se o item abrir com o aviso "Este item não está à venda no momento", esse é o motivo informado e a janela é fechada. Depois de abrir o item, o programa **lê o título da janela do item** e confere se é o nome buscado (sem diferenciar maiúsculas, acentos e pontuação): o primeiro resultado pode ser outro item ("Astuto" também encontra "Astuto maior"). Se o título for outro ou não puder ser lido, o preço **não é gravado** e o preço anterior fica; é uma falha de leitura como as outras (as opções 1, 4 e 5 oferecem a digitação no fim do mercado). A linha mostra qual item foi aberto. O tamanho de cada lote é lido da própria linha, então lotes ausentes (por exemplo, sem ×1000) não atrapalham. Um lote sem vendedores aparece com "Nenhuma oferta" e sem o botão COMPRAR (desde uma atualização do jogo): essa linha não é lida, porque o texto poderia ser confundido com um preço.
+**How the prices are found on the screen.** Leave the market open. The program finds the market's list of results and the price rows by their colour, instead of using fixed screen positions: the game draws its interface at different sizes depending on the system (at 2560 × 1440 with 125 % scaling, it is 1.25 times larger on Windows than on Fedora). After searching, the program waits for the result to appear; if nothing appears within a few seconds, no click is made. If the item opens with the notice "Este item não está à venda no momento" (this item is not for sale right now), that is the reason given and the item's window is closed.
 
-Testado com o jogo no Fedora e no Windows a 2560 × 1440; outras resoluções e escalas ainda não foram testadas.
+After opening the item, the program **reads the title of the item's window** and checks that it is the name searched for (ignoring case, accents and punctuation): the first result may be another item ("Astuto" also finds "Astuto maior"). If the title is another name or cannot be read, the price **is not saved** and the previous price stays. This is a failed reading like the others: options 1, 4 and 5 offer to type it at the end of the market. The line shown says which item was opened.
 
-**Diagnóstico.** Defina `DOFUS_PROFITS_OCR_DEBUG` com uma pasta (`export DOFUS_PROFITS_OCR_DEBUG=~/ocr-debug`, ou `$env:DOFUS_PROFITS_OCR_DEBUG="C:\ocr-debug"` no PowerShell). Para cada item lido, o programa salva a captura de tela e o texto que o OCR encontrou. A captura mostra a tela inteira: não compartilhe se houver algo privado nela.
+The size of each lot is read from its own row, so missing lots (for example, no ×1000) do not get in the way. Since a game update, a lot with no sellers shows "Nenhuma oferta" (no offer) and no COMPRAR (buy) button. That row is not read, because its text could be mistaken for a price.
+
+Tested with the game on Fedora and on Windows at 2560 × 1440; other resolutions and scalings have not been tested yet.
+
+**Diagnosis.** Set `DOFUS_PROFITS_OCR_DEBUG` to a folder (`export DOFUS_PROFITS_OCR_DEBUG=~/ocr-debug`, or `$env:DOFUS_PROFITS_OCR_DEBUG="C:\ocr-debug"` in PowerShell). For each item read, the program saves the screen capture and the text OCR found. The capture shows the whole screen: do not share it if anything private is on it.
 
 ---
 
-## 🔧 Configuração
+## 🔧 Configuration
 
-Os arquivos ficam em `config/`:
+The files are in `config/`:
 
-| Arquivo | Conteúdo | Versionado |
+| File | Contents | Tracked in Git |
 |---|---|---|
-| `config.yaml` | Servidores, profissões, intervalos de atualização (`thresholds`), blacklists | Sim. **O programa nunca o altera** |
-| `local.yaml` | Suas configurações pessoais: endereços de e-mail | Não (`.gitignore`) |
-| `state.yaml` | Gravado pelo programa: data da última atualização da API | Não (`.gitignore`) |
+| `config.yaml` | Servers, professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
+| `local.yaml` | Your personal settings: e-mail addresses | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update, and whether prices are read from the game | No (`.gitignore`) |
 
-A configuração é validada ao iniciar. Se houver um problema, o programa mostra o arquivo e o motivo, e não altera nada.
+The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
-### Notificações por e-mail (opcional)
+### E-mail notifications (optional)
 
-A opção 1 pode avisar por e-mail quando terminar de ler mais de 20 preços.
-1. Copie `config/local.example.yaml` para `config/local.yaml` e preencha `recipients`. O remetente é sempre `dofusprofits@gmail.com`.
-2. Guarde a senha SMTP dessa conta (uma *senha de app* do Gmail) no chaveiro do sistema, uma vez em cada computador:
+A price update (option 1, or **Atualizar preços…** in the window) can send an e-mail when it has read more than 20 prices in one market.
+1. Copy `config/local.example.yaml` to `config/local.yaml` and fill in `recipients`. The sender is always `dofusprofits@gmail.com`.
+2. Store that account's SMTP password (a Gmail *app password*) in the system keyring, once on each computer:
    ```bash
    keyring set dofusprofits.smtp password
    ```
 
-Sem `local.yaml`, nenhum e-mail é enviado. Falhas no envio aparecem como aviso e não interrompem o programa.
+Without `local.yaml`, no e-mail is sent. A failure to send is shown as a warning and does not stop the program.
 
-### Onde ficam os dados
+### Where the data is kept
 
-Os dados ficam na pasta `data/` do repositório, seja qual for a pasta de onde o programa é iniciado:
-- `data/servers/<servidor>/`: preços;
-- `data/recipes/`: receitas;
-- `data/game_data/`: catálogo de itens.
+The data is in the repository's `data/` folder, whatever folder the program is started from:
+- `data/servers/<server>/`: prices;
+- `data/recipes/`: recipes;
+- `data/game_data/`: the item catalogue.
 
-**Atualizando de uma versão anterior:** até dezembro de 2026 essas pastas ficavam em `app/`. Se ainda houver dados lá, o programa não abre e diz quais pastas mover. Faça um backup (`python scripts/backup_data.py`) e mova cada pasta para `data/`:
+**Upgrading from an earlier version:** until December 2026 these folders were in `app/`. If there is still data there, the program does not open and says which folders to move. Make a backup (`python scripts/backup_data.py`), then move each folder to `data/`:
 
 ```bash
 mkdir -p data && mv app/servers app/recipes app/game_data data/      # Linux
@@ -215,137 +222,140 @@ mkdir -p data && mv app/servers app/recipes app/game_data data/      # Linux
 New-Item -ItemType Directory -Force data; Move-Item app\servers, app\recipes, app\game_data data\   # Windows (PowerShell)
 ```
 
-Para usar outra pasta (com a mesma estrutura, incluindo `config/`), defina `DOFUS_PROFITS_DATA`:
+To use another folder (with the same layout, `config/` included), set `DOFUS_PROFITS_DATA`:
 
 ```bash
-DOFUS_PROFITS_DATA=/caminho/para/dados python main.py     # Linux
+DOFUS_PROFITS_DATA=/path/to/data python main.py     # Linux
 ```
 ```powershell
-$env:DOFUS_PROFITS_DATA = "C:\caminho\para\dados"; python main.py   # Windows (PowerShell)
+$env:DOFUS_PROFITS_DATA = "C:\path\to\data"; python main.py   # Windows (PowerShell)
 ```
 
 ### Backup
 
 ```bash
-python scripts/backup_data.py                # cria ~/DofusProfits-backups/<data-hora>
-python scripts/backup_data.py --dest /outro/lugar
+python scripts/backup_data.py                # creates ~/DofusProfits-backups/<date-time>
+python scripts/backup_data.py --dest /another/place
 ```
 
-O backup copia preços, receitas, catálogo e configurações, verifica cada arquivo (SHA-256) e nunca sobrescreve um backup existente. **Faça um backup antes de atualizar o programa.**
+The backup copies the prices, recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
 
 ---
 
-## 🩺 Solução de problemas
+## 🩺 Troubleshooting
 
-| Sintoma | Causa provável |
+| Symptom | Likely cause |
 |---|---|
-| "Erro em um arquivo de dados" ao iniciar | Arquivo JSON/YAML corrompido ou com formato inesperado. A mensagem mostra o arquivo e o problema. Corrija-o ou restaure de um backup; o programa não o altera |
-| "não foi possível atualizar as receitas pela API" | Sem internet ou API fora do ar. Os dados locais são usados; nova tentativa na próxima execução |
-| "A leitura automática de preços não está disponível" | Veja a lista mostrada: Tesseract fora do `PATH`, `xclip` não instalado (Linux), ou sessão Wayland sem XWayland |
-| "a janela do Dofus não recebeu o foco" | Você não clicou no jogo em 30 s |
-| Item com "cálculo incompleto" | Falta algum preço ou a receita. A mensagem diz qual; use as opções 1, 4 ou 5 |
-| "leitura suspeita" | Um preço de um dígito sem confirmação de outro lote. Confira no jogo; se o preço estiver certo e só houver um lote, coloque o item na blacklist ou leia de novo quando houver mais lotes |
-| "não encontrado (item aberto: …)" | O primeiro resultado da busca era outro item, ou o título não foi lido. Se acontecer sempre com o mesmo nome, coloque-o na blacklist. Nomes longos que quebram em duas linhas na janela do item ainda não foram testados |
-| "o item não está à venda no momento" ou "nenhuma oferta em nenhum lote" | Ninguém está vendendo o item agora. Digite um preço de referência ou leia de novo depois: opção 4 para itens craftáveis, opção 5 para recursos (a opção 5 grava um preço de **compra**, mesmo que o nome seja de um equipamento) |
-| Preço lido errado ou "não encontrado" com o item no mercado | Use `DOFUS_PROFITS_OCR_DEBUG` (veja [Automação](#-automação)) e confira a captura salva |
-| Nenhum e-mail chega | Falta `config/local.yaml` ou a senha no chaveiro. Veja os avisos no terminal |
+| "Erro em um arquivo de dados" (error in a data file) at start | A JSON or YAML file is corrupt or has an unexpected format. The message shows the file and the problem. Fix the file or restore it from a backup; the program does not change it |
+| "não foi possível atualizar as receitas pela API" (the recipes could not be updated from the API) | No internet, or the API is down. The local data is used; the program tries again at the next start |
+| "A leitura automática de preços não está disponível" (automatic price reading is not available) | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
+| "a janela do Dofus não recebeu o foco" (the Dofus window did not get the focus) | You did not click the game within 30 s |
+| An item with "cálculo incompleto" (incomplete calculation) | A price or the recipe is missing. The message says which; use option 1, 4 or 5 |
+| "leitura suspeita" (suspicious reading) | A one-digit price that no other lot confirms. Check it in the game. If the price is right and there is only one lot, put the item on the blacklist, or read it again when there are more lots |
+| "não encontrado (item aberto: …)" (not found, item opened: …) | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
+| "o item não está à venda no momento" (the item is not for sale right now) or "nenhuma oferta em nenhum lote" (no offer in any lot) | Nobody is selling the item now. Type a reference price, or read it again later: option 4 for craftable items, option 5 for resources (option 5 saves a **buy** price, even if the name is a piece of equipment) |
+| A price read wrong, or "não encontrado" (not found) with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |
+| No e-mail arrives | `config/local.yaml` or the password in the keyring is missing. See the warnings in the terminal |
 
-## ✅ Teste manual (antes de usar uma versão nova)
+## ✅ Manual test (before using a new version)
 
-1. Faça um backup (`python scripts/backup_data.py`).
-2. Inicie o programa e escolha o servidor. Confira se o menu aparece.
-3. **Opção 5** com um recurso conhecido, com o mercado de recursos aberto:
-   - clique no jogo quando pedido;
-   - confira o preço lido no jogo.
-4. Repita e, no meio da leitura, mova o mouse para o canto superior esquerdo:
-   - deve aparecer "Automação interrompida";
-   - os preços já lidos ficam salvos.
-5. Repita com **F8**, e clicando no terminal durante a leitura.
-6. **Opção 4** com um item cujo preço não pode ser lido, seguido de outro que pode: o programa lê os dois e só então pergunta se você quer informar o preço que faltou.
-7. **Opção 2**, ordenada por lucro: itens incompletos aparecem no bloco separado.
+1. Make a backup (`python scripts/backup_data.py`).
+2. Start the program and choose the server. Check that the menu appears.
+3. **Option 5** with a resource you know, with the resources market open:
+   - click the game when asked;
+   - compare the price read with the game.
+4. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
+   - "Automação interrompida" (automation stopped) should appear;
+   - the prices already read stay saved.
+5. Do it again with **F8**, and by clicking the terminal during the reading.
+6. **Option 4** with an item whose price cannot be read, followed by one that can: the program reads both, and only then asks whether you want to type the missing price.
+7. **Option 2**, sorted by profit: incomplete items appear in the separate block.
 
 ---
 
-## 🧹 Desenvolvimento
+## 🧹 Development
 
-Para entender como o código está organizado (camadas, fluxo de uma atualização de preços, dados, glossário), veja [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (em inglês). Para contribuir (ambiente, checagens, regras do código, como enviar uma mudança), veja [`CONTRIBUTING.md`](CONTRIBUTING.md) (em inglês).
+To understand how the code is organized (layers, how a price update runs, the data, a glossary), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). To contribute (setup, checks, the code's rules, how to send a change), see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ```bash
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 
-pytest                 # testes + cobertura (mínimo de 95 %)
+pytest                 # tests + coverage (at least 95 %)
 ruff check .           # lint
-ruff format .          # formatação
-mypy --platform linux . # tipos (modo strict), como no Linux
-mypy --platform win32 . # o mesmo, como no Windows (o código de cada sistema só é checado assim)
-deptry .               # dependências declaradas x usadas
-python scripts/check_stubs.py  # typings/ x as bibliotecas instaladas
-pre-commit install     # hooks antes de cada commit
+ruff format .          # formatting
+mypy --platform linux . # types (strict mode), as on Linux
+mypy --platform win32 . # the same, as on Windows (each system's code is only checked this way)
+deptry .               # dependencies declared vs. used
+python scripts/check_stubs.py  # typings/ vs. the installed libraries
+pre-commit install --hook-type pre-commit --hook-type pre-push  # ruff and mypy before each commit, pytest before each push
 ```
 
-Os testes nunca tocam os dados reais: cada teste roda numa pasta temporária (`DOFUS_PROFITS_DATA`), e a suíte falha se algum arquivo real for alterado.
+The tests never touch real data: each test runs in a temporary folder (`DOFUS_PROFITS_DATA`), and the run fails if any real file was changed.
 
-**Capturas do jogo como testes.** A leitura de um item (`app/services/auto.py`) é testada com tela, mouse, teclado e relógio falsos. Para repetir uma leitura real, copie o par `.png` e `.txt` salvo por `DOFUS_PROFITS_OCR_DEBUG` para `screenshots/replay/equipamento/`, `screenshots/replay/recurso/` ou `screenshots/replay/consumivel/`. O `pytest` roda o fluxo inteiro de novo sobre a captura, com o Tesseract, e confere se a leitura é a mesma registrada no `.txt`. A pasta `screenshots/` não é versionada: as capturas mostram o chat e o nome do personagem.
+**Game captures as tests.** Reading an item (`app/services/auto.py`) is tested with a fake screen, mouse, keyboard and clock. To replay a real reading, copy the `.png` and `.txt` pair saved by `DOFUS_PROFITS_OCR_DEBUG` to `screenshots/replay/equipamento/`, `screenshots/replay/recurso/` or `screenshots/replay/consumivel/`. `pytest` then runs the whole reading again on the capture, with Tesseract, and checks that it reads what the `.txt` recorded. The `screenshots/` folder is not tracked: the captures show the chat and the character's name.
 
 ```text
 Dofus-Profits/
-├── main.py              # Abre o menu do terminal
-├── window.py            # Abre a janela
-├── app/
-│   ├── models/              # Dados e regras, sem tela nem jogo (cada pacote só usa os de cima; ver tests/test_layers.py)
-│   │   ├── pricing.py       # Regras de preço: taxa, preço desconhecido, avaliação do item
-│   │   ├── ranking.py       # Ordenações da opção 2 (tabelas de XP)
-│   │   ├── names.py         # Nomes comparados sem maiúsculas, acentos e pontuação (busca e ordem)
-│   │   ├── professions.py   # Tipos de item de cada profissão
-│   │   ├── profession.py    # Dados de uma profissão num servidor e a classificação
-│   │   ├── price_book.py    # Preços salvos (grava cada preço na hora)
-│   │   ├── catalogue.py     # Catálogo do jogo: o mercado que vende cada nome
-│   │   ├── dofus_types.py   # Formato dos registros salvos
-│   │   ├── config.py        # Configuração (config.yaml, local.yaml, state.yaml)
-│   │   ├── io_utils.py      # Leitura/gravação segura de JSON e CSV
-│   │   ├── path_utils.py    # Localização dos dados
-│   │   └── clock.py         # Relógio (substituível nos testes)
-│   ├── views/               # O que o usuário vê: a janela e o terminal
-│   │   ├── window.py        # A janela (PySide6)
-│   │   ├── ranking_table.py # A tabela da classificação na janela
-│   │   ├── resource_table.py # A tabela de preços de recursos na janela
-│   │   ├── price_dialogs.py # Janelas para digitar preços
-│   │   ├── colors.py        # Cores da janela
-│   │   ├── update_log.py    # O registro da atualização na janela, linha por linha
-│   │   ├── ui.py            # Leitura e validação da entrada do usuário
-│   │   ├── render.py        # Formatação da saída no terminal
-│   │   ├── refresh_cli.py   # Mostra no terminal o andamento da atualização
-│   │   ├── terminal_options.py # As opções do menu do terminal
-│   │   └── terminal_update.py  # O lado do terminal nas atualizações de preços
-│   ├── controllers/         # O andamento das atualizações de preços
-│   │   ├── refresh.py       # Atualização de preços (políticas das opções 1, 4 e 5)
-│   │   ├── updates.py       # Passos das opções 1, 4 e 5, mercado por mercado (terminal e janela)
-│   │   └── window_update.py # A atualização de preços da janela, em segundo plano
-│   ├── services/            # O mundo de fora: o jogo, a API, o e-mail, a área de transferência
-│   │   ├── auto.py          # Mouse, teclado, captura de tela e OCR
-│   │   ├── automation.py    # Segurança da automação (foco, F8, canto do mouse)
-│   │   ├── market_screen.py # Onde estão a busca, o resultado e os preços na captura
-│   │   ├── market_reading.py # Texto lido -> preço (lotes, leitura suspeita)
-│   │   ├── desktop.py       # Adaptador por sistema (Windows, X11, KDE em Wayland)
-│   │   ├── kwin_focus.py    # Janela em foco no KDE em Wayland, perguntada ao KWin
-│   │   ├── uinput_input.py  # Mouse e teclado virtuais em Wayland (/dev/uinput)
-│   │   ├── display_server.py # Detecta sessão Wayland
-│   │   ├── clipboard.py     # Área de transferência (xclip em Wayland)
-│   │   ├── game_api.py      # Receitas e catálogo pela API
-│   │   └── mailer.py        # Notificações por e-mail
-├── config/              # Configuração (ver acima)
-├── data/                # Seus dados: servers/, recipes/, game_data/ (não versionados; ver DOFUS_PROFITS_DATA)
-├── docs/                # Auditoria do código e plano de implementação
-├── scripts/             # backup_data.py (backup dos dados), check_stubs.py (checa typings/)
+├── main.py              # Opens the terminal menu
+├── window.py            # Opens the window
+├── app/                 # Four packages; each imports only those it may (see tests/test_layers.py)
+│   ├── models/              # Data and rules, with no screen or game; imports no other package
+│   │   ├── pricing.py       # Price rules: sale tax, unknown prices, an item's valuation
+│   │   ├── ranking.py       # Option 2's sorts (XP tables)
+│   │   ├── names.py         # Names compared ignoring case, accents and punctuation (search and order)
+│   │   ├── professions.py   # Each profession's item types
+│   │   ├── profession.py    # A profession's data on a server, and its ranking
+│   │   ├── price_book.py    # Saved prices (each price written at once)
+│   │   ├── catalogue.py     # The game's catalogue: the market that sells each name
+│   │   ├── dofus_types.py   # The format of the saved records
+│   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
+│   │   ├── io_utils.py      # Safe reading and writing of JSON and CSV
+│   │   ├── path_utils.py    # Where the data is
+│   │   └── clock.py         # The clock (replaced in the tests)
+│   ├── services/            # The outside world: the game, the API, e-mail, the clipboard; imports only models
+│   │   ├── auto.py          # Mouse, keyboard, screen capture and OCR
+│   │   ├── automation.py    # Automation safety (focus, F8, the mouse corner)
+│   │   ├── market_screen.py # Where the search, the result and the prices are in a capture
+│   │   ├── market_reading.py # Text read -> price (lots, suspicious readings)
+│   │   ├── desktop.py       # One adapter per system (Windows, X11, KDE on Wayland)
+│   │   ├── kwin_focus.py    # The focused window on KDE under Wayland, asked of KWin
+│   │   ├── uinput_input.py  # Virtual mouse and keyboard on Wayland (/dev/uinput)
+│   │   ├── display_server.py # Detects a Wayland session
+│   │   ├── clipboard.py     # The clipboard (xclip on Wayland)
+│   │   ├── game_api.py      # Recipes and catalogue from the API
+│   │   └── mailer.py        # E-mail notifications
+│   ├── controllers/         # How price updates run; imports models and services
+│   │   ├── refresh.py       # The price update (the rules of options 1, 4 and 5)
+│   │   ├── updates.py       # The steps of options 1, 4 and 5, market by market (terminal and window)
+│   │   └── window_update.py # The window's price update, in the background
+│   └── views/               # What the user sees: the window and the terminal; imports any of them
+│       ├── window.py        # The window (PySide6)
+│       ├── ranking_table.py # The window's ranking table
+│       ├── resource_table.py # The window's resource price table
+│       ├── price_dialogs.py # Dialogs for typing prices
+│       ├── colors.py        # The window's colours
+│       ├── update_log.py    # The window's log of an update, line by line
+│       ├── ui.py            # Reading and checking the user's input
+│       ├── render.py        # Formatting the terminal's output
+│       ├── refresh_cli.py   # Shows an update's progress in the terminal
+│       ├── terminal_options.py # The terminal menu's options
+│       └── terminal_update.py  # The terminal's side of price updates
+├── config/              # Configuration (see above)
+├── data/                # Your data: servers/, recipes/, game_data/ (not tracked; see DOFUS_PROFITS_DATA)
+├── docs/                # ARCHITECTURE.md (how the code fits together), the code audit and the implementation plan
+├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
+├── scripts/             # backup_data.py (backs up the data), check_stubs.py (checks typings/)
 ├── tests/
-└── typings/             # Tipos das bibliotecas sem tipos nem pacote types-*: só o que o app usa, checado por scripts/check_stubs.py
+├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
+├── .github/             # CI, the issue forms and the pull request template
+└── CONTRIBUTING.md      # How to contribute
 ```
 
 ---
 
-## 📜 Licença
-Distribuído sob a licença [GNU GPL v3](./LICENSE).
+## 📜 License
+Distributed under the [GNU GPL v3](./LICENSE).
 
-## 💡 Créditos
-Desenvolvido por **Eduardo Petry**, bacharel em Ciência da Computação (UFSC).
-Inspirado pela economia do universo de *Dofus*.
+## 💡 Credits
+Developed by **Eduardo Petry**, BSc in Computer Science (UFSC).
+Inspired by the economy of the *Dofus* universe.

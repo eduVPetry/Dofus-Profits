@@ -140,7 +140,7 @@ In the window, the update runs in a background thread. Every question to the pla
 
 ## Pricing rules
 
-The full list, as the player sees it, is in the README's *Regras de cálculo*. The ones that shape the code:
+The full list, as the player sees it, is in the README's *Pricing rules*. The ones that shape the code:
 
 - **An unknown price is `None`, never 0.** An item missing its sell price, an ingredient's price or its recipe is *incomplete*. It lists what is missing, shows no cost, profit or ROI, and stays out of the sorts that need the missing value.
 - **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
@@ -181,12 +181,12 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 - **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`). The run fails if any file under the real data folders changed.
 - **The game is faked.** The flow tests (`tests/flow_harness.py`) drive the real terminal menu with scripted input, a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen.
 - **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
-- **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all on Linux and Windows.
+- **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all: the tests and the stub check on Linux and on Windows, the rest on Linux.
 
 ## Languages
 
-- **Portuguese:** the interface, the README, the names in the data files (`recursos.json`, `ferreiro`) and the game's item names.
-- **English:** the code, comments, commit messages and the documents in `docs/`.
+- **Portuguese:** the interface, the names in the data files (`recursos.json`, `ferreiro`) and the game's item names.
+- **English:** the code, comments, commit messages, the README, `CONTRIBUTING.md` and the documents in `docs/`.
 - Interface texts in the window go through Qt's `tr()`, so they can be translated later (planned: English, French, Spanish).
 
 ## Glossary
@@ -242,3 +242,4 @@ The decisions that shape the code:
 | D-31 | Every text file uses LF line endings |
 | D-32 | The player's data is in `data/`, not inside `app/`; data left in the old place stops the program from starting |
 | D-33 | Comments and docstrings give the reason, not a code; every public name has a docstring |
+| D-34 | The README is in English; the interface stays in Portuguese |
