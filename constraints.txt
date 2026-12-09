@@ -12,6 +12,7 @@ coverage==7.18.0
 deptry==0.25.1
 distlib==0.4.4
 evdev==2.0.0 ; 'linux' in sys_platform
+execnet==2.1.2
 filelock==4.3.3
 identify==2.6.20
 idna==3.21
@@ -54,6 +55,7 @@ pytesseract==0.3.13
 pytest==9.2.0
 pytest-cov==7.1.0
 pytest-mock==3.17.0
+pytest-xdist==3.8.0
 python-discovery==1.9.10
 python-xlib==0.33 ; sys_platform == 'linux' or 'linux' in sys_platform
 python3-xlib==0.15 ; sys_platform == 'never'
