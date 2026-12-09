@@ -896,6 +896,12 @@ Before the repository is opened, a contributor needs to know how to set up, what
 | A pull request template: what and why, how it was checked, and a checklist of the rules above | `.github/pull_request_template.md` |
 | The README links the guide | `README.md` |
 
+#### A security policy (owner, 2026-12-09) — done (this pull request)
+
+`SECURITY.md` says which versions are supported (the latest `main`), how to report a vulnerability privately (GitHub's private vulnerability reporting), what to include and leave out, and what counts as a vulnerability for this program: input sent outside the game, the SMTP password or personal data leaking, files or API answers that do more than give data, and connections falling back to unencrypted. Code already running as the user, the game's terms and the dependencies' own flaws are out of scope. Each claim was checked against the code (the safe YAML loader, HTTPS with timeouts, STARTTLS required, captures only with `DOFUS_PROFITS_OCR_DEBUG`). The README, `CONTRIBUTING.md` and the issue forms link it.
+
+**To do when the repository is made public:** turn on private vulnerability reporting (Settings → Code security). GitHub offers it only on public repositories, so until then the policy's link leads nowhere.
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |
