@@ -915,6 +915,19 @@ A notification only said that a market's prices "were extracted successfully". T
 
 The title says whether the player is needed ("Ferreiro: equipamentos craftáveis lidos, aguardando você") or the update is over ("Ferreiro: atualização concluída"), and a notification that waits for the player is sent with ntfy's high priority, so the phone alerts them. When a notification is sent does not change (more than 20 prices read in one market, price update only). `format_kamas` moved from the terminal's view to `app/models/pricing.py`, so the update steps format kamas as the views do.
 
+#### A notification when the reading stops while the player may be away (owner, 2026-12-09) — done (this pull request)
+
+A player who leaves the program reading found out about a stop only on coming back. Now, when a reading stops in any update (options 1, 4 and 5, and the window), the phone is told which market stopped, why, and how many prices were saved before, with ntfy's high priority, and the stop then goes on as before:
+
+| Stop | Notified | Why |
+|---|---|---|
+| The game lost the focus during the reading (another window, or the KDE focus tracker lost) | Yes | The player may be away; "Outra janela pode ter ficado na frente do jogo" |
+| An error during the reading | Yes, without the error's text | The text may hold paths, which must not leave the computer |
+| F8, the mouse corner, the window's Parar or a market not opened, Ctrl+C | No | The player did it, at the computer |
+| The game not clicked within 30 s as the reading starts | No | The player has just started or confirmed the update |
+
+Clicking another window oneself is a focus loss like any other: the program cannot tell them apart, so it is notified. `AutomationAborted` now carries its `cause` (`StopCause`), so the stops are told apart by kind rather than by their Portuguese wording; the window's `UpdateStopped` is a `StoppedByPlayer`. A failed notification is logged and never hides why the reading stopped.
+
 ### Phase 9 — Packaging proof — **built and passing on Fedora; Windows test postponed** (pull request #10)
 
 | Change | Files |

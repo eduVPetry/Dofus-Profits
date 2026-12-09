@@ -19,7 +19,7 @@ from app.models import catalogue
 from app.models.config import Config
 from app.models.io_utils import load_data
 from app.models.path_utils import get_resources_path, get_state_path
-from app.services.automation import AutomationAborted
+from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import Reading
 from app.views import terminal_options
 
@@ -645,6 +645,36 @@ def test_option5_updates_resources_and_dependent_items_in_all_professions(app: A
     assert app.resources()["Ferro"] == {"price": 120, "time_updated": NOW.isoformat()}
     assert app.view("1")["Espada"].craft_cost == 3 * 120 + 2 * 60
     assert app.view("2")["Chapéu"].craft_cost == 5 * 60
+
+
+def test_option5_notifies_when_the_game_loses_the_focus(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    app.market.prices = {"Ferro": 120, "Madeira": 60}
+    read = app.market._fetch
+
+    def read_then_lose_the_focus(category: str, name: str) -> Reading:
+        reading = read(category, name)
+        app.desktop.focused = None  # another window comes to the front while the player is away
+        return reading
+
+    monkeypatch.setattr(app.market, "_fetch", read_then_lose_the_focus)
+
+    with pytest.raises(AutomationAborted, match="perdeu o foco"):
+        app.run(terminal_options.option5, ["[Ferro] [Madeira]"])
+
+    (stopped,) = app.notifications
+    assert stopped["title"] == "Leitura de preços interrompida"
+    assert "Preços lidos e salvos antes da parada: 1." in stopped["message"]
+    assert stopped["urgent"] is True
+    assert app.resources()["Ferro"]["price"] == 120  # read before the stop, and kept
+
+
+def test_option5_stopped_with_the_abort_key_sends_nothing(app: App) -> None:
+    app.market.prices = {"Ferro": 120, "Madeira": AutomationAborted("tecla F8 pressionada", StopCause.ABORT_KEY)}
+
+    with pytest.raises(AutomationAborted, match="F8"):
+        app.run(terminal_options.option5, ["[Ferro] [Madeira]"])
+
+    assert app.notifications == []
 
 
 def test_option5_uses_the_catalogue_spelling(app: App, capsys: pytest.CaptureFixture[str]) -> None:

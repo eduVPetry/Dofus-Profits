@@ -14,7 +14,7 @@ from flow_harness import NOW, App
 import main
 from app.models.config import load_config
 from app.services import game_api
-from app.services.automation import AutomationAborted
+from app.services.automation import AutomationAborted, StopCause
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -153,7 +153,7 @@ def test_automation_abort_returns_to_the_menu(
     app: App, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def aborted(config: object) -> None:
-        raise AutomationAborted("tecla F8 pressionada")
+        raise AutomationAborted("tecla F8 pressionada", StopCause.ABORT_KEY)
 
     monkeypatch.setattr(main, "option5", aborted)
     app.input.push(["1", "5", "8"])

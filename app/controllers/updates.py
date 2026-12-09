@@ -11,6 +11,10 @@ Each update reads its prices market by market. For one market (``update_market``
 4. the prices that could not be read are offered for typing once the whole market is read,
    so the player can leave the reading running and type them on coming back.
 
+A reading that stops while the player may be away (the game lost the focus, or an error) is
+notified too, in every update: the player learns to come back. A stop of the player's own (the
+abort key, the mouse corner, the window's Parar, Ctrl+C) is not.
+
 What differs between the updates:
 
 * the price update (``update_profits``): the items, then their ingredients; recent prices are
@@ -26,8 +30,9 @@ and the recipes typed for items without one, stay with each interface.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from functools import partial
 
@@ -37,9 +42,12 @@ from ..models.dofus_types import ResourceEntry
 from ..models.price_book import AnyPriceBook, PriceBook
 from ..models.pricing import format_kamas
 from ..models.profession import Profession
+from ..services.automation import AutomationAborted, StopCause
 from .refresh import (
     OPTION4_POLICY,
     OPTION5_POLICY,
+    Event,
+    PriceRead,
     RefreshIO,
     RefreshPolicy,
     RefreshReport,
@@ -48,6 +56,8 @@ from .refresh import (
     option1_policy,
     refresh_prices,
 )
+
+log = logging.getLogger(__name__)
 
 NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one market (price update only)
 NOTIFY_BEST_ITEMS = 3  # how many of the most profitable items a finished update's notification names
@@ -74,6 +84,10 @@ class Notification:
 
 # Builds the notification from what became of the market's names
 NotificationFor = Callable[[RefreshReport], Notification]
+
+
+class StoppedByPlayer(Exception):
+    """The player stopped the update from the interface (the window's Parar, or a market not opened)."""
 
 
 @dataclass(frozen=True)
@@ -110,7 +124,36 @@ def update_market(
     """Read the prices of ``names`` in one market, then offer to type the ones that could not be read."""
     io.go_to_market(category)
     refresh_io = io.refresh(category)
-    report = refresh_prices(book, names, blacklist, label=label, category=category, policy=policy, io=refresh_io)
+    saved = 0  # prices read and saved so far: a notification of a stop says how many are kept
+
+    def progress(event: Event) -> None:
+        nonlocal saved
+        if isinstance(event, PriceRead):
+            saved += 1
+        refresh_io.progress(event)
+
+    try:
+        report = refresh_prices(
+            book,
+            names,
+            blacklist,
+            label=label,
+            category=category,
+            policy=policy,
+            io=replace(refresh_io, progress=progress),
+        )
+    except StoppedByPlayer:
+        raise
+    except AutomationAborted as stop:
+        if stop.cause is StopCause.FOCUS_LOST:
+            _notify_stop(
+                io, _stopped(category, f"{stop.reason}. Outra janela pode ter ficado na frente do jogo", saved)
+            )
+        raise
+    except Exception:
+        # Only the computer shows the error: its text may hold paths, which must not leave it
+        _notify_stop(io, _stopped(category, "um erro inesperado (veja a mensagem no computador)", saved))
+        raise
     # Only prices really read count: none are when the automation could not start
     if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
         io.notify(notification(report))
@@ -118,6 +161,25 @@ def update_market(
         enter_manually(book, report.not_found, label, refresh_io, report)
         refresh_io.progress(StepEnded())
     return report
+
+
+def _stopped(category: str, reason: str, saved: int) -> Notification:
+    """The notification of a reading that stopped while the player may be away."""
+    return Notification(
+        subject="Leitura de preços interrompida",
+        text=f"A leitura do mercado de {category} parou: {reason}.\n"
+        f"Preços lidos e salvos antes da parada: {saved}.\n"
+        "Volte ao computador para continuar.",
+        waiting=True,
+    )
+
+
+def _notify_stop(io: UpdateIO, notification: Notification) -> None:
+    """Notify a stopped reading; a failure to notify must not hide why the reading stopped."""
+    try:
+        io.notify(notification)
+    except Exception:
+        log.exception("the notification of a stopped reading failed")
 
 
 def _count(n: int, one: str, many: str) -> str:

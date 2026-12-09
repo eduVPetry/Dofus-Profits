@@ -32,7 +32,7 @@ from ..services.automation import AutomationAborted, AutomationUnavailable, Back
 from ..services.market_reading import Reading
 from ..services.notifier import send_notification_in_background
 from .refresh import Event, PriceRequest, RefreshIO
-from .updates import Notification, Stage, UpdateIO
+from .updates import Notification, Stage, StoppedByPlayer, UpdateIO
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ def tr(text: str) -> str:
     return QCoreApplication.translate("PriceUpdate", text)
 
 
-class UpdateStopped(Exception):
+class UpdateStopped(StoppedByPlayer):
     """The player stopped the update (Parar, or a market not opened)."""
 
 

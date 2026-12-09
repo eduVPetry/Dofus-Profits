@@ -3,7 +3,8 @@ the window calls them. The terminal's wording of the same steps is tested throug
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from app.controllers.refresh import OPTION5_POLICY, Event, PriceRequest, Refresh
 from app.controllers.updates import (
     Notification,
     Stage,
+    StoppedByPlayer,
     UpdateIO,
     update_items,
     update_market,
@@ -27,6 +29,7 @@ from app.models.io_utils import save_data
 from app.models.price_book import PriceBook
 from app.models.profession import Profession
 from app.services import automation
+from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
@@ -66,7 +69,11 @@ class FakeUpdateIO:
     """An interface that answers from lists and records every step, in order."""
 
     def __init__(
-        self, market: dict[str, int | Reading], *, accept_manual: bool = True, typed: Iterable[int | None] = ()
+        self,
+        market: Mapping[str, int | Reading | Exception],
+        *,
+        accept_manual: bool = True,
+        typed: Iterable[int | None] = (),
     ) -> None:
         self.market = market
         self.accept_manual = accept_manual
@@ -82,6 +89,8 @@ class FakeUpdateIO:
             automation.checkpoint()  # like app/services/auto.py: only inside a checked session
             self.steps.append(("read", category, name))
             value = self.market.get(name, NOT_FOUND)
+            if isinstance(value, Exception):
+                raise value  # the reading stops at this name
             return value if isinstance(value, Reading) else price(value)
 
         return read
@@ -380,3 +389,77 @@ def test_option5_reads_the_resources_again_in_the_resources_market(data: Profess
 
     assert fake.steps == [("market", "recursos"), ("read", "recursos", "Ferro")]  # recent, read again
     assert data.resources.price("Ferro") == 130
+
+
+# ---------------------------------------------------------------- a reading that stops while the player may be away
+FOCUS_LOST = AutomationAborted("a janela do Dofus perdeu o foco", StopCause.FOCUS_LOST)
+
+
+def _read_ferro_then(stop: Exception) -> FakeUpdateIO:
+    """An update whose reading saves Ferro's price, then stops at Madeira with ``stop``."""
+    return FakeUpdateIO({"Ferro": 110, "Madeira": stop})
+
+
+def _reread(fake: FakeUpdateIO, data: Profession) -> None:
+    """Read Ferro and Madeira again, in that order."""
+    update_resources(data.resources, ["Ferro", "Madeira"], blacklist=[], io=fake.io())
+
+
+def test_a_reading_that_loses_the_focus_is_notified_and_still_stops(data: Profession) -> None:
+    fake = _read_ferro_then(FOCUS_LOST)
+
+    with pytest.raises(AutomationAborted):
+        _reread(fake, data)
+
+    assert _notifications(fake) == [
+        Notification(
+            subject="Leitura de preços interrompida",
+            text="A leitura do mercado de recursos parou: a janela do Dofus perdeu o foco. "
+            "Outra janela pode ter ficado na frente do jogo.\n"
+            "Preços lidos e salvos antes da parada: 1.\n"
+            "Volte ao computador para continuar.",
+            waiting=True,
+        )
+    ]
+    assert data.resources.price("Ferro") == 110  # saved before the stop
+
+
+@pytest.mark.parametrize(
+    "stop",
+    [
+        AutomationAborted("tecla F8 pressionada", StopCause.ABORT_KEY),
+        AutomationAborted("mouse no canto superior esquerdo da tela", StopCause.CORNER),
+        StoppedByPlayer(),
+    ],
+    ids=["abort-key", "corner", "parar"],
+)
+def test_a_stop_of_the_players_own_is_not_notified(data: Profession, stop: Exception) -> None:
+    fake = _read_ferro_then(stop)
+
+    with pytest.raises(type(stop)):
+        _reread(fake, data)
+
+    assert _notifications(fake) == []
+
+
+def test_a_reading_stopped_by_an_error_is_notified_without_the_errors_text(data: Profession) -> None:
+    fake = _read_ferro_then(OSError("/home/jogador/.config: permissão negada"))
+
+    with pytest.raises(OSError, match="permissão negada"):
+        _reread(fake, data)
+
+    (stopped,) = _notifications(fake)
+    assert "um erro inesperado (veja a mensagem no computador)" in stopped.text
+    assert "/home/jogador" not in stopped.text and "permissão" not in stopped.text  # paths stay on the computer
+    assert stopped.waiting
+
+
+def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profession) -> None:
+    fake = _read_ferro_then(FOCUS_LOST)
+    io = fake.io()
+
+    def broken(notification: Notification) -> None:
+        raise RuntimeError("the notifier broke")
+
+    with pytest.raises(AutomationAborted, match="perdeu o foco"):
+        update_resources(data.resources, ["Ferro", "Madeira"], blacklist=[], io=replace(io, notify=broken))
