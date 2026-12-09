@@ -324,6 +324,16 @@ def load_game_recipes(path: Path) -> dict[ItemId, IdRecipeEntry]:
     return recipes
 
 
+def load_item_prices(path: Path) -> dict[ItemId, ItemEntry]:
+    """A profession's item prices by item id, every record checked as ``load_items`` does."""
+    return _load_by_id(path, _ITEM_RULES, frozenset())
+
+
+def load_resource_prices(path: Path) -> dict[ItemId, ResourceEntry]:
+    """A server's resource prices by item id, every record checked as ``load_resources`` does."""
+    return _load_by_id(path, _RESOURCE_RULES, frozenset())
+
+
 # ------------ CSV ------------
 def load_csv_data(filename: Path) -> list[str]:
     """
