@@ -27,6 +27,7 @@ from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 import pytest
@@ -100,6 +101,7 @@ class FakeMarket:
 
     prices: dict[str, int | Reading | BaseException] = field(default_factory=dict)
     calls: list[tuple[str, str]] = field(default_factory=list)  # (category, name)
+    languages: set[str] = field(default_factory=set)  # the game languages the readers were given
     interrupt_on_call: int | None = None  # 1-based call number that raises KeyboardInterrupt
 
     def _fetch(self, category: str, name: str) -> Reading:
@@ -294,9 +296,13 @@ class App:
         # A wrong focus script must fail fast instead of waiting the real timeout
         monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
         monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
-        monkeypatch.setattr(terminal_update, "fetch_equipment_price", lambda n: self.market._fetch("equipamentos", n))
-        monkeypatch.setattr(terminal_update, "fetch_resource_price", lambda n: self.market._fetch("recursos", n))
-        monkeypatch.setattr(terminal_update, "fetch_consumable_price", lambda n: self.market._fetch("consumíveis", n))
+        for reader, category in [
+            ("fetch_equipment_price", "equipamentos"),
+            ("fetch_resource_price", "recursos"),
+            ("fetch_consumable_price", "consumíveis"),
+        ]:
+            # Looked up when called: tests replace the market's reader afterwards
+            monkeypatch.setattr(terminal_update, reader, partial(self._read, category))
         monkeypatch.setattr(
             terminal_update, "send_notification_in_background", lambda **kw: self.notifications.append(kw)
         )
@@ -304,6 +310,11 @@ class App:
         monkeypatch.setattr(clock, "now", self.clock)
 
     # ---- answers that depend on what the app just copied to the clipboard
+    def _read(self, category: str, name: str, language: str) -> Reading:
+        """The terminal's reader: the fake market's, noting the game language it was given."""
+        self.market.languages.add(language)
+        return self.market._fetch(category, name)
+
     def price_from_clipboard(self, prices: dict[str, int]) -> Callable[[str], str]:
         """An input answer that types the price of the name last copied."""
         return lambda prompt: str(prices[self.clipboard.last])

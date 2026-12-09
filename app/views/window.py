@@ -202,7 +202,7 @@ class RankingWindow(QMainWindow):
         prompts: Prompts | None = None,
         start: Starter = in_background,
         backend: Callable[[], automation.Backend] = desktop_backend,
-        readers: Callable[[], Mapping[str, Reader]] = game_readers,
+        readers: Callable[[str], Mapping[str, Reader]] = game_readers,  # by game language
         download: Callable[[], None] = download_from_api,
         start_dialogs: StartDialogs | None = None,
     ) -> None:
@@ -935,7 +935,7 @@ class RankingWindow(QMainWindow):
             ),
             bridge=self._bridge,
             backend=self._backend,
-            readers=self._readers(),
+            readers=self._readers(self._config.game_language),
         )
         self._lock(True)
         self._start(self.running.run)

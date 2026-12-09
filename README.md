@@ -19,11 +19,11 @@ The program is in Portuguese and works with the game in Portuguese: its menus an
 - **Python 3.15.** CI tests only 3.15, on Linux and Windows; older versions are not supported.
   - Fedora: the system Python is already 3.15. Also run `sudo dnf install python3-devel gcc`: `evdev` (the keyboard on Linux, used by `pynput`) is compiled when it is installed.
   - Windows: the [python.org](https://www.python.org/downloads/) installer (3.15). If other versions are installed, create the environment with `py -3.15` (below).
-- **Tesseract OCR**, to read prices off the screen, with the **Portuguese model** (it reads item names with accents):
+- **Tesseract OCR**, to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa` (English comes with Tesseract):
   - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
-  - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese**. Add the installation folder to `PATH`.
-  - Without the Portuguese model, English is used. Accents are ignored when names are compared, but names are read less reliably.
+  - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese** (or French, Spanish). Add the installation folder to `PATH`.
+  - Without the game language's model, English is used. Accents are ignored when names are compared, but names are read less reliably.
 - **Linux: the clipboard.** Install **`xclip`** (Fedora: `sudo dnf install xclip`). On Wayland it is required: the game runs through XWayland and only pastes what is on the X clipboard, so `wl-clipboard` alone is not enough (the name searched for never reaches the game).
 
 Without Tesseract, or without access to the mouse, keyboard and screen, the program still works: prices are typed by hand (see [Automation](#-automation)).

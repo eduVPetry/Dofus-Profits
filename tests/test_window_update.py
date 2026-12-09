@@ -160,8 +160,13 @@ def _window(
     """A window on the test server's ferreiro, its update run inline unless ``background``."""
     chosen = readers if readers is not None else _readers(app)
     kwargs: dict[str, Any] = {} if background else {"start": lambda work: work()}  # inline: one thread
+
+    def game_readers(language: str) -> dict[str, Callable[[str], Reading]]:
+        app.market.languages.add(language)
+        return chosen
+
     window = RankingWindow(
-        app.config, prompts=prompts.prompts(), backend=lambda: app.desktop, readers=lambda: chosen, **kwargs
+        app.config, prompts=prompts.prompts(), backend=lambda: app.desktop, readers=game_readers, **kwargs
     )
     window.profession.setCurrentIndex(0)
     window.first_level.setValue(levels[0])
@@ -248,6 +253,18 @@ def test_recent_prices_are_kept(app: App, qt: QApplication) -> None:
 
     assert ("equipamentos", "Espada") not in app.market.calls
     assert "[1/2] Preço de venda de [Espada]: 900" in _log(window)
+
+
+def test_the_game_is_read_in_its_language(app: App, qt: QApplication) -> None:
+    app.name_in("es", {"Espada": "Espada", "Machado": "Hacha", "Ferro": "Hierro", "Madeira": "Madera"})
+    app.config.game_language = "es"
+    app.market.prices = {"Espada": 1000, "Hacha": 2000, "Hierro": 100, "Madera": 50}
+    window = _window(app, FakePrompts())
+
+    window.update_prices.click()
+
+    assert app.market.languages == {"es"}  # the titles and notices read in Spanish
+    assert app.market.names("recursos") == {"Hierro", "Madera"}
 
 
 def test_with_reading_off_each_market_is_one_list_to_type(app: App, qt: QApplication) -> None:
@@ -943,11 +960,12 @@ def test_the_bridge_returns_results_and_errors_across_threads(qt: QApplication) 
     assert outcome == {"result": (5, threading.get_ident()), "error": True, "posted": threading.get_ident()}
 
 
-def test_the_game_is_read_with_the_market_readers() -> None:
-    assert window_update.game_readers() == {
-        "equipamentos": auto.fetch_equipment_price,
-        "recursos": auto.fetch_resource_price,
-        "consumíveis": auto.fetch_consumable_price,
+def test_the_game_is_read_with_the_market_readers_in_the_game_language() -> None:
+    readers = window_update.game_readers("fr")
+    assert {category: (reader.func, reader.keywords) for category, reader in readers.items()} == {  # type: ignore[attr-defined]
+        "equipamentos": (auto.fetch_equipment_price, {"language": "fr"}),
+        "recursos": (auto.fetch_resource_price, {"language": "fr"}),
+        "consumíveis": (auto.fetch_consumable_price, {"language": "fr"}),
     }
 
 

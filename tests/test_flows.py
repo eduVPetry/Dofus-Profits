@@ -1020,6 +1020,7 @@ def test_in_another_game_language_prices_are_searched_and_typed_by_its_names(app
 
     assert app.market.names("equipamentos") == {"Sword"}  # the market's search, in the game's language
     assert app.market.names("recursos") == {"Iron", "Wood"}
+    assert app.market.languages == {"en"}  # the titles and notices read in it
     assert list(parse_items(app.displayed[-1])) == ["Sword"]
     assert app.items_by_id("ferreiro")[espada]["sell_price"] == 1000  # saved by id, as in every language
     assert app.resources_by_id()[ferro]["price"] == 100

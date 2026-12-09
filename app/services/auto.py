@@ -28,6 +28,7 @@ import cv2
 import numpy as np
 from pytesseract import get_languages, image_to_string
 
+from ..models.languages import GAME_LANGUAGE_DEFAULT
 from . import automation, kwin_focus, uinput_input
 from .automation import pause
 from .display_server import wayland_session
@@ -67,7 +68,10 @@ TITLE_CONFIG = "--psm 7"  # one line of text
 TITLE_SCALES = (3, 4)
 PAGE_CONFIG = "--psm 11"  # scattered text
 NOTICE_READS = 2  # reads in a row before believing the notice while waiting: the window may still be loading
-TITLE_LANGUAGE = "por"  # accents read correctly; without it, English is used (accents are ignored anyway)
+# Tesseract's language for each game language: accents read correctly. Without its data installed,
+# English is used (accents are ignored anyway when names are compared)
+OCR_LANGUAGES = {"pt": "por", "en": "eng", "fr": "fra", "es": "spa"}
+OCR_FALLBACK = "eng"
 PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25
 SEARCH_WAIT_SECONDS = 3.0  # how long to wait for the search results, after the first check
@@ -260,8 +264,9 @@ UNREADABLE_PRICES = "preços ilegíveis"
 NO_OFFERS = "nenhuma oferta em nenhum lote"
 
 
-def _open_item() -> tuple[Img, str | None]:
-    """Search the market for the name on the clipboard and open the first result.
+def _open_item(language: str) -> tuple[Img, str | None]:
+    """Search the market for the name on the clipboard and open the first result; notices are read
+    in the game's ``language``.
 
     Returns the last screenshot taken and, when the price panel is not on it, the
     reason (for the user and the debug output). Nothing is clicked where nothing
@@ -310,22 +315,23 @@ def _open_item() -> tuple[Img, str | None]:
             return shot, None
         if waited >= PANEL_WAIT_SECONDS:
             # The whole side of the screen, in case the notice is not where it was expected
-            if _not_for_sale(shot[:, : _left_of_market(result_list)]):
+            if _not_for_sale(shot[:, : _left_of_market(result_list)], language):
                 return shot, NOT_FOR_SALE
             # The list may still have shown the previous search's results when it was checked:
             # if it is empty now, the search found nothing (seen on Fedora).
             return shot, NO_SEARCH_RESULT if first_result(shot, result_list) is None else NO_PRICE_PANEL
         # An item nobody sells never shows price rows: look for its notice instead of waiting it out
-        notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list)) else 0
+        notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list), language) else 0
         if notices >= NOTICE_READS:
             return shot, NOT_FOR_SALE
         pause(PANEL_POLL_SECONDS)
         waited += PANEL_POLL_SECONDS
 
 
-def _ocr_page(img: Img) -> str:
-    """The text of an area read as a page, in the title's language."""
-    return str(image_to_string(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), lang=_language(), config=PAGE_CONFIG))
+def _ocr_page(img: Img, language: str = GAME_LANGUAGE_DEFAULT) -> str:
+    """The text of an area read as a page, in the game's language."""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return str(image_to_string(gray, lang=_ocr_language(language), config=PAGE_CONFIG))
 
 
 def _left_of_market(result_list: Box) -> int:
@@ -340,9 +346,9 @@ def _notice_area(shot: Img, result_list: Box) -> Img:
     return shot[top : result_list.y + result_list.h // 3, left : _left_of_market(result_list)]
 
 
-def _not_for_sale(area: Img) -> bool:
-    """True when a lot's row says nobody sells it."""
-    return says_not_for_sale(_ocr_page(area))
+def _not_for_sale(area: Img, language: str) -> bool:
+    """True when the item window says, in the game's language, that nobody sells the item."""
+    return says_not_for_sale(_ocr_page(area, language), language)
 
 
 def _ocr(cell: Img) -> str:
@@ -350,23 +356,25 @@ def _ocr(cell: Img) -> str:
     return str(image_to_string(prepare_for_ocr(cell), config=OCR_CONFIG)).strip()
 
 
-_title_language: str | None = None
+_installed_languages: list[str] | None = None  # Tesseract's, asked once
 
 
-def _language() -> str:
-    """Tesseract's language for titles: Portuguese when installed, else English."""
-    global _title_language
-    if _title_language is None:
-        _title_language = TITLE_LANGUAGE if TITLE_LANGUAGE in get_languages(config="") else "eng"
-    return _title_language
+def _ocr_language(language: str) -> str:
+    """Tesseract's language for the game's ``language`` when its data is installed, else English."""
+    global _installed_languages
+    if _installed_languages is None:
+        _installed_languages = list(get_languages(config=""))
+    wanted = OCR_LANGUAGES[language]
+    return wanted if wanted in _installed_languages else OCR_FALLBACK
 
 
-def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0]) -> str:
-    """The item window's title, read at ``scale``."""
-    return str(image_to_string(prepare_for_ocr(cell, scale), lang=_language(), config=TITLE_CONFIG)).strip()
+def _ocr_title(cell: Img, scale: int = TITLE_SCALES[0], language: str = GAME_LANGUAGE_DEFAULT) -> str:
+    """The item window's title, read at ``scale`` in the game's ``language``."""
+    image = prepare_for_ocr(cell, scale)
+    return str(image_to_string(image, lang=_ocr_language(language), config=TITLE_CONFIG)).strip()
 
 
-def _read_title(name: str, shot: Img, first_row: Box) -> tuple[str, bool]:
+def _read_title(name: str, language: str, shot: Img, first_row: Box) -> tuple[str, bool]:
     """The item window's title, and whether it is the name searched for.
 
     Both places a title can be are read (set items have one more line), at each scale until
@@ -375,7 +383,7 @@ def _read_title(name: str, shot: Img, first_row: Box) -> tuple[str, bool]:
     first: str | None = None
     for scale in TITLE_SCALES:
         for cell in title_cells(first_row):
-            title = _ocr_title(cell.crop(shot), scale)
+            title = _ocr_title(cell.crop(shot), scale, language)
             if title_matches(name, title):
                 return title, True
             first = title if first is None else first
@@ -412,18 +420,19 @@ def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Rea
 PriceRule = Callable[[Img, list[Box]], tuple[list[tuple[str, str]], Reading]]
 
 
-def _read_item(name: str, read_prices: PriceRule) -> Reading:
-    """Search ``name``, open the first result and read its price with ``read_prices``.
+def _read_item(name: str, language: str, read_prices: PriceRule) -> Reading:
+    """Search ``name``, open the first result and read its price with ``read_prices``. The title
+    and the notices are read in the game's ``language``.
 
     The same steps for every market; only how the price rows are read differs.
     """
-    shot, problem = _open_item()
+    shot, problem = _open_item(language)
     texts: list[tuple[str, str]] = []
     if problem is not None:
         reading = _not_found(problem)
     else:
         rows = find_price_rows(shot)
-        title, matches = _read_title(name, shot, rows[0])
+        title, matches = _read_title(name, language, shot, rows[0])
         price_texts, prices = read_prices(shot, rows)
         texts = [("título", title), *price_texts]
         # Another item opened (or the title was not read): its prices are not this one's
@@ -460,16 +469,16 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     return texts, reading
 
 
-def fetch_equipment_price(equipment_name: str) -> Reading:
-    """Search the equipment market for ``equipment_name`` and read its price."""
-    return _read_item(equipment_name, _equipment_prices)
+def fetch_equipment_price(equipment_name: str, language: str = GAME_LANGUAGE_DEFAULT) -> Reading:
+    """Search the equipment market for ``equipment_name`` and read its price, the game in ``language``."""
+    return _read_item(equipment_name, language, _equipment_prices)
 
 
-def fetch_resource_price(resource_name: str) -> Reading:
-    """Search the resources market for ``resource_name`` and read its cheapest unit price."""
-    return _read_item(resource_name, _lot_prices)
+def fetch_resource_price(resource_name: str, language: str = GAME_LANGUAGE_DEFAULT) -> Reading:
+    """Search the resources market for ``resource_name`` and read its cheapest unit price, the game in ``language``."""
+    return _read_item(resource_name, language, _lot_prices)
 
 
-def fetch_consumable_price(consumable_name: str) -> Reading:
-    """Search the consumables market for ``consumable_name`` and read its cheapest unit price."""
-    return _read_item(consumable_name, _lot_prices)
+def fetch_consumable_price(consumable_name: str, language: str = GAME_LANGUAGE_DEFAULT) -> Reading:
+    """Search the consumables market for ``consumable_name`` and read its cheapest unit price, the game in ``language``."""
+    return _read_item(consumable_name, language, _lot_prices)

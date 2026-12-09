@@ -16,6 +16,7 @@ from app.services.market_reading import (
     parse_amount,
     parse_lot,
     price,
+    says_not_for_sale,
     title_matches,
     wrong_item,
 )
@@ -158,3 +159,24 @@ def test_normalize_name() -> None:
 def test_wrong_item_is_not_found_and_says_what_opened() -> None:
     assert wrong_item("Astuto  maior") == Reading(Outcome.NOT_FOUND, note='item aberto: "Astuto maior"')
     assert wrong_item(" ") == Reading(Outcome.NOT_FOUND, note="título do item ilegível")
+
+
+@pytest.mark.parametrize(
+    ("language", "notice"),
+    [  # as the game shows them, and as OCR may read them: broken over lines, the apostrophe lost
+        ("pt", "Este item não está à venda no momento"),
+        ("pt", "Este item não está\nà venda no momento"),
+        ("en", "This item is not currently for sale"),
+        ("en", "This item is not\ncurrently for sale"),
+        ("fr", "Cet objet n'est pas en vente actuellement"),
+        ("fr", "Cet objet nest pas en vente actuellement"),
+        ("fr", "Cet objet n’est pas en vente actuellement"),
+        ("es", "Este objeto no está actualmente en venta"),
+        ("es", "Este objeto no esta\nactualmente en venta"),
+    ],
+)
+def test_the_not_for_sale_notice_in_each_game_language(language: str, notice: str) -> None:
+    assert says_not_for_sale(f"Aclou Mallet\n\n{notice}\n", language)
+    others = [other for other in ("pt", "en", "fr", "es") if other != language]
+    assert not any(says_not_for_sale(notice, other) for other in others)  # each language its own text
+    assert not says_not_for_sale("Aclou Mallet\n1 2.660 COMPRAR", language)
