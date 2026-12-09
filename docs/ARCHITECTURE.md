@@ -1,0 +1,238 @@
+# Architecture
+
+How Dofus Profits is put together, for anyone reading or changing the code. It describes the code as it is now. The history of how it got here, and the reasons behind each decision, are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) and [`CODEBASE_AUDIT.md`](CODEBASE_AUDIT.md). How to install, use and test the program is in the [README](../README.md) (in Portuguese).
+
+## What the program does
+
+Dofus Profits tells a *Dofus* player which items are worth crafting. For each item a profession can craft, it compares what the item sells for in the game's market with what its ingredients cost there. Then it ranks the items by profit, return on investment, level or experience.
+
+Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is opt-in: by default the player types the prices.
+
+There are two interfaces over the same code: a **terminal menu** (`main.py`) and a **desktop window** (`window.py`, built on Qt). Both give the same results from the same files.
+
+## The repository
+
+```text
+main.py             Terminal menu: starts the program in the terminal
+window.py           Starts the desktop window
+app/
+  models/           Data and rules: no screen, no game, no network
+  services/         The outside world: the game's screen, mouse and keyboard, the API, e-mail
+  controllers/      The flow of a price update, shared by both interfaces
+  views/            What the player sees: the window, and the terminal's input and output
+config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
+tests/              pytest suite; flow_harness.py drives the terminal menu end to end
+typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
+scripts/            backup_data.py (backs up your data), check_stubs.py
+docs/               This file, the implementation plan (with the decision log) and the codebase audit
+packaging/          A proof that the window can be packaged with PyInstaller (its own environment)
+```
+
+The player's data also lives under `app/` today (see [Data](#data)).
+
+## Layers
+
+`app/` is split into four packages. Each may use only the ones above it in this list, and `tests/test_layers.py` fails on any import that goes the other way:
+
+| Package | May use | Holds |
+|---|---|---|
+| `models` | nothing else in `app/` | Prices and recipes, the pricing and ranking rules, reading and writing the data files, configuration |
+| `services` | `models` | The game's screen, mouse, keyboard and clipboard, OCR, the recipe API, e-mail, which window has the focus |
+| `controllers` | `models`, `services` | The steps of a price update, and running them from the window in a background thread |
+| `views` | everything | The Qt window, the terminal's prompts and output |
+
+The rules are plain functions over small immutable records (dataclasses). Objects are used where there is state to keep or a system to wrap: `PriceBook` (a price file), `Profession` (one profession's data), `automation.Session` (an automation run), and the Qt widgets.
+
+### Modules
+
+**models**
+
+| Module | Purpose |
+|---|---|
+| `pricing.py` | The money rules: sale tax, what counts as a known price, freshness, `value_item` → `Valuation` (craft cost, profit, ROI, or *incomplete* with what is missing) |
+| `ranking.py` | The sort orders (`SORTS`): profit, level, ROI, craft cost, the two experience-based sorts, name, sell price |
+| `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, loaded once; `ranking()` |
+| `price_book.py` | `PriceBook`: one price file (items or resources); every price is written to disk as soon as it is set |
+| `catalogue.py` | Which market sells each name, from the game's catalogue files |
+| `professions.py` | Which item types each profession crafts |
+| `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
+| `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `RecipeEntry`) |
+| `io_utils.py` | Reading and writing JSON and CSV safely: atomic writes, and a clear error instead of an empty file when one is damaged |
+| `config.py` | `Config`: the settings from `config/*.yaml` |
+| `path_utils.py` | Where each data file is |
+| `clock.py` | The current time, replaceable in tests |
+
+**services**
+
+| Module | Purpose |
+|---|---|
+| `auto.py` | Reading one price in the game's market: search the name, open the item, capture the screen, OCR (`fetch_equipment_price`, `fetch_resource_price`, `fetch_consumable_price`) |
+| `market_screen.py` | Where the search box, the results and the price rows are on a screenshot |
+| `market_reading.py` | From the text read in each row to a price (`Reading`): lot sizes, the cheapest unit price, suspicious readings |
+| `automation.py` | The safety rules around automated input (see [Automation safety](#automation-safety)) |
+| `desktop.py` | The platform adapter for `automation.py`: which window has the focus, the abort key, the pointer |
+| `kwin_focus.py` | The focused window on KDE Plasma under Wayland, asked of KDE's window manager over D-Bus |
+| `uinput_input.py` | Mouse and keyboard through Linux virtual devices, for Wayland |
+| `display_server.py` | Whether the session is Wayland |
+| `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
+| `game_api.py` | Downloading the recipes and the game's catalogue from the API |
+| `mailer.py` | E-mail notifications, sent in the background |
+
+**controllers**
+
+| Module | Purpose |
+|---|---|
+| `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
+| `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients), `update_items` and `update_resources` (reread the names chosen). The interface supplies `UpdateIO` |
+| `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
+
+**views**
+
+| Module | Purpose |
+|---|---|
+| `window.py` | `RankingWindow` and the price-entry dialogs |
+| `update_log.py` | The window's log of an update, worded as the terminal prints it |
+| `ui.py` | The terminal's prompts and input checks |
+| `render.py` | The terminal's output (Rich markup) and price formatting |
+| `refresh_cli.py` | The terminal's side of a price update: shows its events, asks for prices |
+
+## Starting up
+
+**Terminal** (`python main.py`): `main.run()` loads the configuration. If the recipes are older than `api_update_hours`, it downloads them from the API; on failure it carries on with the local copy and tries again next time. It then asks for the server and loops over the menu.
+
+**Window** (`python window.py`): `app/views/window.main()` loads the configuration and opens `RankingWindow`. It does not download recipes yet.
+
+## The terminal menu
+
+Many comments, docstrings and tests name a behaviour by its menu number. This is what the numbers mean, and where each one is in the window:
+
+| Option | Menu text | What it does | In the window |
+|---|---|---|---|
+| 1 | Atualizar preços e calcular lucros | Updates the stale prices of a profession's items in a level range, then of their ingredients, then shows the results | **Atualizar preços** |
+| 2 | Ver classificação de itens | Ranks the items by one of the sorts | The main table |
+| 3 | Ver preços de recursos | Lists the resource prices | The resources tab |
+| 4 | Reler preços de venda de itens | Reads the sell prices of the items named again, even recent ones (to fix a wrong price) | **Reler preços selecionados**, items tab |
+| 5 | Reler preços de compra de recursos | The same for resources | **Reler preços selecionados**, resources tab |
+| 6 | Escolher servidor | Switches server | The server list |
+| 7 | Leitura automática de preços | Turns reading prices from the game on or off | The **Ler preços do jogo automaticamente** switch |
+| 8 | Encerrar | Quits | Closing the window |
+
+## How a price update runs
+
+Options 1, 4 and 5 share one path, whichever interface starts them:
+
+1. The interface calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) with an `UpdateIO`. This is how the steps ask questions and show messages without knowing which interface they are in. `main.update_io` builds it for the terminal, and `PriceUpdate` builds it for the window.
+2. The names are grouped by market (equipment, resources, consumables) using the catalogue. For each market, `update_market` tells the player which market to open and waits until it is ready.
+3. `refresh_prices` (`controllers/refresh.py`) goes through the names:
+   - **Recent prices** are kept, in option 1 only.
+   - **Blacklisted names** are left for the player to type.
+   - **Every other name** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`. Each price is saved the moment it is known.
+   - **With reading off**, no session is opened and the whole market is typed.
+4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The terminal prints the events (`views/refresh_cli.py`), and the window writes them to its log (`views/update_log.py`) and progress bar.
+5. Names that could not be read are offered for typing at the end, once the whole market is done, so the player can leave the program reading and come back to it. Option 1 can also send an e-mail after many readings.
+
+In the window, the update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Parar** stops the update at the next step.
+
+## Pricing rules
+
+The full list, as the player sees it, is in the README's *Regras de cálculo*. The ones that shape the code:
+
+- **An unknown price is `None`, never 0.** An item missing its sell price, an ingredient's price or its recipe is *incomplete*. It lists what is missing, shows no cost, profit or ROI, and stays out of the sorts that need the missing value.
+- **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
+- **Resources and consumables are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read.
+- **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. Otherwise the reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
+- **A failed reading is never saved** and never replaces a saved price.
+- **Blacklisted names** (`config/config.yaml`) are always typed, because searching for them can open the wrong item.
+
+## Automation safety
+
+Automated input only runs inside `automation.Session`, which enforces, on every platform:
+
+- a capability check first. If the screen, mouse, keyboard, OCR or clipboard is missing, nothing is sent and the prices are typed instead;
+- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland), the session waits for the player to click the game; elsewhere it asks the player to confirm;
+- a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8), the mouse in the top-left corner of the screen, or the game losing the focus all stop the run with `AutomationAborted`;
+- the clipboard put back as it was at the end.
+
+## Data
+
+All paths go through `models/path_utils.py`, relative to a *data root*. That's the repository itself, or the folder named by the `DOFUS_PROFITS_DATA` environment variable.
+
+| File | Holds | In git |
+|---|---|---|
+| `app/servers/<server>/<profession>.json` | Item name → sell price and when it was read (`ItemEntry`) | No |
+| `app/servers/<server>/recursos.json` | Resource name → price and when it was read (`ResourceEntry`), for all professions | No |
+| `app/recipes/<profession>.json` | Item name → ingredients and quantities, and level (`RecipeEntry`), from the API or typed | No |
+| `app/game_data/*.csv` | The game's catalogue: every equipment, resource and consumable name, from the API | No |
+| `config/config.yaml` | Servers, professions, freshness thresholds, blacklists | Yes |
+| `config/local.yaml` | The player's e-mail recipients | No |
+| `config/state.yaml` | When the recipes were last downloaded, and the reading switch | No |
+
+The data folders will move out of `app/` into a top-level `data/` folder (decision D-32); this table changes then.
+
+A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups.
+
+## Testing
+
+- **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`). The run fails if any file under the real data folders changed.
+- **The game is faked.** The flow tests (`tests/flow_harness.py`) drive the real terminal menu with scripted input, a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen.
+- **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
+- **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff, deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all on Linux and Windows.
+
+## Languages
+
+- **Portuguese:** the interface, the README, the names in the data files (`recursos.json`, `ferreiro`) and the game's item names.
+- **English:** the code, comments, commit messages and the documents in `docs/`.
+- Interface texts in the window go through Qt's `tr()`, so they can be translated later (planned: English, French, Spanish).
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Kamas | The game's currency; every price is a whole number of kamas |
+| Profession | A crafting job (*ferreiro*, *alfaiate*, …); each crafts certain item types |
+| Server | A game world; each has its own market and prices |
+| Market | The in-game marketplace (*hôtel des ventes*). The program uses three: equipment (*equipamentos*), resources (*recursos*) and consumables (*consumíveis*) |
+| Recipe | The ingredients and quantities that craft an item |
+| Lot | Resources and consumables are sold in lots of 1, 10, 100 or 1000 |
+| Sell price | The cheapest offer for an item in the market |
+| Craft cost | The sum of each ingredient's unit price × quantity |
+| Net revenue | Sell price minus the 2 % sale tax |
+| Profit, ROI | Net revenue − craft cost; profit ÷ craft cost |
+| Incomplete | An item whose profit cannot be computed, with the list of what is missing |
+| Suspicious reading | A single-digit unit price that no other lot backs up: not trusted, not saved |
+| Blacklist | Names whose price is always typed, because the search may open the wrong item |
+| Stale, fresh | A price older or younger than the threshold in `config.yaml` (`item_update_hours`, `resource_update_hours`) |
+| Catalogue | The game's list of names and the market that sells each one (`game_data/*.csv`) |
+| XP window | The experience sorts only consider items up to 24 levels below the player's level |
+
+## Codes in comments
+
+Comments and tests cite codes. These are the ones you will meet:
+
+- **`D-n`** is a decision by the project's owner. The table in `IMPLEMENTATION_PLAN.md` ("Decisions") has the full text.
+- **`R-n`** is a risk listed in the plan.
+- **Audit codes** come from `CODEBASE_AUDIT.md`: `Q-n` (questions, answered in the plan), `BL` (business logic), `ARC` (architecture), `PER` (persistence), `CFG` (configuration), `INT` (external integrations), `REL` (reliability), `UI`, `TST` (tests), `DEP` (dependencies), `CQ` (code quality).
+
+The decisions that shape the code:
+
+| Code | Decision |
+|---|---|
+| D-1 | The 2 % sale tax is rounded up |
+| D-2 | A price of 0 in an old file means unknown |
+| D-4 | Data is found from the code's location; `DOFUS_PROFITS_DATA` overrides it |
+| D-5, D-11 | A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved |
+| D-7 | Items a sort cannot rank are listed apart, as incomplete |
+| D-8 | Prices that could not be read are offered for typing after the whole market is read |
+| D-9 | A missing recipe can be typed; a missing level is shown as unknown and never blocks a calculation |
+| D-10 | Esc is pressed only when an item window opened |
+| D-12 | E-mail is always sent from the project's account; its password is kept in the system keyring |
+| D-13 | Python 3.15 is the minimum |
+| D-20 | The interface will be translated (English, French, Spanish); Portuguese stays the default |
+| D-22 | Reading prices from the game is opt-in: by default prices are typed |
+| D-23 | The window behaves exactly like the terminal |
+| D-27 | The terminal menu stays |
+| D-28 | Recipes come from an API; nothing is scraped |
+| D-29 | The four packages and their import rule |
+| D-30 | Documents for contributors are in English |
+| D-31 | Every text file uses LF line endings |
+| D-32 | The player's data moves from `app/` to `data/` |
