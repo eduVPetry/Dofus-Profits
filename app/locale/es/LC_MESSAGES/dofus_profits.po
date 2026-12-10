@@ -224,6 +224,14 @@ msgstr ""
 msgid "Add"
 msgstr "Añadir"
 
+#: scripts/install_desktop_entry.py
+msgid ""
+"Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
+"with the program's environment active."
+msgstr ""
+"Añade la ventana de Dofus Profits al menú de aplicaciones y al lanzador, abierta con el Python que ejecuta este "
+"script: ejecútalo con el entorno del programa activo."
+
 #: app/views/terminal_settings.py
 msgid "Add a name"
 msgstr "Añadir un nombre"
@@ -231,6 +239,11 @@ msgstr "Añadir un nombre"
 #: app/views/window.py main.py
 msgid "Add server"
 msgstr "Añadir servidor"
+
+#: scripts/install_desktop_entry.py
+#, python-brace-format
+msgid "Added to the application menu: {entry}"
+msgstr "Añadido al menú de aplicaciones: {entry}"
 
 #: app/views/terminal_options.py
 msgid "Alphabetical order"
@@ -562,6 +575,10 @@ msgstr "Precio no válido: escribe un entero positivo (p. ej.: {example}) o déj
 msgid "Invalid server name: use letters and digits, with one space or hyphen between words, up to {max} characters."
 msgstr "Nombre de servidor no válido: usa letras y números, con un espacio o guion entre las palabras, hasta {max} caracteres."
 
+#: scripts/install_desktop_entry.py
+msgid "It was not in the application menu."
+msgstr "No estaba en el menú de aplicaciones."
+
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Item"
 msgstr "Objeto"
@@ -868,6 +885,10 @@ msgstr "¿Quitar {0} de la lista? Sus precios no se borran: siguen en {1}, y vue
 msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again. [Y/N] "
 msgstr "¿Quitar {0} de la lista? Sus precios no se borran: siguen en {1}, y vuelven si se añade de nuevo. [S/N] "
 
+#: scripts/install_desktop_entry.py
+msgid "Removed from the application menu."
+msgstr "Quitado del menú de aplicaciones."
+
 #: main.py
 msgid "Reread item sell prices"
 msgstr "Volver a leer precios de venta de objetos"
@@ -1000,6 +1021,15 @@ msgstr "Deteniendo la actualización…"
 #: app/services/desktop.py
 msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
 msgstr "Tesseract OCR no encontrado (instálalo y comprueba que está en el PATH)"
+
+#: scripts/install_desktop_entry.py
+msgid "The application menu's entry is for Linux only."
+msgstr "La entrada del menú de aplicaciones es solo para Linux."
+
+#: scripts/install_desktop_entry.py
+#, python-brace-format
+msgid "The application menu's entry was not changed: {error}"
+msgstr "La entrada del menú de aplicaciones no se cambió: {error}"
 
 #: app/models/backup.py
 #, python-brace-format
@@ -1256,6 +1286,13 @@ msgstr "Hay {count} objetos de nivel {first}-{last} en todos los oficios."
 msgid "There are {count} {profession} items of level {first}-{last}."
 msgstr "Hay {count} objetos de {profession} de nivel {first}-{last}."
 
+#: scripts/install_desktop_entry.py
+#, python-brace-format
+msgid ""
+"This Python cannot open the window (PySide6 is missing): {python}. Activate the program's environment and run it "
+"again."
+msgstr "Este Python no puede abrir la ventana (falta PySide6): {python}. Activa el entorno del programa y ejecútalo de nuevo."
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key, the mouse in the top left corner of the screen"
@@ -1350,6 +1387,10 @@ msgstr "Actualizando las recetas desde la API…"
 msgid "Usage: python scripts/backup_data.py [--dest {folder}]"
 msgstr "Uso: python scripts/backup_data.py [--dest {folder}]"
 
+#: scripts/install_desktop_entry.py
+msgid "Usage: python scripts/install_desktop_entry.py [--remove]"
+msgstr "Uso: python scripts/install_desktop_entry.py [--remove]"
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "Waiting for you to open the {market} market in the game."
@@ -1400,6 +1441,10 @@ msgstr "Aviso: la tecla {key} no se puede vigilar en este sistema."
 #, python-brace-format
 msgid "What is your {profession} level? "
 msgstr "¿Cuál es tu nivel de {profession}? "
+
+#: app/services/desktop_entry.py
+msgid "Work out what crafting earns in Dofus"
+msgstr "Calcula cuánto rinde fabricar objetos en Dofus"
 
 #: app/views/ui.py
 msgid "Write each name in square brackets, for example: [Sword] [Axe]."
@@ -1701,7 +1746,7 @@ msgstr "precio de venta"
 msgid "shoemaker"
 msgstr "zapatero"
 
-#: scripts/backup_data.py
+#: scripts/backup_data.py scripts/install_desktop_entry.py
 msgid "show this help and quit"
 msgstr "muestra esta ayuda y sale"
 
@@ -1716,6 +1761,10 @@ msgstr "lectura sospechosa (precio de una cifra sin confirmación de otro lote)"
 #: app/models/professions.py
 msgid "tailor"
 msgstr "sastre"
+
+#: scripts/install_desktop_entry.py
+msgid "take it out of the application menu"
+msgstr "lo quita del menú de aplicaciones"
 
 #: app/models/io_utils.py
 msgid "text"
@@ -1797,7 +1846,7 @@ msgstr "respuesta inesperada de la API para {category}: lista de objetos ausente
 msgid "unexpected answer from the API for {category}: {count} item(s) without a name"
 msgstr "respuesta inesperada de la API para {category}: {count} objeto(s) sin nombre"
 
-#: scripts/backup_data.py
+#: scripts/backup_data.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "unexpected arguments: {arguments}"
 msgstr "argumentos inesperados: {arguments}"

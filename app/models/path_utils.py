@@ -20,6 +20,8 @@ from .languages import LANGUAGES
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.py -> the repository
+# The program's icon: the window's, its dialogs' and the application menu's (part of the code, not the data)
+PROGRAM_ICON = REPOSITORY_ROOT / "app" / "icons" / "icon.png"
 
 
 def data_root() -> Path:
