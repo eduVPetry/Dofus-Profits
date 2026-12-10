@@ -419,20 +419,7 @@ msgstr "Geben Sie den Stufenbereich ein (z. B. 1-200): "
 msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
 msgstr "Geben Sie {count} Menge(n) ein, eine pro Ressource, durch Leerzeichen getrennt."
 
-#: main.py
-#, python-brace-format
-msgid ""
-"Error in a data file. The operation was stopped and the file below was not changed.\n"
-"File: {path}\n"
-"Problem: {problem}\n"
-"Fix the file or restore it from a backup (scripts/backup_data.py)."
-msgstr ""
-"Fehler in einer Datendatei. Der Vorgang wurde abgebrochen, und die unten genannte Datei wurde nicht geändert.\n"
-"Datei: {path}\n"
-"Problem: {problem}\n"
-"Korrigieren Sie die Datei oder stellen Sie sie aus einer Sicherung wieder her (scripts/backup_data.py)."
-
-#: app/controllers/window_update.py
+#: app/models/io_utils.py
 #, python-brace-format
 msgid ""
 "Error in a data file. {0}, and the file below was not changed.\n"
@@ -1005,11 +992,11 @@ msgstr "Einstellungen: Aktualitätsschwellen, Blacklist, Rezeptaktualisierung"
 msgid "Sort by"
 msgstr "Sortieren nach"
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of craftable items."
 msgstr "Beginne mit dem Lesen der Preise herstellbarer Gegenstände."
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of resources for crafting."
 msgstr "Beginne mit dem Lesen der Preise der Ressourcen für die Herstellung."
 
@@ -1130,6 +1117,10 @@ msgstr ""
 msgid "The only server on the list cannot be removed."
 msgstr "Der einzige Server der Liste kann nicht entfernt werden."
 
+#: main.py
+msgid "The operation was stopped"
+msgstr "Der Vorgang wurde abgebrochen"
+
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid ""
@@ -1151,7 +1142,7 @@ msgstr ""
 "Die Preise werden aus dem Spiel gelesen, wenn Sie auf das Dofus-Fenster klicken. Zum Anhalten: die Taste F8, die Maus"
 " in die obere linke Ecke des Bildschirms, ein Klick auf ein anderes Fenster oder die Schaltfläche Anhalten."
 
-#: app/controllers/window_update.py main.py
+#: app/controllers/updates.py
 msgid "The prices obtained so far were saved."
 msgstr "Die bisher ermittelten Preise wurden gespeichert."
 

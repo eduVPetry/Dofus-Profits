@@ -18,6 +18,7 @@ from flow_harness import translate_to
 
 from app.models import i18n
 from app.models.dofus_types import MARKETS
+from app.models.languages import LANGUAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -55,7 +56,7 @@ def test_each_compiled_file_is_its_po_compiled(language: str) -> None:
 
 
 def test_every_language_but_english_is_translated() -> None:
-    assert set(translations.LANGUAGES) == set(i18n.INTERFACE_LANGUAGES) - {"en"}
+    assert set(translations.TRANSLATED_LANGUAGES) == set(LANGUAGES) - {"en"}
 
 
 def _placeholders(text: str) -> set[str]:

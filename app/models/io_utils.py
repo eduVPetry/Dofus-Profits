@@ -40,6 +40,17 @@ class DataFileError(Exception):
         self.detail = detail
 
 
+def data_file_error_text(error: DataFileError, stopped: str) -> str:
+    """A data-file error as the player reads it: the file, the problem and how to restore a
+    backup. ``stopped`` says what did not happen; the file itself was not written."""
+    return _(
+        "Error in a data file. {0}, and the file below was not changed.\n"
+        "File: {1}\n"
+        "Problem: {2}\n"
+        "Fix the file or restore it from a backup (scripts/backup_data.py)."
+    ).format(stopped, error.path, error.detail)
+
+
 class DataFileReadError(DataFileError):
     """The file exists but could not be read (permissions, I/O error, is a directory...)."""
 

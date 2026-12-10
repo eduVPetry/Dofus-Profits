@@ -2,31 +2,25 @@
 ask of it, answered with prints and prompts.
 
 The window's side is ``app/controllers/window_update.py``. The tests replace the game, the desktop,
-the clipboard and the notifications here: the readers, ``automation_backend``, ``copy`` and
+the clipboard and the notifications here: ``game_readers``, ``automation_backend``, ``copy`` and
 ``send_notification_in_background`` are looked up when called.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from contextlib import AbstractContextManager
 
 from ..controllers.refresh import RefreshIO
-from ..controllers.updates import Notification, Stage, UpdateIO
+from ..controllers.updates import STAGE_TEXT, Notification, Reader, UpdateIO, game_readers
 from ..models.config import Config
 from ..models.dofus_types import market_label
-from ..models.i18n import N_, _
+from ..models.i18n import _
 from ..services import automation
-from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
 from ..services.automation import AutomationUnavailable
 from ..services.clipboard import copy
-from ..services.market_reading import Reading
 from ..services.notifier import send_notification_in_background
 from . import refresh_cli
 from .ui import get_bool_input, get_ready_input
-
-# Market price readers by category (app/services/auto.py): each returns a Reading.
-FetchPrice = Callable[[str], Reading]
 
 
 def automation_backend() -> automation.Backend:
@@ -61,7 +55,7 @@ def report_unavailable(error: AutomationUnavailable) -> None:
     print(_("No click or key was sent. The prices can be typed by hand.") + "\n")
 
 
-def refresh_io(fetch: FetchPrice, *, game_language: str, automated: bool = True) -> RefreshIO:
+def refresh_io(fetch: Reader, *, game_language: str, automated: bool = True) -> RefreshIO:
     """The CLI's side effects for the refresh service, looked up at call time (tests replace them here).
     ``automated``: the player's choice to read prices from the game; False: every price is typed.
     A typed price may be written as the game, in ``game_language``, writes it."""
@@ -76,17 +70,6 @@ def refresh_io(fetch: FetchPrice, *, game_language: str, automated: bool = True)
     )
 
 
-def fetcher(category: str, language: str) -> FetchPrice:
-    """OCR price reader for a market category, the game in ``language`` (resolved at call time, so tests
-    can replace the readers)."""
-    fetch = {
-        "equipment": fetch_equipment_price,
-        "resources": fetch_resource_price,
-        "consumables": fetch_consumable_price,
-    }[category]
-    return lambda name: fetch(name, language)
-
-
 def notify(config: Config, notification: Notification) -> None:
     """Notify the player's ntfy topic. Without config/local.yaml there is no topic and nothing is sent."""
     settings = config.notifications
@@ -96,12 +79,6 @@ def notify(config: Config, notification: Notification) -> None:
     send_notification_in_background(
         settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting
     )
-
-
-STAGE_TEXT = {
-    Stage.ITEMS: N_("Starting to read the prices of craftable items."),
-    Stage.INGREDIENTS: N_("Starting to read the prices of resources for crafting."),
-}
 
 
 def go_to_market(category: str) -> None:
@@ -121,7 +98,9 @@ def update_io(config: Config) -> UpdateIO:
     """The terminal's side of the shared update steps (app/controllers/updates.py)."""
     return UpdateIO(
         refresh=lambda category: refresh_io(
-            fetcher(category, config.game_language), game_language=config.game_language, automated=config.automation
+            game_readers(config.game_language)[category],
+            game_language=config.game_language,
+            automated=config.automation,
         ),
         go_to_market=go_to_market,
         offer_manual_entry=offer_manual_entry,

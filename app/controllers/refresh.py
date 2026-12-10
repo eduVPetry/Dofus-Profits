@@ -65,8 +65,7 @@ def option1_policy(max_age_hours: int) -> RefreshPolicy:
     return RefreshPolicy(reuse_fresh_hours=max_age_hours)
 
 
-OPTION4_POLICY = RefreshPolicy(reuse_fresh_hours=None)
-OPTION5_POLICY = RefreshPolicy(reuse_fresh_hours=None)
+REREAD_POLICY = RefreshPolicy(reuse_fresh_hours=None)  # rereading items or resources: every price is read again
 
 
 # ---------------------------------------------------------------- progress events

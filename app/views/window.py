@@ -79,24 +79,29 @@ from ..controllers.recipes import (
 from ..controllers.refresh import PriceRequest
 from ..controllers.servers import add_server, remove_server, server_prices_dir
 from ..controllers.settings import SettingRefused, change_settings
-from ..controllers.updates import UpdateIO, blacklists, update_items, update_profits, update_resources
+from ..controllers.updates import (
+    Reader,
+    UpdateIO,
+    blacklists,
+    game_readers,
+    update_items,
+    update_profits,
+    update_resources,
+)
 from ..controllers.window_update import (
     Bridge,
     PriceUpdate,
     Prompts,
-    Reader,
     View,
-    data_file_error_text,
     desktop_backend,
-    game_readers,
 )
 from ..models.config import Blacklists, Config, Thresholds, load_config, save_state, saved_interface_language
 from ..models.dofus_types import ItemId, market_label
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
-from ..models.i18n import INTERFACE_LANGUAGES, _, set_language
-from ..models.io_utils import DataFileError
-from ..models.languages import GAME_LANGUAGES
+from ..models.i18n import _, set_language
+from ..models.io_utils import DataFileError, data_file_error_text
+from ..models.languages import LANGUAGES
 from ..models.profession import AllProfessions, Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
@@ -210,11 +215,11 @@ class RankingWindow(QMainWindow):
         self.remove_server_button = QToolButton()
         self.remove_server_button.setText("−")
         self.game_language = QComboBox()
-        for language, name in GAME_LANGUAGES.items():
+        for language, name in LANGUAGES.items():
             self.game_language.addItem(name, language)
         self.game_language.setCurrentIndex(self.game_language.findData(config.game_language))
         self.interface_language = QComboBox()
-        for language, name in INTERFACE_LANGUAGES.items():
+        for language, name in LANGUAGES.items():
             self.interface_language.addItem(name, language)
         self.interface_language.setCurrentIndex(self.interface_language.findData(config.interface_language))
         self.profession = QComboBox()
@@ -639,7 +644,7 @@ class RankingWindow(QMainWindow):
         language = self.game_language.currentData()
         if language == self._config.game_language:
             return
-        chosen = GAME_LANGUAGES[language]
+        chosen = LANGUAGES[language]
         changed = False
         try:
             changed = change_game_language(self._config, language)
@@ -654,7 +659,7 @@ class RankingWindow(QMainWindow):
                 text = _(
                     "The names in {0} have not been downloaded yet: they come with the next recipe update, when "
                     "starting with internet. The language stays {1}."
-                ).format(chosen, GAME_LANGUAGES[self._config.game_language])
+                ).format(chosen, LANGUAGES[self._config.game_language])
         # The language saved, or the last one when it could not be
         self.game_language.setCurrentIndex(self.game_language.findData(self._config.game_language))
         self.log.appendPlainText(text)
@@ -680,7 +685,7 @@ class RankingWindow(QMainWindow):
         except DataFileError as error:
             self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
             return
-        self.statusBar().showMessage(_("Program language: {language}.").format(language=INTERFACE_LANGUAGES[language]))
+        self.statusBar().showMessage(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
     def choose_new_server(self) -> None:
         """The terminal's "Adicionar servidor": a name asked until one can be added, or none is given;

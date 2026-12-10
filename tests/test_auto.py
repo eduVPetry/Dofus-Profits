@@ -12,7 +12,7 @@ from __future__ import annotations
 import shutil
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, cast
@@ -22,6 +22,7 @@ import numpy as np
 import pytest
 from flow_harness import FakeDesktop
 
+from app.controllers.updates import game_readers
 from app.models.i18n import _
 from app.services import auto, automation
 from app.services import market_screen as ms
@@ -631,11 +632,6 @@ def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) ->
 
 # ---------------------------------------------------------------- real captures, when present
 REPLAY = Path(__file__).resolve().parent.parent / "screenshots" / "replay"
-FETCH: dict[str, Callable[[str, str], Reading]] = {
-    "equipment": auto.fetch_equipment_price,
-    "resources": auto.fetch_resource_price,
-    "consumables": auto.fetch_consumable_price,
-}
 CAPTURES = sorted(REPLAY.glob("*/*.png")) if REPLAY.is_dir() else []
 
 
@@ -656,4 +652,4 @@ def test_replay_owner_capture(monkeypatch: pytest.MonkeyPatch, path: Path) -> No
     name = path.stem.partition("_")[2].replace("_", " ")  # "20261207-070958_Martelo_de_Fenrigor"; accents are lost
     recorded = path.with_suffix(".txt").read_text(encoding="utf-8").splitlines()[-1]
 
-    assert repr(FETCH[path.parent.name](name, "pt")) == recorded
+    assert repr(game_readers("pt")[path.parent.name](name)) == recorded

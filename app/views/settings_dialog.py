@@ -38,7 +38,7 @@ from ..models.config import (
 from ..models.dofus_types import market_label
 from ..models.game_items import GameItems
 from ..models.i18n import _
-from ..models.languages import GAME_LANGUAGES
+from ..models.languages import LANGUAGES
 from ..models.names import name_order
 
 # The dialog's tabs, for the menu entry that opens it on one
@@ -116,7 +116,7 @@ class SettingsDialog(QDialog):
             _(
                 "The prices of these names are always typed, never read from the game: the market's search "
                 "may open another item, or the name may be misread. The list is the game language's: {language}."
-            ).format(language=GAME_LANGUAGES[self._config.game_language])
+            ).format(language=LANGUAGES[self._config.game_language])
         )
         about.setWordWrap(True)
         self.market = QComboBox()

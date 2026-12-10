@@ -16,7 +16,7 @@ automatically.
 import os
 from pathlib import Path
 
-from .languages import GAME_LANGUAGES
+from .languages import LANGUAGES
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.py -> the repository
@@ -45,7 +45,7 @@ def get_game_dir() -> Path:
 def get_game_items_path(language: str) -> Path:
     """The game's catalogue by item id in ``language`` (``items.<language>.json``): names, markets,
     levels and types."""
-    if language not in GAME_LANGUAGES:
+    if language not in LANGUAGES:
         raise ValueError(f"unknown game language: {language!r}")
     return get_game_dir() / f"items.{language}.json"
 

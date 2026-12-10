@@ -12,7 +12,7 @@ import pytest
 from flow_harness import FakeDesktop
 
 from app.controllers import updates
-from app.controllers.refresh import OPTION5_POLICY, Event, PriceRequest, RefreshIO, RefreshReport, StepEnded
+from app.controllers.refresh import REREAD_POLICY, Event, PriceRequest, RefreshIO, RefreshReport, StepEnded
 from app.controllers.updates import (
     Notification,
     Stage,
@@ -31,7 +31,7 @@ from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
 from app.models.price_book import PriceBook
 from app.models.profession import Profession
-from app.services import automation
+from app.services import auto, automation
 from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 
@@ -153,7 +153,7 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         [MADEIRA, FERRO],
         catalogue=CATALOGUE,
         label="Buy price",
-        policy=OPTION5_POLICY,
+        policy=REREAD_POLICY,
         blacklist=[],
         io=fake.io(),
     )
@@ -236,7 +236,7 @@ def _reread_resources(
         items,
         catalogue=CATALOGUE,
         label="L",
-        policy=OPTION5_POLICY,
+        policy=REREAD_POLICY,
         blacklist=[],
         io=fake.io(),
         notification=notification,
@@ -510,3 +510,12 @@ def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profe
         update_resources(
             data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklist=[], io=replace(io, notify=broken)
         )
+
+
+def test_the_game_is_read_with_the_market_readers_in_the_game_language() -> None:
+    readers = updates.game_readers("fr")
+    assert {category: (reader.func, reader.keywords) for category, reader in readers.items()} == {  # type: ignore[attr-defined]
+        "equipment": (auto.fetch_equipment_price, {"language": "fr"}),
+        "resources": (auto.fetch_resource_price, {"language": "fr"}),
+        "consumables": (auto.fetch_consumable_price, {"language": "fr"}),
+    }
