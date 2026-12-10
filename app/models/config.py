@@ -112,9 +112,6 @@ class Config:
     game_language: str = DEFAULT_LANGUAGE  # the game's language (state.yaml): the names shown, typed and read
     interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
 
-    # Runtime only
-    current_server: str = ""
-
     @property
     def blacklist(self) -> Blacklists:
         """The names always typed in the game's language."""

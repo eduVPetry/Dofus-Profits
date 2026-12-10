@@ -65,7 +65,6 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.game_language == "en" and cfg.interface_language == "en"  # a new player: English until they choose
     assert cfg.blacklist == Blacklists()  # English lists no names
     assert saved_interface_language() == "en"
-    assert cfg.current_server == ""
     assert cfg.last_api_update is None and cfg.notifications is None
 
 

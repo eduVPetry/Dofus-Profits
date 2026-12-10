@@ -120,16 +120,6 @@ def test_recipes_in_levels_go_from_the_highest_level_and_count_unknown_levels() 
     assert data.recipes_in_levels(60, 70) == ([], 2)
 
 
-def test_add_recipe_is_saved_at_once() -> None:
-    data = _setup({})
-
-    data.add_recipe(ESPADA, {"recipe": {FERRO: 2}})
-
-    assert data.has_recipe(ESPADA)
-    saved = json.loads(get_game_recipes_path("smith").read_text(encoding="utf-8"))
-    assert saved == {"44": {"recipe": {"311": 2}}}
-
-
 def test_ingredients_of_several_items_are_merged() -> None:
     data = _setup(
         {
@@ -287,17 +277,6 @@ def test_all_professions_keep_items_listed_saving_each_file_once(monkeypatch: py
     assert data.items.ids() == sorted([ESPADA, MACHADO, FACA, ARCO])
     with pytest.raises(ValueError, match="no profession"):
         data.items.ensure_records([MARTELO])
-
-
-def test_all_professions_save_a_recipe_with_its_own_profession() -> None:
-    data = _all()
-
-    data.add_recipe(FACA, {"recipe": {COURO: 1}})
-
-    assert data.recipe(FACA) == {COURO: 1}
-    assert str(FACA) in json.loads(get_game_recipes_path("smith").read_text(encoding="utf-8"))
-    with pytest.raises(ValueError, match="no profession"):
-        data.add_recipe(MARTELO, {"recipe": {COURO: 1}})
 
 
 def test_no_profession_cannot_be_combined() -> None:

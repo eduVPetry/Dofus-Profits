@@ -295,7 +295,6 @@ class App:
             game_language="pt",  # the catalogue the tests write names the items in Portuguese
         )
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
-        self.config.current_server = SERVER
         self.game: dict[ItemId, GameItem] = {}  # the catalogue the test wrote, by id
         self.translated: dict[str, dict[ItemId, str]] = {}  # names other than the Portuguese, per language
         self._placed: set[ItemId] = set()  # items whose market the test said (write_catalogue, add_item)
