@@ -1397,6 +1397,10 @@ msgstr "preço ilegível ou de um dígito"
 msgid "professions without known recipes: {unknown} (known: {known})"
 msgstr "profissões sem receitas conhecidas: {unknown} (conhecidas: {known})"
 
+#: app/services/auto.py
+msgid "reading the text took too long"
+msgstr "a leitura do texto demorou demais"
+
 #: app/views/texts.py
 msgid "recipe"
 msgstr "receita"
@@ -1557,6 +1561,10 @@ msgstr "preços ilegíveis"
 #: app/models/io_utils.py
 msgid "whole number"
 msgstr "inteiro"
+
+#: app/services/clipboard.py
+msgid "xclip did not answer in time"
+msgstr "o xclip não respondeu a tempo"
 
 #: app/views/price_dialogs.py
 #, python-brace-format

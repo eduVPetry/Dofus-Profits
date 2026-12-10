@@ -1406,6 +1406,10 @@ msgstr "Preis unlesbar oder einstellig"
 msgid "professions without known recipes: {unknown} (known: {known})"
 msgstr "Berufe ohne bekannte Rezepte: {unknown} (bekannt: {known})"
 
+#: app/services/auto.py
+msgid "reading the text took too long"
+msgstr "das Lesen des Textes hat zu lange gedauert"
+
 #: app/views/texts.py
 msgid "recipe"
 msgstr "Rezept"
@@ -1566,6 +1570,10 @@ msgstr "unlesbare Preise"
 #: app/models/io_utils.py
 msgid "whole number"
 msgstr "ganze Zahl"
+
+#: app/services/clipboard.py
+msgid "xclip did not answer in time"
+msgstr "xclip hat nicht rechtzeitig geantwortet"
 
 #: app/views/price_dialogs.py
 #, python-brace-format

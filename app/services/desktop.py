@@ -84,7 +84,7 @@ class DesktopBackend:
                     )
                 )
         try:
-            get_tesseract_version()
+            auto.in_ocr_time(get_tesseract_version)
         except Exception:
             problems.append(_("Tesseract OCR not found (install it and check that it is on the PATH)"))
         if wayland_session():

@@ -3,6 +3,11 @@ from typing import Any
 
 from packaging.version import Version
 
+class TesseractError(RuntimeError):
+    status: int
+    message: str
+    def __init__(self, status: int, message: str) -> None: ...
+
 def image_to_string(
     image: Any, lang: str | None = None, config: str = "", nice: int = 0, output_type: str = "string", timeout: int = 0
 ) -> str: ...
