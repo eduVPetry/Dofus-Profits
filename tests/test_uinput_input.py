@@ -100,6 +100,27 @@ def test_ctrl_a_selects_all() -> None:
     assert keys == [(EV_KEY, KEY_LEFTCTRL, 1), (EV_KEY, KEY_A, 1), (EV_KEY, KEY_A, 0), (EV_KEY, KEY_LEFTCTRL, 0)]
 
 
+@pytest.mark.parametrize("letter, code", [("a", 16), ("v", 47)])
+def test_letters_are_typed_where_the_layout_has_them(letter: str, code: int) -> None:
+    # AZERTY: A is at QWERTY's Q (16), so KEY_A would be received as Ctrl+Q
+    device = FakeDevice()
+    keyboard = ui.Keyboard(device, letter_code={"a": 16, "v": 47}.get)
+    with keyboard.pressed(Named("ctrl")):
+        keyboard.press(letter)
+        keyboard.release(letter)
+    keys = [event for event in device.events if event != "syn"]
+    assert keys == [(EV_KEY, KEY_LEFTCTRL, 1), (EV_KEY, code, 1), (EV_KEY, code, 0), (EV_KEY, KEY_LEFTCTRL, 0)]
+
+
+def test_the_key_pressed_is_the_one_released_when_the_layout_changes() -> None:
+    device = FakeDevice()
+    layouts = iter([16, 30])
+    keyboard = ui.Keyboard(device, letter_code=lambda letter: next(layouts))
+    keyboard.press("a")
+    keyboard.release("a")
+    assert [e for e in device.events if e != "syn"] == [(EV_KEY, 16, 1), (EV_KEY, 16, 0)]
+
+
 def test_esc() -> None:
     device = FakeDevice()
     keyboard = ui.Keyboard(device)
