@@ -271,6 +271,10 @@ msgstr ""
 msgid "Crafting, not buying: {ingredients}"
 msgstr ""
 
+#: app/views/window.py
+msgid "Dofus Profits is already open."
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr ""
@@ -551,10 +555,6 @@ msgid ""
 "Come back to the computer to continue."
 msgstr ""
 
-#: app/views/window.py
-msgid "Reads the files again, after they were changed outside this window"
-msgstr ""
-
 #: app/views/market_tab.py
 msgid "Reads the sell price of the selected items again, even recent ones"
 msgstr ""
@@ -573,10 +573,6 @@ msgstr ""
 
 #: app/services/game_api.py app/views/window.py
 msgid "Recipes updated from the API."
-msgstr ""
-
-#: app/views/window.py
-msgid "Reload"
 msgstr ""
 
 #: app/views/settings_dialog.py

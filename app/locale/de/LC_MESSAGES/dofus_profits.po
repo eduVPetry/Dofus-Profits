@@ -283,6 +283,10 @@ msgstr "Herstellungskosten/EP"
 msgid "Crafting, not buying: {ingredients}"
 msgstr "Hergestellt, nicht gekauft: {ingredients}"
 
+#: app/views/window.py
+msgid "Dofus Profits is already open."
+msgstr "Dofus Profits ist bereits geöffnet."
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr "Preise bearbeiten …"
@@ -579,10 +583,6 @@ msgstr ""
 "Vor dem Anhalten gelesene und gespeicherte Preise: {saved}.\n"
 "Kehren Sie zum Computer zurück, um fortzufahren."
 
-#: app/views/window.py
-msgid "Reads the files again, after they were changed outside this window"
-msgstr "Liest die Dateien erneut, nachdem sie außerhalb dieses Fensters geändert wurden"
-
 #: app/views/market_tab.py
 msgid "Reads the sell price of the selected items again, even recent ones"
 msgstr "Liest den Verkaufspreis der ausgewählten Gegenstände erneut, auch aktuelle"
@@ -602,10 +602,6 @@ msgstr "Aktuelle Preise bleiben erhalten."
 #: app/services/game_api.py app/views/window.py
 msgid "Recipes updated from the API."
 msgstr "Rezepte über die API aktualisiert."
-
-#: app/views/window.py
-msgid "Reload"
-msgstr "Neu laden"
 
 #: app/views/settings_dialog.py
 msgid "Remove selected"

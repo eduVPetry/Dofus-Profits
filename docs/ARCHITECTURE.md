@@ -22,7 +22,7 @@ app/
   locale/           The translations of the interface's texts (gettext .po files, compiled to .mo)
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
-tests/              pytest suite; flow_harness.py fakes the game, the desktop and the clock, and writes the data by name
+tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
 docs/               This file and the roadmap (what is still open)
@@ -93,7 +93,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
 | `settings.py` | The thresholds and the game language's blacklist the player sets: `change_settings` (both at once), `blacklisted_name` (the name as the catalogue writes it), `default_blacklist`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
-| `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse (`stale_price_policy`, `REREAD_POLICY`). It reports each step as an event and asks for typed prices through `RefreshIO` |
+| `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices to reuse (None: every price is read again). It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
 
@@ -178,7 +178,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 ## Testing
 
 - **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`). The run fails if any file under the real data folders changed.
-- **The game is faked.** `tests/flow_harness.py` gives the tests a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
+- **The game is faked.** `tests/fakes.py` gives the tests a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
 - **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
 - **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all: the tests and the stub check on Linux and on Windows, the rest on Linux.
 

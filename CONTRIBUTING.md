@@ -14,7 +14,7 @@ cd Dofus-Profits
 uv venv --python 3.15 .venv
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
-pre-commit install              # ruff and mypy before each commit, pytest before each push
+pre-commit install              # ruff, mypy, deptry and the stub check before each commit, pytest before each push
 ```
 
 Use [uv](https://docs.astral.sh/uv/), as CI does. `constraints.txt` pins every version CI tests. `overrides.txt` keeps out `python3-xlib`, an old fork that pyautogui still requires on Linux and that breaks `python-xlib`. pip cannot skip it; the README explains how to repair a pip install.
@@ -66,7 +66,7 @@ python scripts/translations.py  # after changing an interface text: the translat
 ## Tests
 
 - **Tests never touch real data.** Each test runs in its own temporary folder (`tests/conftest.py`), and the run fails if anything under the real `data/` or `config/` changed. Keep it that way: never point a test at the repository's own folders.
-- **The game is faked.** `tests/flow_harness.py` gives the tests a fake market, a fake desktop and a fake clock, and writes the data files by item name. The window's tests drive the real Qt widgets off-screen.
+- **The game is faked.** `tests/fakes.py` gives the tests a fake market, a fake desktop and a fake clock, and writes the data files by item name. The window's tests drive the real Qt widgets off-screen.
 - **Real captures**, when you have them, can be replayed through the whole reading path; see the README's development section. They show the player's chat and character, so `screenshots/` is git-ignored. Never commit them.
 - A bug fix comes with a test that fails without it.
 

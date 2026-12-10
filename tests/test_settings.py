@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from flow_harness import App
+from fakes import App
 
 from app.controllers import settings
 from app.controllers.settings import (

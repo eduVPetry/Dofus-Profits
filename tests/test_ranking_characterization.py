@@ -7,7 +7,7 @@ chosen so that the 2% sale tax does not change any order.
 from __future__ import annotations
 
 import pytest
-from flow_harness import SERVER, App, ts
+from fakes import SERVER, App, ts
 
 from app.models.game_items import GameItems
 from app.models.profession import Profession

@@ -24,6 +24,30 @@ repos:
         language: system
         pass_filenames: false
 
+  # The rest of what CI's lint job checks: ruff above only sees the files committed, these the whole repo
+  - repo: local
+    hooks:
+      - id: ruff-repo
+        name: ruff lint (whole repo)
+        entry: ruff check .
+        language: system
+        pass_filenames: false
+      - id: ruff-format-repo
+        name: ruff format check (whole repo)
+        entry: ruff format --check .
+        language: system
+        pass_filenames: false
+      - id: deptry
+        name: deptry (dependencies declared vs. used)
+        entry: deptry .
+        language: system
+        pass_filenames: false
+      - id: check-stubs
+        name: typings/ vs. the installed libraries
+        entry: python scripts/check_stubs.py
+        language: system
+        pass_filenames: false
+
   - repo: local
     hooks:
       - id: pytest

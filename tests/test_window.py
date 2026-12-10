@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import (
+from fakes import (
     CLOSE,
     NOW,
     OPEN,
@@ -72,7 +72,7 @@ from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, Re
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.texts import missing_inputs
-from app.views.window import RankingWindow, program_icon
+from app.views.window import RankingWindow, lock_single_window, program_icon
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Ranking",
@@ -89,6 +89,15 @@ def qt() -> Iterator[QApplication]:
     """The Qt application, made once for the module."""
     existing = QApplication.instance()
     yield existing if isinstance(existing, QApplication) else QApplication([])
+
+
+def test_a_second_window_does_not_get_the_lock_until_the_first_lets_it_go(tmp_path: Path) -> None:
+    path = tmp_path / "dofus-profits.lock"
+    first = lock_single_window(path)
+    assert first is not None
+    assert lock_single_window(path) is None  # the first window still holds it
+    first.unlock()  # what closing it does
+    assert lock_single_window(path) is not None
 
 
 def test_the_program_icon_is_found_and_read(qt: QApplication) -> None:
@@ -522,17 +531,6 @@ def test_all_professions_is_offered_only_with_more_than_one(qt: QApplication, ap
     assert [resources.itemData(i) for i in range(resources.count())] == [ALL_PROFESSIONS]
 
 
-def test_reload_reads_prices_changed_elsewhere(qt: QApplication, app: App) -> None:
-    window = _window(app)
-    window.tab.every_item.setChecked(False)  # only the items with a price
-    assert INCOMPLETE in window.tab.table.shown()
-
-    app.write_items("smith", {"E": {"sell_price": 5000, "time_updated": ts(0)}})
-    window.reload.click()
-
-    assert window.tab.table.shown() == {RANKED: ["E"]}
-
-
 def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: App) -> None:
     path = get_item_prices_path(SERVER, "smith")
     path.write_text("{not json", encoding="utf-8")
@@ -656,7 +654,7 @@ def test_the_resources_tab_is_read_again_with_the_rest(qt: QApplication, app: Ap
     assert _bought(window) == [("Ferro", "1")]
 
     app.write_resources(RESOURCES)
-    window.reload.click()
+    window.load_data()
 
     assert len(_bought(window)) == 4
 
@@ -730,7 +728,7 @@ def test_every_item_lists_the_recipes_ingredients_without_a_price_too(qt: QAppli
     assert [row.text(NAME) for row in _table_rows(page.table) if not row.isHidden()] == ["[Linho]"]
 
     app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3, "Prata": 1}}})
-    window.reload.click()  # the recipes are read again with the rest
+    window.load_data()  # the recipes are read again with the rest
     page.item_search.clear()
     assert [name for name, _ in _bought(window)] == ["Ferro", "Linho", "Prata"]
 
@@ -811,7 +809,7 @@ def test_each_tab_keeps_its_own_profession(qt: QApplication, app: App) -> None:
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]}
     assert resources.profession.currentData() == ALL_PROFESSIONS  # the other tab keeps its own
     assert resources.table.shown()[INCOMPLETE] == ["Tábua"]
-    window.reload.click()  # read again: the choices stay
+    window.load_data()  # read again: the choices stay
     assert window.tab.profession.currentData() == "tailor"
     assert resources.profession.currentData() == ALL_PROFESSIONS
 
@@ -945,7 +943,7 @@ def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app:
     _resource_tab(window).item_search.setText("nada")
 
     window.tab.sort.setCurrentIndex(window.tab.sort.findData("min_sell_or_cost"))
-    window.reload.click()
+    window.load_data()
 
     assert [names for names in _shown_rows(window).values()] == [["[B]"]]
     assert _visible_resources(window) == []
@@ -1678,7 +1676,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
     _choose_interface_language(window, "Português")
 
     assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
-    assert window.reload.text() == "Recarregar" and window.tabs.tabText(0) == "Equipamentos"
+    assert window.tabs.tabText(0) == "Equipamentos"
     assert window.interface_language_label.text() == "Idioma do programa"
     assert (
         window.tab.table.headerItem().text(LEVEL) == "Nível"
@@ -1698,7 +1696,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 
     _choose_interface_language(window, "English")  # and back
 
-    assert window.reload.text() == "Reload" and _window_rows(window) == before
+    assert window.tabs.tabText(0) == "Equipment" and _window_rows(window) == before
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"
     assert saved_interface_language() == "en"
 
@@ -1711,7 +1709,7 @@ def test_a_window_opened_in_another_language_shows_it(
 
     window = _window(app)
 
-    assert window.interface_language.currentText() == "English" and window.reload.text() == "Reload"
+    assert window.interface_language.currentText() == "English" and window.tabs.tabText(0) == "Equipment"
     assert _resource_tab(window).table.bought_shown()[0][1] == "unknown"
 
 

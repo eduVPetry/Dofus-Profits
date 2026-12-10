@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
-from flow_harness import GAME, PROGRAM, FakeDesktop
+from fakes import GAME, PROGRAM, FakeDesktop
 
 from app.services import automation
 from app.services.automation import AutomationAborted, AutomationUnavailable, Session, StopCause, Window, is_game_window
