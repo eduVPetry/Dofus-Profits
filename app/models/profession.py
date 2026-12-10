@@ -5,6 +5,11 @@ of them (an item's level, its valuation, the items in a level range) are answere
 Items are known by their id; the catalogue gives each its name and level. Derived values (craft
 cost, profit, ROI) are always computed from current prices, never stored.
 
+An ingredient the profession can craft too (a trophy's lesser trophy, a potion's lesser potion)
+costs the cheaper of buying it and crafting it from its own recipe, and so on down: its own
+ingredients are valued the same way. A recipe that leads back to an item already being valued
+counts that ingredient as bought, so a loop in the recipes cannot recurse forever.
+
 ``AllProfessions`` asks the same questions of every profession at once ("All
 professions"): each item is still read from and saved to its own profession's file.
 """
@@ -13,6 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -92,8 +98,24 @@ class Profession:
         save_by_id(self.recipes, self.recipes_path)
 
     def ingredients(self, items: Iterable[ItemId]) -> set[ItemId]:
-        """The resources the recipes of ``items`` use. Every item must have a recipe."""
-        return {resource for item in items for resource in self.recipes[item]["recipe"]}
+        """The resources the recipes of ``items`` use, and, for an ingredient the profession crafts
+        too, those of its own recipe, and so on down: buying it is compared with crafting it. Every
+        item must have a recipe."""
+        found: set[ItemId] = set()
+        pending = [resource for item in items for resource in self.recipes[item]["recipe"]]
+        while pending:
+            resource = pending.pop()
+            if resource in found:
+                continue
+            found.add(resource)
+            entry = self.recipes.get(resource)
+            if entry is not None:
+                pending.extend(entry["recipe"])
+        return found
+
+    def used_as_ingredients(self) -> set[ItemId]:
+        """Every item some recipe of the profession uses."""
+        return {resource for entry in self.recipes.values() for resource in entry["recipe"]}
 
     # ---- levels
     def level(self, item: ItemId) -> int | None:
@@ -117,10 +139,45 @@ class Profession:
 
     # ---- values
     def valuation(self, item: ItemId) -> Valuation:
-        """The item's craft cost, profit and ROI at current prices, or what is missing for them."""
+        """The item's craft cost, profit and ROI at current prices, or what is missing for them. A
+        craftable ingredient costs the cheaper of buying and crafting it; the valuation names those
+        counted as crafted."""
         entry = self.recipes.get(item)
         recipe = entry["recipe"] if entry is not None else None
-        return value_item(recipe, self.resources.price, self.items.price(item), name=self.label)
+        path = frozenset({item})
+        costs = {ingredient: self._unit_cost(ingredient, path) for ingredient in recipe or ()}
+        return value_item(
+            recipe,
+            lambda ingredient: costs[ingredient][0],
+            self.items.price(item),
+            name=self.label,
+            crafted={ingredient for ingredient, (_cost, crafted) in costs.items() if crafted},
+        )
+
+    def _unit_cost(self, item: ItemId, path: frozenset[ItemId]) -> tuple[int | None, bool]:
+        """What one ``item`` costs as an ingredient, and whether that is its craft cost: the cheaper
+        of its price and its craft cost (buying it on a tie); either alone when the other is unknown.
+        ``path`` holds the items being valued above it, never crafted again."""
+        bought = self.resources.price(item)
+        crafted = self._craft_cost(item, path)
+        if crafted is not None and (bought is None or crafted < bought):
+            return crafted, True
+        return bought, False
+
+    def _craft_cost(self, item: ItemId, path: frozenset[ItemId]) -> int | None:
+        """What crafting one ``item`` costs, each ingredient at its own cheapest; None when it has no
+        recipe here, leads back into ``path``, or an ingredient's cost is unknown."""
+        entry = self.recipes.get(item)
+        if entry is None or not entry["recipe"] or item in path:
+            return None
+        below = path | {item}
+        total = 0
+        for ingredient, quantity in entry["recipe"].items():
+            cost, _crafted = self._unit_cost(ingredient, below)
+            if cost is None:
+                return None
+            total += quantity * cost
+        return total
 
     def row(self, item: ItemId) -> Row:
         """The item, its name, level and valuation."""
@@ -213,14 +270,19 @@ class ItemBooks(PriceBook[ItemEntry]):
         book = self._owner.get(item_id)
         return book is not None and book.is_suspicious(item_id)
 
+    def updated(self, item_id: ItemId) -> datetime | None:
+        """When the item's own book observed its price; None when it has none."""
+        book = self._owner.get(item_id)
+        return None if book is None else book.updated(item_id)
+
     def is_fresh(self, item_id: ItemId, threshold_hours: int) -> bool:
         """True when the item's own book has a recent price for it."""
         book = self._owner.get(item_id)
         return book is not None and book.is_fresh(item_id, threshold_hours)
 
-    def set_price(self, item_id: ItemId, price: int) -> None:
+    def set_price(self, item_id: ItemId, price: int, *, observed: datetime | None = None) -> None:
         """Save the price in the item's own profession's file."""
-        self._book(item_id).set_price(item_id, price)
+        self._book(item_id).set_price(item_id, price, observed=observed)
 
     def mark_suspicious(self, item_id: ItemId) -> None:
         """Mark the reading suspicious in the item's own profession's file."""

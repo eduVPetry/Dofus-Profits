@@ -394,6 +394,11 @@ msgstr ""
 msgid "Craft cost: {price}"
 msgstr ""
 
+#: app/views/render.py
+#, python-brace-format
+msgid "Crafting, not buying: {ingredients}"
+msgstr ""
+
 #: app/views/terminal_options.py
 msgid "Each resource of the recipe must be an item of the catalogue, only once. Enter the resources again."
 msgstr ""
@@ -1497,6 +1502,11 @@ msgstr ""
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "craftable {market}"
+msgstr ""
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "craftable {market} and ingredients"
 msgstr ""
 
 #: app/views/price_dialogs.py

@@ -405,6 +405,11 @@ msgstr "Coste de fabricación/XP"
 msgid "Craft cost: {price}"
 msgstr "Coste de fabricación: {price}"
 
+#: app/views/render.py
+#, python-brace-format
+msgid "Crafting, not buying: {ingredients}"
+msgstr "Fabricado, no comprado: {ingredients}"
+
 #: app/views/terminal_options.py
 msgid "Each resource of the recipe must be an item of the catalogue, only once. Enter the resources again."
 msgstr "Cada recurso de la receta debe ser un objeto del catálogo, una sola vez. Escribe los recursos de nuevo."
@@ -1549,6 +1554,11 @@ msgstr "contenido con estructura inesperada: {detail}"
 #, python-brace-format
 msgid "craftable {market}"
 msgstr "{market} fabricables"
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "craftable {market} and ingredients"
+msgstr "{market} fabricables e ingredientes"
 
 #: app/views/price_dialogs.py
 #, python-brace-format

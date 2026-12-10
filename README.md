@@ -146,7 +146,7 @@ A damaged data file is explained below the table: the file, the problem and how 
 
 - **Sale tax:** 2 % of the sell price, rounded up.
   `profit = (sell − tax) − craft cost`; `ROI = profit / cost × 100`.
-- **Craft cost:** the sum of `quantity × price` over the recipe's resources.
+- **Craft cost:** the sum of `quantity × price` over the recipe's resources. An ingredient the profession crafts too (a trophy's lesser trophy) counts at the cheaper of its price and its own craft cost; the terminal names the ingredients counted as crafted under the craft cost; the window marks that craft cost with ⚒ and names them when you point at it. Ingredients crafted by another profession count this way only with **All professions**. The price update reads the ingredients' own ingredients for this, and reads an ingredient sold in the items' market while that market is open.
 - **Resource, consumable, rune and soul stone prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used.
 - **An unknown price is not zero.** If the sell price, a resource's price or the recipe is missing, the item is shown as **"incomplete calculation"**, with a list of what is missing. No misleading cost, profit or ROI is shown.
   - In option 2, incomplete items are in a separate block ("Incomplete calculation") and stay out of the sorts that depend on the missing value. In the sort by level they appear in their usual place.

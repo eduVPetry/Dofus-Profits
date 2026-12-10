@@ -18,9 +18,13 @@ abort key, the mouse corner, the window's Stop, Ctrl+C) is not.
 What differs between the updates:
 
 * the price update (``update_profits``): the items, then their ingredients; recent prices are
-  kept (thresholds in ``config.yaml``); each item in the market that sells it;
+  kept (thresholds in ``config.yaml``); each item in the market that sells it. Each market is
+  opened once (``visit_market``): an ingredient sold where the items are (a trophy's lesser
+  trophy) is read while that market is open, and an ingredient that is one of the items is read
+  once, its price copied to the resource prices; so is any item some profession's recipe uses;
 * rereading item prices (``update_items``): the items only, read again even when recent; each
-  item in the market that sells it;
+  item in the market that sells it; an item that is an ingredient of any profession's recipe gets
+  the same price as a resource;
 * rereading resource prices (``update_resources``): the resources chosen, read again even when
   recent; each in the market that sells it.
 
@@ -36,14 +40,15 @@ and the recipes typed for items without one, stay with each interface.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, fields, replace
 from enum import Enum
 from functools import partial
 
 from ..models.config import BLACKLIST_MARKETS, Config, Thresholds
 from ..models.dofus_types import ItemId, ResourceEntry, market_label
 from ..models.game_items import GameItems
+from ..models.game_recipes import every_ingredient
 from ..models.i18n import N_, _, ngettext
 from ..models.numbers import format_decimal, format_kamas
 from ..models.price_book import AnyPriceBook, PriceBook
@@ -153,6 +158,18 @@ def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iter
     return {item for item in items if item in shared or catalogue.name(item) in names}
 
 
+@dataclass(frozen=True)
+class Step:
+    """One price list read in an open market: ``items``' prices in ``book``. ``label`` says what the
+    prices are (``SELL_PRICE`` or ``BUY_PRICE``); ``stage``, when set, is announced before it."""
+
+    book: AnyPriceBook
+    items: list[ItemId]
+    label: str
+    policy: RefreshPolicy
+    stage: Stage | None = None
+
+
 def update_market(
     book: AnyPriceBook,
     category: str,
@@ -167,8 +184,30 @@ def update_market(
 ) -> RefreshReport:
     """Read the prices of ``items`` in one market, then offer to type the ones that could not be read.
     ``label`` says what the prices are (``SELL_PRICE`` or ``BUY_PRICE``)."""
-    items = list(items)
-    label = _(label)
+    (report,) = visit_market(
+        category,
+        [Step(book, list(items), label, policy)],
+        catalogue=catalogue,
+        blacklist=blacklist,
+        io=io,
+        notification=notification,
+    )
+    return report
+
+
+def visit_market(
+    category: str,
+    steps: Sequence[Step],
+    *,
+    catalogue: GameItems,
+    blacklist: Iterable[str],
+    io: UpdateIO,
+    notification: NotificationFor | None = None,
+) -> list[RefreshReport]:
+    """Open one market and read each step's prices in it, one step after the other, without leaving
+    it; then offer once to type the prices that could not be read. The notification counts every step."""
+    if steps[0].stage is not None:
+        io.stage(steps[0].stage)
     io.go_to_market(category)
     refresh_io = io.refresh(category)
     saved = 0  # prices read and saved so far: a notification of a stop says how many are kept
@@ -179,35 +218,79 @@ def update_market(
             saved += 1
         refresh_io.progress(event)
 
-    try:
-        report = refresh_prices(
-            book,
-            items,
-            typed_by_hand(catalogue, items, blacklist),
-            catalogue=catalogue,
-            label=label,
-            category=category,
-            policy=policy,
-            io=replace(refresh_io, progress=progress),
-        )
-    except StoppedByPlayer:
-        raise
-    except AutomationAborted as stop:
-        if stop.cause is StopCause.FOCUS_LOST:
-            reason = _("{reason}. Another window may have come in front of the game").format(reason=stop.reason)
-            _notify_stop(io, _stopped(category, reason, saved))
-        raise
-    except Exception:
-        # Only the computer shows the error: its text may hold paths, which must not leave it
-        _notify_stop(io, _stopped(category, _("an unexpected error (see the message on the computer)"), saved))
-        raise
+    reports: list[RefreshReport] = []
+    for count, step in enumerate(steps):
+        if count and step.stage is not None:
+            io.stage(step.stage)
+        try:
+            reports.append(
+                refresh_prices(
+                    step.book,
+                    step.items,
+                    typed_by_hand(catalogue, step.items, blacklist),
+                    catalogue=catalogue,
+                    label=_(step.label),
+                    category=category,
+                    policy=step.policy,
+                    io=replace(refresh_io, progress=progress),
+                )
+            )
+        except StoppedByPlayer:
+            raise
+        except AutomationAborted as stop:
+            if stop.cause is StopCause.FOCUS_LOST:
+                reason = _("{reason}. Another window may have come in front of the game").format(reason=stop.reason)
+                _notify_stop(io, _stopped(category, reason, saved))
+            raise
+        except Exception:
+            # Only the computer shows the error: its text may hold paths, which must not leave it
+            _notify_stop(io, _stopped(category, _("an unexpected error (see the message on the computer)"), saved))
+            raise
     # Only prices really read count: none are when the automation could not start
-    if notification is not None and len(report.read) > NOTIFY_AFTER_READS:
-        io.notify(notification(report))
-    if report.not_found and io.offer_manual_entry(category):
-        enter_manually(book, report.not_found, label, refresh_io, catalogue, report)
-        refresh_io.progress(StepEnded())
-    return report
+    whole = _merged(reports)
+    if notification is not None and len(whole.read) > NOTIFY_AFTER_READS:
+        io.notify(notification(whole))
+    if whole.not_found and io.offer_manual_entry(category):
+        for step, report in zip(steps, reports, strict=True):
+            if report.not_found:
+                enter_manually(step.book, report.not_found, _(step.label), refresh_io, catalogue, report)
+                refresh_io.progress(StepEnded())
+    return reports
+
+
+def _merged(reports: Iterable[RefreshReport]) -> RefreshReport:
+    """One report of what became of every name in several steps."""
+    whole = RefreshReport()
+    for report in reports:
+        for name in fields(RefreshReport):
+            value = getattr(report, name.name)
+            if isinstance(value, list):
+                getattr(whole, name.name).extend(value)
+        whole.automation_unavailable |= report.automation_unavailable
+    return whole
+
+
+def _ingredients_anywhere(data: Profession) -> set[ItemId]:
+    """The items some recipe uses, of this profession or any other: their price as a resource serves
+    every profession's recipes on the server."""
+    return data.used_as_ingredients() | every_ingredient()
+
+
+def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: RefreshReport) -> None:
+    """The items' sell prices are also their buy prices as ingredients (the market's lowest price is
+    both): copy them to the resource prices, unless those are more recent. A suspicious reading sets
+    the ingredient aside too."""
+    suspicious = set(report.suspicious)
+    for item in items:
+        if item in suspicious:
+            data.resources.mark_suspicious(item)
+            continue
+        price, seen = data.items.price(item), data.items.updated(item)
+        if price is None:
+            continue
+        held = data.resources.updated(item)
+        if data.resources.price(item) is None or (seen is not None and (held is None or seen > held)):
+            data.resources.set_price(item, price, observed=seen)
 
 
 def _stopped(category: str, reason: str, saved: int) -> Notification:
@@ -327,53 +410,71 @@ def update_profits(
     levels: tuple[int, int] | None = None,
 ) -> None:
     """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
-    ``levels`` is the range the items were chosen by, for the notification (None: chosen by name)."""
+    ``levels`` is the range the items were chosen by, for the notification (None: chosen by name).
+
+    Each market is opened once: the ingredients sold in a market of the items (a trophy's lesser
+    trophy) are read while it is open, after the items. An ingredient that is one of the items is
+    read once, as an item, and its price copied to the resource prices."""
     items = list(item_ids)
-    steps = (
-        (Stage.ITEMS, data.items, set(items), SELL_PRICE, thresholds.item_update_hours, N_("craftable {market}")),
-        (
-            Stage.INGREDIENTS,
-            data.resources,
-            data.ingredients(items),
-            BUY_PRICE,
-            thresholds.resource_update_hours,
-            "{market}",
-        ),
-    )
-    by_market = {stage: data.catalogue.by_market(ids) for stage, _book, ids, *_rest in steps}
-    # The markets in the order they are read, each with the one after it: the notification says
-    # whether the program will wait for the player to open another
-    order = [(stage, category) for stage, markets in by_market.items() for category in markets]
-    next_market = dict(zip(order, [category for _stage, category in order[1:]] + [None], strict=True))
-    for stage, book, _ids, label, max_age_hours, what in steps:
-        io.stage(stage)
-        for category, to_read in by_market[stage].items():
-            update_market(
-                book,
-                category,
-                to_read,
-                catalogue=data.catalogue,
-                label=label,
-                policy=option1_policy(max_age_hours),
-                blacklist=blacklists[category],
-                io=io,
-                notification=partial(
-                    _notification,
-                    data=data,
-                    items=items,
-                    what=_(what).format(market=market_label(category)),
-                    levels=levels,
-                    next_market=next_market[stage, category],
-                ),
-            )
+    chosen = set(items)
+    catalogue = data.catalogue
+    sold = catalogue.by_market(chosen)
+    bought = catalogue.by_market(data.ingredients(items) - chosen)
+    item_policy = option1_policy(thresholds.item_update_hours)
+    resource_policy = option1_policy(thresholds.resource_update_hours)
+    announced: set[Stage] = set()
+
+    def first(stage: Stage) -> Stage | None:
+        """``stage`` for its first step, to announce it once; None for the others."""
+        if stage in announced:
+            return None
+        announced.add(stage)
+        return stage
+
+    # In the order they are read: the items' markets, then those of the other ingredients
+    visits: list[tuple[str, list[Step]]] = []
+    for category in [*sold, *(category for category in bought if category not in sold)]:
+        steps = []
+        if category in sold:
+            steps.append(Step(data.items, sold[category], SELL_PRICE, item_policy, first(Stage.ITEMS)))
+        if category in bought:
+            steps.append(Step(data.resources, bought[category], BUY_PRICE, resource_policy, first(Stage.INGREDIENTS)))
+        visits.append((category, steps))
+    used = _ingredients_anywhere(data)
+    for count, (category, steps) in enumerate(visits):
+        if category not in sold:
+            what = "{market}"
+        elif category in bought:
+            what = N_("craftable {market} and ingredients")
+        else:
+            what = N_("craftable {market}")
+        reports = visit_market(
+            category,
+            steps,
+            catalogue=catalogue,
+            blacklist=blacklists[category],
+            io=io,
+            notification=partial(
+                _notification,
+                data=data,
+                items=items,
+                what=_(what).format(market=market_label(category)),
+                levels=levels,
+                next_market=visits[count + 1][0] if count + 1 < len(visits) else None,
+            ),
+        )
+        if category in sold:
+            _copy_to_resources(data, [item for item in sold[category] if item in used], reports[0])
 
 
 def update_items(
     data: Profession, item_ids: Iterable[ItemId], *, blacklists: Mapping[str, Iterable[str]], io: UpdateIO
 ) -> None:
-    """Rereading item prices: the items' sell prices, read again even when recent; each item in its market."""
+    """Rereading item prices: the items' sell prices, read again even when recent; each item in its
+    market. An item that is an ingredient of any profession's recipe gets the same price as a resource."""
+    used = _ingredients_anywhere(data)
     for category, items in data.catalogue.by_market(item_ids).items():
-        update_market(
+        report = update_market(
             data.items,
             category,
             items,
@@ -383,6 +484,7 @@ def update_items(
             blacklist=blacklists[category],
             io=io,
         )
+        _copy_to_resources(data, [item for item in items if item in used], report)
 
 
 def update_resources(

@@ -19,7 +19,11 @@ from ..models.names import normalize_name
 from ..models.numbers import format_decimal, format_kamas
 from ..models.profession import Ranking, Row
 from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
-from .render import bracketed, format_price, missing_inputs
+from .render import bracketed, crafted_inputs, format_price, missing_inputs
+
+# After a craft cost that counts some ingredients as crafted, cheaper than buying them; pointing at the
+# cell names them
+CRAFTED_MARK = "⚒"
 
 # Columns of the table
 NAME, LEVEL, SELL, COST, PROFIT, ROI, MISSING = range(7)
@@ -101,11 +105,15 @@ class RankingTable(QTreeWidget):
         cells[LEVEL] = _("unknown") if level is None else str(level)
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)
+        if valuation.crafted_ingredients:
+            cells[COST] = f"{cells[COST]} {CRAFTED_MARK}"
         cells[PROFIT] = _("incomplete") if profit is None else format_kamas(profit)
         # TRANSLATORS: a percentage; French puts a space before the sign
         cells[ROI] = "" if roi is None else _("{roi}%").format(roi=format_decimal(roi, 2))
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
+        if crafted := crafted_inputs(valuation):
+            item.setToolTip(COST, crafted)  # which ingredients the mark stands for
         item.setData(NAME, ITEM_ROLE, row.item)  # group headers have none
         item.setData(NAME, SET_ROLE, normalize_name(row.set_name or ""))
         if row.set_name:

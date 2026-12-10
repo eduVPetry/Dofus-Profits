@@ -42,6 +42,15 @@ def missing_inputs(valuation: Valuation) -> list[str]:
     return missing
 
 
+def crafted_inputs(valuation: Valuation) -> str:
+    """The ingredients the craft cost counts as crafted, cheaper than buying them, as both interfaces
+    show them: "Crafting, not buying: [Minor Locker]"; empty when every ingredient is bought."""
+    if not valuation.crafted_ingredients:
+        return ""
+    names = ", ".join(bracketed(name) for name in valuation.crafted_ingredients)
+    return _("Crafting, not buying: {ingredients}").format(ingredients=names)
+
+
 def render_item(name: str, level: int | None, valuation: Valuation) -> str:
     """One item as the terminal shows it: level, prices, profit and ROI, or what is missing."""
     # escape() keeps names that look like Rich tags (e.g. "bold") visible instead of styling the text
@@ -52,6 +61,8 @@ def render_item(name: str, level: int | None, valuation: Valuation) -> str:
         _("Sell price: {price}").format(price=format_price(valuation.sell_price)),
         _("Craft cost: {price}").format(price=format_price(valuation.craft_cost)),
     ]
+    if crafted := crafted_inputs(valuation):
+        lines.append(escape(crafted))
     profit = valuation.profit
     if profit is None:
         incomplete = f"[{INCOMPLETE_COLOR}]{escape(_('incomplete calculation'))}[/{INCOMPLETE_COLOR}]"
