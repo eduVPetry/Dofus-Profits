@@ -14,7 +14,7 @@ cd Dofus-Profits
 uv venv --python 3.15 .venv
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
-pre-commit install              # ruff and mypy before each commit, pytest before each push
+pre-commit install              # ruff, mypy, deptry and the stub check before each commit, pytest before each push
 ```
 
 Use [uv](https://docs.astral.sh/uv/), as CI does. `constraints.txt` pins every version CI tests. `overrides.txt` keeps out `python3-xlib`, an old fork that pyautogui still requires on Linux and that breaks `python-xlib`. pip cannot skip it; the README explains how to repair a pip install.

@@ -287,7 +287,7 @@ mypy --platform linux . # types (strict mode), as on Linux
 mypy --platform win32 . # the same, as on Windows (each system's code is only checked this way)
 deptry .               # dependencies declared vs. used
 python scripts/check_stubs.py  # typings/ vs. the installed libraries
-pre-commit install     # ruff and mypy before each commit, pytest before each push
+pre-commit install     # ruff, mypy, deptry, stub check before each commit; pytest before each push
 ```
 
 The tests never touch real data: each test runs in a temporary folder (`DOFUS_PROFITS_DATA`), and the run fails if any real file was changed.
