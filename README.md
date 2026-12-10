@@ -43,16 +43,13 @@ python3 -m venv .venv          # Linux/macOS
 py -3.15 -m venv .venv         # Windows
 source .venv/bin/activate      # Linux/macOS
 .venv\Scripts\activate         # Windows
-pip install -r requirements.txt -c constraints.txt
+pip install -r requirements.txt -c constraints.txt    # Windows
+pip install --no-deps -r constraints.txt               # Linux (see below)
 ```
 
-The tested versions are pinned in `constraints.txt`.
+The tested versions are pinned in `constraints.txt`, with the hashes of their files: a download that does not match is refused.
 
-**Linux with pip:** `pyautogui` still requires `python3-xlib`, an old fork that installs the same `Xlib` package as `python-xlib` (used by `pynput`) and overwrites part of it. Automation then stops working ("module 'Xlib.X' has no attribute …"). uv avoids this with `--override overrides.txt`. pip has no such option; after installing, run:
-```bash
-pip uninstall -y python3-xlib && pip install --force-reinstall --no-deps -c constraints.txt python-xlib
-```
-On Windows neither is installed.
+**Linux with pip:** `pyautogui` still requires `python3-xlib`, an old fork that installs the same `Xlib` package as `python-xlib` (used by `pynput`) and overwrites part of it. Automation then stops working ("module 'Xlib.X' has no attribute …"). uv avoids this with `--override overrides.txt`. pip has no such option, so on Linux it installs exactly what `constraints.txt` lists, which leaves `python3-xlib` out but adds the development tools. On Windows neither is installed.
 
 ## ▶️ Usage
 
