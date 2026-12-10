@@ -2,7 +2,8 @@
 
 Server, profession, sort and level range are chosen at the top; the table updates as soon as
 one changes, best item first. All professions ranks every profession's items together
-(``AllProfessions``), so items of several professions can be updated at once. Items the chosen
+(``AllProfessions``), so items of several professions can be updated at once; the XP sorts are
+off then, as they need the player's level in one profession. Items the chosen
 sort cannot rank (they lack a value it needs) and items of unknown level are listed in their own
 groups, as in the terminal. The results come
 from ``Profession.ranking``, the same function the terminal's ranking uses, so both always agree.
@@ -44,7 +45,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 
 from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
+from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QStandardItemModel
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -305,6 +306,7 @@ class RankingWindow(QMainWindow):
         self.sort_label.setText(_("Sort by"))
         self._box_labels = [_(sort_by_number(self.sort.itemData(i)).label) for i in range(self.sort.count())]
         self.sort.setToolTip(_("Other orders; to sort by a column, click its title"))
+        self._offer_xp_sorts()
         self.levels_label.setText(_("Levels"))
         self.to_label.setText(_("to"))
         self.user_level_label.setText(_("Your level in the profession"))
@@ -546,6 +548,22 @@ class RankingWindow(QMainWindow):
             self._column, Qt.SortOrder.AscendingOrder if ascending else Qt.SortOrder.DescendingOrder
         )
 
+    def _offer_xp_sorts(self) -> None:
+        """The XP sorts on, but off with All professions: they need the player's level in one
+        profession. One chosen then gives way to the ranking by profit, as the window opens."""
+        every = self.profession.currentData() == ALL_PROFESSIONS
+        model = self.sort.model()
+        assert isinstance(model, QStandardItemModel)  # a QComboBox's own model
+        why = _("Needs your level in one profession: choose a single profession")
+        for i in range(self.sort.count()):
+            if sort_by_number(self.sort.itemData(i)).uses_xp:
+                entry = model.item(i)
+                entry.setEnabled(not every)
+                entry.setToolTip(why if every else "")
+        if every and not self._by_column() and self.chosen_sort().uses_xp:
+            self._column = PROFIT
+            self.sort.setCurrentIndex(-1)
+
     def chosen_levels(self) -> tuple[int, int] | None:
         """The range chosen, or None when it is backwards: the terminal refuses it too, and both must agree."""
         first, last = self.first_level.value(), self.last_level.value()
@@ -556,6 +574,7 @@ class RankingWindow(QMainWindow):
         """Read the chosen server's and profession's files, then show the ranking and the resources."""
         self._data = None
         self._ingredients = None  # the recipes may have changed too: read again when listed
+        self._offer_xp_sorts()
         server, profession = self.server.currentData(), self.profession.currentData()
         if server is None or profession is None:
             self.statusBar().showMessage(_("No server or profession in config/config.yaml."))

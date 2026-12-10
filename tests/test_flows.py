@@ -878,6 +878,80 @@ def test_option5_interrupt_keeps_prices_already_read(app: App) -> None:
     }
 
 
+# ============================================================================= All professions
+ALL = "3"  # after the smith and the tailor
+
+
+def test_all_professions_ranks_every_professions_items(app: App) -> None:
+    app.write_items("smith", {"Espada": {}, "Machado": {}})
+    app.write_items("tailor", {"Chapéu": {}})
+
+    app.run(terminal_options.option2, [ALL, "2", "1-200"])  # by level
+
+    assert split_ranking(app.displayed[-1])[0] == ["Espada", "Chapéu", "Machado"]
+
+
+def test_all_professions_offers_no_xp_sort(app: App) -> None:
+    app.run(terminal_options.option2, [ALL, "6"])  # the XP sorts would be 6 and 7: 6 is Back
+
+    menu = app.input.prompts[1]
+    assert "Craft cost/XP" not in menu and "Profit*XP" not in menu
+    assert "6. Back" in menu and "choose a single profession" in menu
+    assert app.displayed == []
+
+
+def test_all_professions_updates_a_level_range_each_price_in_its_own_file(app: App) -> None:
+    app.market.prices = {"Espada": 1000, "Chapéu": 700, "Machado": 900, "Ferro": 100, "Madeira": 50, "Couro": 10}
+
+    app.run(terminal_options.option1, [ALL, "2", "1-30", "y", "y", "y"])
+
+    assert app.market.names("equipment") == {"Espada", "Machado", "Chapéu"}
+    assert set(app.items("smith")) == {"Espada", "Machado"}
+    assert app.items("tailor")["Chapéu"]["sell_price"] == 700
+    assert parse_items(app.displayed[-1])["Chapéu"].craft_cost == 5 * 50
+
+
+def test_all_professions_count_the_recipes_left_out_in_every_profession(
+    app: App, capsys: pytest.CaptureFixture[str]
+) -> None:
+    app.write_recipes("tailor", {**TAILOR_RECIPES, "Lança": {"recipe": {"Ferro": 1}}})  # no level
+
+    app.run(terminal_options.option1, [ALL, "2", "100-200"])
+
+    out = capsys.readouterr().out
+    assert "1 recipe(s) without a known level are left out of the range." in out
+    assert "There are no items of level 100-200 in any profession." in out
+    assert app.market.calls == []
+
+
+def test_all_professions_stop_when_every_item_is_skipped(app: App) -> None:
+    app.run(terminal_options.option1, [ALL, "1", "[Lança]"])
+
+    assert app.market.calls == [] and app.displayed == []
+
+
+def test_all_professions_skip_an_item_no_profession_has(app: App, capsys: pytest.CaptureFixture[str]) -> None:
+    app.market.prices = {"Chapéu": 700}
+
+    app.run(terminal_options.option4, [ALL, "[Lança] [Chapéu]", "y"])  # no recipe asked for Lança
+
+    assert "No profession has the recipe of [Lança]" in capsys.readouterr().out
+    assert app.market.names() == {"Chapéu"}
+    assert app.items("tailor")["Chapéu"]["sell_price"] == 700
+    assert "Lança" not in app.items("smith")
+
+
+def test_all_professions_ask_the_recipe_of_an_item_priced_without_one(app: App) -> None:
+    app.write_items("tailor", {"Lança": {"sell_price": 800, "time_updated": ts(1)}})
+    app.market.prices = {"Lança": 900}
+
+    app.run(terminal_options.option4, [ALL, "[Lança]", "[Madeira]", "4", "y"])
+
+    assert app.recipes("tailor")["Lança"] == {"recipe": {"Madeira": 4}}  # with the profession that prices it
+    assert "Lança" not in app.recipes("smith")
+    assert app.items("tailor")["Lança"]["sell_price"] == 900
+
+
 # ============================================================================= automation safety
 def test_unavailable_automation_falls_back_to_manual_entry(app: App, capsys: pytest.CaptureFixture[str]) -> None:
     app.desktop.problem_list = ["Tesseract OCR not found"]

@@ -31,7 +31,7 @@ from flow_harness import (
 )
 from pyperclip import PyperclipException
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
-from PySide6.QtGui import QFocusEvent
+from PySide6.QtGui import QFocusEvent, QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -481,6 +481,27 @@ def test_all_professions_ranks_every_professions_items_together(qt: QApplication
     shown = window.table.shown()
     assert "Chapéu" in shown[RANKED] and "A" in shown[RANKED]  # the tailor's and the smith's
     assert shown[INCOMPLETE] == ["E"]
+
+
+def _xp_entries_enabled(window: RankingWindow) -> list[bool]:
+    """Whether each XP sort's entry of the box can be chosen."""
+    model = window.sort.model()
+    assert isinstance(model, QStandardItemModel)
+    return [model.item(window.sort.findData(sort.number)).isEnabled() for sort in SORTS if sort.uses_xp]
+
+
+def test_all_professions_turns_the_xp_sorts_off(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    _choose_sort(window, 6)
+
+    window.profession.setCurrentIndex(window.profession.findData(ALL_PROFESSIONS))
+
+    assert _xp_entries_enabled(window) == [False, False]
+    assert window.chosen_sort().number == 1  # back to the ranking by profit
+    assert window.first_level.isVisibleTo(window) and not window.user_level.isVisibleTo(window)
+
+    window.profession.setCurrentIndex(window.profession.findData("tailor"))
+    assert _xp_entries_enabled(window) == [True, True]
 
 
 def test_all_professions_is_offered_only_with_more_than_one(qt: QApplication, app: App) -> None:
