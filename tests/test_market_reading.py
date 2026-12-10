@@ -199,8 +199,19 @@ def test_title_matches(searched: str, title: str, expected: bool) -> None:
     assert title_matches(searched, title) is expected
 
 
-def test_normalize_name() -> None:
-    assert normalize_name("Carapaça  Amarela!") == "carapaca amarela"
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Carapaça  Amarela!", "carapaca amarela"),
+        ("Œuf de Tofu", "oeuf de tofu"),
+        ("Dé du Chalœil", "de du chaloeil"),
+        ("Legendäres Weißbier", "legendares weissbier"),
+        ("GROẞ", "gross"),
+        ("Anilluræus", "anilluraeus"),
+    ],
+)
+def test_normalize_name(name: str, expected: str) -> None:
+    assert normalize_name(name) == expected
 
 
 def test_wrong_item_is_not_found_and_says_what_opened() -> None:

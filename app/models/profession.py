@@ -23,12 +23,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
 from typing import NamedTuple
 
 from .dofus_types import IdRecipe, IdRecipeEntry, ItemEntry, ItemId, ResourceEntry
 from .game_items import GameItems
-from .io_utils import load_game_recipes, save_by_id
+from .io_utils import load_game_recipes
 from .path_utils import get_game_recipes_path, get_item_prices_path, get_resource_prices_path
 from .price_book import PriceBook
 from .pricing import Valuation, value_item
@@ -79,20 +78,17 @@ class Profession:
     recipes: dict[ItemId, IdRecipeEntry]
     resources: PriceBook[ResourceEntry]  # the server's resource prices, shared by every profession
     catalogue: GameItems
-    recipes_path: Path
 
     @classmethod
     def load(cls, server: str, name: str, catalogue: GameItems) -> Profession:
         """Load the files of ``name`` on ``server``, with the game's ``catalogue``; a damaged file
         raises naming it."""
-        recipes_path = get_game_recipes_path(name)
         return cls(
             name=name,
             items=PriceBook.items(get_item_prices_path(server, name)),
-            recipes=load_game_recipes(recipes_path),
+            recipes=load_game_recipes(get_game_recipes_path(name)),
             resources=PriceBook.resources(get_resource_prices_path(server)),
             catalogue=catalogue,
-            recipes_path=recipes_path,
         )
 
     def label(self, item: ItemId) -> str:
@@ -108,12 +104,6 @@ class Profession:
         """Ingredient -> quantity; empty when the recipe is unknown."""
         entry = self.recipes.get(item)
         return dict(entry["recipe"]) if entry is not None else {}
-
-    def add_recipe(self, item: ItemId, entry: IdRecipeEntry) -> None:
-        """Store a recipe typed by the user, saved at once so it is never lost. A later download from
-        the API may replace it."""
-        self.recipes[item] = entry
-        save_by_id(self.recipes, self.recipes_path)
 
     def ingredients(self, items: Iterable[ItemId]) -> set[ItemId]:
         """The resources the recipes of ``items`` use, and, for an ingredient the profession crafts
@@ -384,24 +374,4 @@ class AllProfessions(Profession):
             recipes=recipes,
             resources=first.resources,
             catalogue=first.catalogue,
-            recipes_path=first.recipes_path,  # unused: a recipe is saved with its own profession's
         )
-        self.professions = tuple(professions)
-
-    def owner(self, item: ItemId) -> Profession | None:
-        """The profession that crafts the item, or else the one that prices it; None when none does."""
-        for profession in self.professions:
-            if profession.has_recipe(item):
-                return profession
-        for profession in self.professions:
-            if item in profession.items.ids():
-                return profession
-        return None
-
-    def add_recipe(self, item: ItemId, entry: IdRecipeEntry) -> None:
-        """Store the recipe with the profession that crafts or prices the item; ValueError when none does."""
-        profession = self.owner(item)
-        if profession is None:
-            raise ValueError(f"no profession crafts or prices item {item}")
-        profession.add_recipe(item, entry)
-        self.recipes[item] = entry

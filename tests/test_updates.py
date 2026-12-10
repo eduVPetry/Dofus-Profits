@@ -79,7 +79,6 @@ def data(tmp_path: Path) -> Profession:
         recipes=recipes,
         resources=PriceBook.resources(tmp_path / "resources.json"),
         catalogue=CATALOGUE,
-        recipes_path=tmp_path / "recipes.json",
     )
 
 
@@ -428,7 +427,6 @@ def _trophies(folder: Path) -> Profession:
         recipes=recipes,
         resources=PriceBook.resources(folder / "resources.json"),
         catalogue=CATALOGUE,
-        recipes_path=folder / "recipes.json",
     )
 
 
