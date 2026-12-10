@@ -5,6 +5,8 @@ load a script into the real desktop."""
 from __future__ import annotations
 
 import sys
+import threading
+from collections.abc import Iterator
 from importlib import import_module
 from types import SimpleNamespace
 from typing import Any
@@ -202,6 +204,73 @@ def test_on_other_wayland_desktops_nothing_is_sent(
 
     with pytest.raises(AutomationUnavailable, match="could not be checked"):
         Session(backend, say=lambda text: None).start(_refuse)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+def test_each_session_checks_the_screen_size(
+    gnome: tuple[desktop.DesktopBackend, list[Window | None]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backend, reports = gnome
+    reports[:] = [NO_X_WINDOW]
+    asked: list[bool] = []
+    monkeypatch.setattr(auto, "refresh_screen_size", lambda: asked.append(True))
+
+    assert backend.problems() == []
+    assert asked == [True]
+
+
+# ---------------------------------------------------------------- the abort key
+class FakeListener(threading.Thread):
+    """pynput's key listener: a thread that ends when it fails; waiting for one not ready never ends."""
+
+    failing = ""  # "before" or "after" it says it is ready; "stuck": it never does
+
+    def __init__(self, on_press: object) -> None:
+        super().__init__(daemon=True)
+        self.ready = threading.Event()
+        self.over = threading.Event()
+
+    def run(self) -> None:
+        """Watch the keys until stopped, unless it fails."""
+        if self.failing == "before":
+            return
+        if self.failing != "stuck":
+            self.ready.set()
+        if self.failing != "after":
+            self.over.wait(10)
+
+    def wait(self) -> None:
+        """Wait until it is ready."""
+        self.ready.wait()
+
+    def stop(self) -> None:
+        """Stop watching; like pynput's, it never returns when the listener was not ready."""
+        assert self.ready.is_set(), "pynput would wait here forever"
+        self.over.set()
+
+
+@pytest.fixture
+def listener(monkeypatch: pytest.MonkeyPatch) -> Iterator[type[FakeListener]]:
+    """pynput (which needs a display just to be imported) replaced by a fake."""
+    keyboard = SimpleNamespace(Key=SimpleNamespace(f8="f8"), Listener=FakeListener)
+    monkeypatch.setitem(sys.modules, "pynput", SimpleNamespace(keyboard=keyboard))
+    monkeypatch.setitem(sys.modules, "pynput.keyboard", keyboard)
+    monkeypatch.setattr(desktop, "KEYS_START_SECONDS", 0.3)
+    yield FakeListener
+
+
+def test_the_abort_key_is_watched_until_stopped(listener: type[FakeListener]) -> None:
+    stop = desktop.DesktopBackend().listen_for_abort_key(lambda: None)
+    assert stop is not None
+    stop()
+
+
+@pytest.mark.parametrize("failing", ["before", "after", "stuck"])
+def test_an_abort_key_that_cannot_be_watched_is_reported(
+    listener: type[FakeListener], monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    monkeypatch.setattr(listener, "failing", failing)
+    assert desktop.DesktopBackend().listen_for_abort_key(lambda: None) is None  # the session then warns
 
 
 # ---------------------------------------------------------------- the jeepney connection, with real jeepney messages

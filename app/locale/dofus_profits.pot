@@ -1340,6 +1340,10 @@ msgstr ""
 msgid "professions without known recipes: {unknown} (known: {known})"
 msgstr ""
 
+#: app/services/auto.py
+msgid "reading the text took too long"
+msgstr ""
+
 #: app/views/texts.py
 msgid "recipe"
 msgstr ""
@@ -1499,6 +1503,10 @@ msgstr ""
 
 #: app/models/io_utils.py
 msgid "whole number"
+msgstr ""
+
+#: app/services/clipboard.py
+msgid "xclip did not answer in time"
 msgstr ""
 
 #: app/views/price_dialogs.py

@@ -5,12 +5,17 @@ Wayland session the game runs on XWayland and pastes from the X clipboard, but
 pyperclip picks the Wayland clipboard (wl-copy), which X does not see: measured on
 Fedora with KDE, no program held the X clipboard after a copy, and the game
 pasted nothing. So under Wayland the X clipboard is used, through xclip.
+
+xclip is run from here, under X too, since pyperclip waits for it without limit: reading the clipboard
+asks the program that holds it, which may never answer (a frozen one).
 """
 
 from __future__ import annotations
 
 import os
 import shutil
+import subprocess
+import sys
 
 import pyperclip
 
@@ -22,7 +27,8 @@ XCLIP_MISSING = N_(
     "xclip (Fedora: sudo dnf install xclip)"
 )
 
-_configured = False
+XCLIP = ("xclip", "-selection", "clipboard")
+XCLIP_SECONDS = 3  # it answers within milliseconds
 
 
 def x_clipboard_needed() -> bool:
@@ -37,22 +43,37 @@ def problem() -> str | None:
     return None
 
 
-def _configure() -> None:
-    """Choose the clipboard once: X's through xclip under Wayland, else pyperclip's default."""
-    global _configured
-    if not _configured:
-        if x_clipboard_needed() and shutil.which("xclip") is not None:
-            pyperclip.set_clipboard("xclip")
-        _configured = True
+def _uses_xclip() -> bool:
+    """Whether the clipboard is X's, with xclip installed to reach it."""
+    linux = sys.platform.startswith("linux")
+    return linux and bool(os.environ.get("DISPLAY")) and shutil.which("xclip") is not None
+
+
+def _xclip(*arguments: str, text: str | None = None) -> str:
+    """Run xclip, sending it ``text`` (a copy) or returning what it prints (a paste)."""
+    copying = text is not None
+    try:
+        done = subprocess.run(
+            [*XCLIP, *arguments],
+            input=text.encode() if text is not None else None,
+            # Not captured when copying: xclip stays in the background, serving the text, with its output open
+            stdout=subprocess.DEVNULL if copying else subprocess.PIPE,
+            stderr=subprocess.DEVNULL,  # it complains when the clipboard is empty
+            timeout=XCLIP_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise pyperclip.PyperclipException(_("xclip did not answer in time")) from None
+    return (done.stdout or b"").decode()
 
 
 def copy(text: str) -> None:
     """Put ``text`` on the clipboard the game pastes from."""
-    _configure()
-    pyperclip.copy(text)  # looked up at call time: set_clipboard replaces it
+    if _uses_xclip():
+        _xclip(text=text)
+    else:
+        pyperclip.copy(text)
 
 
 def paste() -> str:
     """The clipboard's text."""
-    _configure()
-    return str(pyperclip.paste())
+    return _xclip("-o") if _uses_xclip() else str(pyperclip.paste())

@@ -10,6 +10,7 @@ with Tesseract: each must give the reading recorded next to it.
 from __future__ import annotations
 
 import shutil
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -21,6 +22,7 @@ import cv2
 import numpy as np
 import pytest
 from fakes import FakeDesktop
+from pytesseract import TesseractError
 
 from app.controllers.updates import game_readers
 from app.models.i18n import _
@@ -406,6 +408,25 @@ def test_clicks_follow_the_screen_scale(monkeypatch: pytest.MonkeyPatch) -> None
     assert _inside(search, SEARCH_BOX, scale=0.5) and _inside(result, FIRST_RESULT, scale=0.5)
 
 
+@pytest.mark.parametrize(("size", "kept"), [((1600, 1000), True), ((1920, 1080), False)], ids=["same", "changed"])
+def test_a_new_screen_size_is_used_from_the_next_session(
+    monkeypatch: pytest.MonkeyPatch, size: tuple[int, int], kept: bool
+) -> None:
+    Rig(monkeypatch, screen_size=(1600, 1000))
+    before = auto._gui
+    monkeypatch.setattr(auto, "_screen_size", lambda: size)
+
+    auto.refresh_screen_size()
+
+    assert auto._gui is (before if kept else None)  # None: made again, with the new size, at its next use
+
+
+def test_the_screen_size_is_not_asked_before_the_first_use(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auto, "_gui", None)
+    monkeypatch.setattr(auto, "_screen_size", lambda: pytest.fail("the desktop must not be asked"))
+    auto.refresh_screen_size()
+
+
 # ---------------------------------------------------------------- the item window
 def test_another_item_opened(monkeypatch: pytest.MonkeyPatch) -> None:
     rig = Rig(monkeypatch)
@@ -561,12 +582,12 @@ def test_safe_filename() -> None:
 def test_title_ocr_falls_back_to_english(monkeypatch: pytest.MonkeyPatch) -> None:
     used: list[str] = []
 
-    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "", timeout: int = 0) -> str:
         used.append(lang)
         return " Urtiga \n"
 
     monkeypatch.setattr(auto, "_installed_languages", None)
-    monkeypatch.setattr(auto, "get_languages", lambda config: ["eng", "osd"])
+    monkeypatch.setattr(auto, "get_languages", lambda: ["eng", "osd"])
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
     assert auto._ocr_title(np.zeros((36, 343, 3), np.uint8), "pt") == "Urtiga"
@@ -581,7 +602,7 @@ def test_titles_and_notices_are_read_in_the_game_language(
 ) -> None:
     used: list[str] = []
 
-    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "", timeout: int = 0) -> str:
         used.append(lang)
         return ""
 
@@ -596,7 +617,7 @@ def test_titles_and_notices_are_read_in_the_game_language(
 def test_page_ocr_reads_scattered_text(monkeypatch: pytest.MonkeyPatch) -> None:
     configs: list[str] = []
 
-    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "", timeout: int = 0) -> str:
         configs.append(config)
         return "Este item"
 
@@ -610,7 +631,7 @@ def test_page_ocr_reads_scattered_text(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_price_ocr_reads_digits_only(monkeypatch: pytest.MonkeyPatch) -> None:
     configs: list[str] = []
 
-    def image_to_string(img: ms.Img, lang: str = "", config: str = "") -> str:
+    def image_to_string(img: ms.Img, lang: str = "", config: str = "", timeout: int = 0) -> str:
         configs.append(config)
         return "1.199\n"
 
@@ -618,6 +639,61 @@ def test_price_ocr_reads_digits_only(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert auto._ocr(np.zeros((36, 152, 3), np.uint8)) == "1.199"
     assert configs == [auto.OCR_CONFIG]
+
+
+def _too_slow(*args: object, **kwargs: object) -> str:
+    """Tesseract hangs."""
+    raise auto.OcrTimeout
+
+
+@pytest.mark.parametrize("step", ["_ocr_title", "_ocr_cells"])
+def test_a_hung_ocr_fails_the_item_and_closes_its_window(monkeypatch: pytest.MonkeyPatch, step: str) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Urtiga"]
+    monkeypatch.setattr(auto, step, _too_slow)
+
+    assert auto.fetch_resource_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.OCR_TOO_SLOW))
+    assert rig.actions()[-1] == "esc"
+
+
+@pytest.mark.parametrize("wait", [auto.PANEL_WAIT_SECONDS, 0.0], ids=["waiting", "at-the-end"])
+def test_a_hung_ocr_of_the_notice_fails_the_item(monkeypatch: pytest.MonkeyPatch, wait: float) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT)
+    monkeypatch.setattr(auto, "PANEL_WAIT_SECONDS", wait)
+    monkeypatch.setattr(auto, "_ocr_page", _too_slow)
+
+    assert auto.fetch_resource_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.OCR_TOO_SLOW))
+    assert "esc" not in rig.actions()  # no item window was seen: Esc could close the market
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake program is a shell script")
+def test_a_tesseract_that_never_answers_is_given_up(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    program = tmp_path / "tesseract"
+    program.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setattr(auto, "OCR_SECONDS", 1)
+    monkeypatch.setattr(auto, "_installed_languages", None)
+
+    begun = time.monotonic()
+    with pytest.raises(auto.OcrTimeout):
+        auto._ocr(np.zeros((36, 152, 3), np.uint8))  # a reading
+    with pytest.raises(auto.OcrTimeout):
+        auto._ocr_language("pt")  # the list of languages
+    assert time.monotonic() - begun < 15
+
+
+def test_other_ocr_errors_are_not_taken_for_a_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> str:
+        raise TesseractError(1, "bad data")
+
+    monkeypatch.setattr(auto, "image_to_string", fail)
+    with pytest.raises(TesseractError):
+        auto._ocr(np.zeros((36, 152, 3), np.uint8))
+    with pytest.raises(ValueError):
+        auto.in_ocr_time(lambda: int("x"))
 
 
 def test_ocr_cells_reads_in_parallel_and_keeps_the_order(monkeypatch: pytest.MonkeyPatch) -> None:

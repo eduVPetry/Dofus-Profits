@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import shutil
 import sys
+import time
+from pathlib import Path
 
 import pyperclip
 import pytest
@@ -47,29 +49,68 @@ def test_no_problem_outside_wayland(monkeypatch: pytest.MonkeyPatch) -> None:
     assert clipboard.problem() is None
 
 
+def _fake_xclip(monkeypatch: pytest.MonkeyPatch, folder: Path, script: str) -> None:
+    """Put a shell script in xclip's place; the real clipboard is never touched."""
+    program = folder / "xclip"
+    program.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}:/usr/bin:/bin")
+    for name in ("copy", "paste"):
+        monkeypatch.setattr(pyperclip, name, lambda *text: pytest.fail("pyperclip must not be used"))
+
+
 @LINUX_ONLY
-def test_copies_go_through_xclip_under_wayland(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("wayland", [True, False], ids=["wayland", "x11"])
+def test_the_clipboard_goes_through_xclip(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, wayland: bool) -> None:
+    _session(monkeypatch, wayland=wayland, display=True)
+    held = tmp_path / "held"
+    _fake_xclip(
+        monkeypatch,
+        tmp_path,
+        f'[ "$1 $2" = "-selection clipboard" ] || exit 1\n[ "$3" = "-o" ] && cat "{held}" || cat > "{held}"',
+    )
+
+    clipboard.copy("Poção de Cura")
+
+    assert held.read_text(encoding="utf-8") == "Poção de Cura"
+    assert clipboard.paste() == "Poção de Cura"
+
+
+@LINUX_ONLY
+def test_an_empty_clipboard_is_no_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _session(monkeypatch, wayland=True, display=True)
-    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/xclip")
-    monkeypatch.setattr(clipboard, "_configured", False)
-    chosen: list[str] = []
+    _fake_xclip(monkeypatch, tmp_path, "echo 'Error: target STRING not available' >&2; exit 1")
+    assert clipboard.paste() == ""
+
+
+@LINUX_ONLY
+def test_a_copy_does_not_wait_for_the_xclip_left_serving_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _session(monkeypatch, wayland=True, display=True)
+    _fake_xclip(monkeypatch, tmp_path, "cat > /dev/null; sleep 5 &")
+    begun = time.monotonic()
+    clipboard.copy("x")
+    assert time.monotonic() - begun < 2
+
+
+@LINUX_ONLY
+def test_an_xclip_that_never_answers_is_given_up(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _session(monkeypatch, wayland=True, display=True)
+    _fake_xclip(monkeypatch, tmp_path, "exec sleep 30")
+    monkeypatch.setattr(clipboard, "XCLIP_SECONDS", 0.1)
+
+    with pytest.raises(pyperclip.PyperclipException):  # the error the price dialogs show
+        clipboard.copy("x")
+    with pytest.raises(pyperclip.PyperclipException):
+        clipboard.paste()
+
+
+def test_pyperclip_is_used_without_xclip(monkeypatch: pytest.MonkeyPatch) -> None:
+    _session(monkeypatch, wayland=False, display=True)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
     copied: list[str] = []
-    monkeypatch.setattr(pyperclip, "set_clipboard", chosen.append)
     monkeypatch.setattr(pyperclip, "copy", copied.append)
     monkeypatch.setattr(pyperclip, "paste", lambda: "anterior")
 
-    clipboard.copy("Poção de Cura")
-    assert clipboard.paste() == "anterior"
-
-    assert chosen == ["xclip"]  # chosen once, before the first copy
-    assert copied == ["Poção de Cura"]
-
-
-def test_default_backend_elsewhere(monkeypatch: pytest.MonkeyPatch) -> None:
-    _session(monkeypatch, wayland=False, display=True)
-    monkeypatch.setattr(clipboard, "_configured", False)
-    chosen: list[str] = []
-    monkeypatch.setattr(pyperclip, "set_clipboard", chosen.append)
-    monkeypatch.setattr(pyperclip, "copy", lambda text: None)
     clipboard.copy("x")
-    assert chosen == []
+
+    assert copied == ["x"] and clipboard.paste() == "anterior"

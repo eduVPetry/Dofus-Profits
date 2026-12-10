@@ -14,20 +14,22 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import unicodedata
 from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from random import randint, random, uniform
+from threading import Thread
 from time import sleep
 from typing import TYPE_CHECKING, Any, Protocol
 
 import cv2
 import numpy as np
-from pytesseract import get_languages, image_to_string
+from pytesseract import TesseractError, get_languages, image_to_string
 
 from ..models.i18n import N_, _
 from . import automation, kwin_focus, uinput_input
@@ -81,6 +83,7 @@ SEARCH_POLL_SECONDS = 0.25
 # takes most of a cell's ~45 ms, and an item has up to 4 lots. Read one after another, a resource
 # with 4 lots took about 350 ms, against 65 ms in parallel
 OCR_WORKERS = 8
+OCR_SECONDS = 10  # how long one Tesseract process may take (normally well under 1 s)
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
 
 
@@ -140,7 +143,7 @@ def _get_gui() -> _Gui:
     """The mouse, keyboard and screen capture, imported on first use (they need a desktop)."""
     global _gui
     if _gui is None:  # pragma: no cover - needs a desktop session; tests set _gui to fakes (tests/test_auto.py)
-        # Importing pyautogui makes the process DPI-aware on Windows, so mouse
+        # On Windows, importing pyautogui (``_screen_size``) makes the process DPI-aware, so mouse
         # coordinates and screenshots are both in physical pixels (this happens
         # at import, before any capture).
         # Screenshots come from Pillow directly: pyautogui's own screenshot needs
@@ -148,13 +151,13 @@ def _get_gui() -> _Gui:
         # screen through X (XWayland included); on Windows it is the call
         # pyautogui makes anyway.
         from PIL.ImageGrab import grab
-        from pyautogui import size
+
+        width, height = _screen_size()  # first: see above
         from pynput.keyboard import Controller as KeyboardController
         from pynput.keyboard import Key
         from pynput.mouse import Button
         from pynput.mouse import Controller as MouseController
 
-        width, height = size()
         mouse: Mouse = MouseController()
         keyboard: Keyboard = KeyboardController()
         if wayland_session():
@@ -177,6 +180,34 @@ def _get_gui() -> _Gui:
             screen_height=height,
         )
     return _gui
+
+
+def _screen_size() -> tuple[int, int]:  # pragma: no cover - needs a desktop session
+    """The screen's width and height now, in the mouse's coordinates."""
+    if sys.platform.startswith("linux"):
+        # A new connection each time: X tells the size as a connection opens, and pyautogui keeps
+        # the one it opened first, so its answer never changes
+        from Xlib.display import Display
+
+        display = Display()
+        try:
+            screen = display.screen()
+            return int(screen.width_in_pixels), int(screen.height_in_pixels)
+        finally:
+            display.close()
+    else:
+        from pyautogui import size
+
+        width, height = size()
+        return int(width), int(height)
+
+
+def refresh_screen_size() -> None:
+    """Called as a session starts: when the resolution changed, the handles are made again at their next use
+    (under Wayland, the virtual mouse covers the screen size it was created with)."""
+    global _gui
+    if _gui is not None and _screen_size() != (_gui.screen_width, _gui.screen_height):
+        _gui = None
 
 
 def capture_screen() -> Img:
@@ -269,6 +300,7 @@ NOT_FOR_SALE = N_("the item is not for sale at the moment")
 UNREADABLE_PRICES = N_("unreadable prices")
 NO_OFFERS = N_("no offer in any lot")
 ONE_DIGIT_PRICE = N_("price unreadable or of one digit")
+OCR_TOO_SLOW = N_("reading the text took too long")
 
 
 def _open_item(language: str) -> tuple[Img, str | None]:
@@ -322,23 +354,60 @@ def _open_item(language: str) -> tuple[Img, str | None]:
             return shot, None
         if waited >= PANEL_WAIT_SECONDS:
             # The whole side of the screen, in case the notice is not where it was expected
-            if _not_for_sale(shot[:, : _left_of_market(result_list)], language):
-                return shot, NOT_FOR_SALE
+            try:
+                if _not_for_sale(shot[:, : _left_of_market(result_list)], language):
+                    return shot, NOT_FOR_SALE
+            except OcrTimeout:
+                return shot, OCR_TOO_SLOW
             # The list may still have shown the previous search's results when it was checked:
             # if it is empty now, the search found nothing (seen on Fedora).
             return shot, NO_SEARCH_RESULT if first_result(shot, result_list) is None else NO_PRICE_PANEL
         # An item nobody sells never shows price rows: look for its notice instead of waiting it out
-        notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list), language) else 0
+        try:
+            notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list), language) else 0
+        except OcrTimeout:
+            return shot, OCR_TOO_SLOW
         if notices >= NOTICE_READS:
             return shot, NOT_FOR_SALE
         pause(PANEL_POLL_SECONDS)
         waited += PANEL_POLL_SECONDS
 
 
+class OcrTimeout(Exception):
+    """Tesseract did not answer in time."""
+
+
+def in_ocr_time[T](ask: Callable[[], T]) -> T:
+    """What ``ask`` returns, or OcrTimeout: for the questions pytesseract asks Tesseract without a time limit."""
+    answer: Future[T] = Future()
+
+    def run() -> None:
+        try:
+            answer.set_result(ask())
+        except BaseException as error:  # handed to the waiting thread, which raises it
+            answer.set_exception(error)
+
+    Thread(target=run, name="tesseract", daemon=True).start()  # a hung one never keeps the program from exiting
+    try:
+        return answer.result(OCR_SECONDS)
+    except TimeoutError:
+        raise OcrTimeout from None
+
+
+def _tesseract(img: Img, config: str, lang: str | None = None) -> str:
+    """The text Tesseract finds in an image; OcrTimeout when it takes too long."""
+    try:
+        return str(image_to_string(img, lang=lang, config=config, timeout=OCR_SECONDS))
+    except TesseractError:  # a RuntimeError too
+        raise
+    except RuntimeError as error:  # how pytesseract reports a timeout, having ended the process
+        raise OcrTimeout from error
+
+
 def _ocr_page(img: Img, language: str) -> str:
     """The text of an area read as a page, in the game's language."""
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    return str(image_to_string(gray, lang=_ocr_language(language), config=PAGE_CONFIG))
+    return _tesseract(gray.astype(np.uint8), PAGE_CONFIG, _ocr_language(language))
 
 
 def _left_of_market(result_list: Box) -> int:
@@ -360,7 +429,7 @@ def _not_for_sale(area: Img, language: str) -> bool:
 
 def _ocr(cell: Img) -> str:
     """The digits of a price or lot cell."""
-    return str(image_to_string(prepare_for_ocr(cell), config=OCR_CONFIG)).strip()
+    return _tesseract(prepare_for_ocr(cell), OCR_CONFIG).strip()
 
 
 def _ocr_cells(cells: Sequence[Img]) -> list[str]:
@@ -376,7 +445,7 @@ def _ocr_language(language: str) -> str:
     """Tesseract's language for the game's ``language`` when its data is installed, else English."""
     global _installed_languages
     if _installed_languages is None:
-        _installed_languages = list(get_languages(config=""))
+        _installed_languages = in_ocr_time(get_languages)
     wanted = OCR_LANGUAGES[language]
     return wanted if wanted in _installed_languages else OCR_FALLBACK
 
@@ -384,7 +453,7 @@ def _ocr_language(language: str) -> str:
 def _ocr_title(cell: Img, language: str, scale: int = TITLE_SCALES[0]) -> str:
     """The item window's title, read at ``scale`` in the game's ``language``."""
     image = prepare_for_ocr(cell, scale)
-    return str(image_to_string(image, lang=_ocr_language(language), config=TITLE_CONFIG)).strip()
+    return _tesseract(image, TITLE_CONFIG, _ocr_language(language)).strip()
 
 
 def _read_title(name: str, language: str, shot: Img, first_row: Box) -> tuple[str, bool]:
@@ -445,11 +514,15 @@ def _read_item(name: str, language: str, read_prices: PriceRule) -> Reading:
         reading = _not_found(problem)
     else:
         rows = find_price_rows(shot)
-        title, matches = _read_title(name, language, shot, rows[0])
-        price_texts, prices = read_prices(shot, rows)
-        texts = [("title", title), *price_texts]
-        # Another item opened (or the title was not read): its prices are not this one's
-        reading = prices if matches else wrong_item(title)
+        try:
+            title, matches = _read_title(name, language, shot, rows[0])
+            price_texts, prices = read_prices(shot, rows)
+        except OcrTimeout:
+            reading = _not_found(OCR_TOO_SLOW)  # this item only: the next one may well be read
+        else:
+            texts = [("title", title), *price_texts]
+            # Another item opened (or the title was not read): its prices are not this one's
+            reading = prices if matches else wrong_item(title)
     _debug_save(name, shot, texts, reading)
     if problem is None or problem == NOT_FOR_SALE:
         # Close the item window. Only when one opened: with none open, Esc closes the market
