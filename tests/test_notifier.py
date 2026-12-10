@@ -20,7 +20,7 @@ MESSAGE: dict[str, Any] = {"settings": SETTINGS, "title": "Título", "message": 
 @pytest.fixture
 def post(mocker: MockerFixture) -> MagicMock:
     """A fake ntfy server that accepts everything."""
-    return mocker.patch("app.services.notifier.requests.post")
+    return mocker.patch("app.services.notifier.HttpsSession.post")
 
 
 def test_publishes_the_message_as_json_to_the_topic(post: MagicMock) -> None:

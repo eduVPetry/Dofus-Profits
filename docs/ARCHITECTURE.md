@@ -85,6 +85,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `display_server.py` | Whether the session is Wayland |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
 | `game_api.py` | Downloading the recipes and the game's catalogue from the API |
+| `https.py` | HTTP sessions that refuse unencrypted connections, even by a redirect |
 | `notifier.py` | Notifications on the player's phone through ntfy, sent in the background |
 
 **controllers**

@@ -1516,6 +1516,10 @@ msgstr "souris dans le coin supérieur gauche de l'écran"
 msgid "the search found no item"
 msgstr "la recherche n'a trouvé aucun objet"
 
+#: app/services/https.py
+msgid "the server redirected to an unencrypted address"
+msgstr "le serveur a redirigé vers une adresse non chiffrée"
+
 #: app/services/automation.py
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "impossible de vérifier la fenêtre qui a le focus, et l'utilisation n'a pas été confirmée"

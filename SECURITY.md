@@ -26,7 +26,7 @@ The program runs on your own computer, as your user. It reads and writes files i
 - **Leaking the ntfy topic.** Whoever knows it can read your notifications and send you false ones, so it is kept only in `config/local.yaml`, which Git ignores. A way for it to end up in another file, a log, a notification or the repository is a vulnerability.
 - **Leaking personal data.** That means the screen captures saved when `DOFUS_PROFITS_OCR_DEBUG` is set, which show the whole screen. A way for these to be sent anywhere, or committed by following the documented steps, is a vulnerability.
 - **Files and downloads that do more than give data.** The configuration is read with a safe YAML loader, and data files and the API's answers are read as plain data. A crafted file or API answer that runs code, or writes outside the data folder, is a vulnerability.
-- **Weaker connections.** The API and the ntfy server are reached over HTTPS only; a `server` that does not start with `https://` is refused. A way to make either fall back to an unencrypted connection is a vulnerability.
+- **Weaker connections.** The API and the ntfy server are reached over HTTPS only; a `server` that does not start with `https://` is refused, and so is a redirect to an unencrypted address. A way to make either fall back to an unencrypted connection is a vulnerability.
 
 ## Out of scope
 

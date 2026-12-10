@@ -339,6 +339,7 @@ Dofus-Profits/
 │   │   ├── display_server.py # Detects a Wayland session
 │   │   ├── clipboard.py     # The clipboard (xclip on Wayland)
 │   │   ├── game_api.py      # Recipes and catalogue from the API
+│   │   ├── https.py         # Sessions that refuse unencrypted connections
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
 │   │   ├── recipes.py       # The recipe update at start, or asked for

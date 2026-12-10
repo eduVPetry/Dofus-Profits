@@ -1510,6 +1510,10 @@ msgstr "mouse no canto superior esquerdo da tela"
 msgid "the search found no item"
 msgstr "a busca não encontrou nenhum item"
 
+#: app/services/https.py
+msgid "the server redirected to an unencrypted address"
+msgstr "o servidor redirecionou para um endereço sem criptografia"
+
 #: app/services/automation.py
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "não é possível verificar a janela em foco e o uso não foi confirmado"

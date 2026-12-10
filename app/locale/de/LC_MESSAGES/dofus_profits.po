@@ -1519,6 +1519,10 @@ msgstr "die Maus in die obere linke Ecke des Bildschirms"
 msgid "the search found no item"
 msgstr "die Suche hat keinen Gegenstand gefunden"
 
+#: app/services/https.py
+msgid "the server redirected to an unencrypted address"
+msgstr "Der Server hat auf eine unverschlüsselte Adresse weitergeleitet"
+
 #: app/services/automation.py
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "das Fenster im Fokus kann nicht geprüft werden, und die Verwendung wurde nicht bestätigt"

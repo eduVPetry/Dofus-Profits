@@ -1512,6 +1512,10 @@ msgstr "el ratón en la esquina superior izquierda de la pantalla"
 msgid "the search found no item"
 msgstr "la búsqueda no encontró ningún objeto"
 
+#: app/services/https.py
+msgid "the server redirected to an unencrypted address"
+msgstr "el servidor redirigió a una dirección sin cifrar"
+
 #: app/services/automation.py
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "no se puede comprobar la ventana con el foco y el uso no se confirmó"

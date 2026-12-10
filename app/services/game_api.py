@@ -20,6 +20,7 @@ from ..models.io_utils import save_by_id
 from ..models.languages import DEFAULT_LANGUAGE, LANGUAGES
 from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
+from .https import HttpsSession
 
 API = "https://api.dofusdu.de/dofus3/v1"
 
@@ -83,8 +84,8 @@ class ApiError(Exception):
 
 
 def make_session() -> requests.Session:
-    """Create a requests session with retry/backoff."""
-    session = requests.Session()
+    """Create an HTTPS-only requests session with retry/backoff."""
+    session = HttpsSession()
     session.headers.update(HEADERS)
 
     retry = Retry(
@@ -94,9 +95,7 @@ def make_session() -> requests.Session:
         allowed_methods=frozenset(["GET"]),
         raise_on_status=False,
     )
-    adapter = HTTPAdapter(max_retries=retry)
-    session.mount("http://", adapter)
-    session.mount("https://", adapter)
+    session.mount("https://", HTTPAdapter(max_retries=retry))
     return session
 
 
