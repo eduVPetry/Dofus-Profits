@@ -408,9 +408,12 @@ def update_profits(
     blacklists: Mapping[str, Iterable[str]],
     io: UpdateIO,
     levels: tuple[int, int] | None = None,
+    also_bought: Iterable[ItemId] = (),
 ) -> None:
     """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name).
+    ``also_bought`` are more resources whose buy prices are updated with the ingredients' (those the
+    window's resources tab lists), in the same visit to each market.
 
     Each market is opened once: the ingredients sold in a market of the items (a trophy's lesser
     trophy) are read while it is open, after the items. An ingredient that is one of the items is
@@ -419,7 +422,7 @@ def update_profits(
     chosen = set(items)
     catalogue = data.catalogue
     sold = catalogue.by_market(chosen)
-    bought = catalogue.by_market(data.ingredients(items) - chosen)
+    bought = catalogue.by_market((data.ingredients(items) | set(also_bought)) - chosen)
     item_policy = option1_policy(thresholds.item_update_hours)
     resource_policy = option1_policy(thresholds.resource_update_hours)
     announced: set[Stage] = set()

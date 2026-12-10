@@ -83,7 +83,7 @@ only_mutate = [
 # mutmut wraps each function in one taking *args, so Qt hands a slot the signal's arguments
 do_not_mutate = [
   "app/services/desktop.py", "app/models/dofus_types.py",
-  "app/views/window.py", "app/views/resource_table.py", "app/views/ranking_table.py",
+  "app/views/window.py", "app/views/market_tab.py", "app/views/ranking_table.py",
   "app/views/price_dialogs.py", "app/controllers/window_update.py",
 ]
 pytest_add_cli_args_test_selection = ["tests"]

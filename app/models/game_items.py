@@ -13,7 +13,7 @@ from collections.abc import Iterable, Iterator, Mapping
 from functools import cached_property
 from pathlib import Path
 
-from .dofus_types import MARKETS, GameItem, ItemId
+from .dofus_types import DEFAULT_KIND, MARKET_KINDS, MARKETS, GameItem, ItemId
 from .i18n import _
 from .io_utils import load_game_items
 from .names import name_order, normalize_name
@@ -76,6 +76,12 @@ class GameItems:
         """The market that sells the item; None for an id the catalogue does not have."""
         item = self._items.get(item_id)
         return None if item is None else item["market"]
+
+    def kind(self, item_id: ItemId) -> str:
+        """The kind of item it is, as the window's tabs list them (``KIND_MARKETS``): by its market;
+        equipment for an id the catalogue does not have."""
+        market = self.market(item_id)
+        return DEFAULT_KIND if market is None else MARKET_KINDS.get(market, DEFAULT_KIND)
 
     def level(self, item_id: ItemId) -> int | None:
         """The item's level; None when the API gives none, or the catalogue does not have the id."""

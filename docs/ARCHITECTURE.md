@@ -102,10 +102,10 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings, the choices at the top, the two tabs, and the price updates with their questions |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings, the choices at the top, a tab for each kind of item, and the price updates with their questions |
+| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds and the game language's blacklist, saved together with Save |
-| `ranking_table.py` | `RankingTable`: the ranked items in groups, their search (by the item's name or its set's) and selection |
-| `resource_table.py` | `ResourceTable`: the resource prices, in the order the headers choose |
+| `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `colors.py` | The window's colours |
 | `update_log.py` | The window's log of an update, worded as the terminal prints it |
@@ -137,10 +137,10 @@ The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.p
 | Option | Menu text (in English) | What it does | In the window |
 |---|---|---|---|
 | 1 | Update prices and work out profits | Updates the stale prices of a profession's items in a level range, then of their ingredients, then shows the results | **Update prices…**, and **Update selected** with **Every item of the profession** |
-| 2 | See the item ranking | Ranks the items by one of the sorts | The **Items** tab |
-| 3 | See resource prices | Lists the resource prices | The **Resources** tab |
-| 4 | Reread item sell prices | Reads the sell prices of the items named again, even recent ones (to fix a wrong price) | **Reread selected prices**, Items tab |
-| 5 | Reread resource buy prices | The same for resources | **Reread selected prices**, Resources tab |
+| 2 | See the item ranking | Ranks the items by one of the sorts | The **Equipment**, **Consumables** and **Resources** tabs |
+| 3 | See resource prices | Lists the resource prices | The **Resources** tab's ingredients nobody crafts |
+| 4 | Reread item sell prices | Reads the sell prices of the items named again, even recent ones (to fix a wrong price) | **Reread selected prices**, on items |
+| 5 | Reread resource buy prices | The same for resources | **Reread selected prices**, on ingredients bought (Resources tab) |
 | 6 | Choose, add or remove a server | Switches server, or changes the player's list of servers | The server list, with **+** and **−** |
 | 7 | Automatic price reading | Turns reading prices from the game on or off | The **Read prices from the game automatically** switch |
 | 8 | Game language | Chooses the game's language: its names are shown, from the catalogue the last download brought; nothing is downloaded, and the prices are kept (by item id) | The **Game language** list, next to the server |
