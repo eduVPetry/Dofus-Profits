@@ -129,6 +129,10 @@ msgstr "(Nível {level})"
 msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
 msgstr "(Notificação não enviada: nenhum tópico do ntfy configurado em config/local.yaml.)"
 
+#: app/views/terminal_options.py
+msgid "(The XP sorts need your level in one profession: choose a single profession for them.)"
+msgstr "(As ordenações por XP precisam do seu nível em uma profissão: escolha uma única profissão para usá-las.)"
+
 #: app/views/terminal_settings.py app/views/window.py
 #, python-brace-format
 msgid "(possible again in {wait})"
@@ -624,6 +628,10 @@ msgstr "Nome do novo servidor (vazio para voltar): "
 msgid "Name to add, as the game writes it (empty to go back): "
 msgstr "Nome a adicionar, como o jogo escreve (vazio para voltar): "
 
+#: app/views/window.py
+msgid "Needs your level in one profession: choose a single profession"
+msgstr "Precisa do seu nível em uma profissão: escolha uma única profissão"
+
 #: app/views/terminal_update.py
 msgid "No click or key was sent. The prices can be typed by hand."
 msgstr "Nenhum clique ou tecla foi enviado. Os preços podem ser informados manualmente."
@@ -644,6 +652,11 @@ msgstr "Nenhum item dá lucro com os preços atuais."
 #, python-brace-format
 msgid "No item of the {market} market is called {name}."
 msgstr "Nenhum item do mercado de {market} se chama {name}."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "No profession has the recipe of [{item}]: choose its profession to add the recipe. Skipped."
+msgstr "Nenhuma profissão tem a receita de [{item}]: escolha a profissão dele para adicionar a receita. Ignorado."
 
 #: app/views/window.py
 msgid "No resources are listed."
@@ -1173,11 +1186,6 @@ msgstr "As quantidades devem ser números inteiros maiores que zero."
 msgid "The recipe of [{item}] is missing. Its recipe must be added."
 msgstr "A receita de [{item}] está faltando. É necessário adicionar sua receita."
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "The recipe of {item} is missing. Its recipe must be added."
-msgstr "A receita de {item} está faltando. É necessário adicionar sua receita."
-
 #: app/views/window.py
 msgid "The recipe update was interrupted"
 msgstr "A atualização das receitas foi interrompida"
@@ -1234,7 +1242,7 @@ msgstr "Os preços deles são sempre digitados, nunca lidos do jogo."
 msgid "Then click the Dofus window: the reading starts."
 msgstr "Depois clique na janela do Dofus: a leitura começa."
 
-#: app/views/window.py
+#: app/views/terminal_options.py app/views/window.py
 #, python-brace-format
 msgid "There are no items of level {0}-{1} in any profession."
 msgstr "Não há itens de nível {0}-{1} em nenhuma profissão."
@@ -1248,6 +1256,11 @@ msgstr "Não há itens de {0} de nível {1}-{2}."
 #, python-brace-format
 msgid "There are no {profession} items of level {first}-{last}."
 msgstr "Não há itens de {profession} de nível {first}-{last}."
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "There are {count} items of level {first}-{last} in all professions."
+msgstr "Há {count} itens de nível {first}-{last} em todas as profissões."
 
 #: app/views/terminal_options.py
 #, python-brace-format
@@ -1835,7 +1848,7 @@ msgstr "{0} já está na lista de servidores."
 msgid "{0} market."
 msgstr "Mercado de {0}."
 
-#: app/views/window.py
+#: app/views/terminal_options.py app/views/window.py
 #, python-brace-format
 msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr "{0} receita(s) sem nível conhecido não entram no intervalo."

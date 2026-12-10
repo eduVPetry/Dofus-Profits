@@ -125,6 +125,10 @@ msgstr ""
 msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
 msgstr ""
 
+#: app/views/terminal_options.py
+msgid "(The XP sorts need your level in one profession: choose a single profession for them.)"
+msgstr ""
+
 #: app/views/terminal_settings.py app/views/window.py
 #, python-brace-format
 msgid "(possible again in {wait})"
@@ -607,6 +611,10 @@ msgstr ""
 msgid "Name to add, as the game writes it (empty to go back): "
 msgstr ""
 
+#: app/views/window.py
+msgid "Needs your level in one profession: choose a single profession"
+msgstr ""
+
 #: app/views/terminal_update.py
 msgid "No click or key was sent. The prices can be typed by hand."
 msgstr ""
@@ -626,6 +634,11 @@ msgstr ""
 #: app/controllers/settings.py
 #, python-brace-format
 msgid "No item of the {market} market is called {name}."
+msgstr ""
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "No profession has the recipe of [{item}]: choose its profession to add the recipe. Skipped."
 msgstr ""
 
 #: app/views/window.py
@@ -1130,11 +1143,6 @@ msgstr ""
 msgid "The recipe of [{item}] is missing. Its recipe must be added."
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "The recipe of {item} is missing. Its recipe must be added."
-msgstr ""
-
 #: app/views/window.py
 msgid "The recipe update was interrupted"
 msgstr ""
@@ -1191,7 +1199,7 @@ msgstr ""
 msgid "Then click the Dofus window: the reading starts."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/terminal_options.py app/views/window.py
 #, python-brace-format
 msgid "There are no items of level {0}-{1} in any profession."
 msgstr ""
@@ -1204,6 +1212,11 @@ msgstr ""
 #: app/views/terminal_options.py
 #, python-brace-format
 msgid "There are no {profession} items of level {first}-{last}."
+msgstr ""
+
+#: app/views/terminal_options.py
+#, python-brace-format
+msgid "There are {count} items of level {first}-{last} in all professions."
 msgstr ""
 
 #: app/views/terminal_options.py
@@ -1778,7 +1791,7 @@ msgstr ""
 msgid "{0} market."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/terminal_options.py app/views/window.py
 #, python-brace-format
 msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr ""
