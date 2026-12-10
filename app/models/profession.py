@@ -5,7 +5,7 @@ of them (an item's level, its valuation, the items in a level range) are answere
 Items are known by their id; the catalogue gives each its name and level. Derived values (craft
 cost, profit, ROI) are always computed from current prices, never stored.
 
-``AllProfessions`` asks the same questions of every profession at once (the window's "All
+``AllProfessions`` asks the same questions of every profession at once ("All
 professions"): each item is still read from and saved to its own profession's file.
 """
 
@@ -254,11 +254,20 @@ class AllProfessions(Profession):
         )
         self.professions = tuple(professions)
 
+    def owner(self, item: ItemId) -> Profession | None:
+        """The profession that crafts the item, or else the one that prices it; None when none does."""
+        for profession in self.professions:
+            if profession.has_recipe(item):
+                return profession
+        for profession in self.professions:
+            if item in profession.items.ids():
+                return profession
+        return None
+
     def add_recipe(self, item: ItemId, entry: IdRecipeEntry) -> None:
         """Store the recipe with the profession that crafts or prices the item; ValueError when none does."""
-        for profession in self.professions:
-            if profession.has_recipe(item) or item in profession.items.ids():
-                profession.add_recipe(item, entry)
-                self.recipes[item] = entry
-                return
-        raise ValueError(f"no profession crafts or prices item {item}")
+        profession = self.owner(item)
+        if profession is None:
+            raise ValueError(f"no profession crafts or prices item {item}")
+        profession.add_recipe(item, entry)
+        self.recipes[item] = entry

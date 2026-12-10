@@ -6,6 +6,7 @@ import pytest
 from pytest_mock import MockerFixture
 
 from app.models.numbers import parse_price
+from app.models.professions import ALL_PROFESSIONS
 from app.views.ui import (
     display_items,
     get_bool_input,
@@ -123,8 +124,21 @@ def test_get_profession_input_choice(mocker: MockerFixture) -> None:
 
 def test_get_profession_input_back(mocker: MockerFixture) -> None:
     professions = ["warrior", "mage"]
-    mocker.patch("app.views.ui.get_integer_input", return_value=3)
+    mocker.patch("app.views.ui.get_integer_input", return_value=4)
     assert get_profession_input(professions) is None
+
+
+def test_get_profession_input_offers_every_profession_at_once(mocker: MockerFixture) -> None:
+    mocker.patch("app.views.ui.get_integer_input", return_value=3)
+    assert get_profession_input(["warrior", "mage"]) == ALL_PROFESSIONS
+
+
+def test_get_profession_input_offers_every_profession_only_with_more_than_one(mocker: MockerFixture) -> None:
+    mock_print = mocker.patch("builtins.print")
+    mocker.patch("app.views.ui.get_integer_input", return_value=2)
+
+    assert get_profession_input(["warrior"]) is None
+    mock_print.assert_any_call("2. Back\n")
 
 
 def test_get_profession_input_prints_menu(mocker: MockerFixture) -> None:
@@ -138,7 +152,8 @@ def test_get_profession_input_prints_menu(mocker: MockerFixture) -> None:
     mock_print.assert_any_call("========== Choose a profession ==========")
     mock_print.assert_any_call("1. Warrior")
     mock_print.assert_any_call("2. Mage")
-    mock_print.assert_any_call("3. Back\n")
+    mock_print.assert_any_call("3. All professions")
+    mock_print.assert_any_call("4. Back\n")
 
 
 # -------------------------

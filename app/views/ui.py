@@ -9,7 +9,7 @@ from rich.markup import escape
 
 from ..models.i18n import _, pgettext
 from ..models.numbers import format_kamas, parse_price
-from ..models.professions import profession_label
+from ..models.professions import ALL_PROFESSIONS, profession_label
 
 # Rich print
 console = Console(highlight=False)
@@ -170,22 +170,26 @@ def get_level_interval_input(
 
 def get_profession_input(professions: list[str]) -> str | None:
     """
-    Prompt the user to choose a profession, or go back.
+    Prompt the user to choose a profession, or every one at once (``ALL_PROFESSIONS``, offered with
+    more than one, as in the window), or go back.
     Returns:
-        str: The chosen profession name.
+        str: The chosen profession name, or ``ALL_PROFESSIONS``.
         None: If the user chooses to go back.
     """
+    choices = [*professions, ALL_PROFESSIONS] if len(professions) > 1 else list(professions)
     print(_("========== Choose a profession =========="))
-    for i, profession in enumerate(professions, start=1):
-        print(f"{i}. {profession_label(profession).capitalize()}")
+    for i, profession in enumerate(choices, start=1):
+        label = profession_label(profession)
+        # The first letter only: capitalize() would lower German nouns ("alle Berufe")
+        print(f"{i}. {label[:1].upper() + label[1:]}")
     # Add back option
-    back_option = len(professions) + 1
+    back_option = len(choices) + 1
     print(f"{back_option}. {_('Back')}\n")
 
     prof_option = get_integer_input("", 1, back_option)
     if prof_option == back_option:
         return None  # User chose to go back
-    return professions[prof_option - 1]
+    return choices[prof_option - 1]
 
 
 def display_items(info: str) -> None:
