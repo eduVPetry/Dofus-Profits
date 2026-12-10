@@ -1108,6 +1108,64 @@ def test_closing_with_an_invalid_price_stays_open_once_to_say_so(qt: QApplicatio
     assert _files() == before
 
 
+def test_a_price_that_could_not_be_saved_is_saved_by_confirming_it_again(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    ferro = dialog.fields[1]
+    path = get_resource_prices_path(SERVER)
+    good = path.read_bytes()
+    path.write_text("{damaged", encoding="utf-8")
+
+    _type(qt, ferro, "15")
+
+    assert dialog.isVisible() and ferro.edit.hasFocus()
+    assert ferro.status.text() == "not saved" and not dialog.error.isHidden()
+    assert path.read_text(encoding="utf-8") == "{damaged"
+
+    path.write_bytes(good)  # the file is fixed
+    QTest.keyClick(ferro.edit, Qt.Key.Key_Return)  # the same text
+
+    assert not dialog.isVisible()  # saved, in the last field
+    assert (ferro.status.text(), dialog.error.isHidden()) == ("saved", True)
+    assert _resources()["Ferro"]["price"] == 15
+    assert dialog.saved == ["Ferro"]
+
+
+def test_closing_tries_again_to_save_a_price_that_could_not_be_saved(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    path = get_resource_prices_path(SERVER)
+    good = path.read_bytes()
+    path.write_text("{damaged", encoding="utf-8")
+    _type(qt, dialog.fields[1], "15")
+
+    path.write_bytes(good)
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+    assert not dialog.isVisible()
+    assert _resources()["Ferro"]["price"] == 15
+    assert dialog.saved == ["Ferro"]
+
+
+def test_a_price_that_cannot_be_saved_keeps_the_dialog_open_only_once(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+    ferro = dialog.fields[1]
+    get_resource_prices_path(SERVER).write_text("{damaged", encoding="utf-8")
+    _type(qt, ferro, "15")
+
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+    assert dialog.isVisible() and not dialog.error.isHidden()
+
+    _type(qt, ferro, "16")
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+    assert dialog.isVisible()  # another price: it keeps the dialog open once too
+
+    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+
+    assert not dialog.isVisible()
+    assert dialog.saved == []
+
+
 def test_each_name_goes_to_the_clipboard_when_its_turn_comes(qt: QApplication, app: App, copied: list[str]) -> None:
     dialog = _dialog(qt, app)
     sell = dialog.fields[0]
