@@ -150,7 +150,7 @@ Automatic price reading is **turned on or off with Read prices from the game aut
 
 With reading on, before sending any click or key, the program:
 1. **Checks** that the mouse, keyboard, screen capture, Tesseract and clipboard are available. If something is missing, it lists the problem, **sends nothing** and asks for the prices by hand.
-2. **Waits for you to click the Dofus window.** No input is sent to another window, nor to the program's own (even though its title contains "Dofus"). Where the system tells each window's process (Windows; Linux), the game is recognised **only by its process** (`Dofus.exe`, `Dofus.x64`): another window with "Dofus" in its title (a terminal, a browser tab) is never taken for the game. If you have already clicked the game when the automation begins, it starts at once.
+2. **Waits for you to click the Dofus window.** No input is sent to another window, nor to the program's own (even though its title contains "Dofus"). On Windows and Linux, the game is recognised **only by its process** (`Dofus.exe`, `Dofus.x64`): another window with "Dofus" in its title (a terminal, a browser tab) is never taken for the game, and a window whose process is unknown is not either. If you have already clicked the game when the automation begins, it starts at once.
 
 **To stop it** at any moment:
 - press **F8**;

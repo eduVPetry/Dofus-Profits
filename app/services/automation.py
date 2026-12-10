@@ -9,8 +9,9 @@ Rules enforced here, independently of the platform:
   window can be identified (Windows; an X11 session; a KDE or GNOME Wayland
   session), the session waits for the user to click the game. Where it cannot,
   the user must confirm first, or on Wayland no input is sent at all.
-* The game is recognised by its process name where that is known (Windows, Linux), so another window with "Dofus" in its title (a terminal, a browser
-  tab) is never taken for it; by its title elsewhere.
+* Where the focused window can be identified, the game is recognised by its process name alone, so another
+  window with "Dofus" in its title (a terminal, a browser tab) is never taken for it. A window whose
+  process is unknown is not the game.
 * Before **every** mouse or keyboard action, ``checkpoint()`` aborts when:
   the abort key was pressed; the mouse is in the top-left corner of the
   screen; or the game window lost the focus. The abort raises
@@ -36,7 +37,6 @@ CORNER_MARGIN_PX = 5
 FOCUS_WAIT_SECONDS = 30
 UNVERIFIED_START_DELAY_SECONDS = 5
 POLL_SECONDS = 0.05
-GAME_TITLE_MARKER = "dofus"
 # The game's process name, in lower case: Dofus.exe on Windows (without the extension), Dofus.x64 on
 # Linux, Dofus.exe under Wine
 GAME_PROCESSES = frozenset({"dofus", "dofus.x64", "dofus.exe"})
@@ -116,20 +116,12 @@ class Backend(Protocol):
         ...
 
 
-def is_game_window(window: Window, program: Window) -> bool:
-    """True when ``window`` is the game, never the program's own window (``program``, focused when the
-    session began) or another window named Dofus."""
-    # Where the process is known, it alone decides: other windows may have "Dofus" in their title too
-    # (a terminal, a browser tab), and Dofus 3's title on Windows, "Character - Class - version -
-    # Release", has no "Dofus" at all. It decides even for the window that had the focus when the session
-    # began: the user may click the game before the session looks (the game is then recognised at once).
-    if window.process:
-        return window.process.casefold() in GAME_PROCESSES
-    # Without it (X cannot always tell), the title decides; the program's own window has "Dofus" in its
-    # title (e.g. the Dofus-Profits folder), so it is excluded by its handle.
-    if window.handle == program.handle:
-        return False
-    return GAME_TITLE_MARKER in window.title.casefold()
+def is_game_window(window: Window) -> bool:
+    """True when ``window`` is the game's: its process alone decides."""
+    # Never the title, even when the process is unknown: other windows may have "Dofus" in theirs (this
+    # program's own, a terminal, a browser tab), and Dofus 3's title on Windows, "Character - Class -
+    # version - Release", has no "Dofus" at all.
+    return window.process.casefold() in GAME_PROCESSES
 
 
 class Session:
@@ -151,7 +143,6 @@ class Session:
         self._game: Window | None = None
         self._stop_listener: Callable[[], None] | None = None
         self._saved_clipboard: str | None = None
-        self._program: Window | None = None
         self.focus_verifiable = False
 
     # ---- lifecycle
@@ -177,13 +168,12 @@ class Session:
         if self._stop_listener is None:
             self._say(_("Warning: the {key} key cannot be watched on this system.").format(key=ABORT_KEY_LABEL))
 
-        self._program = program
         self._hand_back_to_game()
 
     def _hand_back_to_game(self) -> None:
         """Have the user click the game: waited for when the focus can be seen, else a short countdown."""
-        if self._program is not None:
-            self._wait_for_game(self._program)
+        if self.focus_verifiable:
+            self._wait_for_game()
         else:
             self._say(
                 _("Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}.").format(
@@ -206,7 +196,7 @@ class Session:
             self._saved_clipboard = None
         self._backend.close()
 
-    def _wait_for_game(self, program: Window) -> None:
+    def _wait_for_game(self) -> None:
         """Wait until the user clicks the game window, or raise when it takes too long."""
         self._say(
             _(
@@ -218,7 +208,7 @@ class Session:
         while True:
             self._check_abort_signals()
             window = self._backend.active_window()
-            if window is not None and is_game_window(window, program):
+            if window is not None and is_game_window(window):
                 self._game = window
                 return
             if self._monotonic() >= deadline:
