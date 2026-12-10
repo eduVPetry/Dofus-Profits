@@ -65,23 +65,21 @@ def test_waits_until_the_user_clicks_the_game() -> None:
 
 
 def test_the_programs_window_with_dofus_in_its_title_is_not_the_game() -> None:
-    assert not is_game_window(PROGRAM, PROGRAM)
-    assert is_game_window(GAME, PROGRAM)
-    assert not is_game_window(OTHER, PROGRAM)
+    assert not is_game_window(PROGRAM)
+    assert is_game_window(GAME)
+    assert not is_game_window(OTHER)
 
 
 def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
     game = Window(handle=4, title="Xabraladora - Sacrier - 3.7.14.18 - Release", process="Dofus")
-    assert is_game_window(game, PROGRAM)
-    assert not is_game_window(Window(handle=5, title="Notas - Release", process="notepad"), PROGRAM)
-    # The process decides even for the window that had the focus when the session began
-    assert is_game_window(game, game)
+    assert is_game_window(game)
+    assert not is_game_window(Window(handle=5, title="Notas - Release", process="notepad"))
 
 
 def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
     # Measured on Fedora with KDE under Wayland: process and title of the game
-    assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), PROGRAM)
-    assert is_game_window(Window(handle=6, title="", process="Dofus.exe"), PROGRAM)  # under Wine
+    assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"))
+    assert is_game_window(Window(handle=6, title="", process="Dofus.exe"))  # under Wine
 
 
 @pytest.mark.parametrize(
@@ -90,10 +88,20 @@ def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
         Window(handle="{konsole}", title="Dofus-Profits : bash — Konsole", process="konsole"),  # another terminal
         Window(handle="{firefox}", title="Dofus Encyclopédie — Mozilla Firefox", process="firefox"),
         Window(handle=7, title="Dofus 3", process="notepad"),
+        Window(handle=8, title="Dofus", process=""),  # X could not tell the process
     ],
 )
-def test_where_the_process_is_known_a_dofus_title_is_not_enough(window: Window) -> None:
-    assert not is_game_window(window, PROGRAM)
+def test_a_dofus_title_is_not_enough(window: Window) -> None:
+    assert not is_game_window(window)
+
+
+def test_a_window_titled_dofus_of_an_unknown_process_never_starts_the_session() -> None:
+    desktop = FakeDesktop(focused=Window(handle=8, title="Dofus"))  # e.g. a browser, on an X without XRes
+    session, _ = _session(desktop)
+
+    with pytest.raises(AutomationAborted) as stopped:
+        session.start(_never)
+    assert stopped.value.cause is StopCause.FOCUS_NOT_GIVEN
 
 
 def test_a_game_clicked_before_the_session_looked_starts_it_at_once() -> None:
@@ -119,7 +127,7 @@ def test_the_programs_window_is_read_before_the_slow_checks() -> None:
             self.focus.clear()
             return super().problems()
 
-    desktop = ClickDuringChecks()  # the game is known by its title only (X11): the program's window must be known
+    desktop = ClickDuringChecks()
     time = FakeTime()
     session, _ = _session(desktop, time)
 

@@ -194,8 +194,8 @@ class FakeMarket:
         return {n for c, n in self.calls if category is None or c == category}
 
 
-PROGRAM = Window(handle=1, title="Dofus Profits")  # the program's own window: "Dofus" in its title
-GAME = Window(handle=2, title="Personagem - Dofus 3")
+PROGRAM = Window(handle=1, title="Dofus Profits", process="python")  # the program's own window: "Dofus" in its title
+GAME = Window(handle=2, title="Personagem - Dofus 3", process="Dofus.x64")
 
 
 @dataclass
