@@ -28,7 +28,7 @@ body:
     id: reading
     attributes:
       label: Reading prices from the game
-      description: The "Automatic price reading" setting (menu option 7, or "Read prices from the game automatically" in the window).
+      description: The "Read prices from the game automatically" checkbox in the window.
       options:
         - "On"
         - "Off (prices typed)"

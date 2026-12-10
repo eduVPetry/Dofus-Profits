@@ -92,7 +92,7 @@ def test_ensure_records_creates_an_empty_entry_once(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------- two programs on the same file
-# Two windows may be open at the same time, each with its own copy of a file.
+# Each has its own copy of the file.
 WRITERS = {
     "set_price": lambda book: book.set_price(OURO, 50),
     "mark_suspicious": lambda book: book.mark_suspicious(OURO),

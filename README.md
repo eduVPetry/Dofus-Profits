@@ -88,7 +88,7 @@ Each tab ranks its kind of item. Choose the profession, the sort and the level r
 - closing the dialog saves what was typed but not confirmed;
 - the name of the current item or resource goes to the clipboard, to paste into the market's search.
 
-When the dialog closes, the ranking and the resources update. Two windows can be open at the same time: a price saved by one does not undo the other's.
+When the dialog closes, the ranking and the resources update.
 
 **Update prices…** reads the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices are kept. In the Resources tab, the ingredients nobody crafts listed there have their buy prices read too, in the same visit to each market.
 
@@ -279,7 +279,7 @@ Every file of the backup is checked before anything is changed, and your current
    - the prices already read stay saved.
 5. Do it again with **F8**, and by clicking the program's window during the reading.
 6. **Reread selected prices** with an item whose price cannot be read and one that can: the program reads both, and only then asks for the missing price.
-7. **Option 2**, sorted by profit: incomplete items appear in the separate block.
+7. In the Equipment tab, sort by **Profit**: incomplete items appear in the separate group.
 
 ---
 
@@ -311,7 +311,7 @@ Dofus-Profits/
 │   ├── models/              # Data and rules, with no screen or game; imports no other package
 │   │   ├── pricing.py       # Price rules: sale tax, unknown prices, an item's valuation
 │   │   ├── numbers.py       # Numbers as each language writes them, shown and typed
-│   │   ├── ranking.py       # Option 2's sorts (XP formula)
+│   │   ├── ranking.py       # The rankings' sorts (XP formula)
 │   │   ├── names.py         # Names compared ignoring case, accents and punctuation (search and order)
 │   │   ├── languages.py     # The game languages, and the default
 │   │   ├── i18n.py          # The program's language: _() and the translations
