@@ -118,13 +118,32 @@ jobs:
           sudo apt-get update
           apt-get download libegl1
           sudo dpkg --force-depends -i libegl1_*.deb
-      - name: Install dependencies
-        # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files
+      - name: Create the virtual environment
+        # In the runner's temporary folder, on the uv cache's drive: uv then hardlinks the packages
+        # from its cache. Into the system Python (C: on Windows, the cache on D:) it copied each
+        # file, 17 s on Windows. Outside the checkout, so no test or tool walking the project sees it
         shell: bash
-        run: uv pip install --system -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
+        run: |
+          uv venv "$RUNNER_TEMP/venv" --python "$(python -c 'import sys; print(sys.executable)')"
+          echo "VIRTUAL_ENV=$RUNNER_TEMP/venv" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Windows ]; then
+            echo "$RUNNER_TEMP\\venv\\Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Install dependencies
+        # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files.
+        # Not --compile-bytecode: it took 6.5 s and pytest started no sooner
+        shell: bash
+        run: uv pip install -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
       - name: Run Pytest
-        # In parallel, one worker per CPU, as addopts in pyproject.toml asks
-        run: pytest
+        # In parallel, one worker per CPU, work-stealing, as addopts in pyproject.toml asks.
+        # --basetemp: each test's data folder in the runner's temporary folder, on the work drive.
+        # On Windows, in the user's Temp folder on C:, writing the data files each test sets up made
+        # the tests take twice as long (90 s of test time in all, 44 s on D:; Linux: 40 s).
+        # --durations: the slowest tests, to see which hold up the run
+        shell: bash
+        run: pytest --durations=20 --basetemp="$RUNNER_TEMP/pytest"
       - name: Check typings/ against the libraries
         # On each system: pygetwindow is imported on Windows only, jeepney installed on Linux only
         run: python scripts/check_stubs.py
