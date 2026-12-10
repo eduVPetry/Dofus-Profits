@@ -29,7 +29,8 @@ import os
 import sys
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from threading import Event, Thread
+from typing import TYPE_CHECKING, Protocol
 
 from pytesseract import get_tesseract_version
 
@@ -47,6 +48,8 @@ KWIN_SERVICE = "org.kde.KWin"
 DBUS_CALL_SECONDS = 2.0
 X_FOCUS_SECONDS = 1.0  # how long the focus may take to come back from a dialog just closed
 X_POLL_SECONDS = 0.05
+KEYS_START_SECONDS = 2.0  # how long watching the keys may take to start
+KEYS_SETTLE_SECONDS = 0.1  # pynput says it is ready just before its last step, which may still fail
 
 
 class DesktopBackend:
@@ -230,8 +233,8 @@ class DesktopBackend:
                     on_press()
 
             listener = Listener(on_press=handle)
-            listener.start()
-            return listener.stop
+            # One that failed is left alone: pynput's stop would wait forever for it to be ready
+            return listener.stop if _starts(listener) else None
         except Exception:
             return None
 
@@ -249,6 +252,41 @@ class DesktopBackend:
             clipboard.copy(text)
         except Exception:
             pass  # restoring the clipboard is best effort
+
+
+class _KeyListener(Protocol):
+    """What ``_starts`` needs of pynput's listener, a thread."""
+
+    def start(self) -> None:
+        """Start the thread."""
+        ...
+
+    def wait(self) -> None:
+        """Wait until it is ready: forever, when it failed before."""
+        ...
+
+    def is_alive(self) -> bool:
+        """Whether the thread runs; it ends when it fails."""
+        ...
+
+
+def _starts(listener: _KeyListener) -> bool:
+    """Start watching the keys; whether it works. The listener works in a thread of its own, so a failure
+    there (no X RECORD extension, a hook Windows refuses) raises nothing here: the thread just ends."""
+    ready = Event()
+
+    def wait() -> None:
+        listener.wait()
+        ready.set()
+
+    listener.start()
+    Thread(target=wait, name="abort-key", daemon=True).start()
+    deadline = time.monotonic() + KEYS_START_SECONDS
+    while not ready.wait(X_POLL_SECONDS):
+        if not listener.is_alive() or time.monotonic() >= deadline:
+            return False
+    time.sleep(KEYS_SETTLE_SECONDS)
+    return listener.is_alive()
 
 
 class _JeepneyBus:
