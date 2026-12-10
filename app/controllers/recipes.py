@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from ..models import clock
 from ..models.config import API_COOLDOWN_HOURS, API_RETRY_MINUTES, Config, save_state
 from ..models.i18n import _, ngettext
-from ..models.languages import GAME_LANGUAGES
+from ..models.languages import LANGUAGES
 from ..models.path_utils import get_game_items_path
 from ..models.pricing import is_fresh
 from ..services.game_api import ApiError
@@ -31,7 +31,7 @@ from ..services.game_api import ApiError
 def catalogue_downloaded(language: str | None = None) -> bool:
     """True once the catalogue by item id was downloaded in ``language``, or in every game language
     when none is given: the program cannot work without it."""
-    languages = GAME_LANGUAGES if language is None else [language]
+    languages = LANGUAGES if language is None else [language]
     return all(get_game_items_path(each).exists() for each in languages)
 
 

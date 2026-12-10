@@ -17,7 +17,7 @@ from urllib3.util.retry import Retry
 from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from ..models.i18n import _
 from ..models.io_utils import save_by_id
-from ..models.languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+from ..models.languages import DEFAULT_LANGUAGE, LANGUAGES
 from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
 
@@ -41,7 +41,7 @@ CATEGORY_PATHS: dict[str, str] = {
 def category_urls(language: str) -> dict[str, str]:
     """Each category's address in a game ``language`` (``pt``, ``en``, ``fr``, ``es`` or ``de``): the
     same items and ids in each, their names and types' names in that language."""
-    if language not in GAME_LANGUAGES:
+    if language not in LANGUAGES:
         raise ValueError(f"unknown game language: {language!r}")
     return {category: f"{API}/{language}/items/{path}" for category, path in CATEGORY_PATHS.items()}
 
@@ -189,12 +189,12 @@ def download_from_api() -> None:  # pragma: no mutate
     # Fetch and validate every category of every language before writing anything: a failure
     # halfway must not leave a mix of new and old files
     print(_("→ Downloading categories..."))
-    data = {language: download_all(session, language) for language in GAME_LANGUAGES}
+    data = {language: download_all(session, language) for language in LANGUAGES}
 
     print(_("→ Building the map of IDs and recipes..."))
     catalogues = {language: build_game_items(payloads) for language, payloads in data.items()}
-    default = data[GAME_LANGUAGE_DEFAULT]
-    recipes = build_recipes_by_id(catalogues[GAME_LANGUAGE_DEFAULT], *default.values())
+    default = data[DEFAULT_LANGUAGE]
+    recipes = build_recipes_by_id(catalogues[DEFAULT_LANGUAGE], *default.values())
     if not any(recipes.values()):
         raise ApiError(_("the API returned no recipe it could read"))
 

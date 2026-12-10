@@ -50,9 +50,9 @@ from ..models.price_book import AnyPriceBook, PriceBook
 from ..models.profession import Profession
 from ..models.professions import profession_label
 from ..services.automation import AutomationAborted, StopCause
+from ..services.market_reading import Reading
 from .refresh import (
-    OPTION4_POLICY,
-    OPTION5_POLICY,
+    REREAD_POLICY,
     Event,
     PriceRead,
     RefreshIO,
@@ -79,6 +79,29 @@ class Stage(Enum):
 
     ITEMS = "items"
     INGREDIENTS = "ingredients"
+
+
+STAGE_TEXT = {
+    Stage.ITEMS: N_("Starting to read the prices of craftable items."),
+    Stage.INGREDIENTS: N_("Starting to read the prices of resources for crafting."),
+}
+
+# Said when an update stops early, after what stopped it
+PRICES_SAVED = N_("The prices obtained so far were saved.")
+
+Reader = Callable[[str], Reading]  # reads one name's price in the open market (app/services/auto.py)
+
+
+def game_readers(language: str) -> dict[str, Reader]:
+    """Reading prices from the game, by market, the game in ``language``. The terminal and the
+    window both read with these. Imported when an update starts: it needs OpenCV."""
+    from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
+
+    return {
+        "equipment": partial(fetch_equipment_price, language=language),
+        "resources": partial(fetch_resource_price, language=language),
+        "consumables": partial(fetch_consumable_price, language=language),
+    }
 
 
 @dataclass(frozen=True)
@@ -352,7 +375,7 @@ def update_items(
             items,
             catalogue=data.catalogue,
             label=SELL_PRICE,
-            policy=OPTION4_POLICY,
+            policy=REREAD_POLICY,
             blacklist=blacklists[category],
             io=io,
         )
@@ -375,7 +398,7 @@ def update_resources(
         items,
         catalogue=catalogue,
         label=BUY_PRICE,
-        policy=OPTION5_POLICY if max_age_hours is None else option1_policy(max_age_hours),
+        policy=REREAD_POLICY if max_age_hours is None else option1_policy(max_age_hours),
         blacklist=blacklist,
         io=io,
     )

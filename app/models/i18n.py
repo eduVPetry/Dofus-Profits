@@ -7,9 +7,9 @@ compiled to the ``.mo`` file beside it; ``scripts/translations.py`` extracts the
 them. A text that must be written before the language is known (a constant) is marked with ``N_``,
 which only marks it, and translated with ``_`` where it is shown.
 
-The interface's language is apart from the game's (``app/models/languages.py``): a player may read
-the program in English while playing in French. Both interfaces share the language set here; it is
-changed only while nothing runs in the background.
+The interface's language is apart from the game's, though both are chosen from
+``app/models/languages.py``: a player may read the program in English while playing in French.
+Both interfaces share the language set here; it is changed only while nothing runs in the background.
 """
 
 from __future__ import annotations
@@ -17,15 +17,8 @@ from __future__ import annotations
 import gettext
 from pathlib import Path
 
-# Each named in itself
-INTERFACE_LANGUAGES: dict[str, str] = {
-    "pt": "Português",
-    "en": "English",
-    "fr": "Français",
-    "es": "Español",
-    "de": "Deutsch",
-}
-INTERFACE_LANGUAGE_DEFAULT = "en"  # the language a new player starts in
+from .languages import LANGUAGES
+
 SOURCE_LANGUAGE = "en"  # the language the texts are written in: it needs no translation
 
 DOMAIN = "dofus_profits"
@@ -36,10 +29,10 @@ _language = SOURCE_LANGUAGE
 
 
 def set_language(language: str) -> None:
-    """Show the interface in ``language`` from now on (one of ``INTERFACE_LANGUAGES``). A language
+    """Show the interface in ``language`` from now on (one of ``LANGUAGES``). A language
     whose translations are missing shows the texts in English."""
     global _translations, _language
-    if language not in INTERFACE_LANGUAGES:
+    if language not in LANGUAGES:
         raise ValueError(f"not an interface language: {language!r}")
     if language == SOURCE_LANGUAGE:
         _translations = gettext.NullTranslations()

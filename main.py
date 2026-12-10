@@ -13,10 +13,11 @@ from sys import exit
 
 from app.controllers.recipes import change_game_language, recipes_outdated, update_recipes
 from app.controllers.servers import add_server, remove_server, server_prices_dir
+from app.controllers.updates import PRICES_SAVED
 from app.models.config import Config, load_config, save_state, saved_interface_language
-from app.models.i18n import INTERFACE_LANGUAGES, N_, _, set_language
-from app.models.io_utils import DataFileError
-from app.models.languages import GAME_LANGUAGES
+from app.models.i18n import N_, _, set_language
+from app.models.io_utils import DataFileError, data_file_error_text
+from app.models.languages import LANGUAGES
 from app.models.servers import ServerRefused, server_label
 from app.services.automation import AutomationAborted
 from app.services.game_api import download_from_api
@@ -46,10 +47,10 @@ def toggle_automation(config: Config) -> None:
 def choose_game_language(config: Config) -> None:
     """Ask the game's language; another one is saved for the next runs (state.yaml). Nothing is
     downloaded: every language's names came with the last download. Prices are kept, by item id."""
-    language = choose_language(_("========== Game language =========="), GAME_LANGUAGES, config.game_language)
+    language = choose_language(_("========== Game language =========="), LANGUAGES, config.game_language)
     if language is None:
         return
-    chosen = GAME_LANGUAGES[language]
+    chosen = LANGUAGES[language]
     if change_game_language(config, language):
         print(
             _("Game language: {language}. The item names are in that language; the prices were kept.").format(
@@ -62,7 +63,7 @@ def choose_game_language(config: Config) -> None:
             + _(
                 "The names in {language} have not been downloaded yet: they come with the next recipe "
                 "update, when starting with internet. The language stays {current}."
-            ).format(language=chosen, current=GAME_LANGUAGES[config.game_language])
+            ).format(language=chosen, current=LANGUAGES[config.game_language])
             + "\n"
         )
 
@@ -70,15 +71,13 @@ def choose_game_language(config: Config) -> None:
 def choose_interface_language(config: Config) -> None:
     """Ask the language the program speaks; another one is used at once and saved for the next runs
     (state.yaml). The game's language does not change."""
-    language = choose_language(
-        _("========== Program language =========="), INTERFACE_LANGUAGES, config.interface_language
-    )
+    language = choose_language(_("========== Program language =========="), LANGUAGES, config.interface_language)
     if language is None:
         return
     config.interface_language = language
     set_language(language)
     save_state(config)
-    print(_("Program language: {language}.").format(language=INTERFACE_LANGUAGES[language]))
+    print(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
 
 def choose_language(title: str, languages: dict[str, str], current: str) -> str | None:
@@ -174,8 +173,8 @@ def menu(config: Config) -> int:
     print("\n" + _("<Server: {server}>").format(server=server_label(config.current_server)))
     labels = [_(label) for label in MENU_LABELS]
     labels[6] = labels[6].format(state=automation_label(config))
-    labels[7] = labels[7].format(language=GAME_LANGUAGES[config.game_language])
-    labels[8] = labels[8].format(language=INTERFACE_LANGUAGES[config.interface_language])
+    labels[7] = labels[7].format(language=LANGUAGES[config.game_language])
+    labels[8] = labels[8].format(language=LANGUAGES[config.interface_language])
     options = "".join(f"{number}. {label}\n" for number, label in enumerate(labels, start=1))
     print(_("========== Menu ==========") + "\n" + options)
     return get_integer_input("", low=1, high=len(MENU_LABELS))
@@ -200,8 +199,6 @@ MENU_LABELS = (
 # Type alias
 MenuFunc = Callable[[Config], None]
 
-PRICES_SAVED = N_("The prices obtained so far were saved.")
-
 
 def interrupted_message() -> str:
     """What Ctrl+C during an operation says, back at the menu."""
@@ -210,16 +207,7 @@ def interrupted_message() -> str:
 
 def report_data_file_error(error: DataFileError) -> None:
     """Explain a data-file problem in the interface's language. The problematic file itself is never written."""
-    print(
-        "\n"
-        + _(
-            "Error in a data file. The operation was stopped and the file below was not changed.\n"
-            "File: {path}\n"
-            "Problem: {problem}\n"
-            "Fix the file or restore it from a backup (scripts/backup_data.py)."
-        ).format(path=error.path, problem=error.detail),
-        file=sys.stderr,
-    )
+    print("\n" + data_file_error_text(error, _("The operation was stopped")), file=sys.stderr)
 
 
 # Time background notifications get to finish when the application exits.
