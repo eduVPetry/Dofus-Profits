@@ -64,3 +64,13 @@ def pgettext(context: str, text: str) -> str:
 def N_(text: str) -> str:
     """Mark ``text`` for translation without translating it: it is translated where it is shown."""
     return text
+
+
+def in_language(language: str, text: str) -> str:
+    """``text`` in ``language`` (one of ``LANGUAGES``), whatever the interface's language now: for
+    texts written for every language at once, as the application menu's entry."""
+    if language not in LANGUAGES:
+        raise ValueError(f"not an interface language: {language!r}")
+    if language == SOURCE_LANGUAGE:
+        return text
+    return gettext.translation(DOMAIN, LOCALE_DIR, languages=[language], fallback=True).gettext(text)

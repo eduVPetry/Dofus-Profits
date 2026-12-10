@@ -25,7 +25,7 @@ config/             config.yaml (shared settings, in git); local.yaml and state.
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite; flow_harness.py drives the terminal menu end to end
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
-scripts/            backup_data.py (backs up your data), check_stubs.py, translations.py (keeps the translation files in step)
+scripts/            backup_data.py (backs up your data), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
 docs/               This file and the roadmap (what is still open)
 packaging/          A proof that the window can be packaged with PyInstaller (its own environment)
 ```
@@ -78,6 +78,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `market_screen.py` | Where the search box, the results and the price rows are on a screenshot |
 | `market_reading.py` | From the text read in each row to a price (`Reading`): lot sizes, the cheapest unit price, suspicious readings |
 | `automation.py` | The safety rules around automated input (see [Automation safety](#automation-safety)) |
+| `desktop_entry.py` | The window in the Linux application menu: the `.desktop` entry `scripts/install_desktop_entry.py` writes, and the name (`APP_ID`) the window gives itself so the taskbar matches it to the entry |
 | `desktop.py` | The platform adapter for `automation.py`: which window has the focus, the abort key, the pointer |
 | `kwin_focus.py` | The focused window on KDE Plasma under Wayland, asked of KDE's window manager over D-Bus |
 | `uinput_input.py` | Mouse and keyboard through Linux virtual devices, for Wayland |

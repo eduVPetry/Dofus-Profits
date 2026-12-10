@@ -45,7 +45,7 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 
 from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence, QStandardItemModel
+from PySide6.QtGui import QAction, QCloseEvent, QIcon, QKeySequence, QStandardItemModel
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -102,11 +102,13 @@ from ..models.game_recipes import every_ingredient
 from ..models.i18n import _, set_language
 from ..models.io_utils import DataFileError, data_file_error_text
 from ..models.languages import LANGUAGES
+from ..models.path_utils import PROGRAM_ICON
 from ..models.profession import AllProfessions, Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..models.servers import ServerRefused, server_label
 from ..services import automation
+from ..services.desktop_entry import APP_ID
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
 from .colors import LOSS_COLOR
@@ -1241,9 +1243,18 @@ class RankingWindow(QMainWindow):
         return answer == QMessageBox.StandardButton.Yes
 
 
+def program_icon() -> QIcon:
+    """The program's icon (``app/icons/icon.png``), shown by the window, its dialogs and the taskbar."""
+    return QIcon(str(PROGRAM_ICON))
+
+
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
     """Open the window. Returns the exit code; a bad config file stops it with a message."""
+    # The application menu's entry (scripts/install_desktop_entry.py): on Wayland, how the taskbar
+    # knows the window as that entry, to show its name and icon and to pin it
+    QApplication.setDesktopFileName(APP_ID)
     app = QApplication(sys.argv)
+    app.setWindowIcon(program_icon())  # every window and dialog, as the application's own
     language = saved_interface_language()  # first, so that even a problem with the files is told in it
     set_language(language)
     translate_qt(language)
