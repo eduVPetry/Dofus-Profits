@@ -105,6 +105,8 @@ class PriceField:
     status: QLabel
     handled: str = ""  # the text last saved, refused or left empty: confirming it again does nothing
     ok: bool = True  # False: that text was refused or could not be saved
+    unsaved: bool = False  # that text is a valid price whose save failed: confirming it again retries
+    kept_open: str | None = None  # the unsaved text that already kept the dialog open once
 
 
 class _PriceForm(QDialog):
@@ -114,7 +116,8 @@ class _PriceForm(QDialog):
     is lost if the window closes; Enter then goes to the next price, and closes the dialog after the last one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
     field keeps the focus; the other prices are not affected. Closing saves what was typed and not
     yet confirmed: nothing typed is thrown away. If that refuses a price, the dialog stays open
-    once so the message is seen. The name of the price whose
+    once so the message is seen. A price that could not be saved is tried again when it is confirmed
+    again and when the dialog closes; it too keeps the dialog open once. The name of the price whose
     turn it is goes to the clipboard, for the market search, and the dialog says so. More prices
     than fit scroll."""
 
@@ -198,10 +201,12 @@ class _PriceForm(QDialog):
 
     def confirm(self, field: PriceField) -> bool:
         """Handle the text typed in ``field``, as when Enter is pressed: save it,
-        keep the price if it is empty, or refuse it. False when it was refused or not saved."""
+        keep the price if it is empty, or refuse it. Text already handled is left alone, unless its
+        save failed: that is tried again. False when it was refused or not saved."""
         text = field.edit.text()
-        if text != field.handled:
+        if text != field.handled or field.unsaved:
             field.handled = text
+            field.unsaved = False
             field.ok = self._store(field, text)
         return field.ok
 
@@ -228,6 +233,7 @@ class _PriceForm(QDialog):
         try:
             field.book.set_price(field.item, price)
         except DataFileError as error:
+            field.unsaved = True
             self._say(field, _("not saved"), LOSS_COLOR)
             self._show_error(
                 field,
@@ -246,9 +252,22 @@ class _PriceForm(QDialog):
         return True
 
     def done(self, result: int) -> None:
-        """Closing (Fechar, Esc or the window's button) confirms what was not confirmed yet."""
-        pending = [field for field in self.fields if field.edit.text() != field.handled]
-        if all([self.confirm(field) for field in pending]):  # a list: every field is confirmed
+        """Closing (Fechar, Esc or the window's button) confirms what was not confirmed yet, and
+        tries again what could not be saved. A price not saved keeps the dialog open, but only once
+        for the same text, so a file that stays damaged does not trap the player."""
+        stay = False
+        for field in self.fields:
+            text = field.edit.text()
+            if text == field.handled and not field.unsaved:
+                continue
+            if self.confirm(field):
+                continue
+            if not field.unsaved:
+                stay = True  # refused: just said
+            elif field.kept_open != text:
+                field.kept_open = text
+                stay = True
+        if not stay:
             super().done(result)
 
     # ---- what the dialog says
