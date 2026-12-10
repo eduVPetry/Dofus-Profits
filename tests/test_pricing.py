@@ -117,6 +117,7 @@ def test_missing_ingredient_price_makes_valuation_incomplete() -> None:
 
     assert not v.complete
     assert v.missing_ingredients == ("Couro", "Ágata")  # sorted, deterministic
+    assert v.sell_price == 1000  # still shown
     assert v.craft_cost is None  # never a partial sum such as 5*100 + 2*0, which would look like a real cost
     assert v.profit is None
     assert v.roi is None
