@@ -1563,10 +1563,10 @@ msgstr "carpeta de destino (no debe existir todavía)"
 msgid "equipment"
 msgstr "equipos"
 
-#. the three markets as the files write them: keep the three words in English
+#. the markets as the files write them: keep the five words in English
 #: app/models/io_utils.py
-msgid "equipment or resources or consumables"
-msgstr "equipment o resources o consumables"
+msgid "equipment or resources or consumables or runes or souls"
+msgstr "equipment o resources o consumables o runes o souls"
 
 #: app/models/io_utils.py
 #, python-brace-format
@@ -1734,6 +1734,10 @@ msgstr "receta"
 msgid "resources"
 msgstr "recursos"
 
+#: app/models/dofus_types.py
+msgid "runes"
+msgstr "runas"
+
 #: app/views/price_dialogs.py
 msgid "saved"
 msgstr "guardado"
@@ -1753,6 +1757,10 @@ msgstr "muestra esta ayuda y sale"
 #: app/models/professions.py
 msgid "smith"
 msgstr "herrero"
+
+#: app/models/dofus_types.py
+msgid "souls"
+msgstr "almas"
 
 #: app/views/refresh_cli.py
 msgid "suspicious reading (a one-digit price not confirmed by another lot)"

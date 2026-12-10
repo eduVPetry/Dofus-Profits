@@ -1577,10 +1577,10 @@ msgstr "Zielordner (darf noch nicht existieren)"
 msgid "equipment"
 msgstr "Ausrüstung"
 
-#. the three markets as the files write them: keep the three words in English
+#. the markets as the files write them: keep the five words in English
 #: app/models/io_utils.py
-msgid "equipment or resources or consumables"
-msgstr "equipment oder resources oder consumables"
+msgid "equipment or resources or consumables or runes or souls"
+msgstr "equipment oder resources oder consumables oder runes oder souls"
 
 #: app/models/io_utils.py
 #, python-brace-format
@@ -1748,6 +1748,10 @@ msgstr "Rezept"
 msgid "resources"
 msgstr "Ressourcen"
 
+#: app/models/dofus_types.py
+msgid "runes"
+msgstr "Runen"
+
 #: app/views/price_dialogs.py
 msgid "saved"
 msgstr "gespeichert"
@@ -1767,6 +1771,10 @@ msgstr "zeigt diese Hilfe und beendet"
 #: app/models/professions.py
 msgid "smith"
 msgstr "Schmied"
+
+#: app/models/dofus_types.py
+msgid "souls"
+msgstr "Seelen"
 
 #: app/views/refresh_cli.py
 msgid "suspicious reading (a one-digit price not confirmed by another lot)"

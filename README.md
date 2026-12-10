@@ -147,24 +147,24 @@ A damaged data file is explained below the table: the file, the problem and how 
 - **Sale tax:** 2 % of the sell price, rounded up.
   `profit = (sell − tax) − craft cost`; `ROI = profit / cost × 100`.
 - **Craft cost:** the sum of `quantity × price` over the recipe's resources.
-- **Resource and consumable prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used.
+- **Resource, consumable, rune and soul stone prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used.
 - **An unknown price is not zero.** If the sell price, a resource's price or the recipe is missing, the item is shown as **"incomplete calculation"**, with a list of what is missing. No misleading cost, profit or ROI is shown.
   - In option 2, incomplete items are in a separate block ("Incomplete calculation") and stay out of the sorts that depend on the missing value. In the sort by level they appear in their usual place.
   - Items with no known level are in an "Unknown level" block, outside the level filters and sorts.
 - **A failed reading (OCR)** is never saved and never replaces a saved price.
-- **A price under 10 kamas per unit** (resources and consumables): OCR sometimes loses digits ("7.000" read as "7"), so such a price is only accepted if **another lot also gives less than 10 per unit** (a real 6 comes with a ×10 lot near 60). Without that confirmation the reading is **suspicious**: it is not saved, it is not asked for by hand, and the item's calculation is **incomplete** (out of the rankings) until a trusted reading or a typed price. The old price stays in the file but is not used. Under 1 kama per unit, the price counts as 1.
+- **A price under 10 kamas per unit** (resources, consumables, runes and soul stones): OCR sometimes loses digits ("7.000" read as "7"), so such a price is only accepted if **another lot also gives less than 10 per unit** (a real 6 comes with a ×10 lot near 60). Without that confirmation the reading is **suspicious**: it is not saved, it is not asked for by hand, and the item's calculation is **incomplete** (out of the rankings) until a trusted reading or a typed price. The old price stays in the file but is not used. Under 1 kama per unit, the price counts as 1.
 - **Equipment:** the first listing (the cheapest) is used. A one-digit price is treated as a failed reading.
 - **The XP sorts (6 and 7)** only consider items up to 24 levels below your level in the profession.
 
 ## 🚫 Blacklist
 
-Some names cannot be searched for safely at the market. For example, searching for "Iron" also shows "Iron Wand", and the first result may be the wrong item. The prices of the names on the blacklist **are always typed by hand**. It starts as `blacklists` in `config/config.yaml`; add or remove names in **Settings** (option 10, or the window's menu bar), which keeps your list in `config/state.yaml`. There is one list per game language (`pt`, `en`, `fr`, `es`, `de`), each with `resources`, `equipment` and `consumables`, since the names OCR misreads differ by language; for now only Portuguese has names. The name is copied to the clipboard to make the search easier.
+Some names cannot be searched for safely at the market. For example, searching for "Iron" also shows "Iron Wand", and the first result may be the wrong item. The prices of the names on the blacklist **are always typed by hand**. It starts as `blacklists` in `config/config.yaml`; add or remove names in **Settings** (option 10, or the window's menu bar), which keeps your list in `config/state.yaml`. There is one list per game language (`pt`, `en`, `fr`, `es`, `de`), each with `resources`, `equipment`, `consumables`, `runes` and `souls`, since the names OCR misreads differ by language; for now only Portuguese has names. The name is copied to the clipboard to make the search easier.
 
 **Names that two items of the same market share** (a few dozen in each game language, such as the two cloaks called "Caracape", of levels 60 and 94) are typed by hand too, without being on the blacklist: the market's search would show either of them. They are shown with the item's level, so you know which one's price to type.
 
 ## ✏️ Option 4: manual correction
 
-Use option 4 when a saved price is wrong. It reads the price of each given item again, even a recent one, and sends no notifications. The program asks you to open the market for each kind of item (equipment, resources or consumables), as the catalogue says. If a reading fails, the program says so and **keeps the previous price**. As in options 1 and 5, the prices that could not be read are only asked for **after every item of the market has been read**; the program asks whether you want to type them:
+Use option 4 when a saved price is wrong. It reads the price of each given item again, even a recent one, and sends no notifications. The program asks you to open the market for each kind of item (equipment, resources, consumables, runes or souls), as the catalogue says: Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes, are sold in the rune market; soul stones in the soul market. If a reading fails, the program says so and **keeps the previous price**. As in options 1 and 5, the prices that could not be read are only asked for **after every item of the market has been read**; the program asks whether you want to type them:
 - a positive integer is saved;
 - an empty answer keeps the previous price (or leaves the price unknown, if there was none).
 
@@ -321,7 +321,7 @@ pre-commit install     # ruff and mypy before each commit, pytest before each pu
 
 The tests never touch real data: each test runs in a temporary folder (`DOFUS_PROFITS_DATA`), and the run fails if any real file was changed.
 
-**Game captures as tests.** Reading an item (`app/services/auto.py`) is tested with a fake screen, mouse, keyboard and clock. To replay a real reading, copy the `.png` and `.txt` pair saved by `DOFUS_PROFITS_OCR_DEBUG` to the folder of its market: `screenshots/replay/equipment/`, `screenshots/replay/resources/` or `screenshots/replay/consumables/`. `pytest` then runs the whole reading again on the capture, with Tesseract, and checks that it reads what the `.txt` recorded. The `screenshots/` folder is not tracked: the captures show the chat and the character's name.
+**Game captures as tests.** Reading an item (`app/services/auto.py`) is tested with a fake screen, mouse, keyboard and clock. To replay a real reading, copy the `.png` and `.txt` pair saved by `DOFUS_PROFITS_OCR_DEBUG` to the folder of its market: `screenshots/replay/equipment/`, `screenshots/replay/resources/`, `screenshots/replay/consumables/`, `screenshots/replay/runes/` or `screenshots/replay/souls/`. `pytest` then runs the whole reading again on the capture, with Tesseract, and checks that it reads what the `.txt` recorded. The `screenshots/` folder is not tracked: the captures show the chat and the character's name.
 
 ```text
 Dofus-Profits/
