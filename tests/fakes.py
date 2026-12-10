@@ -31,6 +31,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+import isolation  # noqa: F401 (first: it keeps the program away from the real data)
 import pytest
 from babel.messages.catalog import Catalog
 from babel.messages.mofile import write_mo

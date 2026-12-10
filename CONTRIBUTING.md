@@ -65,7 +65,7 @@ python scripts/translations.py  # after changing an interface text: the translat
 
 ## Tests
 
-- **Tests never touch real data.** Each test runs in its own temporary folder (`tests/conftest.py`), and the run fails if anything under the real `data/` or `config/` changed. Keep it that way: never point a test at the repository's own folders.
+- **Tests never touch real data.** Each test runs in its own temporary folder (`tests/conftest.py`; `tests/isolation.py` protects the real data before the first test starts), and the run fails if anything under the real `data/` or `config/` changed. Keep it that way: never point a test at the repository's own folders. A script of your own that tries the program out needs the same: put `import isolation` (or `import fakes`) before the program's imports, or set `DOFUS_PROFITS_DATA`.
 - **The game is faked.** `tests/fakes.py` gives the tests a fake market, a fake desktop and a fake clock, and writes the data files by item name. The window's tests drive the real Qt widgets off-screen.
 - **Real captures**, when you have them, can be replayed through the whole reading path; see the README's development section. They show the player's chat and character, so `screenshots/` is git-ignored. Never commit them.
 - A bug fix comes with a test that fails without it.

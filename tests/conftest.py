@@ -10,6 +10,7 @@ import pytest
 project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
 
+import isolation  # noqa: E402, F401 (first: it keeps the program away from the real data)
 from fakes import TESTS_LANGUAGE  # noqa: E402
 
 from app.models import i18n  # noqa: E402 (needs the project root on the path)

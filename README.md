@@ -300,7 +300,7 @@ python scripts/check_stubs.py  # typings/ vs. the installed libraries
 pre-commit install     # ruff, mypy, deptry, stub check before each commit; pytest before each push
 ```
 
-The tests never touch real data: each test runs in a temporary folder (`DOFUS_PROFITS_DATA`), and the run fails if any real file was changed.
+The tests never touch real data: the data folder (`DOFUS_PROFITS_DATA`) is a temporary one from the moment they load, each test has its own, and the run fails if any real file was changed.
 
 **Game captures as tests.** Reading an item (`app/services/auto.py`) is tested with a fake screen, mouse, keyboard and clock. To replay a real reading, copy the `.png` and `.txt` pair saved by `DOFUS_PROFITS_OCR_DEBUG` to the folder of its market: `screenshots/replay/equipment/`, `screenshots/replay/resources/`, `screenshots/replay/consumables/`, `screenshots/replay/runes/` or `screenshots/replay/souls/`. `pytest` then runs the whole reading again on the capture, with Tesseract, and checks that it reads what the `.txt` recorded. The `screenshots/` folder is not tracked: the captures show the chat and the character's name.
 
