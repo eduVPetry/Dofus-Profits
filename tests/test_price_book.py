@@ -226,3 +226,14 @@ def test_items_without_a_record_are_listed_too_when_asked(tmp_path: Path) -> Non
     assert book.listing(order, by_price=True, also=[3, 4, 1]) == [2, 1, 4, 3]
     assert book.listing(order, by_price=True, reverse=True, also=[3, 4]) == [1, 2, 4, 3]
     assert book.ids() == [1, 2] and path.read_bytes() == before
+
+
+def test_a_price_copied_from_another_book_keeps_the_time_it_was_seen(tmp_path: Path) -> None:
+    book = PriceBook.resources(tmp_path / "resources.json")
+    seen = NOW - timedelta(hours=3)
+
+    book.set_price(FERRO, 120, observed=seen)
+
+    assert book.updated(FERRO) == seen
+    assert not book.is_fresh(FERRO, 2)
+    assert book.updated(OURO) is None  # no record

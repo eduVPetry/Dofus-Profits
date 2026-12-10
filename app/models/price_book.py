@@ -25,6 +25,7 @@ item is incomplete. The next price set for the item removes it.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Final
 
@@ -113,23 +114,29 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         entry = self._entries.get(item_id)
         return entry is not None and SUSPICIOUS_FIELD in entry
 
+    def updated(self, item_id: ItemId) -> datetime | None:
+        """When the stored price was observed; None when there is none (or it is set aside)."""
+        if self.price(item_id) is None:
+            return None
+        return parse_timestamp(self._entries[item_id].get("time_updated"))
+
     def is_fresh(self, item_id: ItemId, threshold_hours: int) -> bool:
         """A price is fresh only if it is known and was observed recently."""
-        if self.price(item_id) is None:
-            return False
-        return is_fresh(parse_timestamp(self._entries[item_id].get("time_updated")), threshold_hours, clock.now())
+        return is_fresh(self.updated(item_id), threshold_hours, clock.now())
 
-    def set_price(self, item_id: ItemId, price: int) -> None:
-        """Store a known price and its time, saved at once; it clears a suspicious mark.
+    def set_price(self, item_id: ItemId, price: int, *, observed: datetime | None = None) -> None:
+        """Store a known price and its time, saved at once; it clears a suspicious mark. ``observed``
+        is when the price was seen, for one copied from another book; by default, now.
         Anything but a positive whole number raises ValueError.
         """
         if known_price(price) is None:
             raise ValueError(f"not a valid price for item {item_id}: {price!r}")
+        when = observed if observed is not None else clock.now()
 
         def change(entries: dict[ItemId, E]) -> bool:
             entry = entries.setdefault(item_id, {})
             self._write_price(entry, price)
-            entry["time_updated"] = clock.now().isoformat()
+            entry["time_updated"] = when.isoformat()
             entry.pop(SUSPICIOUS_FIELD, None)
             return True
 

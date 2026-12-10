@@ -29,6 +29,7 @@ from app.models.config import Thresholds
 from app.models.dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemId
 from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
+from app.models.path_utils import get_game_recipes_path
 from app.models.price_book import PriceBook
 from app.models.profession import Profession
 from app.services import auto, automation
@@ -40,12 +41,13 @@ THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update
 NO_BLACKLISTS: dict[str, list[str]] = {market: [] for market in MARKETS}
 
 # The items' ids in the game
-ESPADA, MACHADO, PAO, FERRO, MADEIRA, RUNA = 1, 2, 3, 11, 12, 13
+ESPADA, MACHADO, PAO, ARCO, FERRO, MADEIRA, RUNA = 1, 2, 3, 4, 11, 12, 13
 MANY = 100  # the first of many resources, "Recurso 00" onwards
 ITEMS: dict[ItemId, GameItem] = {
     ESPADA: {"name": "Espada", "market": "equipment", "level": 10},
     MACHADO: {"name": "Machado", "market": "equipment", "level": 20},
     PAO: {"name": "Pão", "market": "consumables", "level": 1},
+    ARCO: {"name": "Arco", "market": "equipment", "level": 30},
     FERRO: {"name": "Ferro", "market": "resources", "level": 1},
     MADEIRA: {"name": "Madeira", "market": "resources", "level": 1},
     RUNA: {"name": "Runa Pa", "market": "runes", "level": 1},
@@ -408,6 +410,162 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
     assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read."
+
+
+# ---------------------------------------------------------------- items whose recipe holds another item
+def _trophies(folder: Path) -> Profession:
+    """A profession whose items need one another, as trophies do: a Machado needs an Espada, an Arco a
+    Machado. Its prices are those of the files in ``folder``, if any."""
+    recipes: dict[ItemId, IdRecipeEntry] = {
+        ESPADA: {"recipe": {FERRO: 2}},
+        MACHADO: {"recipe": {ESPADA: 1, MADEIRA: 1}},
+        ARCO: {"recipe": {MACHADO: 1, FERRO: 1}},
+    }
+    return Profession(
+        name="artificer",
+        items=PriceBook.items(folder / "artificer.json"),
+        recipes=recipes,
+        resources=PriceBook.resources(folder / "resources.json"),
+        catalogue=CATALOGUE,
+        recipes_path=folder / "recipes.json",
+    )
+
+
+@pytest.fixture
+def trophies(tmp_path: Path) -> Profession:
+    """The trophy-like profession, with no price stored yet."""
+    return _trophies(tmp_path)
+
+
+TROPHY_MARKET: dict[str, int | Reading] = {"Espada": 300, "Machado": 900, "Arco": 2000, "Ferro": 100, "Madeira": 10}
+
+
+def test_an_ingredient_that_is_one_of_the_items_is_read_once_and_priced_as_a_resource_too(
+    trophies: Profession,
+) -> None:
+    fake = FakeUpdateIO(TROPHY_MARKET)
+
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert fake.steps == [
+        Stage.ITEMS,
+        ("market", "equipment"),
+        ("read", "equipment", "Espada"),  # once, as an item
+        ("read", "equipment", "Machado"),
+        Stage.INGREDIENTS,
+        ("market", "resources"),
+        ("read", "resources", "Ferro"),
+        ("read", "resources", "Madeira"),
+    ]
+    assert trophies.resources.price(ESPADA) == 300 and trophies.resources.updated(ESPADA) == NOW
+    assert trophies.resources.price(MACHADO) == 900  # Arco's ingredient, though Arco was not chosen
+    assert trophies.valuation(MACHADO).craft_cost == 210  # Espada crafted for 200 rather than bought for 300
+
+
+def test_ingredients_sold_in_the_items_market_are_read_while_it_is_open(trophies: Profession) -> None:
+    fake = FakeUpdateIO(TROPHY_MARKET)
+
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert fake.steps == [
+        Stage.ITEMS,
+        ("market", "equipment"),  # opened once
+        ("read", "equipment", "Arco"),
+        Stage.INGREDIENTS,
+        ("read", "equipment", "Espada"),  # Machado's own ingredient: crafting it is compared with buying it
+        ("read", "equipment", "Machado"),
+        ("market", "resources"),
+        ("read", "resources", "Ferro"),
+        ("read", "resources", "Madeira"),
+    ]
+    assert (trophies.resources.price(ESPADA), trophies.resources.price(MACHADO)) == (300, 900)
+    assert trophies.items.price(ESPADA) is None  # a buy price only: Espada was not chosen
+
+
+def test_one_offer_types_the_items_and_ingredients_a_market_could_not_read(trophies: Profession) -> None:
+    fake = FakeUpdateIO({"Machado": 900, "Ferro": 100, "Madeira": 10}, typed=[2000, 300])
+
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert fake.steps[: fake.steps.index(("market", "resources"))] == [
+        Stage.ITEMS,
+        ("market", "equipment"),
+        ("read", "equipment", "Arco"),
+        Stage.INGREDIENTS,
+        ("read", "equipment", "Espada"),
+        ("read", "equipment", "Machado"),
+        ("offer", "equipment"),  # once for the market
+        ("typed", "Arco"),
+        ("typed", "Espada"),
+    ]
+    assert (trophies.items.price(ARCO), trophies.resources.price(ESPADA)) == (2000, 300)
+
+
+@pytest.mark.usefixtures("notify_every_reading")
+def test_the_notification_counts_the_items_and_ingredients_read_in_one_market(trophies: Profession) -> None:
+    fake = FakeUpdateIO(TROPHY_MARKET)
+
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert _notifications(fake)[0] == Notification(
+        subject="Artificer: craftable equipment and ingredients read, waiting for you",
+        text="Craftable equipment and ingredients (artificer): 3 prices read.\n"
+        "Waiting for you to open the resources market in the game.",
+        waiting=True,
+    )
+
+
+def test_a_suspicious_item_sets_its_price_as_an_ingredient_aside(trophies: Profession) -> None:
+    trophies.resources.set_price(ESPADA, 250)
+    fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": SUSPICIOUS})
+
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert trophies.resources.is_suspicious(ESPADA) and trophies.resources.price(ESPADA) is None
+
+
+def test_an_item_left_without_a_price_keeps_its_price_as_an_ingredient(trophies: Profession) -> None:
+    trophies.resources.set_price(ESPADA, 250)
+    fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": NOT_FOUND}, accept_manual=False)
+
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert trophies.resources.price(ESPADA) == 250
+
+
+@pytest.mark.parametrize("resource_seen, copied", [(0.5, False), (1.5, True)])
+def test_a_kept_item_price_replaces_only_an_older_price_as_an_ingredient(
+    tmp_path: Path, resource_seen: float, copied: bool
+) -> None:
+    save_by_id({ESPADA: {"sell_price": 300, "time_updated": _ago(1)}}, tmp_path / "artificer.json")  # recent: kept
+    save_by_id({ESPADA: {"price": 250, "time_updated": _ago(resource_seen)}}, tmp_path / "resources.json")
+    data = _trophies(tmp_path)
+
+    update_profits(
+        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=FakeUpdateIO(TROPHY_MARKET).io()
+    )
+
+    assert data.resources.price(ESPADA) == (300 if copied else 250)
+    assert data.resources.updated(ESPADA) == NOW - timedelta(hours=1 if copied else resource_seen)
+
+
+def test_rereading_an_item_that_is_an_ingredient_prices_it_as_a_resource_too(trophies: Profession) -> None:
+    fake = FakeUpdateIO(TROPHY_MARKET)
+
+    update_items(trophies, [ESPADA, ARCO], blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert trophies.resources.price(ESPADA) == 300
+    assert trophies.resources.price(ARCO) is None  # no recipe uses it
+
+
+def test_an_item_another_professions_recipe_uses_is_priced_as_a_resource_too(trophies: Profession) -> None:
+    # A tailor's recipe uses the Arco, which no recipe of the trophies' profession does
+    save_by_id({PAO: {"recipe": {ARCO: 1}}}, get_game_recipes_path("tailor"))
+    fake = FakeUpdateIO(TROPHY_MARKET)
+
+    update_items(trophies, [ARCO], blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert trophies.resources.price(ARCO) == 2000  # the server's resource prices serve the tailor's recipes
 
 
 # ---------------------------------------------------------------- rereading items and resources

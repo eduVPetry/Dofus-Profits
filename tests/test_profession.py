@@ -258,6 +258,7 @@ def test_all_professions_save_each_price_in_its_own_professions_file() -> None:
     assert set(smith) == {str(ESPADA), str(MACHADO), str(FACA)} and set(tailor) == {str(ARCO)}
     assert smith[str(ESPADA)]["sell_price"] == 1200 and tailor[str(ARCO)]["sell_price"] == 600
     assert data.items.is_suspicious(FACA) and data.items.is_fresh(ARCO, 24)
+    assert data.items.updated(ARCO) is not None and data.items.updated(MARTELO) is None
     with pytest.raises(ValueError, match="no profession"):
         data.items.set_price(MARTELO, 10)
 
@@ -276,3 +277,99 @@ def test_all_professions_save_a_recipe_with_its_own_profession() -> None:
 def test_no_profession_cannot_be_combined() -> None:
     with pytest.raises(ValueError, match="no profession"):
         AllProfessions([])
+
+
+# ---------------------------------------------------------------- ingredients the profession crafts too
+# A trophy's recipe holds the lesser trophy, crafted by the same profession: Machado (a "Locker") needs
+# an Espada (a "Minor Locker"), and Martelo (a "Major Locker") needs a Machado
+CHAIN = {
+    ESPADA: {"recipe": {FERRO: 2}},
+    MACHADO: {"recipe": {ESPADA: 1, MADEIRA: 1}},
+    MARTELO: {"recipe": {MACHADO: 1, COURO: 1}},
+}
+
+
+def test_an_ingredient_cheaper_to_craft_is_counted_at_its_craft_cost() -> None:
+    data = _setup(
+        CHAIN, {MACHADO: {"sell_price": 1000}}, {ESPADA: {"price": 500}, FERRO: {"price": 100}, MADEIRA: {"price": 10}}
+    )
+
+    valuation = data.valuation(MACHADO)
+
+    assert valuation.craft_cost == 210  # Espada crafted for 200 rather than bought for 500, plus Madeira
+    assert valuation.crafted_ingredients == ("Espada",)
+
+
+def test_an_ingredient_cheaper_to_buy_is_counted_at_its_price() -> None:
+    data = _setup(CHAIN, {}, {ESPADA: {"price": 150}, FERRO: {"price": 100}, MADEIRA: {"price": 10}})
+
+    valuation = data.valuation(MACHADO)
+
+    assert valuation.craft_cost == 160 and valuation.crafted_ingredients == ()
+
+
+def test_a_tie_between_buying_and_crafting_buys() -> None:
+    data = _setup(CHAIN, {}, {ESPADA: {"price": 200}, FERRO: {"price": 100}, MADEIRA: {"price": 10}})
+    assert data.valuation(MACHADO).crafted_ingredients == ()
+
+
+def test_an_ingredient_without_a_price_is_crafted_and_one_without_a_complete_recipe_bought() -> None:
+    crafted = _setup(CHAIN, {}, {FERRO: {"price": 100}, MADEIRA: {"price": 10}})
+    bought = _setup(CHAIN, {}, {ESPADA: {"price": 500}, MADEIRA: {"price": 10}})  # Ferro unknown
+    neither = _setup(CHAIN, {}, {MADEIRA: {"price": 10}})
+
+    assert crafted.valuation(MACHADO).craft_cost == 210
+    assert bought.valuation(MACHADO).craft_cost == 510
+    assert neither.valuation(MACHADO).missing_ingredients == ("Espada",)  # the ingredient, not Ferro
+
+
+def test_crafting_goes_down_every_level_of_the_recipes() -> None:
+    data = _setup(
+        CHAIN,
+        {},
+        {
+            MACHADO: {"price": 900},
+            ESPADA: {"price": 500},
+            FERRO: {"price": 100},
+            MADEIRA: {"price": 10},
+            COURO: {"price": 5},
+        },
+    )
+
+    valuation = data.valuation(MARTELO)
+
+    assert valuation.craft_cost == 215  # Machado crafted for 210, itself with a crafted Espada, plus Couro
+    assert valuation.crafted_ingredients == ("Machado",)
+
+
+def test_a_loop_in_the_recipes_buys_the_item_already_being_valued() -> None:
+    # Espada needs a Machado, which needs an Espada: crafting the Espada again would never end
+    data = _setup(
+        {ESPADA: {"recipe": {MACHADO: 1}}, MACHADO: {"recipe": {ESPADA: 1, FERRO: 1}}},
+        {},
+        {ESPADA: {"price": 50}, MACHADO: {"price": 1000}, FERRO: {"price": 10}},
+    )
+
+    assert data.valuation(ESPADA).craft_cost == 60  # Machado crafted from a bought Espada and Ferro
+
+
+def test_the_ingredients_of_an_ingredient_the_profession_crafts_are_needed_too() -> None:
+    data = _setup(CHAIN)
+
+    assert data.ingredients([MARTELO]) == {MACHADO, COURO, ESPADA, MADEIRA, FERRO}
+    assert data.ingredients([ESPADA]) == {FERRO}
+    assert data.used_as_ingredients() == {FERRO, ESPADA, MADEIRA, MACHADO, COURO}
+
+
+def test_a_resource_price_serves_every_recipe_of_every_profession_on_the_server() -> None:
+    smith = _setup({ESPADA: {"recipe": {FERRO: 2}}, MACHADO: {"recipe": {FERRO: 3}}})
+    _write(get_game_recipes_path("tailor"), {ARCO: {"recipe": {FERRO: 1, MADEIRA: 1}}})
+    smith.resources.set_price(FERRO, 10)  # once, from the smith
+    smith.resources.set_price(MADEIRA, 1)
+
+    tailor = Profession.load(SERVER, "tailor", smith.catalogue)
+    both = AllProfessions([smith, tailor])
+
+    assert (smith.valuation(ESPADA).craft_cost, smith.valuation(MACHADO).craft_cost) == (20, 30)
+    assert tailor.valuation(ARCO).craft_cost == 11
+    assert [both.valuation(item).craft_cost for item in (ESPADA, MACHADO, ARCO)] == [20, 30, 11]

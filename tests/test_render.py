@@ -115,3 +115,12 @@ def test_unknown_level_items_come_last_in_their_own_block() -> None:
     assert (
         s.index("[a]") < s.index("Incomplete calculation") < s.index("[b]") < s.index("Unknown level") < s.index("[c]")
     )
+
+
+def test_ingredients_counted_as_crafted_are_named_under_the_craft_cost() -> None:
+    v = Valuation(sell_price=2000, craft_cost=500, crafted_ingredients=("Minor Locker",))
+
+    lines = _plain(render_item("Locker", 100, v)).splitlines()
+
+    assert lines[2:4] == ["Craft cost: 500", "Crafting, not buying: [Minor Locker]"]
+    assert "Crafting" not in render_item("Espada", 10, Valuation(sell_price=2000, craft_cost=500))

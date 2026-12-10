@@ -406,6 +406,11 @@ msgstr "Herstellungskosten/EP"
 msgid "Craft cost: {price}"
 msgstr "Herstellungskosten: {price}"
 
+#: app/views/render.py
+#, python-brace-format
+msgid "Crafting, not buying: {ingredients}"
+msgstr "Hergestellt, nicht gekauft: {ingredients}"
+
 #: app/views/terminal_options.py
 msgid "Each resource of the recipe must be an item of the catalogue, only once. Enter the resources again."
 msgstr "Jede Ressource des Rezepts muss ein Gegenstand des Katalogs sein, und nur einmal. Geben Sie die Ressourcen erneut ein."
@@ -1563,6 +1568,11 @@ msgstr "Inhalt mit unerwarteter Struktur: {detail}"
 #, python-brace-format
 msgid "craftable {market}"
 msgstr "herstellbare {market}"
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "craftable {market} and ingredients"
+msgstr "herstellbare {market} und Zutaten"
 
 #: app/views/price_dialogs.py
 #, python-brace-format

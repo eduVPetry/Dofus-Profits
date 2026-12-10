@@ -64,6 +64,8 @@ from app.models.path_utils import (
     get_state_path,
 )
 from app.models.price_book import PriceBook
+from app.models.pricing import Valuation
+from app.models.profession import Ranking, Row
 from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS
 from app.services import clipboard
@@ -71,7 +73,7 @@ from app.services.game_api import ApiError
 from app.views import terminal_options
 from app.views import window as window_module
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
-from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
+from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.window import RankingWindow, program_icon
@@ -833,12 +835,7 @@ def test_an_item_in_a_set_names_it_when_pointed_at(qt: QApplication, app: App) -
 
 def _rows(window: RankingWindow) -> list[QTreeWidgetItem]:
     """Every item's row, in every group."""
-    rows: list[QTreeWidgetItem] = []
-    for i in range(window.table.topLevelItemCount()):
-        header = window.table.topLevelItem(i)
-        assert header is not None
-        rows += [child for j in range(header.childCount()) if (child := header.child(j)) is not None]
-    return rows
+    return _table_rows(window.table)
 
 
 def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: App) -> None:
@@ -2047,3 +2044,24 @@ def test_the_dialogs_restore_defaults_puts_config_yamls_back_in_the_fields(qt: Q
 
     assert dialog.thresholds == Thresholds(12, 2, 24) and dialog.blacklist == Blacklists(resources=["Ferro"])
     assert app.config.thresholds == Thresholds(1, 1, 100)  # nothing saved before Save
+
+
+def test_a_craft_cost_with_crafted_ingredients_is_marked_and_names_them_when_pointed_at(qt: QApplication) -> None:
+    table = RankingTable()
+    crafted = Valuation(sell_price=2000, craft_cost=500, crafted_ingredients=("Minor Locker",))
+    bought = Valuation(sell_price=2000, craft_cost=500)
+
+    table.fill(Ranking([Row(1, "Locker", 100, crafted), Row(2, "Espada", 10, bought)], [], []), turned=False)
+
+    cells = {row.text(NAME): (row.text(COST), row.toolTip(COST)) for row in _table_rows(table)}
+    assert cells == {"[Locker]": ("500 ⚒", "Crafting, not buying: [Minor Locker]"), "[Espada]": ("500", "")}
+
+
+def _table_rows(table: RankingTable) -> list[QTreeWidgetItem]:
+    """Every item's row of ``table``, in every group."""
+    rows: list[QTreeWidgetItem] = []
+    for i in range(table.topLevelItemCount()):
+        header = table.topLevelItem(i)
+        assert header is not None
+        rows += [child for j in range(header.childCount()) if (child := header.child(j)) is not None]
+    return rows

@@ -4,6 +4,8 @@
   *incomplete*: it lists what is missing and has no craft cost, profit or ROI that
   could be mistaken for a real result.
 * Only a positive integer is a price. A 0, a negative OCR sentinel or a wrong type are all "unknown".
+* A craftable ingredient costs the cheaper of its price and its own craft cost (worked out by
+  ``Profession``); the valuation names the ingredients counted at their craft cost.
 * Profit is computed on net revenue: the sale price minus the market's 2 % sale tax,
   rounded *up* to a whole kama, so profit is never overstated. The tax does not apply
   to the ingredients' purchase cost.
@@ -11,7 +13,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -62,6 +64,7 @@ class Valuation:
     craft_cost: int | None
     missing_ingredients: tuple[str, ...] = ()
     recipe_unknown: bool = False
+    crafted_ingredients: tuple[str, ...] = ()  # counted at their own craft cost, cheaper than buying them
 
     @property
     def complete(self) -> bool:
@@ -95,9 +98,11 @@ def value_item[K](
     sell_price: int | None,
     *,
     name: Callable[[K], str] = str,
+    crafted: Collection[K] = (),
 ) -> Valuation:
     """Value one item from its recipe (ingredient -> quantity), ingredient prices and sale price.
-    ``name`` is how an ingredient whose price is missing is shown (an item id, by its name).
+    ``name`` is how an ingredient is shown (an item id, by its name). ``crafted`` are the
+    ingredients whose price is their own craft cost rather than what they are bought for.
 
     An absent or empty recipe means the craft cost is unknown.
     """
@@ -110,4 +115,5 @@ def value_item[K](
         return Valuation(sell_price=sell_price, craft_cost=None, missing_ingredients=missing)
 
     craft_cost = sum(qty * price for ingredient, qty in recipe.items() if (price := prices[ingredient]) is not None)
-    return Valuation(sell_price=sell_price, craft_cost=craft_cost)
+    made = tuple(sorted(name(ingredient) for ingredient in recipe if ingredient in crafted))
+    return Valuation(sell_price=sell_price, craft_cost=craft_cost, crafted_ingredients=made)

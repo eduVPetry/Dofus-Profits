@@ -143,3 +143,15 @@ def test_unknown_recipe_makes_valuation_incomplete(recipe: dict[str, int] | None
 def test_zero_craft_cost_keeps_previous_roi_guard() -> None:
     v = Valuation(sell_price=100, craft_cost=0)
     assert v.roi == 0.0
+
+
+def test_ingredients_counted_at_their_craft_cost_are_named() -> None:
+    v = value_item({"Ferro": 1, "Madeira": 2}, PRICES.get, sell_price=1000, crafted={"Ferro", "Prata"})
+
+    assert v.craft_cost == 400
+    assert v.crafted_ingredients == ("Ferro",)  # only those of the recipe
+
+
+def test_an_incomplete_valuation_names_no_crafted_ingredient() -> None:
+    v = value_item({"Ferro": 1, "Prata": 1}, PRICES.get, sell_price=1000, crafted={"Ferro"})
+    assert v.craft_cost is None and v.crafted_ingredients == ()

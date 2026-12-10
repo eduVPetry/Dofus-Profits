@@ -95,7 +95,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `settings.py` | The thresholds and the game language's blacklist the player sets, for both interfaces: `change_settings` (both at once), `change_thresholds`, `add_to_blacklist` (the name as the catalogue writes it: `blacklisted_name`), `remove_from_blacklist`, `restore_default_settings`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`, for both interfaces: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
-| `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The interface supplies `UpdateIO` |
+| `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The interface supplies `UpdateIO` |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
 
 **views**
@@ -153,14 +153,14 @@ The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.p
 Options 1, 4 and 5 share one path, whichever interface starts them:
 
 1. The interface calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) with an `UpdateIO`. This is how the steps ask questions and show messages without knowing which interface they are in. `terminal_update.update_io` builds it for the terminal, and `PriceUpdate` builds it for the window.
-2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls. For each market, `update_market` tells the player which market to open and waits until it is ready.
+2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls. For each market, `visit_market` tells the player which market to open and waits until it is ready. Option 1 opens each market once: first the markets of the items, where it reads the items and then the ingredients sold there too (a trophy's lesser trophy), then the markets of the other ingredients. An ingredient that is one of the items is read once, as an item. The price of every item read that some profession's recipe uses is copied to the server's resource prices (the market's lowest price is both), which every profession's recipes share. Option 4 copies it the same way.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the items, by name, then level:
    - **Recent prices** are kept, in option 1 only.
    - **Blacklisted names, and names another item of the same market has** (`typed_by_hand`), are left for the player to type: the market's search could open the other item. They are asked by the item's label, so the level tells them apart.
    - **Every other item** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`, searched by its name. Each price is saved the moment it is known.
    - **With reading off**, no session is opened and the whole market is typed.
 4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The terminal prints the events (`views/refresh_cli.py`), and the window writes them to its log (`views/update_log.py`) and progress bar.
-5. Names that could not be read are offered for typing at the end, once the whole market is done, so the player can leave the program reading and come back to it. A price update (option 1) also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
+5. Names that could not be read are offered for typing at the end, once the whole market is done (items and ingredients in one offer), so the player can leave the program reading and come back to it. A price update (option 1) also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
 
 In the window, the update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Stop** stops the update at the next step.
 
@@ -169,6 +169,7 @@ In the window, the update runs in a background thread. Every question to the pla
 The full list, as the player sees it, is in the README's *Pricing rules*. The ones that shape the code:
 
 - **An unknown price is `None`, never 0.** An item missing its sell price, an ingredient's price or its recipe is *incomplete*. It lists what is missing, shows no cost, profit or ROI, and stays out of the sorts that need the missing value.
+- **A craftable ingredient costs the cheaper of buying and crafting it** (`Profession.valuation`), worked out down every level of the recipes; a tie buys it. Either alone counts when the other is unknown. A recipe that leads back to the item being valued buys it there. `Valuation.crafted_ingredients` names those counted as crafted. So that the comparison can be made, `Profession.ingredients` also gives the ingredients of the ingredients the profession crafts.
 - **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
 - **Resources, consumables, runes and soul stones are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read.
 - **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. Otherwise the reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
@@ -226,7 +227,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Recipe | The ingredients and quantities that craft an item |
 | Lot | Resources, consumables, runes and soul stones are sold in lots of 1, 10, 100 or 1000 |
 | Sell price | The cheapest offer for an item in the market |
-| Craft cost | The sum of each ingredient's unit price × quantity |
+| Craft cost | The sum of each ingredient's unit cost × quantity: its price, or its own craft cost when the profession crafts it for less |
 | Net revenue | Sell price minus the 2 % sale tax |
 | Profit, ROI | Net revenue − craft cost; profit ÷ craft cost |
 | Incomplete | An item whose profit cannot be computed, with the list of what is missing |
