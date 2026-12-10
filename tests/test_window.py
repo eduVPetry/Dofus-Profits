@@ -64,6 +64,7 @@ from app.models.path_utils import (
     get_state_path,
 )
 from app.models.price_book import PriceBook
+from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS
 from app.services import clipboard
 from app.services.game_api import ApiError
@@ -468,6 +469,26 @@ def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: Ap
 
     window.server.setCurrentIndex(1)  # nothing stored for that server yet
     assert window.table.shown() == {}
+
+
+def test_all_professions_ranks_every_professions_items_together(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    window.every_item.setChecked(False)  # only the items with a price
+
+    window.profession.setCurrentIndex(window.profession.findData(ALL_PROFESSIONS))
+
+    assert window.profession.currentText() == "All professions"
+    shown = window.table.shown()
+    assert "Chapéu" in shown[RANKED] and "A" in shown[RANKED]  # the tailor's and the smith's
+    assert shown[INCOMPLETE] == ["E"]
+
+
+def test_all_professions_is_offered_only_with_more_than_one(qt: QApplication, app: App) -> None:
+    app.config.professions = ["smith"]
+
+    window = _window(app)
+
+    assert window.profession.findData(ALL_PROFESSIONS) == -1
 
 
 def test_reload_reads_prices_changed_elsewhere(qt: QApplication, app: App) -> None:

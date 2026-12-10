@@ -1193,6 +1193,11 @@ msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
+msgid "There are no items of level {0}-{1} in any profession."
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
 msgid "There are no {0} items of level {1}-{2}."
 msgstr ""
 
@@ -1252,6 +1257,11 @@ msgstr ""
 #: app/views/window.py
 #, python-brace-format
 msgid "Update the buy prices of {0} listed resource(s)?"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
 msgstr ""
 
 #: app/views/window.py
@@ -1391,6 +1401,10 @@ msgstr ""
 
 #: app/models/professions.py
 msgid "alchemist"
+msgstr ""
+
+#: app/models/professions.py
+msgid "all professions"
 msgstr ""
 
 #: app/controllers/updates.py
@@ -1762,6 +1776,11 @@ msgstr ""
 #: app/controllers/window_update.py
 #, python-brace-format
 msgid "{0} market."
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr ""
 
 #: app/views/window.py
