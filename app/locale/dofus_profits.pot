@@ -1453,6 +1453,10 @@ msgstr ""
 msgid "the search found no item"
 msgstr ""
 
+#: app/services/https.py
+msgid "the server redirected to an unencrypted address"
+msgstr ""
+
 #: app/services/automation.py
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr ""

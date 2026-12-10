@@ -65,7 +65,7 @@ def _wait_after(last: datetime | None, wait: timedelta) -> timedelta:
     the computer's clock was set back."""
     if last is None:
         return timedelta(0)
-    left = last + wait - clock.now()
+    left = wait - (clock.now() - last)  # never last + wait: past the year 9999 it would overflow
     return max(timedelta(0), min(wait, left))
 
 

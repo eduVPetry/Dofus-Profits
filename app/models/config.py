@@ -134,7 +134,7 @@ def _read_yaml_mapping(path: Path, *, required: bool) -> dict[str, Any] | None:
         raise DataFileReadError(path, _("configuration file not found")) from exc
     except UnicodeDecodeError as exc:
         raise CorruptDataFileError(path, _("the file is not in UTF-8 ({reason})").format(reason=exc.reason)) from exc
-    except YAMLError as exc:
+    except (YAMLError, ValueError) as exc:  # ValueError: one it cannot convert, as a 13th month
         raise CorruptDataFileError(path, _("Invalid YAML ({error})").format(error=exc)) from exc
     except OSError as exc:
         raise DataFileReadError(path, _("the file could not be read ({error})").format(error=exc)) from exc
@@ -173,17 +173,18 @@ def _text_list(
 
 
 def _timestamp(raw: dict[str, Any], key: str, problems: list[str]) -> datetime | None:
-    """The time under ``key`` (ISO text or a YAML date), or None when unset; a wrong value is added to ``problems``."""
+    """The time under ``key`` (ISO text or a YAML date), or None when unset; a wrong value is added to ``problems``.
+    A time with a time zone is converted to the computer's, without one, as the program's clock tells it."""
     value = raw.get(key)
     if value is None or value == "":
         return None
-    if isinstance(value, datetime):  # an unquoted ISO date is already parsed by YAML itself
-        return value
-    if isinstance(value, str):
-        try:
-            return datetime.fromisoformat(value)
-        except ValueError:
-            pass
+    try:
+        # An unquoted ISO date is already parsed by YAML itself
+        time = datetime.fromisoformat(value) if isinstance(value, str) else value
+        if isinstance(time, datetime):
+            return time if time.tzinfo is None else time.astimezone().replace(tzinfo=None)
+    except ValueError, OverflowError:  # OverflowError: too near the first or last year to convert
+        pass
     problems.append(_("'{key}' must be an ISO 8601 date (e.g. 2026-12-07T12:00:00)").format(key=key))
     return None
 
@@ -198,9 +199,9 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     if not isinstance(value, dict):
         problems.append(_("'thresholds' must be a mapping with {keys}").format(keys=", ".join(_THRESHOLD_KEYS)))
         return Thresholds(0, 0, 0)
-    unknown = sorted(set(value) - set(_THRESHOLD_KEYS))
+    unknown = sorted(set(map(str, value)) - set(_THRESHOLD_KEYS))
     if unknown:
-        problems.append(_("'thresholds' has unknown keys: {keys}").format(keys=", ".join(map(str, unknown))))
+        problems.append(_("'thresholds' has unknown keys: {keys}").format(keys=", ".join(unknown)))
     hours: list[int] = []
     for key in _THRESHOLD_KEYS:
         v = value.get(key)
@@ -259,10 +260,25 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
     return lists
 
 
+def _server_names(value: object, problems: list[str]) -> list[str]:
+    """The server names listed in ``value``, each fit to name a folder (``server_name``); a wrong
+    value is added to ``problems``."""
+    names: list[str] = []
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        try:
+            names = [server_name(v) for v in value]
+        except ServerRefused:
+            names = []
+    if not names or len(set(names)) != len(names):
+        problems.append(_("'servers' must be a non-empty list of different server names"))
+        return []
+    return names
+
+
 def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
     """The settings of config.yaml, every problem in it reported at once."""
     problems: list[str] = []
-    servers = _text_list(raw, "servers", problems, required=True)
+    servers = _server_names(raw.get("servers"), problems)
     professions = _text_list(raw, "professions", problems, required=True)
     unknown = [p for p in professions if p not in PROFESSION_TO_ITEM_TYPE]  # the professions the code knows
     if unknown:
@@ -323,16 +339,7 @@ def _servers(state: dict[str, Any], problems: list[str]) -> list[str] | None:
     value = state.get("servers")
     if value is None:
         return None
-    names: list[str] = []
-    if isinstance(value, list) and value and all(isinstance(v, str) for v in value):
-        try:
-            names = [server_name(v) for v in value]
-        except ServerRefused:
-            names = []
-    if not names or len(set(names)) != len(names):
-        problems.append(_("'servers' must be a non-empty list of different server names"))
-        return None
-    return names
+    return _server_names(value, problems)
 
 
 def load_config() -> Config:
@@ -361,7 +368,7 @@ def load_config() -> Config:
     game_language = _language(state, "game_language", problems)
     servers = _servers(state, problems)
     interface_language = state.get("interface_language", DEFAULT_LANGUAGE)
-    if interface_language not in LANGUAGES:
+    if not isinstance(interface_language, str) or interface_language not in LANGUAGES:
         problems.append(
             _("'interface_language' must be one of these languages: {languages}").format(languages=", ".join(LANGUAGES))
         )

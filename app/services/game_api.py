@@ -8,10 +8,14 @@ on disk as they were.
 
 from __future__ import annotations
 
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.connectionpool import ConnectionPool
+from urllib3.exceptions import MaxRetryError, ResponseError
+from urllib3.response import BaseHTTPResponse
 from urllib3.util.retry import Retry
 
 from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId
@@ -20,6 +24,7 @@ from ..models.io_utils import save_by_id
 from ..models.languages import DEFAULT_LANGUAGE, LANGUAGES
 from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
+from .https import HttpsSession
 
 API = "https://api.dofusdu.de/dofus3/v1"
 
@@ -82,21 +87,46 @@ class ApiError(Exception):
     """The API refresh failed or returned unusable data. Nothing was written, so the local copy stays usable."""
 
 
+# The longest wait a busy API may ask for before a request is tried again. The window is locked,
+# and cannot close, until the download ends
+RETRY_AFTER_MAX_SECONDS = 10
+
+
+class BoundedRetry(Retry):
+    """Retries that honour the server's ``Retry-After`` up to ``RETRY_AFTER_MAX_SECONDS``. Asked to
+    wait longer, they give up at once: trying sooner than asked would only add to the API's load."""
+
+    def increment(
+        self,
+        method: str | None = None,
+        url: str | None = None,
+        response: BaseHTTPResponse | None = None,
+        error: Exception | None = None,
+        _pool: ConnectionPool | None = None,
+        _stacktrace: TracebackType | None = None,
+    ) -> Self:
+        """The retries left after a failed request; raises ``MaxRetryError`` to stop retrying."""
+        if response is not None and _pool is not None:
+            wait = self.get_retry_after(response)
+            if wait is not None and wait > RETRY_AFTER_MAX_SECONDS:
+                reason = ResponseError(ResponseError.SPECIFIC_ERROR.format(status_code=response.status))
+                raise MaxRetryError(_pool, url or "", reason)
+        return super().increment(method, url, response, error, _pool, _stacktrace)
+
+
 def make_session() -> requests.Session:
-    """Create a requests session with retry/backoff."""
-    session = requests.Session()
+    """Create an HTTPS-only requests session with retry/backoff."""
+    session = HttpsSession()
     session.headers.update(HEADERS)
 
-    retry = Retry(
+    retry = BoundedRetry(
         total=5,
         backoff_factor=0.5,
         status_forcelist=(429, 500, 502, 503, 504),
         allowed_methods=frozenset(["GET"]),
         raise_on_status=False,
     )
-    adapter = HTTPAdapter(max_retries=retry)
-    session.mount("http://", adapter)
-    session.mount("https://", adapter)
+    session.mount("https://", HTTPAdapter(max_retries=retry))
     return session
 
 

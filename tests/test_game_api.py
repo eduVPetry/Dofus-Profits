@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -67,6 +71,49 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
 def test_make_session_sets_headers() -> None:
     s = game_api.make_session()
     assert s.headers["accept"] == "application/json"
+
+
+@contextmanager
+def _busy_api(retry_after: str) -> Iterator[tuple[str, list[str]]]:
+    """A server on this computer that always answers 429; its address, and the paths asked of it."""
+    asked: list[str] = []
+
+    class Busy(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append(self.path)
+            self.send_response(429)
+            self.send_header("Retry-After", retry_after)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args: object) -> None:
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Busy) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{server.server_port}", asked
+        server.shutdown()
+
+
+@pytest.mark.parametrize(
+    "retry_after, waits", [("3600", []), ("11", []), ("10", [10] * 5)], ids=["an-hour", "too-long", "short-enough"]
+)
+def test_a_busy_api_is_waited_for_only_briefly(
+    monkeypatch: pytest.MonkeyPatch, retry_after: str, waits: list[int]
+) -> None:
+    # The window cannot close during the download: an hour's wait would keep it open for that long
+    slept: list[float] = []
+    monkeypatch.setattr("urllib3.util.retry.time.sleep", slept.append)
+    session = game_api.make_session()
+    session.trust_env = False  # no proxy
+    session.mount("http://", session.get_adapter(game_api.API))  # the local server has no HTTPS
+
+    with _busy_api(retry_after) as (address, asked):
+        with pytest.raises(requests.RequestException):
+            game_api.fetch_json(session, address, {})
+
+    assert slept == waits
+    assert len(asked) == len(waits) + 1  # asked to wait longer, it gives up at once
 
 
 # ---------------------------------------------------------------- keyed by the game's item id

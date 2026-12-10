@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -114,11 +114,15 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
     "old, new, message",
     [
         ("servers:\n  - talkasha\n  - rafal\n", "servers: []\n", "'servers' must be a non-empty list"),
+        ("  - rafal\n", "  - ../../outside\n", "'servers' must be a non-empty list of different server names"),
+        ("  - rafal\n", "  - /tmp/outside\n", "'servers' must be a non-empty list of different server names"),
+        ("  - rafal\n", "  - Talkasha\n", "'servers' must be a non-empty list of different server names"),
         ("  - smith\n", "  - smith\n  - goldsmith\n", "professions without known recipes: goldsmith"),
         ("  api_update_hours: 12\n", "", "'thresholds.api_update_hours' must be"),
         ("  item_update_hours: 12", "  item_update_hours: doze", "'thresholds.item_update_hours' must be"),
         ("  item_update_hours: 12", "  item_update_hours: 0", "'thresholds.item_update_hours' must be"),
         ("  api_update_hours: 12\n", "  api_update_hours: 12\n  extra_hours: 1\n", "unknown keys: extra_hours"),
+        ("  api_update_hours: 12\n", "  api_update_hours: 12\n  extra: 1\n  5: 1\n", "unknown keys: 5, extra"),
         ("thresholds:", "thresholds_old:", "'thresholds' must be a mapping"),
         ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' must be"),
         ("professions:\n  - tailor\n  - smith\n", "professions: []\n", "'professions' must be a non-empty list of texts"),
@@ -131,8 +135,9 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' must be a mapping by game language"),
     ],
     ids=[
-        "no-servers", "unknown-profession", "threshold-missing",
-        "threshold-text", "threshold-zero", "threshold-unknown-key", "thresholds-missing", "blacklist-not-list",
+        "no-servers", "server-relative-path", "server-absolute-path", "server-twice", "unknown-profession", "threshold-missing",
+        "threshold-text", "threshold-zero", "threshold-unknown-key", "threshold-mixed-keys",
+        "thresholds-missing", "blacklist-not-list",
         "no-professions", "blank-name", "name-not-text", "consumable-not-text", "unknown-language",
         "unknown-market", "language-not-mapping", "blacklists-not-mapping",
     ],
@@ -176,6 +181,40 @@ def test_invalid_timestamp_is_reported(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
     _write(tmp_path, "state.yaml", "last_api_update: ontem\n")
     with pytest.raises(InvalidDataError, match="ISO 8601 date"):
+        load_config()
+
+
+@pytest.mark.parametrize("value", ["2026-03-29T13:06:46Z", "'2026-03-29T13:06:46+00:00'"], ids=["yaml", "text"])
+def test_a_timestamp_with_a_time_zone_is_kept_in_the_computers_time(tmp_path: Path, value: str) -> None:
+    # The program's clock has no time zone: comparing it with a time that has one raises TypeError
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"last_api_update: {value}\n")
+
+    loaded = load_config().last_api_update
+
+    assert loaded is not None and loaded.tzinfo is None
+    assert loaded.astimezone(UTC) == datetime(2026, 3, 29, 13, 6, 46, tzinfo=UTC)
+
+
+def test_a_timestamp_too_old_to_convert_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", "last_api_update: '0001-01-01T00:00:00+14:00'\n")
+    with pytest.raises(InvalidDataError, match="ISO 8601 date"):
+        load_config()
+
+
+def test_a_date_that_does_not_exist_is_reported(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", "last_api_update: 2026-13-45\n")
+    with pytest.raises(CorruptDataFileError, match="Invalid YAML"):
+        load_config()
+
+
+@pytest.mark.parametrize("value", ["it", "[pt]", "{pt: 1}", "null"])
+def test_a_wrong_interface_language_is_refused(tmp_path: Path, value: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"interface_language: {value}\n")
+    with pytest.raises(InvalidDataError, match="'interface_language' must be one of these languages"):
         load_config()
 
 

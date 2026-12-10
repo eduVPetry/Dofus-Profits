@@ -18,6 +18,7 @@ import requests
 
 from ..models.config import NotificationSettings
 from ..models.i18n import _
+from .https import HttpsSession
 
 log = logging.getLogger(__name__)
 
@@ -35,8 +36,9 @@ def send_notification(*, settings: NotificationSettings, title: str, message: st
     priority = URGENT_PRIORITY if urgent else DEFAULT_PRIORITY
     body = {"topic": settings.topic, "title": title, "message": message, "tags": TAGS, "priority": priority}
     try:
-        response = requests.post(f"{settings.server}/", json=body, timeout=TIMEOUT_SECONDS)
-        response.raise_for_status()
+        with HttpsSession() as session:
+            response = session.post(f"{settings.server}/", json=body, timeout=TIMEOUT_SECONDS)
+            response.raise_for_status()
     except requests.RequestException as exc:
         log.warning(_("Notification not sent: %s: %s"), exc.__class__.__name__, exc)
         return False
