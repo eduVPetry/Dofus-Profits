@@ -466,7 +466,7 @@ msgstr ""
 
 #: app/views/window.py
 msgid ""
-"On this system the window in focus cannot be checked (on Wayland, for example).\n"
+"On this system the window in focus cannot be checked.\n"
 "The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
 " top left corner of the screen.\n"
 "\n"
@@ -789,6 +789,12 @@ msgstr ""
 
 #: app/views/window.py
 msgid ""
+"The prices are read from the game when you click the Dofus window. To stop: the F8 key, a click on another window, or"
+" the Stop button."
+msgstr ""
+
+#: app/views/window.py
+msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the F8 key, the mouse in the top left "
 "corner of the screen, a click on another window, or the Stop button."
 msgstr ""
@@ -884,6 +890,11 @@ msgstr ""
 msgid ""
 "This Python cannot open the window (PySide6 is missing): {python}. Activate the program's environment and run it "
 "again."
+msgstr ""
+
+#: app/services/automation.py
+#, python-brace-format
+msgid "To stop: the {key} key"
 msgstr ""
 
 #: app/services/automation.py
@@ -1230,6 +1241,12 @@ msgstr ""
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "object {ingredient id: whole quantity}"
+msgstr ""
+
+#: app/services/desktop.py
+msgid ""
+"on this Wayland desktop the window in focus could not be checked. Reading works on KDE, and on GNOME if you click the"
+" Dofus window only when asked"
 msgstr ""
 
 #: app/services/auto.py
