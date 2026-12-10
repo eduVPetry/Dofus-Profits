@@ -11,6 +11,10 @@ Each option is called with the configuration from the menu in ``main.py``:
 The update steps are shared with the window (``app/controllers/updates.py``); the terminal's side of
 them is ``app/views/terminal_update.py``.
 
+With more than one profession, All professions ranks and updates every profession's items together
+(``AllProfessions``), as in the window; the XP sorts are not offered then, since they need the
+player's level in one profession.
+
 Items are typed by name and known by their id: each name typed is looked up in the game's
 catalogue (``choose_items``), and when it is the name of several items the player chooses one.
 """
@@ -28,9 +32,9 @@ from ..models.game_recipes import every_ingredient
 from ..models.i18n import _
 from ..models.path_utils import get_resource_prices_path
 from ..models.price_book import PriceBook
-from ..models.profession import Profession
-from ..models.professions import profession_label
-from ..models.ranking import SORTS, sort_by_number
+from ..models.profession import AllProfessions, Profession
+from ..models.professions import ALL_PROFESSIONS, profession_label
+from ..models.ranking import SORTS
 from .render import format_price, render_items, render_ranking
 from .terminal_update import update_io
 from .ui import (
@@ -106,6 +110,44 @@ def choose_items(names: Iterable[str], catalogue: GameItems, preferred: Collecti
     return list(chosen)
 
 
+def load_profession(config: Config, profession: str) -> Profession:
+    """The chosen profession's files on the current server; with ``ALL_PROFESSIONS``, every
+    profession's together (as the window loads them)."""
+    catalogue = GameItems.load(config.game_language)
+    if profession == ALL_PROFESSIONS:
+        return AllProfessions([Profession.load(config.current_server, p, catalogue) for p in config.professions])
+    return Profession.load(config.current_server, profession, catalogue)
+
+
+def add_missing_recipes(data: Profession, items: list[ItemId]) -> list[ItemId]:
+    """Ask the recipe of each item without one; a typed recipe is saved at once (a later API refresh
+    may replace it). With every profession at once, an item no profession crafts or prices cannot be
+    given a recipe, since it is not known whose it is: it is left out, with a message. The items kept."""
+    kept: list[ItemId] = []
+    for item in items:
+        if not data.has_recipe(item):
+            if isinstance(data, AllProfessions) and data.owner(item) is None:
+                print(
+                    _(
+                        "No profession has the recipe of [{item}]: choose its profession to add the recipe. Skipped."
+                    ).format(item=data.label(item))
+                    + "\n"
+                )
+                continue
+            print(_("The recipe of [{item}] is missing. Its recipe must be added.").format(item=data.label(item)))
+            if not isinstance(data, AllProfessions):
+                print(
+                    _(
+                        "The chosen profession ({profession}) may be wrong for this item. If so, go back and try again."
+                    ).format(profession=profession_label(data.name))
+                    + "\n"
+                )
+            data.add_recipe(item, prompt_recipe(data, item))
+            print()
+        kept.append(item)
+    return kept
+
+
 def prompt_recipe(data: Profession, item: ItemId) -> IdRecipeEntry:
     """Ask the user for a recipe: its ingredients by name, each the one item it means, and their
     quantities. The item's level is the catalogue's."""
@@ -139,7 +181,7 @@ def option1(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
+    data = load_profession(config, profession)
 
     # Prompt user for option
     input_option = get_integer_input(
@@ -161,39 +203,39 @@ def option1(config: Config) -> None:
         # Ask user for level interval
         levels = start_level, end_level = get_level_interval_input()
         items, unknown_level = data.recipes_in_levels(start_level, end_level)
+        every = profession == ALL_PROFESSIONS
+        name = profession_label(profession)
         if unknown_level:
-            print(
-                _("{count} {profession} recipe(s) without a known level are left out of the range.").format(
-                    count=unknown_level, profession=profession_label(profession)
+            if every:
+                print(_("{0} recipe(s) without a known level are left out of the range.").format(unknown_level))
+            else:
+                print(
+                    _("{count} {profession} recipe(s) without a known level are left out of the range.").format(
+                        count=unknown_level, profession=name
+                    )
                 )
-            )
         if not items:
-            print(
-                _("There are no {profession} items of level {first}-{last}.").format(
-                    profession=profession_label(profession), first=start_level, last=end_level
+            if every:
+                print(_("There are no items of level {0}-{1} in any profession.").format(start_level, end_level))
+            else:
+                print(
+                    _("There are no {profession} items of level {first}-{last}.").format(
+                        profession=name, first=start_level, last=end_level
+                    )
                 )
-            )
             return  # No items in this level range
-        print(
-            _("There are {count} {profession} items of level {first}-{last}.").format(
-                count=len(items), profession=profession_label(profession), first=start_level, last=end_level
-            )
-        )
+        if every:
+            text = _("There are {count} items of level {first}-{last} in all professions.")
+        else:
+            text = _("There are {count} {profession} items of level {first}-{last}.")
+        print(text.format(count=len(items), profession=name, first=start_level, last=end_level))
         if not get_bool_input(_("Go on? [Y/N] ")):
             return  # User chose not to procceed
 
     # Ensure recipes exist
-    for item in items:
-        if not data.has_recipe(item):
-            print(_("The recipe of [{item}] is missing. Its recipe must be added.").format(item=data.label(item)))
-            print(
-                _(
-                    "The chosen profession ({profession}) may be wrong for this item. If so, go back and try again."
-                ).format(profession=profession_label(profession))
-                + "\n"
-            )
-            data.add_recipe(item, prompt_recipe(data, item))
-            print()
+    items = add_missing_recipes(data, items)
+    if not items:
+        return
 
     # Keep every selected item listed, even while its price is unknown: it shows what is missing
     for item in items:
@@ -221,19 +263,22 @@ def option2(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
+    data = load_profession(config, profession)
 
-    # Ask for sort option
-    back = len(SORTS) + 1
-    choices = "".join(f"{sort.number}. {_(sort.label)}\n" for sort in SORTS)
+    # Ask for sort option. The XP sorts need the player's level in one profession: none with every one
+    every = profession == ALL_PROFESSIONS
+    sorts = [sort for sort in SORTS if not (every and sort.uses_xp)]
+    back = len(sorts) + 1
+    choices = "".join(f"{number}. {_(sort.label)}\n" for number, sort in enumerate(sorts, start=1))
+    note = _("(The XP sorts need your level in one profession: choose a single profession for them.)") + "\n"
     sort_option = get_integer_input(
-        _("========== Sort by ==========") + f"\n{choices}{back}. {_('Back')}\n\n",
+        _("========== Sort by ==========") + f"\n{choices}{back}. {_('Back')}\n\n" + (note if every else ""),
         low=1,
         high=back,
     )
     if sort_option == back:
         return  # User chose to go back to main menu
-    sort = sort_by_number(sort_option)
+    sort = sorts[sort_option - 1]
 
     if sort.uses_xp:
         user_level = get_integer_input(
@@ -277,7 +322,7 @@ def option4(config: Config) -> None:
     if profession is None:
         return  # User chose to go back to main menu
 
-    data = Profession.load(config.current_server, profession, GameItems.load(config.game_language))
+    data = load_profession(config, profession)
 
     # Ask for the items to update: each the item the profession crafts, when it is one of several
     names = get_names_input(_('Items ("[item1] [item2] [item3] ...") to update: '))
@@ -286,11 +331,9 @@ def option4(config: Config) -> None:
         return
 
     # Ensure that the item recipe exists; a typed recipe is saved at once. A later API refresh may replace it.
-    for item in items:
-        if not data.has_recipe(item):
-            print(_("The recipe of {item} is missing. Its recipe must be added.").format(item=data.label(item)) + "\n")
-            data.add_recipe(item, prompt_recipe(data, item))
-        print()
+    items = add_missing_recipes(data, items)
+    if not items:
+        return
 
     for item in items:
         data.items.ensure_record(item)
