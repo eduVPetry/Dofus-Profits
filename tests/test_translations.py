@@ -124,6 +124,7 @@ NOT_TRANSLATED = {
     ("app/models/languages.py", "Français"),
     ("app/models/languages.py", "Español"),
     ("app/models/languages.py", "Deutsch"),
+    ("app/models/names.py", "æ"),  # a letter, to compare names
     ("app/models/config.py", None),  # the comment on top of state.yaml, a file, not the interface
     ("app/models/professions.py", None),  # the game's item types, kept only to be read in the code
     ("app/services/auto.py", "no offer"),  # the labels of the debug captures, for developers

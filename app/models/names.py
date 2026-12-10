@@ -12,12 +12,17 @@ from functools import lru_cache
 # shown in 29 ms instead of 34, and its search answers in half the time
 NAMES_REMEMBERED = 65536
 
+# Letters that are not an accented one, so taking the accents off would lose them ("ß" is already "ss" in casefold)
+LIGATURES = str.maketrans({"œ": "oe", "æ": "ae"})
+
 
 @lru_cache(maxsize=NAMES_REMEMBERED)
 def normalize_name(name: str) -> str:
-    """Case, accents and punctuation do not count: 'Poção de Cura-Superior' -> 'pocao de cura superior'."""
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
-    return " ".join(re.sub(r"[^0-9a-z]+", " ", plain.casefold()).split())
+    """Case, accents and punctuation do not count: 'Poção de Cura-Superior' -> 'pocao de cura superior'.
+    'Œuf' is 'oeuf' and 'Weiß' is 'weiss', as they are typed on a keyboard without those letters."""
+    letters = name.casefold().translate(LIGATURES)
+    plain = unicodedata.normalize("NFKD", letters).encode("ascii", "ignore").decode("ascii").casefold()
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", plain).split())
 
 
 def name_order(name: str) -> tuple[str, str]:
