@@ -323,6 +323,11 @@ class ItemBooks(PriceBook[ItemEntry]):
         book = self._owner.get(item_id)
         return None if book is None else book.price(item_id)
 
+    def saved_price(self, item_id: ItemId) -> int | None:
+        """The stored price in the item's own book, even when set aside; None for an item no profession has."""
+        book = self._owner.get(item_id)
+        return None if book is None else book.saved_price(item_id)
+
     def is_suspicious(self, item_id: ItemId) -> bool:
         """True while the item's last reading, in its own book, was suspicious."""
         book = self._owner.get(item_id)

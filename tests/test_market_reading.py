@@ -11,6 +11,7 @@ from app.services.market_reading import (
     Lot,
     Outcome,
     Reading,
+    checked_against_saved,
     equipment_reading,
     lots_reading,
     parse_amount,
@@ -99,6 +100,18 @@ def _lots(*pairs: tuple[int, int]) -> list[Lot]:
         (_lots((10, 100), (100, 1500)), price(10)),
         # Under 1 kama per unit, backed up: at least 1
         (_lots((100, 40), (1000, 300)), price(1)),
+        # The lot of 1 lost its thousands (17.000 read as 17): the lot of 10 contradicts it
+        (_lots((1, 17), (10, 160000)), SUSPICIOUS),
+        # The lot of 10 read as 100: far below the lot of 1, or a size the market cannot show twice
+        (_lots((1, 500), (100, 4800)), SUSPICIOUS),
+        (_lots((100, 4800), (100, 47000)), SUSPICIOUS),
+        (_lots((10, 4800), (10, 4900)), SUSPICIOUS),  # twice, even at close prices
+        # The gap between the two cheapest lots: 5 times is refused, just under is a real market
+        (_lots((1, 500), (10, 1000)), SUSPICIOUS),
+        (_lots((1, 499), (10, 1000)), price(100)),
+        (_lots((1, 9000), (10, 1100), (100, 10000)), price(100)),  # only a dear lot of 1: two lots agree
+        # Under 10 kamas the two lots back each other up, whatever the gap
+        (_lots((1, 9), (10, 10)), price(1)),
         # Order of the rows does not matter
         (_lots((1000, 170652), (1, 222)), price(171)),
         ([], NOT_FOUND),
@@ -130,6 +143,25 @@ def test_equipment_reading(text: str | None, expected: Reading) -> None:
 def test_inconsistent_readings_are_refused(outcome: Outcome, value: int | None) -> None:
     with pytest.raises(ValueError, match="inconsistent"):
         Reading(outcome, value)
+
+
+@pytest.mark.parametrize(
+    ("value", "saved", "expected"),
+    [
+        (17, 17500, SUSPICIOUS),  # equipment at 17.500 read as 17
+        (1750, 17500, SUSPICIOUS),  # 10 times below
+        (1751, 17500, price(1751)),  # a big fall, but a possible one
+        (17500, 17, price(17500)),  # a rise corrects a wrong saved price
+        (17, None, price(17)),  # nothing saved to compare with
+    ],
+)
+def test_a_price_far_below_the_saved_one_is_suspicious(value: int, saved: int | None, expected: Reading) -> None:
+    assert checked_against_saved(price(value), saved) == expected
+
+
+@pytest.mark.parametrize("reading", [NOT_FOUND, SUSPICIOUS])
+def test_a_reading_without_a_price_is_not_compared(reading: Reading) -> None:
+    assert checked_against_saved(reading, 17500) is reading
 
 
 # ---------------------------------------------------------------- the opened item is the one searched for

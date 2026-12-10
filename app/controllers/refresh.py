@@ -16,7 +16,8 @@ Rules common to all of them:
   always typed by the player, because searching for them can open the wrong item;
 * a price is saved as soon as it is known, so an interruption loses nothing;
 * an OCR failure is never stored and never replaces a stored price;
-* a suspicious reading (a single-digit unit price no other lot backs up) is not stored
+* a suspicious reading (a price too low or inconsistent to trust: the lots disagree, or it is
+  far below the saved price) is not stored
   and not asked for: the stored price is set aside and the item is incomplete until a
   price is read or typed;
 * automated input only runs inside a checked automation session; when automation is
@@ -48,7 +49,7 @@ from ..models.dofus_types import ItemId
 from ..models.game_items import GameItems
 from ..models.price_book import AnyPriceBook
 from ..services.automation import AutomationUnavailable, Session
-from ..services.market_reading import Outcome, Reading
+from ..services.market_reading import Outcome, Reading, checked_against_saved
 
 
 # ---------------------------------------------------------------- progress events
@@ -89,7 +90,7 @@ class PriceRead:
 
 @dataclass(frozen=True)
 class ReadingSuspicious:
-    """A single-digit price no other lot backs up: not stored, the item is incomplete."""
+    """A price too low or inconsistent to trust: not stored, the item is incomplete."""
 
     started: ItemStarted
 
@@ -267,7 +268,7 @@ def refresh_prices(
                     at = started(count, len(others), item)
                     name = catalogue.name(item)
                     io.copy(name)
-                    reading = io.read_price(name)
+                    reading = checked_against_saved(io.read_price(name), book.saved_price(item))
                     if reading.outcome is Outcome.PRICE and reading.price is not None:
                         book.set_price(item, reading.price)  # saved at once: an abort keeps it
                         report.read.append(item)

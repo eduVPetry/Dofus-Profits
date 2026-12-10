@@ -400,6 +400,17 @@ def test_suspicious_reading_is_not_stored_nor_asked_and_sets_the_old_price_aside
     assert book.price(VELHO) is None and book.is_suspicious(VELHO)  # incomplete: the old price is set aside
 
 
+def test_a_price_far_below_the_saved_one_is_refused_each_time_it_is_read(book: PriceBook[ResourceEntry]) -> None:
+    book.set_price(VELHO, 17500)
+    for _ in range(2):  # the saved price, set aside by the first reading, still refuses the second
+        report = _run(book, FakeIO({"Velho": 17}), [VELHO], None)
+        assert report.suspicious == [VELHO] and report.read == []
+        assert book.price(VELHO) is None and book.saved_price(VELHO) == 17500
+
+    _manually(book, [VELHO], FakeIO({}, answers=[17]).io())  # real after all: the player types it
+    assert book.price(VELHO) == 17 and not book.is_suspicious(VELHO)
+
+
 def test_a_later_trusted_price_clears_the_suspicion(book: PriceBook[ResourceEntry]) -> None:
     _run(book, FakeIO({"Velho": SUSPICIOUS}), [VELHO], None)
     _run(book, FakeIO({"Velho": 22}), [VELHO], None)

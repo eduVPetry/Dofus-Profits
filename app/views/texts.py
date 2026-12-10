@@ -7,7 +7,7 @@ from ..models.numbers import format_kamas
 from ..models.pricing import Valuation
 
 UNKNOWN = N_("unknown")  # a price or level not known; shown as _(UNKNOWN)
-SUSPICIOUS_TEXT = N_("suspicious reading (a one-digit price not confirmed by another lot)")
+SUSPICIOUS_TEXT = N_("suspicious reading (the price is too low or inconsistent to trust)")
 
 
 def bracketed(name: str) -> str:
