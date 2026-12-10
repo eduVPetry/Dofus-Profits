@@ -40,7 +40,7 @@ the window shows them (``app/views/update_log.py``, ``app/views/price_dialogs.py
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 
@@ -148,9 +148,9 @@ class RefreshIO:
     """The side effects the service needs, supplied by the window (and replaced in tests)."""
 
     copy: Callable[[str], None]  # put the name on the clipboard for the automatic market search
-    # Prices the user types (label: "Sell price" or "Buy price"): one answer per request, in
-    # order; None = skipped. Putting the names on the clipboard for the user's search is up to it.
-    ask_prices: Callable[[str, Sequence[PriceRequest]], Iterable[int | None]]
+    # Prices the user types (label: "Sell price" or "Buy price"), asked as one list: one answer per
+    # request, in order; None = skipped. Putting the names on the clipboard for the user's search is up to it.
+    ask_prices: Callable[[str, Sequence[PriceRequest]], list[int | None]]
     progress: Callable[[Event], None]  # what happened, to show
     read_price: Callable[[str], Reading]  # OCR for one name
     session: Callable[[], AbstractContextManager[Session]]
@@ -193,17 +193,16 @@ def enter_manually(
     answers = _ask(book, items, label, io, catalogue)
     for count, item in enumerate(items, start=1):
         io.progress(ItemStarted(count, len(items), label, catalogue.label(item)))
-        _store_answer(book, item, next(answers), report)
+        _store_answer(book, item, answers[item], report)
     return report
 
 
 def _ask(
     book: AnyPriceBook, items: list[ItemId], label: str, io: RefreshIO, catalogue: GameItems
-) -> Iterator[int | None]:
-    """The answers for ``items``, in order. Taken one at a time with ``next``, right after the
-    item's ``ItemStarted``."""
+) -> dict[ItemId, int | None]:
+    """The answer typed for each of ``items``, asked as one list."""
     requests = [PriceRequest(catalogue.name(item), catalogue.label(item), book.price(item)) for item in items]
-    return iter(io.ask_prices(label, requests))
+    return dict(zip(items, io.ask_prices(label, requests), strict=True))
 
 
 def _store_answer(book: AnyPriceBook, item: ItemId, price: int | None, report: RefreshReport) -> None:
@@ -265,7 +264,7 @@ def refresh_prices(
                 kept(count, len(items), item)
             else:
                 started(count, len(items), item)
-                _store_answer(book, item, next(answers), report)
+                _store_answer(book, item, answers[item], report)
         io.progress(StepEnded())
 
     if not io.automated:  # nothing is sent to the game; the whole market is one list to type

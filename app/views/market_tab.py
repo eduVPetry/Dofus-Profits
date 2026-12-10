@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 from ..models.i18n import _
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
-from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
+from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_named
 from .colors import LOSS_COLOR
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 
@@ -67,8 +67,8 @@ class MarketTab(QWidget):
         self.profession.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.sort = QComboBox()
         for sort in SORTS:
-            if sort.number not in SORT_COLUMNS.values():
-                self.sort.addItem("", sort.number)
+            if sort.id not in SORT_COLUMNS.values():
+                self.sort.addItem("", sort.id)
         self.sort.setCurrentIndex(-1)  # empty while the table is sorted by a column's header
         self._column = PROFIT  # the header clicked last; the tab opens sorted by profit, best on top
         self._turned = False  # chosen twice (a header or the box): the ranked items worst on top
@@ -147,7 +147,7 @@ class MarketTab(QWidget):
         self.profession_label.setText(_("Profession"))
         self._name_professions()
         self.sort_label.setText(_("Sort by"))
-        self._box_labels = [_(sort_by_number(self.sort.itemData(i)).label) for i in range(self.sort.count())]
+        self._box_labels = [_(sort_named(self.sort.itemData(i)).label) for i in range(self.sort.count())]
         self.sort.setToolTip(_("Other orders; to sort by a column, click its title"))
         self.offer_xp_sorts()
         self.levels_label.setText(_("Levels"))
@@ -241,7 +241,7 @@ class MarketTab(QWidget):
     # ---- the sort
     def chosen_sort(self) -> Sort:
         """The sort in use: the header clicked, or the box's entry."""
-        return sort_by_number(SORT_COLUMNS[self._column] if self._by_column() else self.sort.currentData())
+        return sort_named(SORT_COLUMNS[self._column] if self._by_column() else self.sort.currentData())
 
     def _by_column(self) -> bool:
         """True when a column's header chose the sort (the box then shows nothing)."""
@@ -291,8 +291,8 @@ class MarketTab(QWidget):
         if not self._by_column():
             header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
             return
-        # Every sort ranks the best last (ranking.py); the window shows it first unless turned
-        ascending = self.chosen_sort().descending != self.turned_around()
+        # The best first: the numbers go up down the ranking when the lowest is best, unless turned
+        ascending = (not self.chosen_sort().highest_first) != self.turned_around()
         header.setSortIndicator(
             self._column, Qt.SortOrder.AscendingOrder if ascending else Qt.SortOrder.DescendingOrder
         )
@@ -305,7 +305,7 @@ class MarketTab(QWidget):
         assert isinstance(model, QStandardItemModel)  # a QComboBox's own model
         why = _("Needs your level in one profession: choose a single profession")
         for i in range(self.sort.count()):
-            if sort_by_number(self.sort.itemData(i)).uses_xp:
+            if sort_named(self.sort.itemData(i)).uses_xp:
                 entry = model.item(i)
                 entry.setEnabled(not every)
                 entry.setToolTip(why if every else "")

@@ -617,7 +617,7 @@ def test_declining_the_confirmation_starts_nothing(app: App, qt: QApplication) -
 
 def test_with_an_xp_sort_the_update_covers_the_items_within_reach(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
-    window.tab.sort.setCurrentIndex(window.tab.sort.findData(next(sort.number for sort in SORTS if sort.uses_xp)))
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData(next(sort.id for sort in SORTS if sort.uses_xp)))
 
     window.tab.user_level.setValue(30)
     assert window.tab.update_levels() == (6, 30)

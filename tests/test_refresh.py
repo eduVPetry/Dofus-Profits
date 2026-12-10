@@ -99,14 +99,15 @@ class FakeIO:
         """A real automation session on the fake desktop."""
         return automation.session(self.desktop, lambda: True)
 
-    def ask_prices(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
-        """Answer a price list one name at a time: each name copied and asked when its answer is
-        taken."""
+    def ask_prices(self, label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        """Answer a price list from the queued answers, each name copied as the window does."""
         self.lists.append((label, [request.name for request in requests]))
+        answers = []
         for request in requests:
             self.copied.append(request.name)
             self.requests.append(request)
-            yield next(self.answers)
+            answers.append(next(self.answers))
+        return answers
 
     def show(self, event: Event) -> None:
         """Record an event."""

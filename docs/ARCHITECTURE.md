@@ -52,7 +52,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 |---|---|
 | `pricing.py` | The money rules: sale tax, what counts as a known price, freshness, `value_item` → `Valuation` (craft cost, profit, ROI, or *incomplete* with what is missing) |
 | `numbers.py` | Numbers as each language writes them: `format_kamas` and `format_decimal` in the interface's language (`1.500`, `1,500`, `1 500`), and `parse_price`, a typed price written as the interface's language or the game's writes it |
-| `ranking.py` | The sort orders (`SORTS`): profit, level, ROI, craft cost, the two experience-based sorts, name, sell price |
+| `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, craft cost, the two experience-based sorts, name, sell price. `rank` puts the best item first |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, and the catalogue that names them, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
 | `backup.py` | Backups of the data and settings to a new folder, each file checked (`scripts/backup_data.py` calls it) |

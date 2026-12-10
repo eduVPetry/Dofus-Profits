@@ -113,11 +113,13 @@ class FakeUpdateIO:
 
         return read
 
-    def _ask(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
+    def _ask(self, label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Answer a price list from the typed answers, recording each name."""
+        answers = []
         for request in requests:
             self.steps.append(("typed", request.name))
-            yield next(self.typed)
+            answers.append(next(self.typed))
+        return answers
 
     def _refresh(self, category: str) -> RefreshIO:
         """The reading loop's side of these fakes for one market."""
