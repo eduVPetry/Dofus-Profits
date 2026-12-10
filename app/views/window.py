@@ -1,8 +1,10 @@
 """The desktop window: the item ranking, the resource prices and the price updates.
 
 Server, profession, sort and level range are chosen at the top; the table updates as soon as
-one changes, best item first. Items the chosen sort cannot rank (they lack a value it needs)
-and items of unknown level are listed in their own groups, as in the terminal. The results come
+one changes, best item first. All professions ranks every profession's items together
+(``AllProfessions``), so items of several professions can be updated at once. Items the chosen
+sort cannot rank (they lack a value it needs) and items of unknown level are listed in their own
+groups, as in the terminal. The results come
 from ``Profession.ranking``, the same function the terminal's ranking uses, so both always agree.
 
 Prices can be typed here: an item's sell price and its ingredients' prices (``PriceDialog``), or
@@ -94,8 +96,8 @@ from ..models.game_recipes import every_ingredient
 from ..models.i18n import INTERFACE_LANGUAGES, _, set_language
 from ..models.io_utils import DataFileError
 from ..models.languages import GAME_LANGUAGES
-from ..models.profession import Profession
-from ..models.professions import profession_label
+from ..models.profession import AllProfessions, Profession
+from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
 from ..models.servers import ServerRefused, server_label
 from ..services import automation
@@ -217,6 +219,8 @@ class RankingWindow(QMainWindow):
         self.profession = QComboBox()
         for profession in config.professions:
             self.profession.addItem("", profession)
+        if len(config.professions) > 1:
+            self.profession.addItem("", ALL_PROFESSIONS)  # every profession's items together
         # Named in the interface's language: the box follows a longer name after a change
         self.profession.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.sort = QComboBox()
@@ -295,7 +299,9 @@ class RankingWindow(QMainWindow):
         self.interface_language.setToolTip(_("The language of the program's texts; the game's does not change"))
         self.profession_label.setText(_("Profession"))
         for i in range(self.profession.count()):
-            self.profession.setItemText(i, profession_label(self.profession.itemData(i)).capitalize())
+            label = profession_label(self.profession.itemData(i))
+            # The first letter only: capitalize() would lower German nouns ("alle Berufe")
+            self.profession.setItemText(i, label[:1].upper() + label[1:])
         self.sort_label.setText(_("Sort by"))
         self._box_labels = [_(sort_by_number(self.sort.itemData(i)).label) for i in range(self.sort.count())]
         self.sort.setToolTip(_("Other orders; to sort by a column, click its title"))
@@ -555,7 +561,11 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(_("No server or profession in config/config.yaml."))
         else:
             try:
-                self._data = self._load(server, profession, GameItems.load(self._config.game_language))
+                catalogue = GameItems.load(self._config.game_language)
+                if profession == ALL_PROFESSIONS:
+                    self._data = AllProfessions([self._load(server, p, catalogue) for p in self._config.professions])
+                else:
+                    self._data = self._load(server, profession, catalogue)
             except DataFileError as error:
                 # The file is never written: it may still be recovered
                 self.log.appendPlainText(data_file_error_text(error, _("The data was not loaded")))
@@ -974,19 +984,34 @@ class RankingWindow(QMainWindow):
         if self._data is None or levels is None or self.running is not None:
             return
         data = self._data
+        every = data.name == ALL_PROFESSIONS
         profession = self.profession.currentText()
         items, unknown = data.recipes_in_levels(*levels)
         if not items:
-            self.statusBar().showMessage(_("There are no {0} items of level {1}-{2}.").format(profession, *levels))
+            if every:
+                text = _("There are no items of level {0}-{1} in any profession.").format(*levels)
+            else:
+                text = _("There are no {0} items of level {1}-{2}.").format(profession, *levels)
+            self.statusBar().showMessage(text)
             return
-        question = _("Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?").format(
-            len(items), profession, *levels
-        )
+        if every:
+            question = _(
+                "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
+            )
+            question = question.format(len(items), *levels)
+        else:
+            question = _("Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?").format(
+                len(items), profession, *levels
+            )
         question += "\n\n" + _("Recent prices are kept.") + " " + self._how_prices_come()
         if unknown:
-            question += "\n\n" + _("{0} {1} recipe(s) without a known level are left out of the range.").format(
-                unknown, profession
-            )
+            if every:
+                left_out = _("{0} recipe(s) without a known level are left out of the range.").format(unknown)
+            else:
+                left_out = _("{0} {1} recipe(s) without a known level are left out of the range.").format(
+                    unknown, profession
+                )
+            question += "\n\n" + left_out
         if not self._prompts.confirm_update(question) or not self._keep_listed(items):
             return
         config = self._config

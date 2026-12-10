@@ -4,11 +4,14 @@ The files are loaded once here, with the game's catalogue, and the questions bot
 of them (an item's level, its valuation, the items in a level range) are answered in one place.
 Items are known by their id; the catalogue gives each its name and level. Derived values (craft
 cost, profit, ROI) are always computed from current prices, never stored.
+
+``AllProfessions`` asks the same questions of every profession at once (the window's "All
+professions"): each item is still read from and saved to its own profession's file.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
@@ -19,6 +22,7 @@ from .io_utils import load_game_recipes, save_by_id
 from .path_utils import get_game_recipes_path, get_item_prices_path, get_resource_prices_path
 from .price_book import PriceBook
 from .pricing import Valuation, value_item
+from .professions import ALL_PROFESSIONS
 from .ranking import Entry, Sort, rank
 
 
@@ -170,3 +174,91 @@ class Profession:
     def _rows(self, entries: Iterable[Entry]) -> list[Row]:
         """A row for each ranked entry, the item shown by its label."""
         return [Row(e.item, self.label(e.item), e.level, e.valuation, self.catalogue.set_name(e.item)) for e in entries]
+
+
+class ItemBooks(PriceBook[ItemEntry]):
+    """Several professions' item books seen as one: each item read from and saved to the book of the
+    profession that crafts it (its recipe), or, without a recipe, the one holding its record. Every
+    item a ranking lists has one or the other; another item has no price and cannot be saved."""
+
+    def __init__(self, professions: Sequence[Profession]) -> None:  # pylint: disable=super-init-not-called
+        # No file of its own: every question goes to a profession's book
+        self._books = [profession.items for profession in professions]
+        self._owner: dict[ItemId, PriceBook[ItemEntry]] = {}
+        for profession in professions:
+            for item in profession.recipes:
+                self._owner.setdefault(item, profession.items)
+        for profession in professions:
+            for item in profession.items.ids():
+                self._owner.setdefault(item, profession.items)
+
+    def _book(self, item_id: ItemId) -> PriceBook[ItemEntry]:
+        """The book ``item_id`` is saved in; ValueError when no profession crafts or prices it."""
+        book = self._owner.get(item_id)
+        if book is None:
+            raise ValueError(f"no profession crafts or prices item {item_id}")
+        return book
+
+    def ids(self) -> list[ItemId]:
+        """Every item with a record in any of the books, in id order."""
+        return sorted({item for book in self._books for item in book.ids()})
+
+    def price(self, item_id: ItemId) -> int | None:
+        """The price in the item's own book; None for an item no profession has."""
+        book = self._owner.get(item_id)
+        return None if book is None else book.price(item_id)
+
+    def is_suspicious(self, item_id: ItemId) -> bool:
+        """True while the item's last reading, in its own book, was suspicious."""
+        book = self._owner.get(item_id)
+        return book is not None and book.is_suspicious(item_id)
+
+    def is_fresh(self, item_id: ItemId, threshold_hours: int) -> bool:
+        """True when the item's own book has a recent price for it."""
+        book = self._owner.get(item_id)
+        return book is not None and book.is_fresh(item_id, threshold_hours)
+
+    def set_price(self, item_id: ItemId, price: int) -> None:
+        """Save the price in the item's own profession's file."""
+        self._book(item_id).set_price(item_id, price)
+
+    def mark_suspicious(self, item_id: ItemId) -> None:
+        """Mark the reading suspicious in the item's own profession's file."""
+        self._book(item_id).mark_suspicious(item_id)
+
+    def ensure_record(self, item_id: ItemId) -> None:
+        """Keep the item listed, in its own profession's file."""
+        self._book(item_id).ensure_record(item_id)
+
+
+class AllProfessions(Profession):
+    """Every profession given, ranked and updated together: their recipes and item prices as one,
+    each price still saved in its own profession's file. The server's resource prices and the
+    catalogue are the same for all of them."""
+
+    def __init__(self, professions: Sequence[Profession]) -> None:
+        if not professions:
+            raise ValueError("no profession to combine")
+        first = professions[0]
+        recipes: dict[ItemId, IdRecipeEntry] = {}
+        for profession in professions:
+            for item, entry in profession.recipes.items():
+                recipes.setdefault(item, entry)
+        super().__init__(
+            name=ALL_PROFESSIONS,
+            items=ItemBooks(professions),
+            recipes=recipes,
+            resources=first.resources,
+            catalogue=first.catalogue,
+            recipes_path=first.recipes_path,  # unused: a recipe is saved with its own profession's
+        )
+        self.professions = tuple(professions)
+
+    def add_recipe(self, item: ItemId, entry: IdRecipeEntry) -> None:
+        """Store the recipe with the profession that crafts or prices the item; ValueError when none does."""
+        for profession in self.professions:
+            if profession.has_recipe(item) or item in profession.items.ids():
+                profession.add_recipe(item, entry)
+                self.recipes[item] = entry
+                return
+        raise ValueError(f"no profession crafts or prices item {item}")

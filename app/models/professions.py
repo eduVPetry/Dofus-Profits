@@ -87,6 +87,10 @@ ITEM_TYPE_TO_PROFESSION: dict[int, str] = {
 }
 
 
+# The window's choice of every profession at once: never a profession of config.yaml or a file's name
+ALL_PROFESSIONS = N_("all professions")
+
+
 def profession_label(profession: str) -> str:
     """How a profession is shown, in the interface's language ("smith" is "ferreiro" in Portuguese)."""
     return _(profession)

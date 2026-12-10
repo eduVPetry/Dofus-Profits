@@ -38,6 +38,7 @@ from app.models.config import Blacklists
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_state_path
 from app.models.price_book import AnyPriceBook, PriceBook
+from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS
 from app.services import auto, clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
@@ -898,6 +899,50 @@ def test_updating_selected_items_reads_them_and_their_ingredients(app: App, qt: 
     window.every_item.setChecked(False)
     window.item_search.setText("")
     assert window.table.shown() == {"Ranking": ["Arco"]}  # listed now, ranked with its prices
+
+
+def test_with_all_professions_items_of_several_are_updated_each_in_its_own_file(app: App, qt: QApplication) -> None:
+    app.write_catalogue(["Chapéu"], [])
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Madeira": 1}}})
+    app.write_items("tailor", {})
+    app.write_resources(
+        {"Ferro": {"price": 10, "time_updated": ts(1)}, "Madeira": {"price": 40, "time_updated": ts(1)}}
+    )
+    app.market.prices = {"Arco": 3000, "Chapéu": 700}
+    questions: list[str] = []
+    window = _window(app, FakePrompts(confirm=_noting(questions)), levels=(1, 200))
+    window.profession.setCurrentIndex(window.profession.findData(ALL_PROFESSIONS))
+
+    _select(window.table, {"Arco", "Chapéu"})
+    window.update_selected.click()
+
+    assert sorted(app.market.calls) == [("equipment", "Arco"), ("equipment", "Chapéu")]
+    assert set(app.items("tailor")) == {"Chapéu"}  # each price in its own profession's file
+    assert app.items("smith")["Arco"]["sell_price"] == 3000
+    assert app.items("tailor")["Chapéu"]["sell_price"] == 700
+    window.every_item.setChecked(False)
+    assert sorted(window.table.shown()["Ranking"]) == ["Arco", "Chapéu"]
+
+
+def test_with_all_professions_the_level_update_covers_every_profession(app: App, qt: QApplication) -> None:
+    app.write_catalogue(["Chapéu"], [])
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Madeira": 1}}})
+    app.write_items("tailor", {})
+    questions: list[str] = []
+
+    def decline(text: str) -> bool:
+        questions.append(text)
+        return False
+
+    window = _window(app, FakePrompts(confirm=decline))
+    window.profession.setCurrentIndex(window.profession.findData(ALL_PROFESSIONS))
+
+    window.update_prices.click()
+
+    # Espada (10), Machado (20) and Chapéu (5); Arco is level 50
+    assert questions[0].startswith(
+        "Update the prices of 3 items of every profession of level 1-30 and of their ingredients?"
+    )
 
 
 def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication) -> None:
