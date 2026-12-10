@@ -149,6 +149,8 @@ class RefreshReport:
     suspicious: list[ItemId] = field(default_factory=list)  # read, but not trusted: now incomplete
     automated: list[ItemId] = field(default_factory=list)  # handled by the automatic step (none when it is off)
     automation_unavailable: bool = False
+    # What buying an item read costs, where rounding it up differs from the price saved
+    buy_prices: dict[ItemId, int] = field(default_factory=dict)
 
 
 def reading_order(items: Iterable[ItemId], catalogue: GameItems) -> list[ItemId]:
@@ -203,6 +205,7 @@ def refresh_prices(
     category: str,
     max_age_hours: int | None,
     io: RefreshIO,
+    report: RefreshReport | None = None,
 ) -> RefreshReport:
     """Bring the prices of ``items`` in one market up to date: prices younger than ``max_age_hours``
     are kept, and with None every price is read again, even a recent one.
@@ -210,9 +213,10 @@ def refresh_prices(
     The items ``typed_by_hand`` (the blacklisted names, and the names the market's search cannot
     tell apart) are typed; the others are read from the game (or typed, with reading off). Each
     price is saved as soon as it is known. The items that could not be read are reported in
-    ``not_found`` for the caller to offer for typing.
+    ``not_found`` for the caller to offer for typing. A caller that passes its own ``report`` keeps
+    what was done before a stop.
     """
-    report = RefreshReport()
+    report = report if report is not None else RefreshReport()
     wanted = reading_order(items, catalogue)
     by_hand = set(typed_by_hand)
     blacklisted = [item for item in wanted if item in by_hand]
@@ -268,10 +272,15 @@ def refresh_prices(
                     at = started(count, len(others), item)
                     name = catalogue.name(item)
                     io.copy(name)
-                    reading = checked_against_saved(io.read_price(name), book.saved_price(item))
+                    found = io.read_price(name)
+                    if book.holds_buy_prices:
+                        found = found.for_buying()
+                    reading = checked_against_saved(found, book.saved_price(item))
                     if reading.outcome is Outcome.PRICE and reading.price is not None:
                         book.set_price(item, reading.price)  # saved at once: an abort keeps it
                         report.read.append(item)
+                        if reading.buy_price is not None:
+                            report.buy_prices[item] = reading.buy_price
                         io.progress(PriceRead(at, reading.price))
                         continue
                     if reading.outcome is Outcome.SUSPICIOUS:

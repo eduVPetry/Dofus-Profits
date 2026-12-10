@@ -76,6 +76,11 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         """The book of a server's resource buy prices."""
         return PriceBook(path, "price", load_resource_prices, _write_buy_price)
 
+    @property
+    def holds_buy_prices(self) -> bool:
+        """True for the resources' book, whose prices are paid; False for the items', which are earned."""
+        return self._field == "price"
+
     def ids(self) -> list[ItemId]:
         """Every item with a record, in id order."""
         return list(self._entries)
