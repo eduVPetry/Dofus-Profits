@@ -74,7 +74,7 @@ from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, Re
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS
 from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
-from app.views.window import RankingWindow
+from app.views.window import RankingWindow, program_icon
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Ranking",
@@ -91,6 +91,12 @@ def qt() -> Iterator[QApplication]:
     """The Qt application, made once for the module."""
     existing = QApplication.instance()
     yield existing if isinstance(existing, QApplication) else QApplication([])
+
+
+def test_the_program_icon_is_found_and_read(qt: QApplication) -> None:
+    icon = program_icon()
+    assert not icon.isNull()
+    assert icon.availableSizes()[0].width() == 256
 
 
 @pytest.fixture

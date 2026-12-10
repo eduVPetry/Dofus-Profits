@@ -218,12 +218,23 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
+#: scripts/install_desktop_entry.py
+msgid ""
+"Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
+"with the program's environment active."
+msgstr ""
+
 #: app/views/terminal_settings.py
 msgid "Add a name"
 msgstr ""
 
 #: app/views/window.py main.py
 msgid "Add server"
+msgstr ""
+
+#: scripts/install_desktop_entry.py
+#, python-brace-format
+msgid "Added to the application menu: {entry}"
 msgstr ""
 
 #: app/views/terminal_options.py
@@ -549,6 +560,10 @@ msgstr ""
 msgid "Invalid server name: use letters and digits, with one space or hyphen between words, up to {max} characters."
 msgstr ""
 
+#: scripts/install_desktop_entry.py
+msgid "It was not in the application menu."
+msgstr ""
+
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Item"
 msgstr ""
@@ -847,6 +862,10 @@ msgstr ""
 msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again. [Y/N] "
 msgstr ""
 
+#: scripts/install_desktop_entry.py
+msgid "Removed from the application menu."
+msgstr ""
+
 #: main.py
 msgid "Reread item sell prices"
 msgstr ""
@@ -978,6 +997,15 @@ msgstr ""
 
 #: app/services/desktop.py
 msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
+msgstr ""
+
+#: scripts/install_desktop_entry.py
+msgid "The application menu's entry is for Linux only."
+msgstr ""
+
+#: scripts/install_desktop_entry.py
+#, python-brace-format
+msgid "The application menu's entry was not changed: {error}"
 msgstr ""
 
 #: app/models/backup.py
@@ -1219,6 +1247,13 @@ msgstr ""
 msgid "There are {count} {profession} items of level {first}-{last}."
 msgstr ""
 
+#: scripts/install_desktop_entry.py
+#, python-brace-format
+msgid ""
+"This Python cannot open the window (PySide6 is missing): {python}. Activate the program's environment and run it "
+"again."
+msgstr ""
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key, the mouse in the top left corner of the screen"
@@ -1311,6 +1346,10 @@ msgstr ""
 msgid "Usage: python scripts/backup_data.py [--dest {folder}]"
 msgstr ""
 
+#: scripts/install_desktop_entry.py
+msgid "Usage: python scripts/install_desktop_entry.py [--remove]"
+msgstr ""
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "Waiting for you to open the {market} market in the game."
@@ -1352,6 +1391,10 @@ msgstr ""
 #: app/views/terminal_options.py
 #, python-brace-format
 msgid "What is your {profession} level? "
+msgstr ""
+
+#: app/services/desktop_entry.py
+msgid "Work out what crafting earns in Dofus"
 msgstr ""
 
 #: app/views/ui.py
@@ -1648,7 +1691,7 @@ msgstr ""
 msgid "shoemaker"
 msgstr ""
 
-#: scripts/backup_data.py
+#: scripts/backup_data.py scripts/install_desktop_entry.py
 msgid "show this help and quit"
 msgstr ""
 
@@ -1662,6 +1705,10 @@ msgstr ""
 
 #: app/models/professions.py
 msgid "tailor"
+msgstr ""
+
+#: scripts/install_desktop_entry.py
+msgid "take it out of the application menu"
 msgstr ""
 
 #: app/models/io_utils.py
@@ -1744,7 +1791,7 @@ msgstr ""
 msgid "unexpected answer from the API for {category}: {count} item(s) without a name"
 msgstr ""
 
-#: scripts/backup_data.py
+#: scripts/backup_data.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "unexpected arguments: {arguments}"
 msgstr ""

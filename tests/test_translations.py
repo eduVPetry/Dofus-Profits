@@ -147,6 +147,8 @@ NOT_TRANSLATED = {
     ("app/services/market_reading.py", None),  # the game's own texts, as the game writes them
     ("app/services/kwin_focus.py", None),  # a script for the desktop
     ("app/services/uinput_input.py", "Dofus Profits"),  # the virtual devices' name
+    ("app/services/desktop_entry.py", "Dofus Profits"),  # the program's name in the application menu
+    ("app/services/desktop_entry.py", "[Desktop Entry]"),  # the entry file's group, as the desktops read it
     ("app/views/window.py", "Dofus Profits"),  # the program's name, the dialogs' title
     ("main.py", None),  # the banner, the program's name
 }
@@ -163,6 +165,7 @@ def _program_files() -> list[Path]:
         ROOT / "main.py",
         ROOT / "window.py",
         ROOT / "scripts" / "backup_data.py",
+        ROOT / "scripts" / "install_desktop_entry.py",
     ]
 
 

@@ -92,6 +92,15 @@ uv run python window.py        # with uv
 python window.py               # with the environment activated
 ```
 
+On Linux, the window can also be opened from the application menu and the launcher, and pinned to the taskbar:
+
+```bash
+uv run python scripts/install_desktop_entry.py            # adds Dofus Profits to the menu
+uv run python scripts/install_desktop_entry.py --remove   # takes it out
+```
+
+The entry starts the window with the Python that ran the script, from the repository's folder, so run it again after moving the repository or making the environment again.
+
 The server (with **+** and **−** to add a server or remove the one chosen, as in the terminal's option 6), **Game language**, **Program language** (as in the terminal: every text of the window changes at once) and **Reload** are at the top; below are two tabs. Both show item and resource names in brackets, `[Caracape]`, as the terminal does.
 
 **Items** shows the **option 2 ranking**. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Sell price, Craft cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit×XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups, as in the terminal.
@@ -376,7 +385,7 @@ Dofus-Profits/
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
-├── scripts/             # backup_data.py (backs up the data), check_stubs.py (checks typings/), translations.py (updates the translation files)
+├── scripts/             # backup_data.py (backs up the data), install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template
