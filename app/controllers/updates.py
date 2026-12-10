@@ -40,8 +40,9 @@ the items stays with the window.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, fields, replace
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field, fields, replace
 from enum import Enum
 from functools import partial
 
@@ -158,13 +159,15 @@ def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iter
 class Step:
     """One price list read in an open market: ``items``' prices in ``book``. ``label`` says what the
     prices are (``SELL_PRICE`` or ``BUY_PRICE``); prices younger than ``max_age_hours`` are kept (None:
-    every price is read again); ``stage``, when set, is announced before it."""
+    every price is read again); ``stage``, when set, is announced before it. ``report`` fills as the step
+    goes, so what was done before a stop is known."""
 
     book: AnyPriceBook
     items: list[ItemId]
     label: str
     max_age_hours: int | None
     stage: Stage | None = None
+    report: RefreshReport = field(default_factory=RefreshReport)
 
 
 def update_market(
@@ -230,6 +233,7 @@ def visit_market(
                     category=category,
                     max_age_hours=step.max_age_hours,
                     io=replace(refresh_io, progress=progress),
+                    report=step.report,
                 )
             )
         except StoppedByPlayer:
@@ -287,6 +291,16 @@ def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: Refres
         held = data.resources.updated(item)
         if data.resources.price(item) is None or (seen is not None and (held is None or seen > held)):
             data.resources.set_price(item, report.buy_prices.get(item, price), observed=seen)
+
+
+@contextmanager
+def _copying_to_resources(data: Profession, items: Iterable[ItemId], report: RefreshReport) -> Iterator[None]:
+    """Copy the items' prices to the resource prices at the end, even when the reading stops early:
+    the prices read until then are saved, and the ingredients must match them."""
+    try:
+        yield
+    finally:
+        _copy_to_resources(data, items, report)
 
 
 def _stopped(category: str, reason: str, saved: int) -> Notification:
@@ -446,23 +460,23 @@ def update_profits(
             what = N_("craftable {market} and ingredients")
         else:
             what = N_("craftable {market}")
-        reports = visit_market(
-            category,
-            steps,
-            catalogue=catalogue,
-            blacklist=blacklists[category],
-            io=io,
-            notification=partial(
-                _notification,
-                data=data,
-                items=items,
-                what=_(what).format(market=market_label(category)),
-                levels=levels,
-                next_market=visits[count + 1][0] if count + 1 < len(visits) else None,
-            ),
-        )
-        if category in sold:
-            _copy_to_resources(data, [item for item in sold[category] if item in used], reports[0])
+        copied = [item for item in sold.get(category, []) if item in used]
+        with _copying_to_resources(data, copied, steps[0].report):
+            visit_market(
+                category,
+                steps,
+                catalogue=catalogue,
+                blacklist=blacklists[category],
+                io=io,
+                notification=partial(
+                    _notification,
+                    data=data,
+                    items=items,
+                    what=_(what).format(market=market_label(category)),
+                    levels=levels,
+                    next_market=visits[count + 1][0] if count + 1 < len(visits) else None,
+                ),
+            )
 
 
 def update_items(
@@ -472,17 +486,9 @@ def update_items(
     market. An item that is an ingredient of any profession's recipe gets the same price as a resource."""
     used = _ingredients_anywhere(data)
     for category, items in data.catalogue.by_market(item_ids).items():
-        report = update_market(
-            data.items,
-            category,
-            items,
-            catalogue=data.catalogue,
-            label=SELL_PRICE,
-            max_age_hours=None,
-            blacklist=blacklists[category],
-            io=io,
-        )
-        _copy_to_resources(data, [item for item in items if item in used], report)
+        step = Step(data.items, items, SELL_PRICE, None)
+        with _copying_to_resources(data, [item for item in items if item in used], step.report):
+            visit_market(category, [step], catalogue=data.catalogue, blacklist=blacklists[category], io=io)
 
 
 def update_resources(

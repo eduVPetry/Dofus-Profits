@@ -205,6 +205,7 @@ def refresh_prices(
     category: str,
     max_age_hours: int | None,
     io: RefreshIO,
+    report: RefreshReport | None = None,
 ) -> RefreshReport:
     """Bring the prices of ``items`` in one market up to date: prices younger than ``max_age_hours``
     are kept, and with None every price is read again, even a recent one.
@@ -212,9 +213,10 @@ def refresh_prices(
     The items ``typed_by_hand`` (the blacklisted names, and the names the market's search cannot
     tell apart) are typed; the others are read from the game (or typed, with reading off). Each
     price is saved as soon as it is known. The items that could not be read are reported in
-    ``not_found`` for the caller to offer for typing.
+    ``not_found`` for the caller to offer for typing. A caller that passes its own ``report`` keeps
+    what was done before a stop.
     """
-    report = RefreshReport()
+    report = report if report is not None else RefreshReport()
     wanted = reading_order(items, catalogue)
     by_hand = set(typed_by_hand)
     blacklisted = [item for item in wanted if item in by_hand]

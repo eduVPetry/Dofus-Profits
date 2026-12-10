@@ -584,6 +584,28 @@ def test_an_item_price_is_rounded_up_only_as_an_ingredient(trophies: Profession)
     assert (trophies.items.price(ESPADA), trophies.resources.price(ESPADA)) == (1, 2)
 
 
+@pytest.mark.parametrize("reread", [False, True], ids=["price-update", "rereading"])
+@pytest.mark.parametrize("first", [300, FRACTION, SUSPICIOUS], ids=["price", "fraction", "suspicious"])
+def test_a_stopped_reading_still_copies_what_was_read_to_the_resource_prices(
+    trophies: Profession, first: int | Reading, reread: bool
+) -> None:
+    trophies.resources.set_price(ESPADA, 250, observed=NOW - timedelta(hours=5))
+    trophies.resources.set_price(MACHADO, 800, observed=NOW - timedelta(hours=5))
+    stop = AutomationAborted("F8 key pressed", StopCause.ABORT_KEY)
+    fake = FakeUpdateIO({"Espada": first, "Machado": stop})
+
+    with pytest.raises(AutomationAborted):
+        if reread:
+            update_items(trophies, [ESPADA, MACHADO], blacklists=NO_BLACKLISTS, io=fake.io())
+        else:
+            update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    expected = {300: 300, FRACTION: 2, SUSPICIOUS: None}[first]
+    assert trophies.resources.price(ESPADA) == expected
+    assert trophies.resources.is_suspicious(ESPADA) == (first is SUSPICIOUS)
+    assert trophies.resources.price(MACHADO) == 800  # never read: left as it was
+
+
 # ---------------------------------------------------------------- rereading items and resources
 def test_option4_reads_each_item_again_in_one_market_and_never_e_mails(
     data: Profession, monkeypatch: pytest.MonkeyPatch
