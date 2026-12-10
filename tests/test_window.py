@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import (
+from fakes import (
     CLOSE,
     NOW,
     OPEN,
@@ -63,7 +63,7 @@ from app.models.price_book import PriceBook
 from app.models.pricing import Valuation
 from app.models.profession import Profession, Ranking, Row
 from app.models.professions import ALL_PROFESSIONS
-from app.models.ranking import SORTS, sort_by_number
+from app.models.ranking import SORTS, sort_named
 from app.services import clipboard
 from app.services.game_api import ApiError
 from app.views import window as window_module
@@ -72,7 +72,7 @@ from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, Re
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.texts import missing_inputs
-from app.views.window import RankingWindow, program_icon
+from app.views.window import RankingWindow, lock_single_window, program_icon
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Ranking",
@@ -89,6 +89,15 @@ def qt() -> Iterator[QApplication]:
     """The Qt application, made once for the module."""
     existing = QApplication.instance()
     yield existing if isinstance(existing, QApplication) else QApplication([])
+
+
+def test_a_second_window_does_not_get_the_lock_until_the_first_lets_it_go(tmp_path: Path) -> None:
+    path = tmp_path / "dofus-profits.lock"
+    first = lock_single_window(path)
+    assert first is not None
+    assert lock_single_window(path) is None  # the first window still holds it
+    first.unlock()  # what closing it does
+    assert lock_single_window(path) is not None
 
 
 def test_the_program_icon_is_found_and_read(qt: QApplication) -> None:
@@ -128,16 +137,16 @@ def _window(app: App) -> RankingWindow:
     return RankingWindow(app.config)
 
 
-def _choose_sort(window: RankingWindow, number: int) -> None:
+def _choose_sort(window: RankingWindow, sort_id: str) -> None:
     """Profit, level, ROI and craft cost by their column's header (one click); the rest in the box."""
     columns = {sort: column for column, sort in SORT_COLUMNS.items()}
-    if number in columns:
-        window.tab.sort_by_column(columns[number])
+    if sort_id in columns:
+        window.tab.sort_by_column(columns[sort_id])
         if window.tab.turned_around():  # it was sorted by that column already: once more, best on top
-            window.tab.sort_by_column(columns[number])
+            window.tab.sort_by_column(columns[sort_id])
     else:
-        window.tab.sort.setCurrentIndex(window.tab.sort.findData(number))
-    assert window.tab.chosen_sort().number == number
+        window.tab.sort.setCurrentIndex(window.tab.sort.findData(sort_id))
+    assert window.tab.chosen_sort().id == sort_id
 
 
 # ---------------------------------------------------------------- the ranking, best first
@@ -198,10 +207,10 @@ def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
     return groups
 
 
-def _model_rows(number: int, answer: str) -> dict[str, list[Shown]]:
+def _model_rows(sort_id: str, answer: str) -> dict[str, list[Shown]]:
     """The smith's ranking as ``Profession.ranking`` gives it (a level range "first-last", or the
-    player's level for the XP sorts), as the window must show it: turned around, best first."""
-    sort = sort_by_number(number)
+    player's level for the XP sorts), as the window must show it."""
+    sort = sort_named(sort_id)
     if "-" in answer:
         first, last = map(int, answer.split("-"))
         ranking = Profession.load(SERVER, "smith", GameItems.load("pt")).ranking(sort, levels=(first, last))
@@ -217,27 +226,25 @@ def _model_rows(number: int, answer: str) -> dict[str, list[Shown]]:
         return shown
 
     groups = {
-        RANKED: rows(list(reversed(ranking.ranked))),
+        RANKED: rows(ranking.ranked),
         INCOMPLETE: rows(ranking.incomplete),
         UNKNOWN: rows(ranking.unknown_level),
     }
     return {title: shown for title, shown in groups.items() if shown}
 
 
-CASES = [
-    (sort.number, answer) for sort in SORTS if not sort.uses_xp for answer in ("1-200", "10-25", "26-200", "12-12")
-]
-CASES += [(sort.number, answer) for sort in SORTS if sort.uses_xp for answer in ("30", "20", "12")]
+CASES = [(sort.id, answer) for sort in SORTS if not sort.uses_xp for answer in ("1-200", "10-25", "26-200", "12-12")]
+CASES += [(sort.id, answer) for sort in SORTS if sort.uses_xp for answer in ("30", "20", "12")]
 
 
-@pytest.mark.parametrize("number, answer", CASES)
+@pytest.mark.parametrize("sort_id, answer", CASES)
 def test_every_sort_and_filter_shows_the_ranking_best_first(
-    qt: QApplication, app: App, number: int, answer: str
+    qt: QApplication, app: App, sort_id: str, answer: str
 ) -> None:
     _every_kind_of_row(app)
 
     window = _window(app)
-    _choose_sort(window, number)
+    _choose_sort(window, sort_id)
     if "-" in answer:
         first, last = map(int, answer.split("-"))
         window.tab.first_level.setValue(first)
@@ -245,7 +252,7 @@ def test_every_sort_and_filter_shows_the_ranking_best_first(
     else:
         window.tab.user_level.setValue(int(answer))
 
-    assert _window_rows(window) == _model_rows(number, answer)
+    assert _window_rows(window) == _model_rows(sort_id, answer)
 
 
 # ---------------------------------------------------------------- sorting by the column headers
@@ -277,7 +284,11 @@ def shown_window(qt: QApplication, app: App) -> Iterator[RankingWindow]:
 def test_the_window_opens_sorted_by_profit_best_on_top(shown_window: RankingWindow) -> None:
     window = shown_window
     assert window.tab.sort.currentIndex() == -1 and window.tab.sort.currentText() == ""  # empty: sorted by a header
-    assert [window.tab.sort.itemData(i) for i in range(window.tab.sort.count())] == [5, 6, 7]  # the others: the headers
+    assert [window.tab.sort.itemData(i) for i in range(window.tab.sort.count())] == [
+        "min_sell_or_cost",
+        "cost_per_xp",
+        "profit_per_xp",
+    ]  # the others: the headers
     assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
     assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
 
@@ -358,9 +369,9 @@ def test_a_header_without_a_sort_changes_nothing(shown_window: RankingWindow) ->
 def test_the_box_and_the_headers_take_turns(shown_window: RankingWindow) -> None:
     window = shown_window  # sorted by profit, best on top
 
-    window.tab.sort.setCurrentIndex(window.tab.sort.findData(5))  # min(sell, cost)
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData("min_sell_or_cost"))
     assert _arrow(window) is None and not window.tab.turned_around()
-    assert window.tab.chosen_sort().number == 5 and window.tab.sort.currentText().startswith("min(")
+    assert window.tab.chosen_sort().id == "min_sell_or_cost" and window.tab.sort.currentText().startswith("min(")
 
     _click_header(window, PROFIT)  # back to the headers: a first click, so best on top, not turned around
     assert window.tab.sort.currentIndex() == -1  # the box empty again
@@ -368,27 +379,27 @@ def test_the_box_and_the_headers_take_turns(shown_window: RankingWindow) -> None
     assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
 
 
-def _pick(window: RankingWindow, number: int) -> None:
+def _pick(window: RankingWindow, sort_id: str) -> None:
     """The user chooses an entry of the box, as Qt reports it: the index changes (if it does), then
     ``activated``, which comes also when the entry was already chosen."""
-    index = window.tab.sort.findData(number)
+    index = window.tab.sort.findData(sort_id)
     window.tab.sort.setCurrentIndex(index)
     window.tab.sort.activated.emit(index)
 
 
 def test_choosing_the_box_entry_again_turns_the_ranking_around(shown_window: RankingWindow) -> None:
     window = shown_window
-    _pick(window, 5)  # min(sell, cost)
+    _pick(window, "min_sell_or_cost")
     best_on_top = window.tab.table.shown()[RANKED]
     others = {title: rows for title, rows in window.tab.table.shown().items() if title != RANKED}
     assert len(best_on_top) > 1 and not window.tab.turned_around()
 
-    _pick(window, 5)
+    _pick(window, "min_sell_or_cost")
     assert window.tab.table.shown()[RANKED] == list(reversed(best_on_top))
     assert {title: rows for title, rows in window.tab.table.shown().items() if title != RANKED} == others
     assert window.tab.sort.currentText().endswith(" (reversed)") and _arrow(window) is None
 
-    _pick(window, 5)
+    _pick(window, "min_sell_or_cost")
     assert window.tab.table.shown()[RANKED] == best_on_top
     assert not window.tab.sort.currentText().endswith(" (reversed)")
 
@@ -396,10 +407,10 @@ def test_choosing_the_box_entry_again_turns_the_ranking_around(shown_window: Ran
 def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingWindow) -> None:
     window = shown_window
     window.tab.user_level.setValue(30)
-    _pick(window, 5)
-    _pick(window, 5)  # turned around
+    _pick(window, "min_sell_or_cost")
+    _pick(window, "min_sell_or_cost")  # turned around
 
-    _pick(window, 6)  # another entry: best on top, and no entry says it is turned
+    _pick(window, "cost_per_xp")  # another entry: best on top, and no entry says it is turned
     assert not window.tab.turned_around()
     assert [window.tab.sort.itemText(i) for i in range(window.tab.sort.count())] == [
         "min(Sell price, Craft cost)",
@@ -407,18 +418,18 @@ def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingW
         "Profit/XP",
     ]
 
-    _pick(window, 6)  # turned around again
+    _pick(window, "cost_per_xp")  # turned around again
     _click_header(window, PROFIT)  # a header: best on top, the box empty
     assert not window.tab.turned_around() and window.tab.sort.currentIndex() == -1
     assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
 
-    _pick(window, 6)  # back to the box after a header: a first choice, so best on top
+    _pick(window, "cost_per_xp")  # back to the box after a header: a first choice, so best on top
     assert not window.tab.turned_around()
 
 
 def test_the_level_range_filters(qt: QApplication, app: App) -> None:
     window = _window(app)
-    _choose_sort(window, 2)
+    _choose_sort(window, "level")
 
     window.tab.first_level.setValue(15)
     window.tab.last_level.setValue(25)
@@ -428,7 +439,7 @@ def test_the_level_range_filters(qt: QApplication, app: App) -> None:
 
 def test_a_backwards_range_is_refused(qt: QApplication, app: App) -> None:
     window = _window(app)
-    _choose_sort(window, 2)
+    _choose_sort(window, "level")
 
     window.tab.first_level.setValue(25)
     window.tab.last_level.setValue(15)
@@ -446,10 +457,10 @@ def test_xp_sorts_ask_for_the_profession_level_instead_of_a_range(qt: QApplicati
     window = _window(app)
     window.show()
 
-    _choose_sort(window, 6)
+    _choose_sort(window, "cost_per_xp")
     assert window.tab.user_level.isVisible() and not window.tab.first_level.isVisible()
 
-    _choose_sort(window, 1)
+    _choose_sort(window, "profit")
     assert window.tab.first_level.isVisible() and not window.tab.user_level.isVisible()
     window.close()
 
@@ -492,17 +503,17 @@ def _xp_entries_enabled(window: RankingWindow) -> list[bool]:
     """Whether each XP sort's entry of the box can be chosen."""
     model = window.tab.sort.model()
     assert isinstance(model, QStandardItemModel)
-    return [model.item(window.tab.sort.findData(sort.number)).isEnabled() for sort in SORTS if sort.uses_xp]
+    return [model.item(window.tab.sort.findData(sort.id)).isEnabled() for sort in SORTS if sort.uses_xp]
 
 
 def test_all_professions_turns_the_xp_sorts_off(qt: QApplication, app: App) -> None:
     window = _window(app)
-    _choose_sort(window, 6)
+    _choose_sort(window, "cost_per_xp")
 
     window.tab.profession.setCurrentIndex(window.tab.profession.findData(ALL_PROFESSIONS))
 
     assert _xp_entries_enabled(window) == [False, False]
-    assert window.tab.chosen_sort().number == 1  # back to the ranking by profit
+    assert window.tab.chosen_sort().id == "profit"  # back to the ranking by profit
     assert window.tab.first_level.isVisibleTo(window) and not window.tab.user_level.isVisibleTo(window)
 
     window.tab.profession.setCurrentIndex(window.tab.profession.findData("tailor"))
@@ -518,17 +529,6 @@ def test_all_professions_is_offered_only_with_more_than_one(qt: QApplication, ap
     # The smith crafts no resource: its ingredients are listed with All professions
     resources = window.pages["resources"].profession
     assert [resources.itemData(i) for i in range(resources.count())] == [ALL_PROFESSIONS]
-
-
-def test_reload_reads_prices_changed_elsewhere(qt: QApplication, app: App) -> None:
-    window = _window(app)
-    window.tab.every_item.setChecked(False)  # only the items with a price
-    assert INCOMPLETE in window.tab.table.shown()
-
-    app.write_items("smith", {"E": {"sell_price": 5000, "time_updated": ts(0)}})
-    window.reload.click()
-
-    assert window.tab.table.shown() == {RANKED: ["E"]}
 
 
 def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: App) -> None:
@@ -654,7 +654,7 @@ def test_the_resources_tab_is_read_again_with_the_rest(qt: QApplication, app: Ap
     assert _bought(window) == [("Ferro", "1")]
 
     app.write_resources(RESOURCES)
-    window.reload.click()
+    window.load_data()
 
     assert len(_bought(window)) == 4
 
@@ -728,7 +728,7 @@ def test_every_item_lists_the_recipes_ingredients_without_a_price_too(qt: QAppli
     assert [row.text(NAME) for row in _table_rows(page.table) if not row.isHidden()] == ["[Linho]"]
 
     app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3, "Prata": 1}}})
-    window.reload.click()  # the recipes are read again with the rest
+    window.load_data()  # the recipes are read again with the rest
     page.item_search.clear()
     assert [name for name, _ in _bought(window)] == ["Ferro", "Linho", "Prata"]
 
@@ -809,7 +809,7 @@ def test_each_tab_keeps_its_own_profession(qt: QApplication, app: App) -> None:
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]}
     assert resources.profession.currentData() == ALL_PROFESSIONS  # the other tab keeps its own
     assert resources.table.shown()[INCOMPLETE] == ["Tábua"]
-    window.reload.click()  # read again: the choices stay
+    window.load_data()  # read again: the choices stay
     assert window.tab.profession.currentData() == "tailor"
     assert resources.profession.currentData() == ALL_PROFESSIONS
 
@@ -942,8 +942,8 @@ def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app:
     window.tab.item_search.setText("b")
     _resource_tab(window).item_search.setText("nada")
 
-    window.tab.sort.setCurrentIndex(window.tab.sort.findData(5))  # min(sell, cost)
-    window.reload.click()
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData("min_sell_or_cost"))
+    window.load_data()
 
     assert [names for names in _shown_rows(window).values()] == [["[B]"]]
     assert _visible_resources(window) == []
@@ -1676,7 +1676,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
     _choose_interface_language(window, "Português")
 
     assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
-    assert window.reload.text() == "Recarregar" and window.tabs.tabText(0) == "Equipamentos"
+    assert window.tabs.tabText(0) == "Equipamentos"
     assert window.interface_language_label.text() == "Idioma do programa"
     assert (
         window.tab.table.headerItem().text(LEVEL) == "Nível"
@@ -1686,7 +1686,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
     group = window.tab.table.topLevelItem(0)
     assert group is not None and group.text(NAME) == "Classificação (1 de 4)"  # with the search kept
     assert window.tab.profession.currentText() == "Ferreiro"
-    assert window.tab.sort.itemText(window.tab.sort.findData(6)) == "Custo de Craft/XP"
+    assert window.tab.sort.itemText(window.tab.sort.findData("cost_per_xp")) == "Custo de Craft/XP"
     assert window.tab.edit_prices.text() == "Editar preços…"
     assert window.statusBar().currentMessage() == "Idioma do programa: Português."
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Sim"  # Qt's own buttons too
@@ -1696,7 +1696,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 
     _choose_interface_language(window, "English")  # and back
 
-    assert window.reload.text() == "Reload" and _window_rows(window) == before
+    assert window.tabs.tabText(0) == "Equipment" and _window_rows(window) == before
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Yes"
     assert saved_interface_language() == "en"
 
@@ -1709,7 +1709,7 @@ def test_a_window_opened_in_another_language_shows_it(
 
     window = _window(app)
 
-    assert window.interface_language.currentText() == "English" and window.reload.text() == "Reload"
+    assert window.interface_language.currentText() == "English" and window.tabs.tabText(0) == "Equipment"
     assert _resource_tab(window).table.bought_shown()[0][1] == "unknown"
 
 

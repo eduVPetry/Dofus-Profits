@@ -1,12 +1,12 @@
 """The ranking's sort orders: pure functions over the items' valuations.
 
-Every order puts the *best* item last; the window reverses the list to show the best item on top.
+Every order puts the *best* item first, as the window shows it.
 
 An item whose valuation lacks a value that the chosen sort needs is not ranked: it is
 returned separately so the caller can still show it, rather than placed as if the value
 were zero. The level sort needs no price, so it ranks every item.
 
-Each sort is a ``Sort`` record: its number, its label, its key and its direction. The window's
+Each sort is a ``Sort`` record: its id, its label, its key and its direction. The window's
 Sort by box and its columns are built from ``SORTS`` and ``COLUMN_ONLY_SORTS``.
 """
 
@@ -67,10 +67,10 @@ SortKey = Callable[[Entry, int], SortValue | None]
 class Sort:
     """One sort order of the ranking, as the window offers it."""
 
-    number: int  # names the sort in the window's Sort by box and columns
-    label: str  # shown in the menu and the window
+    id: str  # names the sort in the window's Sort by box and columns
+    label: str  # shown in the window
     key: SortKey
-    descending: bool  # the best item last either way (see the module docstring)
+    highest_first: bool  # the best item has the highest value (profit), or the lowest (craft cost)
     uses_xp: bool = False  # needs the user's profession level, and keeps only items within XP_LEVEL_WINDOW of it
 
 
@@ -96,13 +96,13 @@ def _profit_per_xp(e: Entry, user_level: int) -> float | None:
 
 
 SORTS: tuple[Sort, ...] = (
-    Sort(1, N_("Profit"), lambda e, _: e.valuation.profit, descending=False),
-    Sort(2, N_("Level"), lambda e, _: e.level, descending=False),
-    Sort(3, N_("Return on investment (ROI)"), lambda e, _: e.valuation.roi, descending=False),
-    Sort(4, N_("Craft cost"), lambda e, _: e.valuation.craft_cost, descending=True),
-    Sort(5, N_("min(Sell price, Craft cost)"), _min_sell_or_cost, descending=True),
-    Sort(6, N_("Craft cost/XP"), _cost_per_xp, descending=True, uses_xp=True),
-    Sort(7, N_("Profit/XP"), _profit_per_xp, descending=False, uses_xp=True),
+    Sort("profit", N_("Profit"), lambda e, _: e.valuation.profit, highest_first=True),
+    Sort("level", N_("Level"), lambda e, _: e.level, highest_first=True),
+    Sort("roi", N_("Return on investment (ROI)"), lambda e, _: e.valuation.roi, highest_first=True),
+    Sort("craft_cost", N_("Craft cost"), lambda e, _: e.valuation.craft_cost, highest_first=False),
+    Sort("min_sell_or_cost", N_("min(Sell price, Craft cost)"), _min_sell_or_cost, highest_first=False),
+    Sort("cost_per_xp", N_("Craft cost/XP"), _cost_per_xp, highest_first=False, uses_xp=True),
+    Sort("profit_per_xp", N_("Profit/XP"), _profit_per_xp, highest_first=True, uses_xp=True),
 )
 
 
@@ -112,25 +112,24 @@ def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
     return name_order(e.name), e.level, e.item
 
 
-# The columns Item and Sell price sort too. They are not in the Sort by box; their numbers
-# follow the others' so that every sort has one. The best item last as
-# well: the window shows the names from A and the highest sell price on top.
+# The columns Item and Sell price sort too; they are not in the Sort by box. The names from A,
+# and the highest sell price first.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
-    Sort(8, N_("Item"), _alphabetical, descending=True),
-    Sort(9, N_("Sell price"), lambda e, _: e.valuation.sell_price, descending=False),
+    Sort("item", N_("Item"), _alphabetical, highest_first=False),
+    Sort("sell_price", N_("Sell price"), lambda e, _: e.valuation.sell_price, highest_first=True),
 )
 
 
-def sort_by_number(number: int) -> Sort:
-    """The sort with this number (the menu's, or a column's); an unknown number raises ValueError."""
+def sort_named(sort_id: str) -> Sort:
+    """The sort with this id (``Sort.id``); an unknown one raises ValueError."""
     for sort in SORTS + COLUMN_ONLY_SORTS:
-        if sort.number == number:
+        if sort.id == sort_id:
             return sort
-    raise ValueError(f"unknown sort option: {number}")
+    raise ValueError(f"unknown sort: {sort_id}")
 
 
 def rank(entries: Sequence[Entry], sort: Sort, user_level: int | None = None) -> tuple[list[Entry], list[Entry]]:
-    """Return ``(ranked, unrankable)``. Both keep the input order among equals.
+    """Return ``(ranked, unrankable)``, the best first. Both keep the input order among equals.
 
     For the XP sorts, entries outside the user's level window are dropped first.
     """
@@ -150,5 +149,5 @@ def rank(entries: Sequence[Entry], sort: Sort, user_level: int | None = None) ->
         else:
             rankable.append((entry, value))
     # sorted() is stable, also with reverse=True: equal keys keep the input order, as before.
-    ranked = [entry for entry, _ in sorted(rankable, key=lambda pair: pair[1], reverse=sort.descending)]
+    ranked = [entry for entry, _ in sorted(rankable, key=lambda pair: pair[1], reverse=sort.highest_first)]
     return ranked, unrankable

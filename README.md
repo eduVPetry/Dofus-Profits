@@ -70,7 +70,7 @@ uv run python scripts/install_desktop_entry.py --remove   # takes it out
 
 The entry starts the window with the Python that ran the script, from the repository's folder, so run it again after moving the repository or making the environment again.
 
-The server (with **+** and **−** to add a server or remove the one chosen), **Game language**, **Program language** and **Reload** are at the top; below are three tabs, one for each kind of item: **Equipment**, **Consumables** and **Resources**. Every item is on one of them, by the market that sells it (runes count as resources, soul stones as consumables). Each tab chooses its own profession, sort and level range, and its **Profession** list offers only the professions that have items of that kind, with **All professions** when there are several. All of them show item and resource names in brackets, `[Caracape]`.
+The server (with **+** and **−** to add a server or remove the one chosen), **Game language** and **Program language** are at the top; below are three tabs, one for each kind of item: **Equipment**, **Consumables** and **Resources**. Every item is on one of them, by the market that sells it (runes count as resources, soul stones as consumables). Each tab chooses its own profession, sort and level range, and its **Profession** list offers only the professions that have items of that kind, with **All professions** when there are several. All of them show item and resource names in brackets, `[Caracape]`.
 
 - **Server:** **+** asks for a new server's name: letters and digits, with a space or hyphen between words. **−** takes the chosen server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time.
 - **Game language:** the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*).
@@ -287,7 +287,7 @@ mypy --platform linux . # types (strict mode), as on Linux
 mypy --platform win32 . # the same, as on Windows (each system's code is only checked this way)
 deptry .               # dependencies declared vs. used
 python scripts/check_stubs.py  # typings/ vs. the installed libraries
-pre-commit install     # ruff and mypy before each commit, pytest before each push
+pre-commit install     # ruff, mypy, deptry, stub check before each commit; pytest before each push
 ```
 
 The tests never touch real data: each test runs in a temporary folder (`DOFUS_PROFITS_DATA`), and the run fails if any real file was changed.

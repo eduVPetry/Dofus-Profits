@@ -9,7 +9,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from flow_harness import NOW, FakeClock
+from fakes import NOW, FakeClock
 
 from app.models import backup as backup_data
 from app.models import clock

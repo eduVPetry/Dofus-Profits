@@ -4,7 +4,7 @@ in the game's."""
 from __future__ import annotations
 
 import pytest
-from flow_harness import TYPED_PRICES
+from fakes import TYPED_PRICES
 
 from app.models import i18n
 from app.models.languages import LANGUAGES
