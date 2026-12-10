@@ -997,11 +997,9 @@ class RankingWindow(QMainWindow):
         if not self._prompts.confirm_update(question):
             return
         book, catalogue = self._data.resources, self._data.catalogue
-        blacklist, hours = self._config.blacklist.resources, self._config.thresholds.resource_update_hours
+        lists, hours = blacklists(self._config), self._config.thresholds.resource_update_hours
         self._run(
-            lambda io: update_resources(
-                book, items, catalogue=catalogue, blacklist=blacklist, io=io, max_age_hours=hours
-            )
+            lambda io: update_resources(book, items, catalogue=catalogue, blacklists=lists, io=io, max_age_hours=hours)
         )
 
     def start_update(self) -> None:
@@ -1083,8 +1081,8 @@ class RankingWindow(QMainWindow):
         question = _("Read the buy price of {0} selected resource(s) again, even recent ones?").format(len(items))
         if not self._prompts.confirm_update(question + "\n\n" + self._how_prices_come()):
             return
-        book, catalogue, blacklist = self._data.resources, self._data.catalogue, self._config.blacklist.resources
-        self._run(lambda io: update_resources(book, items, catalogue=catalogue, blacklist=blacklist, io=io))
+        book, catalogue, lists = self._data.resources, self._data.catalogue, blacklists(self._config)
+        self._run(lambda io: update_resources(book, items, catalogue=catalogue, blacklists=lists, io=io))
 
     def _keep_listed(self, items: list[ItemId]) -> bool:
         """Every item updated stays listed, even while its price is unknown, as in the terminal.

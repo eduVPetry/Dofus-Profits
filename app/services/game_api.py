@@ -53,6 +53,30 @@ CATEGORY_MARKETS: dict[str, str] = {
     "consumables": "consumables",
 }
 
+# The item types the game sells in a market of their own, by the type's id (the same in every
+# language), whatever the category the API lists them in. The API does not say which market sells
+# an item: this is the game's knowledge, kept by hand. The runes are listed with the resources, the
+# soul stones with the consumables. The soul market also sells full soul stones and souls, but
+# nobody crafts them, so they are left where the API puts them.
+TYPE_MARKETS: dict[int, str] = {
+    133: "runes",  # Smithmagic rune
+    140: "runes",  # Transcendence Rune
+    144: "runes",  # Smithmagic potion
+    149: "runes",  # Smithmagic Engraving
+    184: "runes",  # Smithmagic orb
+    197: "runes",  # Astral Rune
+    259: "runes",  # Smithmagic Shard
+    260: "runes",  # Smithmagic Gem
+    189: "souls",  # Soul stone
+}
+
+
+def item_market(category: str, item: dict[str, Any]) -> str:
+    """The market that sells ``item``: its type's own market, else its category's."""
+    type_id = _item_id((item.get("type") or {}).get("id"))
+    own = TYPE_MARKETS.get(type_id) if type_id is not None else None
+    return own or CATEGORY_MARKETS[category]
+
 
 class ApiError(Exception):
     """The API refresh failed or returned unusable data. Nothing was written, so the local copy stays usable."""
@@ -128,7 +152,7 @@ def _item_id(value: object) -> ItemId | None:
 
 
 def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
-    """Every item with an id and a name, by its id: its market (from its category), and its level,
+    """Every item with an id and a name, by its id: its market (``item_market``), and its level,
     type and set when the API gives them. An item's set comes with it (``parent_set``), the same as
     the API's set list (``/sets``) says, so the sets need no download of their own."""
     items: dict[ItemId, GameItem] = {}
@@ -137,7 +161,7 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
             item_id, name = _item_id(item.get("ankama_id")), item.get("name")
             if item_id is None or not isinstance(name, str) or not name:
                 continue
-            entry: GameItem = {"name": name, "market": CATEGORY_MARKETS[category]}
+            entry: GameItem = {"name": name, "market": item_market(category, item)}
             level = item.get("level")
             if isinstance(level, int) and not isinstance(level, bool):
                 entry["level"] = level

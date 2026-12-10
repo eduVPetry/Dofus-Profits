@@ -116,6 +116,29 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
     }
 
 
+def test_runes_and_soul_stones_are_sold_in_markets_of_their_own() -> None:
+    data = {
+        "resources": {
+            "items": [
+                {"ankama_id": 1519, "name": "Runa Fo", "type": {"name": "Runa de forjamagia", "id": 133}},
+                {"ankama_id": 303, "name": "Ferro", "type": {"name": "Minério", "id": 39}},
+                {"ankama_id": 7508, "name": "Poção de forjamagia", "type": {"name": "Poção de forjamagia", "id": 144}},
+            ]
+        },
+        "consumables": {
+            "items": [
+                {"ankama_id": 7010, "name": "Pedra de Alma", "type": {"name": "Pedra de alma", "id": 189}},
+                {"ankama_id": 7011, "name": "Pedra de alma cheia", "type": {"name": "Pedra de alma cheia", "id": 82}},
+            ]
+        },
+    }
+
+    markets = {item_id: item["market"] for item_id, item in game_api.build_game_items(data).items()}
+
+    # By the type's id, whatever its name in the game's language; a full soul stone is not sold with them
+    assert markets == {1519: "runes", 303: "resources", 7508: "runes", 7010: "souls", 7011: "consumables"}
+
+
 def test_build_recipes_by_id_keeps_each_crafted_item_with_its_known_ingredients() -> None:
     equipments = {
         "items": [

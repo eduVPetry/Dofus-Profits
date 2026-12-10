@@ -73,7 +73,7 @@ class NotificationSettings:
 
 
 # The markets whose names a blacklist holds, as config.yaml names them
-BLACKLIST_MARKETS = ("resources", "equipment", "consumables")
+BLACKLIST_MARKETS = ("resources", "equipment", "consumables", "runes", "souls")
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +84,8 @@ class Blacklists:
     resources: list[str] = field(default_factory=list)
     equipment: list[str] = field(default_factory=list)
     consumables: list[str] = field(default_factory=list)
+    runes: list[str] = field(default_factory=list)
+    souls: list[str] = field(default_factory=list)
 
 
 # Reading prices from the game is the player's choice, since automating the game client may

@@ -1512,9 +1512,9 @@ msgstr ""
 msgid "equipment"
 msgstr ""
 
-#. the three markets as the files write them: keep the three words in English
+#. the markets as the files write them: keep the five words in English
 #: app/models/io_utils.py
-msgid "equipment or resources or consumables"
+msgid "equipment or resources or consumables or runes or souls"
 msgstr ""
 
 #: app/models/io_utils.py
@@ -1679,6 +1679,10 @@ msgstr ""
 msgid "resources"
 msgstr ""
 
+#: app/models/dofus_types.py
+msgid "runes"
+msgstr ""
+
 #: app/views/price_dialogs.py
 msgid "saved"
 msgstr ""
@@ -1697,6 +1701,10 @@ msgstr ""
 
 #: app/models/professions.py
 msgid "smith"
+msgstr ""
+
+#: app/models/dofus_types.py
+msgid "souls"
 msgstr ""
 
 #: app/views/refresh_cli.py

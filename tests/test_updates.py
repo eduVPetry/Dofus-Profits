@@ -26,7 +26,7 @@ from app.controllers.updates import (
 )
 from app.models import clock
 from app.models.config import Thresholds
-from app.models.dofus_types import GameItem, IdRecipeEntry, ItemId
+from app.models.dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemId
 from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
 from app.models.price_book import PriceBook
@@ -37,10 +37,10 @@ from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
-NO_BLACKLISTS: dict[str, list[str]] = {"equipment": [], "resources": [], "consumables": []}
+NO_BLACKLISTS: dict[str, list[str]] = {market: [] for market in MARKETS}
 
 # The items' ids in the game
-ESPADA, MACHADO, PAO, FERRO, MADEIRA = 1, 2, 3, 11, 12
+ESPADA, MACHADO, PAO, FERRO, MADEIRA, RUNA = 1, 2, 3, 11, 12, 13
 MANY = 100  # the first of many resources, "Recurso 00" onwards
 ITEMS: dict[ItemId, GameItem] = {
     ESPADA: {"name": "Espada", "market": "equipment", "level": 10},
@@ -48,6 +48,7 @@ ITEMS: dict[ItemId, GameItem] = {
     PAO: {"name": "Pão", "market": "consumables", "level": 1},
     FERRO: {"name": "Ferro", "market": "resources", "level": 1},
     MADEIRA: {"name": "Madeira", "market": "resources", "level": 1},
+    RUNA: {"name": "Runa Pa", "market": "runes", "level": 1},
     **{MANY + i: {"name": f"Recurso {i:02}", "market": "resources"} for i in range(50)},
 }
 CATALOGUE = GameItems(ITEMS)
@@ -206,7 +207,7 @@ def test_a_shared_name_is_typed_without_reading_the_market(data: Profession) -> 
     catalogue = GameItems({**ITEMS, 13: {"name": "Ferro", "market": "resources", "level": 50}})
     fake = FakeUpdateIO({"Ferro": 110, "Madeira": 60}, typed=[120])
 
-    update_resources(data.resources, [FERRO, MADEIRA], catalogue=catalogue, blacklist=[], io=fake.io())
+    update_resources(data.resources, [FERRO, MADEIRA], catalogue=catalogue, blacklists=NO_BLACKLISTS, io=fake.io())
 
     assert fake.steps == [("market", "resources"), ("typed", "Ferro"), ("read", "resources", "Madeira")]
     assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (120, 60)
@@ -430,10 +431,34 @@ def test_option4_reads_each_item_again_in_one_market_and_never_e_mails(
 def test_option5_reads_the_resources_again_in_the_resources_market(data: Profession) -> None:
     fake = FakeUpdateIO({"Ferro": 130})
 
-    update_resources(data.resources, [FERRO], catalogue=CATALOGUE, blacklist=[], io=fake.io())
+    update_resources(data.resources, [FERRO], catalogue=CATALOGUE, blacklists=NO_BLACKLISTS, io=fake.io())
 
     assert fake.steps == [("market", "resources"), ("read", "resources", "Ferro")]  # recent, read again
     assert data.resources.price(FERRO) == 130
+
+
+def test_rereading_resources_reads_a_rune_in_the_runes_market(data: Profession) -> None:
+    fake = FakeUpdateIO({"Ferro": 130, "Runa Pa": 5000})
+
+    update_resources(data.resources, [RUNA, FERRO], catalogue=CATALOGUE, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert fake.steps == [
+        ("market", "resources"),
+        ("read", "resources", "Ferro"),
+        ("market", "runes"),
+        ("read", "runes", "Runa Pa"),
+    ]
+    assert data.resources.price(RUNA) == 5000
+
+
+def test_a_rune_on_the_runes_blacklist_is_typed(data: Profession) -> None:
+    fake = FakeUpdateIO({"Runa Pa": 5000}, typed=[4800])
+    lists = {**NO_BLACKLISTS, "runes": ["Runa Pa"]}
+
+    update_resources(data.resources, [RUNA], catalogue=CATALOGUE, blacklists=lists, io=fake.io())
+
+    assert ("read", "runes", "Runa Pa") not in fake.steps
+    assert data.resources.price(RUNA) == 4800
 
 
 # ---------------------------------------------------------------- a reading that stops while the player may be away
@@ -447,7 +472,7 @@ def _read_ferro_then(stop: Exception) -> FakeUpdateIO:
 
 def _reread(fake: FakeUpdateIO, data: Profession) -> None:
     """Read Ferro and Madeira again, in that order."""
-    update_resources(data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklist=[], io=fake.io())
+    update_resources(data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklists=NO_BLACKLISTS, io=fake.io())
 
 
 def test_a_reading_that_loses_the_focus_is_notified_and_still_stops(data: Profession) -> None:
@@ -508,7 +533,11 @@ def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profe
 
     with pytest.raises(AutomationAborted, match="lost the focus"):
         update_resources(
-            data.resources, [FERRO, MADEIRA], catalogue=CATALOGUE, blacklist=[], io=replace(io, notify=broken)
+            data.resources,
+            [FERRO, MADEIRA],
+            catalogue=CATALOGUE,
+            blacklists=NO_BLACKLISTS,
+            io=replace(io, notify=broken),
         )
 
 
@@ -518,4 +547,6 @@ def test_the_game_is_read_with_the_market_readers_in_the_game_language() -> None
         "equipment": (auto.fetch_equipment_price, {"language": "fr"}),
         "resources": (auto.fetch_resource_price, {"language": "fr"}),
         "consumables": (auto.fetch_consumable_price, {"language": "fr"}),
+        "runes": (auto.fetch_rune_price, {"language": "fr"}),
+        "souls": (auto.fetch_soul_price, {"language": "fr"}),
     }

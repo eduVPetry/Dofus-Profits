@@ -8,7 +8,7 @@ from .i18n import N_, _
 
 # The in-game markets, in the order their prices are read, as the files name them; each is shown
 # with ``market_label``, in the interface's language
-MARKETS = (N_("equipment"), N_("resources"), N_("consumables"))
+MARKETS = (N_("equipment"), N_("resources"), N_("consumables"), N_("runes"), N_("souls"))
 
 # The game's id of an item (``ankama_id``): the same in every language, and never shared by two items
 ItemId = int

@@ -356,14 +356,15 @@ def option5(config: Config) -> None:
     if not items:
         return
 
-    # Rereading resources names no market, since the player is already at the resources market,
-    # and its question is about resources, not items
+    # Rereading resources names no market when it is the resources one, since the player is already
+    # there; runes and soul stones are sold in markets of their own. Its question is about resources
+    terminal = update_io(config)
     io = replace(
-        update_io(config),
-        go_to_market=lambda category: None,
+        terminal,
+        go_to_market=lambda category: None if category == "resources" else terminal.go_to_market(category),
         offer_manual_entry=lambda category: get_bool_input(
             _("The prices of some resources were not found. Type them by hand? [Y/N] ")
         ),
     )
-    update_resources(resources, items, catalogue=catalogue, blacklist=config.blacklist.resources, io=io)
+    update_resources(resources, items, catalogue=catalogue, blacklists=blacklists(config), io=io)
     # Items that use these resources are revalued whenever they are displayed: nothing derived is stored.

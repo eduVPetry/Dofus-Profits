@@ -12,7 +12,7 @@ from __future__ import annotations
 import shutil
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, cast
@@ -511,6 +511,20 @@ def test_unreadable_lots(monkeypatch: pytest.MonkeyPatch) -> None:
     assert auto.fetch_consumable_price("Óleo de Gergelim", "pt") == Reading(
         Outcome.NOT_FOUND, note=_(auto.UNREADABLE_PRICES)
     )
+
+
+@pytest.mark.parametrize(
+    ("fetch", "name"), [(auto.fetch_rune_price, "Runa Fo"), (auto.fetch_soul_price, "Pedra de Alma")]
+)
+def test_runes_and_soul_stones_are_read_by_their_lots(
+    monkeypatch: pytest.MonkeyPatch, fetch: Callable[[str, str], Reading], name: str
+) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = [name]
+    rig.cells = ["10", "900"]  # a lot of 10 for 900: 90 each
+
+    assert fetch(name, "pt") == price(90)
 
 
 # ---------------------------------------------------------------- debug output and helpers

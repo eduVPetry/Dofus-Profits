@@ -74,7 +74,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `auto.py` | Reading one price in the game's market: search the name, open the item, capture the screen, OCR (`fetch_equipment_price`, `fetch_resource_price`, `fetch_consumable_price`) |
+| `auto.py` | Reading one price in the game's market: search the name, open the item, capture the screen, OCR (`fetch_equipment_price`, `fetch_resource_price`, `fetch_consumable_price`, `fetch_rune_price`, `fetch_soul_price`) |
 | `market_screen.py` | Where the search box, the results and the price rows are on a screenshot |
 | `market_reading.py` | From the text read in each row to a price (`Reading`): lot sizes, the cheapest unit price, suspicious readings |
 | `automation.py` | The safety rules around automated input (see [Automation safety](#automation-safety)) |
@@ -153,7 +153,7 @@ The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.p
 Options 1, 4 and 5 share one path, whichever interface starts them:
 
 1. The interface calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) with an `UpdateIO`. This is how the steps ask questions and show messages without knowing which interface they are in. `terminal_update.update_io` builds it for the terminal, and `PriceUpdate` builds it for the window.
-2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables. For each market, `update_market` tells the player which market to open and waits until it is ready.
+2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls. For each market, `update_market` tells the player which market to open and waits until it is ready.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the items, by name, then level:
    - **Recent prices** are kept, in option 1 only.
    - **Blacklisted names, and names another item of the same market has** (`typed_by_hand`), are left for the player to type: the market's search could open the other item. They are asked by the item's label, so the level tells them apart.
@@ -170,7 +170,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 
 - **An unknown price is `None`, never 0.** An item missing its sell price, an ingredient's price or its recipe is *incomplete*. It lists what is missing, shows no cost, profit or ROI, and stays out of the sorts that need the missing value.
 - **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
-- **Resources and consumables are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read.
+- **Resources, consumables, runes and soul stones are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read.
 - **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. Otherwise the reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
 - **A failed reading is never saved** and never replaces a saved price.
 - **Blacklisted names** (`config/config.yaml`), and names shared by two items of one market, are always typed, because searching for them can open the wrong item.
@@ -192,7 +192,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 |---|---|---|
 | `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → sell price and when it was read (`ItemEntry`) | No |
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
-| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources` or `consumables`. Every language's is downloaded at once | No |
+| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API or typed | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
@@ -210,7 +210,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 ## Languages
 
 - **English:** every document, the code, comments and commit messages, and the interface's texts as the code writes them (the `msgid`s that `_()` translates).
-- **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`) are named in English in the code, `config.yaml` and the data files. Each is marked for translation as it is, and shown through `profession_label` and `market_label`, in the interface's language.
+- **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`, `runes`, `souls`) are named in English in the code, `config.yaml` and the data files. Each is marked for translation as it is, and shown through `profession_label` and `market_label`, in the interface's language.
 - **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`DEFAULT_LANGUAGE`). `scripts/backup_data.py`, which players run, speaks the language saved, with its own help and errors instead of Python's argument parser, which only speaks English. `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
 - **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. Both interfaces show and read numbers only through it.
 - **The game's language** is a separate setting: the names downloaded, typed and read on screen. A new player plays in English (`DEFAULT_LANGUAGE`), as does a `state.yaml` without one. Both settings choose from the same languages (`models/languages.py`).
@@ -222,9 +222,9 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Kamas | The game's currency; every price is a whole number of kamas |
 | Profession | A crafting job (smith, tailor, …); each crafts certain item types |
 | Server | A game world; each has its own market and prices |
-| Market | The in-game marketplace. The program uses three: equipment, resources and consumables |
+| Market | The in-game marketplace. The program uses five: equipment, resources, consumables, runes (Smithmagic runes and the other Smithmagic items) and souls (soul stones) |
 | Recipe | The ingredients and quantities that craft an item |
-| Lot | Resources and consumables are sold in lots of 1, 10, 100 or 1000 |
+| Lot | Resources, consumables, runes and soul stones are sold in lots of 1, 10, 100 or 1000 |
 | Sell price | The cheapest offer for an item in the market |
 | Craft cost | The sum of each ingredient's unit price × quantity |
 | Net revenue | Sell price minus the 2 % sale tax |

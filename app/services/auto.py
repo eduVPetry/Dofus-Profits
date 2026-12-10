@@ -469,7 +469,7 @@ def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]]
 
 
 def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Resources and consumables: every lot on offer is read and cross-checked, since OCR can drop digits.
+    """Resources, consumables, runes and soul stones: every lot on offer is read and cross-checked, since OCR can drop digits.
     A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
@@ -496,3 +496,13 @@ def fetch_resource_price(resource_name: str, language: str) -> Reading:
 def fetch_consumable_price(consumable_name: str, language: str) -> Reading:
     """Search the consumables market for ``consumable_name`` and read its cheapest unit price, the game in ``language``."""
     return _read_item(consumable_name, language, _lot_prices)
+
+
+def fetch_rune_price(rune_name: str, language: str) -> Reading:
+    """Search the runes market for ``rune_name`` and read its cheapest unit price, the game in ``language``."""
+    return _read_item(rune_name, language, _lot_prices)
+
+
+def fetch_soul_price(soul_name: str, language: str) -> Reading:
+    """Search the souls market for the soul stone ``soul_name`` and read its cheapest unit price, the game in ``language``."""
+    return _read_item(soul_name, language, _lot_prices)

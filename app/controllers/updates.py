@@ -22,7 +22,7 @@ What differs between the updates:
 * rereading item prices (``update_items``): the items only, read again even when recent; each
   item in the market that sells it;
 * rereading resource prices (``update_resources``): the resources chosen, read again even when
-  recent, all in the resources market.
+  recent; each in the market that sells it.
 
 Items are known by their id; the catalogue says which market sells each, and its name in the
 game. A name the market's search cannot tell apart from another item's is always typed, as the
@@ -41,7 +41,7 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from functools import partial
 
-from ..models.config import Config, Thresholds
+from ..models.config import BLACKLIST_MARKETS, Config, Thresholds
 from ..models.dofus_types import ItemId, ResourceEntry, market_label
 from ..models.game_items import GameItems
 from ..models.i18n import N_, _, ngettext
@@ -95,12 +95,20 @@ Reader = Callable[[str], Reading]  # reads one name's price in the open market (
 def game_readers(language: str) -> dict[str, Reader]:
     """Reading prices from the game, by market, the game in ``language``. The terminal and the
     window both read with these. Imported when an update starts: it needs OpenCV."""
-    from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
+    from ..services.auto import (
+        fetch_consumable_price,
+        fetch_equipment_price,
+        fetch_resource_price,
+        fetch_rune_price,
+        fetch_soul_price,
+    )
 
     return {
         "equipment": partial(fetch_equipment_price, language=language),
         "resources": partial(fetch_resource_price, language=language),
         "consumables": partial(fetch_consumable_price, language=language),
+        "runes": partial(fetch_rune_price, language=language),
+        "souls": partial(fetch_soul_price, language=language),
     }
 
 
@@ -134,11 +142,7 @@ class UpdateIO:
 
 def blacklists(config: Config) -> dict[str, set[str]]:
     """The names typed by hand in each market, because searching for them is unreliable."""
-    return {
-        "equipment": set(config.blacklist.equipment),
-        "resources": set(config.blacklist.resources),
-        "consumables": set(config.blacklist.consumables),
-    }
+    return {market: set(getattr(config.blacklist, market)) for market in BLACKLIST_MARKETS}
 
 
 def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iterable[str]) -> set[ItemId]:
@@ -386,19 +390,21 @@ def update_resources(
     items: Iterable[ItemId],
     *,
     catalogue: GameItems,
-    blacklist: Iterable[str],
+    blacklists: Mapping[str, Iterable[str]],
     io: UpdateIO,
     max_age_hours: int | None = None,
 ) -> None:
     """The resources' buy prices: read again even when recent (rereading), or, with ``max_age_hours``,
-    those older than that only (the window's price update on the resources tab)."""
-    update_market(
-        book,
-        "resources",
-        items,
-        catalogue=catalogue,
-        label=BUY_PRICE,
-        policy=REREAD_POLICY if max_age_hours is None else option1_policy(max_age_hours),
-        blacklist=blacklist,
-        io=io,
-    )
+    those older than that only (the window's price update on the resources tab). Each is read in the
+    market that sells it: a rune in the runes market, a soul stone in the souls market."""
+    for category, in_market in catalogue.by_market(items).items():
+        update_market(
+            book,
+            category,
+            in_market,
+            catalogue=catalogue,
+            label=BUY_PRICE,
+            policy=REREAD_POLICY if max_age_hours is None else option1_policy(max_age_hours),
+            blacklist=blacklists[category],
+            io=io,
+        )
