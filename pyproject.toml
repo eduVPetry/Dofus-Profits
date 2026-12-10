@@ -35,8 +35,10 @@ ignore_missing_imports = true
 minversion = "8.0"
 # In parallel, one worker per CPU (pytest-xdist): the suite takes 7 s instead of 23. pytest-cov
 # combines the workers' coverage, so the threshold applies to the whole suite. -n0 runs in one
-# process: quicker for a single file, as starting the workers takes about a second
-addopts = "-n auto --cov --cov-report=term-missing -q"
+# process: quicker for a single file, as starting the workers takes about a second. --dist worksteal:
+# an idle worker takes queued tests from a busy one, so the slow tests of test_auto.py do not leave
+# one worker running alone at the end (with 4 workers, as on CI: 8.3 s instead of 12.6)
+addopts = "-n auto --dist worksteal --cov --cov-report=term-missing -q"
 testpaths = ["tests"]
 
 [tool.deptry]

@@ -24,7 +24,9 @@ env:
   UV: "0.13.10"  # the uv of local development
 
 jobs:
-  ruff:
+  # ruff, mypy and deptry in one job: each takes seconds, and GitHub bills every job by the minute,
+  # rounded up, so as four jobs they cost four minutes a run instead of one
+  lint:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,55 +41,24 @@ jobs:
           cache-dependency-glob: constraints.txt
           cache-suffix: ${{ github.job }}
       - name: Install dependencies
-        run: uv pip install --system ruff ${{ env.PINS }}
+        # The application's packages and the tests' (both are type-checked), with the type packages.
+        # deptry reads the installed packages to map imports to packages
+        run: uv pip install --system -r requirements.txt babel deptry mypy pytest pytest-mock ruff types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
+      # Each check runs even when one before it failed (!cancelled()), so one run reports them all
       - name: Ruff lint
         run: ruff check .
       - name: Ruff format
+        if: ${{ !cancelled() }}
         run: ruff format --check .
-
-  mypy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
+      - name: Mypy (Linux)
         # Code under sys.platform checks is only type-checked for the platform given
-        platform: [linux, win32]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ env.PYTHON }}
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
-        with:
-          version: ${{ env.UV }}
-          enable-cache: true
-          cache-dependency-glob: constraints.txt
-          cache-suffix: ${{ github.job }}
-      - name: Install dependencies
-        # The application's packages and the tests' (both are type-checked), with the type packages
-        run: uv pip install --system -r requirements.txt babel mypy pytest pytest-mock types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
-      - name: Run Mypy
-        run: mypy --platform ${{ matrix.platform }} .
-
-  deptry:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ env.PYTHON }}
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
-        with:
-          version: ${{ env.UV }}
-          enable-cache: true
-          cache-dependency-glob: constraints.txt
-          cache-suffix: ${{ github.job }}
-      - name: Install dependencies
-        # The application's packages: deptry reads the installed ones to map imports to packages
-        run: uv pip install --system -r requirements.txt deptry ${{ env.PINS }}
-      - name: Run Deptry
+        if: ${{ !cancelled() }}
+        run: mypy --platform linux .
+      - name: Mypy (Windows)
+        if: ${{ !cancelled() }}
+        run: mypy --platform win32 .
+      - name: Deptry
+        if: ${{ !cancelled() }}
         run: deptry .
 
   tests:
@@ -118,13 +89,35 @@ jobs:
           sudo apt-get update
           apt-get download libegl1
           sudo dpkg --force-depends -i libegl1_*.deb
-      - name: Install dependencies
-        # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files
+      - name: Create the virtual environment
+        # In the runner's temporary folder, on the uv cache's drive: uv then hardlinks the packages
+        # from its cache. Into the system Python (C: on Windows, the cache on D:) it copied each
+        # file, 17 s on Windows. Outside the checkout, so no test or tool walking the project sees it
         shell: bash
-        run: uv pip install --system -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
+        run: |
+          uv venv "$RUNNER_TEMP/venv" --python "$(python -c 'import sys; print(sys.executable)')"
+          echo "VIRTUAL_ENV=$RUNNER_TEMP/venv" >> "$GITHUB_ENV"
+          if [ "$RUNNER_OS" = Windows ]; then
+            echo "$RUNNER_TEMP\\venv\\Scripts" >> "$GITHUB_PATH"
+          else
+            echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Install dependencies
+        # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files.
+        # Not --compile-bytecode: it took 6.5 s and pytest started no sooner
+        shell: bash
+        run: uv pip install -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
       - name: Run Pytest
-        # In parallel, one worker per CPU, as addopts in pyproject.toml asks
-        run: pytest
+        # In parallel, one worker per CPU, work-stealing, as addopts in pyproject.toml asks.
+        # --basetemp: each test's data folder in the runner's temporary folder, on the work drive.
+        # On Windows, in the user's Temp folder on C:, writing the data files each test sets up made
+        # the tests take twice as long (90 s of test time in all, 44 s on D:; Linux: 40 s).
+        # --durations: the slowest tests, to see which hold up the run.
+        # On Windows 2 workers, not one per CPU (4): each starts by importing PySide6 and OpenCV,
+        # slow there, and 2 finished the job sooner (68-71 s against 75-76 s with 3 or 4).
+        # The uv cache stays on: restoring it takes 12 s, installing without it 26 s
+        shell: bash
+        run: pytest --durations=20 --basetemp="$RUNNER_TEMP/pytest" -n ${{ runner.os == 'Windows' && '2' || 'auto' }}
       - name: Check typings/ against the libraries
         # On each system: pygetwindow is imported on Windows only, jeepney installed on Linux only
         run: python scripts/check_stubs.py
