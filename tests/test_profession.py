@@ -124,11 +124,13 @@ def test_ingredients_of_several_items_are_merged() -> None:
     data = _setup(
         {
             ESPADA: {"recipe": {FERRO: 2, MADEIRA: 1}},
-            MACHADO: {"recipe": {FERRO: 3, COURO: 1}},
+            MACHADO: {"recipe": {MADEIRA: 3, COURO: 1}},
         }
     )
 
+    # Whichever recipe is read first, the ingredient they share does not hide the ones after it
     assert data.ingredients([ESPADA, MACHADO]) == {FERRO, MADEIRA, COURO}
+    assert data.ingredients([MACHADO, ESPADA]) == {FERRO, MADEIRA, COURO}
 
 
 def test_rows_give_item_name_level_and_valuation_in_order() -> None:
@@ -417,3 +419,5 @@ def test_the_ingredients_bought_follow_the_level_and_price_sorts() -> None:
     assert names("sell_price") == ["Madeira", "Ferro", "Couro"]  # the dearest first, unknown last
     assert names("sell_price", turned=True) == ["Ferro", "Madeira", "Couro"]
     assert names("profit", levels=(5, 10)) == ["Couro"]
+    assert names("profit", levels=(9, 10)) == ["Couro"]  # both limits are in the range
+    assert names("profit", levels=(5, 9)) == ["Couro"]

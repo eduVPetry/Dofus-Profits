@@ -15,8 +15,10 @@ concurrency:
 permissions:
   contents: read
 
-# Installed as in local development (README): uv, the pinned versions (constraints.txt) and the
-# overrides (overrides.txt: pip cannot apply them, and installed python3-xlib over python-xlib).
+# Actions are pinned by commit, since a tag can be moved to other code; the comment gives the release.
+
+# Installed as in local development (README): uv, the pinned versions (constraints.txt: uv
+# checks each file against its hashes) and the overrides (overrides.txt: pip cannot apply them, and installed python3-xlib over python-xlib).
 # Each job installs only what it runs (mutmut and pre-commit are local tools: none).
 env:
   PINS: -c constraints.txt --override overrides.txt
@@ -30,11 +32,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ env.PYTHON }}
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV }}
           enable-cache: true
@@ -70,11 +72,11 @@ jobs:
         # Both platforms players use
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ env.PYTHON }}
-      - uses: astral-sh/setup-uv@v10.4.2  # no moving major tag since v8: a release, pinned
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV }}
           enable-cache: true

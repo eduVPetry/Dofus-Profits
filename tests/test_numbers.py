@@ -66,9 +66,10 @@ def test_a_price_is_typed_as_either_language_writes_it(interface: str, game: str
         ("fr", "fr", "1 234 567", 1234567),  # any space between the groups
         ("pt", "en", " 12,000 ", 12000),
         ("en", "pt", "12.000", 12000),
+        ("en", "en", "1", 1),  # the lowest price there is
     ],
 )
-def test_long_prices_and_spaces_around(interface: str, game: str, typed: str, expected: int) -> None:
+def test_long_and_short_prices_and_spaces_around(interface: str, game: str, typed: str, expected: int) -> None:
     i18n.set_language(interface)
     assert parse_price(typed, game) == expected
 
