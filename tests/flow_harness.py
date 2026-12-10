@@ -1,17 +1,13 @@
-"""Test harness that drives the real terminal menu flows without a game client.
+"""Test harness: the program's data and outside world without a game client.
 
-Seams (all patched per test via ``monkeypatch``):
+Seams (each test wires the ones it needs):
 
-* user input    -> ``builtins.input``, answered by a scripted queue (``ScriptedInput``)
-* clipboard     -> ``terminal_update.copy`` records the copied names (``FakeClipboard``)
-* price source  -> ``terminal_update.fetch_*_price`` answered from a dict (``FakeMarket``);
-                   unknown names read as ``NOT_FOUND``; a value may also be a ``Reading``
-* desktop       -> ``terminal_update.automation_backend`` returns a ``FakeDesktop``: the real safety
-                   session runs (focus wait, checkpoints, clipboard restore) on fake windows
-* notifications -> ``terminal_update.send_notification_in_background`` records calls
+* price source  -> ``FakeMarket`` answers from a dict; unknown names read as ``NOT_FOUND``; a value
+                   may also be a ``Reading``
+* desktop       -> ``FakeDesktop``: the real safety session runs (focus wait, checkpoints, clipboard
+                   restore) on fake windows
 * time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
 * persistence   -> the real JSON code, inside the per-test CWD (``tmp_path``)
-* output        -> ``terminal_options.display_items`` captured and parsed (``parse_items``)
 * language      -> ``translate_to`` installs a small catalogue of the test's own, and ``Pseudo`` marks
                    every translated text, so a text left out of the translations shows
 
@@ -23,7 +19,6 @@ writes the files by id, and turns them back into names. Items that share a name 
 
 from __future__ import annotations
 
-import builtins
 import gettext
 import json
 import re
@@ -55,7 +50,6 @@ from app.models.path_utils import (
 from app.services import automation
 from app.services.automation import Window
 from app.services.market_reading import NOT_FOUND, Reading, price
-from app.views import terminal_options, terminal_update
 
 # ---------------------------------------------------------------- the interface's language
 # The tests read the program in English, the language a new player starts in and the one the
@@ -97,8 +91,7 @@ FILL_OPEN, FILL_CLOSE = "⟦", "⟧"
 
 class Pseudo(gettext.NullTranslations):
     """A language that marks every text it translates, ``⟪Quit⟫``, and what fills each of its
-    placeholders, ``⟪Open the ⟦{0}⟧ market⟫``. The letters typed as answers (``pgettext``) stay as they
-    are, so the answers still work."""
+    placeholders, ``⟪Open the ⟦{0}⟧ market⟫``."""
 
     def gettext(self, message: str) -> str:
         """The text, marked."""
@@ -166,47 +159,8 @@ TYPED_PRICES = [
     ("de", "fr", "1,500", "1 500"),
 ]
 
-Step = str | Callable[[str], str]
 Key = str | ItemId  # an item given by its name, or by its id when another item has the name
 Records = Mapping[Any, Any]  # records of items given as a Key each: by name, or by id
-
-
-class ScriptedInput:
-    """Answers ``input()`` calls in order; fails loudly on any unexpected prompt."""
-
-    def __init__(self) -> None:
-        self.steps: deque[Step] = deque()
-        self.prompts: list[str] = []
-
-    def push(self, steps: Iterable[Step]) -> None:
-        """Queue more answers."""
-        self.steps.extend(steps)
-
-    def __call__(self, prompt: str = "") -> str:
-        self.prompts.append(prompt)
-        if not self.steps:
-            raise AssertionError(f"Unexpected prompt {prompt!r}. Prompts so far: {self.prompts}")
-        step = self.steps.popleft()
-        return step(prompt) if callable(step) else step
-
-    def assert_consumed(self) -> None:
-        """Fail when a queued answer was never asked for."""
-        assert not self.steps, f"Unused scripted answers: {list(self.steps)}"
-
-
-class FakeClipboard:
-    """Records every name copied to the clipboard."""
-
-    def __init__(self) -> None:
-        self.copied: list[str] = []
-
-    def __call__(self, text: str) -> None:
-        self.copied.append(text)
-
-    @property
-    def last(self) -> str:
-        """The name copied last."""
-        return self.copied[-1]
 
 
 @dataclass
@@ -239,7 +193,7 @@ class FakeMarket:
         return {n for c, n in self.calls if category is None or c == category}
 
 
-TERMINAL = Window(handle=1, title="~/Dofus-Profits: python main.py")  # "Dofus" in the title on purpose
+PROGRAM = Window(handle=1, title="Dofus Profits")  # the program's own window: "Dofus" in its title
 GAME = Window(handle=2, title="Personagem - Dofus 3")
 
 
@@ -247,12 +201,12 @@ GAME = Window(handle=2, title="Personagem - Dofus 3")
 class FakeDesktop:
     """automation.Backend with a scripted focus.
 
-    Each session replays ``focus_script`` (by default: the terminal, where the user just answered),
+    Each session replays ``focus_script`` (by default: the program's window, where the user just clicked),
     then reports ``focused`` (by default: the game, as if the user clicked it).
     """
 
     problem_list: list[str] = field(default_factory=list)
-    focus_script: list[Window | None] = field(default_factory=lambda: [TERMINAL])
+    focus_script: list[Window | None] = field(default_factory=lambda: [PROGRAM])
     focused: Window | None = GAME
     focus: deque[Window | None] = field(default_factory=deque)
     position: tuple[int, int] = (800, 600)
@@ -319,67 +273,6 @@ class FakeClock:
         self.current += timedelta(**kwargs)
 
 
-@dataclass
-class ShownItem:
-    """One item as displayed. ``None`` means the screen says "desconhecido"."""
-
-    level: int | None
-    sell_price: int | None
-    craft_cost: int | None
-    profit: int | None
-    missing: list[str] = field(default_factory=list)  # empty for a complete calculation
-
-
-_VALUE = r"unknown|-?[\d,]+"
-_ITEM_BLOCK = re.compile(
-    r"\[#00AAFF\]\\?\[(?P<name>.+?)\]\[/#00AAFF\](?: \(Level (?P<level>\d+|unknown)\))?\n"
-    rf"Sell price: (?P<sell>{_VALUE})\n"
-    rf"Craft cost: (?P<cost>{_VALUE})\n"
-    r"Profit: (?:\[#[0-9A-F]+\](?P<profit>-?[\d,]+)\[/#[0-9A-F]+\] Kamas"
-    r"|\[#FF8C00\]incomplete calculation\[/#FF8C00\] \(missing: (?P<missing>[^\n]*)\))"
-)
-
-
-def _kamas(text: str | None) -> int | None:
-    """A price as the terminal shows it, back to a number; None when unknown."""
-    if text is None or text == "unknown":
-        return None
-    return int(text.replace(",", ""))
-
-
-def parse_items(rendered: str) -> dict[str, ShownItem]:
-    """Parse the text passed to ``display_items`` into ``{name: ShownItem}`` (insertion order = display order)."""
-    return {
-        m["name"]: ShownItem(
-            level=int(m["level"]) if m["level"] and m["level"] != "unknown" else None,
-            sell_price=_kamas(m["sell"]),
-            craft_cost=_kamas(m["cost"]),
-            profit=_kamas(m["profit"]),
-            missing=m["missing"].replace("\\[", "[").split(", ") if m["missing"] else [],  # Rich escapes "["
-        )
-        for m in _ITEM_BLOCK.finditer(rendered)
-    }
-
-
-def _blocks(rendered: str) -> dict[str, str]:
-    """The ranking ("") and each "========== <title> ..." block, keyed by title."""
-    parts = re.split(r"^========== (Incomplete calculation|Unknown level)[^\n]*$", rendered, flags=re.MULTILINE)
-    blocks = {"": parts[0]}
-    blocks.update(zip(parts[1::2], parts[2::2], strict=True))
-    return blocks
-
-
-def split_ranking(rendered: str) -> tuple[list[str], list[str]]:
-    """Names in the ranking and names in the "Incomplete calculation" block (not rankable by the sort)."""
-    blocks = _blocks(rendered)
-    return list(parse_items(blocks[""])), list(parse_items(blocks.get("Incomplete calculation", "")))
-
-
-def unknown_level_names(rendered: str) -> list[str]:
-    """Names in the "Unknown level" block (no level sort can place them)."""
-    return list(parse_items(_blocks(rendered).get("Unknown level", "")))
-
-
 def ts(hours_ago: float) -> str:
     """ISO timestamp ``hours_ago`` before ``NOW``."""
     return (NOW - timedelta(hours=hours_ago)).isoformat()
@@ -389,13 +282,9 @@ class App:
     """A configured application instance with fake I/O."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.input = ScriptedInput()
-        self.clipboard = FakeClipboard()
         self.market = FakeMarket()
         self.desktop = FakeDesktop()
         self.clock = FakeClock()
-        self.notifications: list[dict[str, Any]] = []
-        self.displayed: list[str] = []
         self.config = Config(
             servers=[SERVER],
             default_servers=[SERVER],
@@ -412,24 +301,10 @@ class App:
         self._next_id = 1001
         self._save_game()  # downloaded, as on any computer the program ran on: tests add the items they use
 
-        monkeypatch.setattr(builtins, "input", self.input)
-        monkeypatch.setattr(terminal_update, "copy", self.clipboard)
-        monkeypatch.setattr(terminal_update, "automation_backend", lambda: self.desktop)
         # A wrong focus script must fail fast instead of waiting the real timeout
         monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
         monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
-        # Looked up when called: tests replace the market afterwards
-        monkeypatch.setattr(terminal_update, "game_readers", lambda language: self.market.readers(language))
-        monkeypatch.setattr(
-            terminal_update, "send_notification_in_background", lambda **kw: self.notifications.append(kw)
-        )
-        monkeypatch.setattr(terminal_options, "display_items", self.displayed.append)
         monkeypatch.setattr(clock, "now", self.clock)
-
-    # ---- answers that depend on what the app just copied to the clipboard
-    def price_from_clipboard(self, prices: dict[str, int]) -> Callable[[str], str]:
-        """An input answer that types the price of the name last copied."""
-        return lambda prompt: str(prices[self.clipboard.last])
 
     # ---- the catalogue: each name the test uses is an item with an id
     def add_item(
@@ -592,15 +467,3 @@ class App:
     def resources_by_id(self) -> dict[ItemId, Any]:
         """The test server's resource prices as saved, by id."""
         return {int(item_id): entry for item_id, entry in load_data(get_resource_prices_path(SERVER)).items()}
-
-    # ---- running flows
-    def run(self, handler: Callable[[Config], None], steps: Iterable[Step]) -> None:
-        """Run a menu option with these answers, and check every answer was used."""
-        self.input.push(steps)
-        handler(self.config)
-        self.input.assert_consumed()
-
-    def view(self, profession_choice: str = "1") -> dict[str, ShownItem]:
-        """The ranking (``terminal_options.option2``), sorted by level over 1-200: what the user sees for a profession."""
-        self.run(terminal_options.option2, [profession_choice, "2", "1-200"])
-        return parse_items(self.displayed[-1])

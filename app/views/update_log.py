@@ -1,5 +1,5 @@
-"""A price update's steps as lines of the window's log, worded as the terminal prints them
-(``refresh_cli``). The update (``app/controllers/window_update.py``) posts each step here."""
+"""A price update's steps as lines of the window's log. The update
+(``app/controllers/window_update.py``) posts each step here."""
 
 from __future__ import annotations
 
@@ -19,12 +19,11 @@ from ..controllers.refresh import (
 from ..models.dofus_types import market_label
 from ..models.i18n import _
 from ..models.numbers import format_kamas
-from .refresh_cli import SUSPICIOUS_TEXT, item_line
-from .render import format_price
+from .texts import SUSPICIOUS_TEXT, format_price, item_line
 
 
 class UpdateLog:
-    """Each name on one line of the log, as in the terminal: ``[3/12] Sell price of [Sword]: 1,500``.
+    """Each name on one line of the log: ``[3/12] Sell price of [Sword]: 1,500``.
     Runs in the window's thread."""
 
     def __init__(self, say: Callable[[str], None], progress: Callable[[int, int, str], None]) -> None:

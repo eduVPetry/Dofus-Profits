@@ -1,4 +1,4 @@
-"""The price updates run from the window, with the terminal's steps (``app/controllers/updates.py``):
+"""The price updates run from the window, with the steps of ``app/controllers/updates.py``:
 the price update on the profession and level range the window shows, and rereading the prices of
 the items or resources selected.
 
@@ -268,5 +268,5 @@ class PriceUpdate:
         self._say(_("No click or key was sent. The prices can be typed."))
 
     def _progress(self, event: Event) -> None:
-        """Each step, for the view to show (``app/views/update_log.py`` writes it as the terminal does)."""
+        """Each step, for the view to show (``app/views/update_log.py`` writes it)."""
         self.bridge.post(self.view.event, event)

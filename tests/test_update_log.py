@@ -1,4 +1,4 @@
-"""The window's log of a price update: each step worded as the terminal prints it."""
+"""The window's log of a price update: how each step is worded."""
 
 from __future__ import annotations
 

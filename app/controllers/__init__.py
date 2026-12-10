@@ -1,1 +1,1 @@
-"""The price updates' steps, shared by the terminal and the window."""
+"""The flows behind the window: price updates, the recipe update, settings and servers."""

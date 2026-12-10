@@ -1,5 +1,5 @@
-"""The steps of the three price updates (app/controllers/updates.py), driven without the terminal, as
-the window calls them. The terminal's wording of the same steps is tested through main.py in test_flows.py."""
+"""The steps of the three price updates (app/controllers/updates.py), driven without Qt, as the
+window calls them."""
 
 from __future__ import annotations
 

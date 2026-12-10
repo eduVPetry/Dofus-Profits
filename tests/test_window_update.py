@@ -1,4 +1,4 @@
-"""Updating prices from the window: the terminal's price update on the profession and level range
+"""Updating prices from the window: the price update on the profession and level range
 shown, in a background thread, with typed prices as one form per list."""
 
 from __future__ import annotations
@@ -1081,7 +1081,7 @@ def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication)
 
     assert app.market.calls == [("equipment", "Arco")]  # not found
     window.tab.every_item.setChecked(False)
-    assert window.tab.table.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as the terminal does
+    assert window.tab.table.shown() == {INCOMPLETE: ["Arco"]}  # kept listed
 
 
 def test_selected_items_that_cannot_be_kept_listed_start_nothing(
@@ -1103,8 +1103,8 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
     assert prompts.asked == [] and window.running is None
 
 
-# ---------------------------------------------------------------- the switch Ler preços do jogo automaticamente
-def test_the_switch_is_the_terminals_setting_and_is_saved(app: App, qt: QApplication) -> None:
+# ---------------------------------------------------------------- the switch Read prices from the game automatically
+def test_the_reading_switch_is_saved(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
     assert window.reading.isChecked()
     assert window.reading.toolTip().startswith("On:")  # the tooltip says the state it is in

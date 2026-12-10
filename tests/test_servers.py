@@ -1,5 +1,5 @@
-"""What makes a server's name, and how it is shown. Adding and removing servers is tested with each
-interface (``test_flows.py``, ``test_window.py``)."""
+"""What makes a server's name, and how it is shown. Adding and removing servers is tested with the
+window (``test_window.py``)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""The three price updates, shared by the terminal and the window.
+"""The three price updates.
 
 Each update reads its prices market by market. For one market (``update_market``):
 
@@ -33,8 +33,8 @@ game. A name the market's search cannot tell apart from another item's is always
 blacklisted names are.
 
 The steps print nothing and ask nothing themselves: the questions and messages go through
-``UpdateIO``, which the terminal (``main.py``) and the window supply. How to choose the items,
-and the recipes typed for items without one, stay with each interface.
+``UpdateIO``, which the window supplies (``app/controllers/window_update.py``). How to choose
+the items stays with the window.
 """
 
 from __future__ import annotations
@@ -65,8 +65,8 @@ from .refresh import (
     RefreshReport,
     StepEnded,
     enter_manually,
-    option1_policy,
     refresh_prices,
+    stale_price_policy,
 )
 
 log = logging.getLogger(__name__)
@@ -98,8 +98,8 @@ Reader = Callable[[str], Reading]  # reads one name's price in the open market (
 
 
 def game_readers(language: str) -> dict[str, Reader]:
-    """Reading prices from the game, by market, the game in ``language``. The terminal and the
-    window both read with these. Imported when an update starts: it needs OpenCV."""
+    """Reading prices from the game, by market, the game in ``language``. The window's updates
+    read with these. Imported when an update starts: it needs OpenCV."""
     from ..services.auto import (
         fetch_consumable_price,
         fetch_equipment_price,
@@ -423,8 +423,8 @@ def update_profits(
     catalogue = data.catalogue
     sold = catalogue.by_market(chosen)
     bought = catalogue.by_market((data.ingredients(items) | set(also_bought)) - chosen)
-    item_policy = option1_policy(thresholds.item_update_hours)
-    resource_policy = option1_policy(thresholds.resource_update_hours)
+    item_policy = stale_price_policy(thresholds.item_update_hours)
+    resource_policy = stale_price_policy(thresholds.resource_update_hours)
     announced: set[Stage] = set()
 
     def first(stage: Stage) -> Stage | None:
@@ -509,7 +509,7 @@ def update_resources(
             in_market,
             catalogue=catalogue,
             label=BUY_PRICE,
-            policy=REREAD_POLICY if max_age_hours is None else option1_policy(max_age_hours),
+            policy=REREAD_POLICY if max_age_hours is None else stale_price_policy(max_age_hours),
             blacklist=blacklists[category],
             io=io,
         )

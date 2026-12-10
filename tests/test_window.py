@@ -1,5 +1,5 @@
-"""The window: the same results as the terminal's ranking, best item first, and prices typed
-as in the terminal. Both interfaces must always agree, so many tests compare them directly."""
+"""The window: the ranking, best item first, the resources tab, typing prices, and the choices at
+the top and in the menu bar."""
 
 from __future__ import annotations
 
@@ -22,12 +22,9 @@ from flow_harness import (
     TYPED_PRICES,
     App,
     numbers_in,
-    parse_items,
     pseudo_language,
-    split_ranking,
     translate_to,
     ts,
-    unknown_level_names,
 )
 from pyperclip import PyperclipException
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
@@ -55,7 +52,7 @@ from app.models import i18n, price_book
 from app.models.config import API_COOLDOWN_HOURS, Blacklists, Thresholds, load_config, saved_interface_language
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id
-from app.models.numbers import format_kamas
+from app.models.numbers import format_decimal, format_kamas
 from app.models.path_utils import (
     get_game_items_path,
     get_item_prices_path,
@@ -64,17 +61,17 @@ from app.models.path_utils import (
 )
 from app.models.price_book import PriceBook
 from app.models.pricing import Valuation
-from app.models.profession import Ranking, Row
+from app.models.profession import Profession, Ranking, Row
 from app.models.professions import ALL_PROFESSIONS
-from app.models.ranking import SORTS
+from app.models.ranking import SORTS, sort_by_number
 from app.services import clipboard
 from app.services.game_api import ApiError
-from app.views import terminal_options
 from app.views import window as window_module
 from app.views.market_tab import MarketTab
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
+from app.views.texts import missing_inputs
 from app.views.window import RankingWindow, program_icon
 
 RANKED, INCOMPLETE, UNKNOWN = (
@@ -143,13 +140,9 @@ def _choose_sort(window: RankingWindow, number: int) -> None:
     assert window.tab.chosen_sort().number == number
 
 
-# ---------------------------------------------------------------- the same results as the terminal's ranking
-# A row as both show it: (name, level, sell price, craft cost, profit, ROI, what is missing)
+# ---------------------------------------------------------------- the ranking, best first
+# A row as the window shows it: (name, level, sell price, craft cost, profit, ROI, what is missing)
 Shown = tuple[str, int | None, int | None, int | None, int | None, str | None, list[str]]
-
-_TERMINAL_ROI = re.compile(
-    r"\\?\[(?P<name>[^\]\n]+)\]\[/#00AAFF\][^\n]*\n(?:[^\n]*\n){2}Profit: [^\n]*\(ROI: (?P<roi>[^)]+)\)"
-)
 
 
 def _every_kind_of_row(app: App) -> None:
@@ -205,20 +198,28 @@ def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
     return groups
 
 
-def _terminal_rows(rendered: str) -> dict[str, list[Shown]]:
-    """The terminal ranking's output as the window shows it: turned around, best first."""
-    items = parse_items(rendered)
-    roi = {m["name"]: m["roi"] for m in _TERMINAL_ROI.finditer(rendered)}
+def _model_rows(number: int, answer: str) -> dict[str, list[Shown]]:
+    """The smith's ranking as ``Profession.ranking`` gives it (a level range "first-last", or the
+    player's level for the XP sorts), as the window must show it: turned around, best first."""
+    sort = sort_by_number(number)
+    if "-" in answer:
+        first, last = map(int, answer.split("-"))
+        ranking = Profession.load(SERVER, "smith", GameItems.load("pt")).ranking(sort, levels=(first, last))
+    else:
+        ranking = Profession.load(SERVER, "smith", GameItems.load("pt")).ranking(sort, user_level=int(answer))
 
-    def rows(names: list[str]) -> list[Shown]:
-        shown = [(n, items[n]) for n in names]  # each name in brackets, as both show it
-        return [(f"[{n}]", i.level, i.sell_price, i.craft_cost, i.profit, roi.get(n), i.missing) for n, i in shown]
+    def rows(listed: list[Row]) -> list[Shown]:
+        shown = []
+        for row in listed:
+            v = row.valuation
+            roi = None if v.roi is None else f"{format_decimal(v.roi, 2)}%"
+            shown.append((f"[{row.name}]", row.level, v.sell_price, v.craft_cost, v.profit, roi, missing_inputs(v)))
+        return shown
 
-    ranked, incomplete = split_ranking(rendered)
     groups = {
-        RANKED: rows(list(reversed(ranked))),
-        INCOMPLETE: rows(incomplete),
-        UNKNOWN: rows(unknown_level_names(rendered)),
+        RANKED: rows(list(reversed(ranking.ranked))),
+        INCOMPLETE: rows(ranking.incomplete),
+        UNKNOWN: rows(ranking.unknown_level),
     }
     return {title: shown for title, shown in groups.items() if shown}
 
@@ -229,23 +230,22 @@ CASES = [
 CASES += [(sort.number, answer) for sort in SORTS if sort.uses_xp for answer in ("30", "20", "12")]
 
 
-@pytest.mark.parametrize("number, terminal_answer", CASES)
-def test_every_sort_and_filter_shows_what_option_2_shows_best_first(
-    qt: QApplication, app: App, number: int, terminal_answer: str
+@pytest.mark.parametrize("number, answer", CASES)
+def test_every_sort_and_filter_shows_the_ranking_best_first(
+    qt: QApplication, app: App, number: int, answer: str
 ) -> None:
     _every_kind_of_row(app)
-    app.run(terminal_options.option2, ["1", str(number), terminal_answer])
 
     window = _window(app)
     _choose_sort(window, number)
-    if "-" in terminal_answer:
-        first, last = map(int, terminal_answer.split("-"))
+    if "-" in answer:
+        first, last = map(int, answer.split("-"))
         window.tab.first_level.setValue(first)
         window.tab.last_level.setValue(last)
     else:
-        window.tab.user_level.setValue(int(terminal_answer))
+        window.tab.user_level.setValue(int(answer))
 
-    assert _window_rows(window) == _terminal_rows(app.displayed[-1])
+    assert _window_rows(window) == _model_rows(number, answer)
 
 
 # ---------------------------------------------------------------- sorting by the column headers
@@ -426,11 +426,7 @@ def test_the_level_range_filters(qt: QApplication, app: App) -> None:
     assert window.tab.table.shown()[RANKED] == ["D", "B", "E"]  # highest level first; E has a level but no price
 
 
-def test_a_backwards_range_is_refused_as_in_the_terminal(qt: QApplication, app: App) -> None:
-    # The terminal refuses 25-15 and asks again: run() fails if an answer is left unused
-    app.run(terminal_options.option2, ["1", "2", "25-15", "15-25"])
-    assert app.input.prompts.count(app.input.prompts[-1]) == 2  # the range was asked twice
-
+def test_a_backwards_range_is_refused(qt: QApplication, app: App) -> None:
     window = _window(app)
     _choose_sort(window, 2)
 
@@ -543,7 +539,7 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
 
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]}  # the tailor's: only the smith's are not shown
     assert "Error in a data file" in window.statusBar().currentMessage()
-    # As the terminal explains it: which file, the problem, and how to restore a backup
+    # Which file, the problem, and how to restore a backup
     lines = window.log.toPlainText().splitlines()
     assert lines[0] == "Error in a data file. The data was not loaded, and the file below was not changed."
     assert lines[1] == f"File: {path}" and lines[2].startswith("Problem: ")
@@ -560,7 +556,7 @@ def test_without_professions_the_window_says_so(qt: QApplication, app: App) -> N
     assert "No server or profession" in window.statusBar().currentMessage()
 
 
-# ---------------------------------------------------------------- the resources tab (the terminal's Ver preços de recursos)
+# ---------------------------------------------------------------- the resources tab
 RESOURCES = {
     "Madeira": {"price": 50, "time_updated": ts(1)},
     "Couro": {},  # never priced
@@ -580,18 +576,8 @@ def _bought(window: RankingWindow) -> list[tuple[str, str]]:
     return [(name, price) for name, _level, price in _resource_tab(window).table.bought_shown()]
 
 
-def _terminal_order(app: App, capsys: pytest.CaptureFixture[str], choice: str) -> list[tuple[str, str]]:
-    """The resources as the terminal lists them in the order chosen (``choice``)."""
-    capsys.readouterr()
-    app.run(terminal_options.option3, [choice])
-    lines = capsys.readouterr().out.splitlines()
-    return [tuple(line[1:].split("]: ", 1)) for line in lines if line.startswith("[")]  # type: ignore[misc]
-
-
 @pytest.mark.parametrize("by_price", [False, True], ids=["by name", "by price"])
-def test_the_resources_tab_lists_them_as_option_3_does(
-    qt: QApplication, app: App, capsys: pytest.CaptureFixture[str], by_price: bool
-) -> None:
+def test_the_resources_tab_lists_the_ingredients_bought(qt: QApplication, app: App, by_price: bool) -> None:
     app.write_resources(RESOURCES)
     window = _window(app)  # from A
     if by_price:
@@ -600,16 +586,13 @@ def test_the_resources_tab_lists_them_as_option_3_does(
 
     shown = _bought(window)
 
-    assert shown == _terminal_order(app, capsys, "2" if by_price else "1")  # the terminal lists them alike
     if by_price:  # cheapest first, ties by name, unknown last
         assert shown == [("Lã", "50"), ("Madeira", "50"), ("Ferro", "100"), ("Couro", "unknown")]
     else:
         assert [name for name, _ in shown] == ["Couro", "Ferro", "Lã", "Madeira"]
 
 
-def test_resources_of_one_name_are_listed_with_their_level_as_option_3_does(
-    qt: QApplication, app: App, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_resources_of_one_name_are_listed_with_their_level(qt: QApplication, app: App) -> None:
     high = app.add_item("Pá", "resources", level=40)
     low = app.add_item("Pá", "resources", level=5)
     app.write_resources(
@@ -623,21 +606,17 @@ def test_resources_of_one_name_are_listed_with_their_level_as_option_3_does(
 
     shown = _bought(window)
 
-    assert shown == _terminal_order(app, capsys, "1")  # the terminal lists them alike
     assert shown == [("Ferro", "1"), ("Pá (level 5)", "7"), ("Pá (level 40)", "7")]  # one name: by level
 
 
-def test_names_are_sorted_as_option_3_ignoring_case_and_accents(
-    qt: QApplication, app: App, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_names_are_sorted_ignoring_case_and_accents(qt: QApplication, app: App) -> None:
     names = ["ferro", "Água", "Couro", "Ébano", "asa", "Zinco"]
     app.write_resources({name: {} for name in names})
     window = _window(app)
-    _resource_tab(window).every_item.setChecked(False)  # those with a price record, as the terminal
+    _resource_tab(window).every_item.setChecked(False)  # those with a price record
 
     shown = _bought(window)
 
-    assert shown == _terminal_order(app, capsys, "1")  # the terminal lists them the same
     assert [name for name, _ in shown] == ["Água", "asa", "Couro", "Ébano", "ferro", "Zinco"]
     _resource_tab(window).sort_by_column(NAME)  # from A
     assert [name for name, _ in _bought(window)] == ["Água", "asa", "Couro", "Ébano", "ferro", "Zinco"]
@@ -697,7 +676,7 @@ def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
     assert _bought(window) == [("Ferro", "7")]
 
 
-def test_names_are_shown_in_brackets_as_the_terminal_shows_them(qt: QApplication, app: App) -> None:
+def test_names_are_shown_in_brackets(qt: QApplication, app: App) -> None:
     window = _window(app)
 
     ranked = window.tab.table.topLevelItem(0)
@@ -981,7 +960,7 @@ def test_hidden_rows_are_not_acted_on(qt: QApplication, app: App) -> None:
     assert not window.tab.reread_items.isEnabled() and not window.tab.edit_prices.isEnabled()
 
 
-# ---------------------------------------------------------------- typing prices, as in the terminal
+# ---------------------------------------------------------------- typing prices
 def _select(window: RankingWindow, name: str) -> None:
     """Select the ranking's row of ``name``."""
     for i in range(window.tab.table.topLevelItemCount()):
@@ -1045,7 +1024,7 @@ def test_each_price_is_saved_as_soon_as_it_is_confirmed(qt: QApplication, app: A
     _type(qt, sell, "1,500")  # Enter
 
     assert _items()["E"] == {"sell_price": 1500, "time_updated": ts(0)}  # before the next price is typed
-    assert ferro.edit.hasFocus()  # Enter goes on to the next price, as the terminal asks for the next one
+    assert ferro.edit.hasFocus()  # Enter goes on to the next price
     assert (sell.status.text(), sell.edit.placeholderText()) == ("saved", "current: 1,500")
 
     _type(qt, ferro, "7", Qt.Key.Key_Tab)  # leaving the field confirms it too
@@ -1075,7 +1054,7 @@ def test_an_invalid_price_is_refused_and_asked_again_without_touching_the_others
     _type(qt, sell, "1500")
     _type(qt, ferro, "1.5")  # not a whole number of kamas
 
-    assert ferro.edit.hasFocus()  # asked again, as in the terminal
+    assert ferro.edit.hasFocus()  # asked again
     assert ferro.status.text() == "invalid, not saved"
     assert not dialog.error.isHidden() and "Ferro" in dialog.error.text()
     assert get_resource_prices_path(SERVER).read_bytes() == resources_before
@@ -1133,7 +1112,7 @@ def test_each_name_goes_to_the_clipboard_when_its_turn_comes(qt: QApplication, a
     sell = dialog.fields[0]
 
     _type(qt, sell, "1500")  # Enter: Ferro's turn
-    assert copied == ["E", "Ferro"]  # what the terminal copies before asking each price
+    assert copied == ["E", "Ferro"]  # each name copied before its price is asked
 
     # Back from the game to the same field: the clipboard is left alone
     focus_in = QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.ActiveWindowFocusReason)
@@ -1223,8 +1202,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     refused: str,
     typed: str,
 ) -> None:
-    # The terminal types the same texts alike (tests/test_flows.py). The texts stay in English: only
-    # the numbers are this test's
+    # The texts stay in English: only the numbers are this test's
     numbers_in(monkeypatch, interface)
     app.config.game_language = game
     app.name_in(game, {"E": "E", "Ferro": "Ferro"})
@@ -1306,9 +1284,9 @@ def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
     assert dialog.saved == ["E"]
 
 
-def test_prices_saved_meanwhile_by_the_terminal_are_kept(qt: QApplication, app: App) -> None:
+def test_prices_saved_meanwhile_by_another_window_are_kept(qt: QApplication, app: App) -> None:
     ouro = app.add_item("Ouro", "resources")
-    dialog = _dialog(qt, app)  # loaded before the terminal saves
+    dialog = _dialog(qt, app)  # loaded before the other window saves
     PriceBook.items(get_item_prices_path(SERVER, "smith")).set_price(app.id("A"), 999)
     PriceBook.resources(get_resource_prices_path(SERVER)).set_price(ouro, 50)
     sell, ferro = dialog.fields
@@ -1465,7 +1443,7 @@ def test_many_resources_scroll_in_the_form(qt: QApplication, app: App) -> None:
     dialog.close()
 
 
-# ---- the recipe update at start, as in the terminal
+# ---- the recipe update at start
 def _starting_window(
     app: App, download: Callable[[], None], pending: list[Callable[[], None]] | None = None
 ) -> RankingWindow:
@@ -1517,7 +1495,7 @@ def test_an_unreachable_api_keeps_the_local_recipes(qt: QApplication, app: App) 
     window = _starting_window(app, offline)
     window.update_recipes_if_old()
 
-    # The terminal's warning, word for word
+    # The warning, word for word
     assert window.log.toPlainText().splitlines()[1:] == [
         "Warning: the recipes could not be updated from the API: failed to download equipamentos "
         "(ConnectionError: sem rede).",
@@ -1597,7 +1575,7 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]} and window.server.isEnabled()  # the tailor's
 
 
-# ---- the game's language, as the terminal's "Idioma do jogo"
+# ---- the game's language
 def _choose_language(window: RankingWindow, name: str) -> None:
     """Choose a language in the box at the top, as the player does."""
     index = window.game_language.findText(name)
@@ -1679,7 +1657,7 @@ def test_the_game_language_cannot_change_while_prices_are_updated(qt: QApplicati
     assert window.game_language.isEnabled() and window.interface_language.isEnabled()
 
 
-# ---- the interface's language, as the terminal's "Idioma do programa"
+# ---- the interface's language
 def _choose_interface_language(window: RankingWindow, name: str) -> None:
     """Choose the program's language in the box at the top, as the player does."""
     index = window.interface_language.findText(name)
@@ -1789,7 +1767,7 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
 
     window.add_server_button.click()
 
-    # Each refused name asked again, saying why, in the terminal's words (tests/test_flows.py)
+    # Each refused name asked again, saying why
     assert asked[0] is None
     assert asked[1] is not None and asked[1].startswith("Invalid server name")
     assert asked[2] == "Draco is already on the server list."
@@ -1949,13 +1927,13 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         assert _untranslated_widgets(dialog) == [], dialog
 
 
-# ---- the menu bar's Settings, as the terminal's
+# ---- the menu bar's Settings
 def _menu_texts(window: RankingWindow) -> list[str]:
     """The Settings menu's entries, as the player reads them."""
     return [action.text() for action in window.settings_menu.actions() if not action.isSeparator()]
 
 
-def test_the_settings_menu_offers_what_the_terminals_settings_do(qt: QApplication, app: App) -> None:
+def test_the_settings_menu_offers_thresholds_blacklist_and_recipe_update(qt: QApplication, app: App) -> None:
     window = _window(app)
 
     assert window.settings_menu.title() == "&Settings"
@@ -2004,7 +1982,7 @@ def test_a_recipe_update_asked_for_runs_as_at_start(qt: QApplication, app: App) 
     assert not window.recipes_action.isEnabled()  # until the cooldown is over again
 
 
-def test_a_failed_recipe_update_asked_for_says_the_terminals_words(qt: QApplication, app: App) -> None:
+def test_a_failed_recipe_update_asked_for_says_why(qt: QApplication, app: App) -> None:
     def offline() -> None:
         raise ApiError("sem rede")
 

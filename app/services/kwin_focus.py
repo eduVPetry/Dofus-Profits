@@ -129,7 +129,7 @@ class FocusTracker:
     def __init__(self, connect: Callable[[], Bus], *, proc: Path = Path("/proc")) -> None:
         self._connect = connect
         self._proc = proc
-        self._plugin = f"dofusprofits_focus_{os.getpid()}"  # one per program: the window and the terminal may both run
+        self._plugin = f"dofusprofits_focus_{os.getpid()}"  # one per program: two windows may run at once
         self._control: Bus | None = None  # calls KWin (this thread)
         self._reports: Bus | None = None  # receives the reports (the receiving thread)
         self._folder: Path | None = None

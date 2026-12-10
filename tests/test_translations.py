@@ -1,8 +1,7 @@
 """The interface's translations: every text the player reads is marked in the code, the translation
 files hold every marked text, and the language chosen is the one shown.
 
-The interfaces' own behaviour in each language is tested with them (``test_flows.py`` and
-``test_window.py``)."""
+The window's own behaviour in each language is tested with it (``test_window.py``)."""
 
 from __future__ import annotations
 
@@ -94,19 +93,6 @@ def test_every_text_is_translated(language: str) -> None:
     assert translations.translated(catalog) == len(catalog), RUN_IT
 
 
-@pytest.mark.parametrize("language", ["pt", "fr", "es", "de"])
-def test_a_yes_or_no_question_shows_the_letters_its_language_takes(language: str) -> None:
-    i18n.set_language(language)
-    yes, no = i18n.pgettext("yes", "y").upper(), i18n.pgettext("no", "n").upper()
-    questions = [text for text in translations.read_catalog(translations.TEMPLATE) if "[Y/N]" in str(text.id)]
-
-    assert questions  # the check reads something
-    for question in questions:
-        assert f"[{yes}/{no}]" in i18n._(question.id), question.id
-    ready = i18n._("Ready to start reading the {market} prices? [Enter y/Y] ")
-    assert f"{yes.lower()}/{yes}]" in ready
-
-
 def test_the_files_are_made_again_when_the_code_changes(tmp_path: Path) -> None:
     code = tmp_path / "module.py"
     code.write_text('from app.models.i18n import _\n\nprint(_("Hello"))\nprint("not marked")\n', encoding="utf-8")
@@ -119,12 +105,12 @@ def test_the_files_are_made_again_when_the_code_changes(tmp_path: Path) -> None:
 def test_a_new_text_is_added_empty_and_an_old_one_dropped() -> None:
     template = translations.read_catalog(translations.TEMPLATE)
     template.add("A new text")
-    template.delete("Quit")
+    template.delete("Settings")
 
     catalog = translations.updated("pt", template)
 
     assert not catalog["A new text"].string
-    assert catalog.get("Quit") is None and "Quit" not in catalog.obsolete
+    assert catalog.get("Settings") is None and "Settings" not in catalog.obsolete
 
 
 # ---------------------------------------------------------------- every text the player reads is marked
@@ -150,11 +136,10 @@ NOT_TRANSLATED = {
     ("app/services/desktop_entry.py", "Dofus Profits"),  # the program's name in the application menu
     ("app/services/desktop_entry.py", "[Desktop Entry]"),  # the entry file's group, as the desktops read it
     ("app/views/window.py", "Dofus Profits"),  # the program's name, the dialogs' title
-    ("main.py", None),  # the banner, the program's name
 }
 # Calls whose texts are for developers: logs and errors the program never shows
 FOR_DEVELOPERS = {"debug", "info", "exception", "error", "getLogger", "ValueError", "TypeError", "RuntimeError"}
-MARKERS = {"_", "N_", "ngettext", "pgettext"}
+MARKERS = {"_", "N_", "ngettext"}
 # Words in a row: the shape of a sentence; a key, a path or a format alone has none
 PROSE = re.compile(r"[^\W\d_]{3,}\s+[^\W\d_]{2,}|[À-ÖØ-öø-ÿ]")
 
@@ -162,7 +147,6 @@ PROSE = re.compile(r"[^\W\d_]{3,}\s+[^\W\d_]{2,}|[À-ÖØ-öø-ÿ]")
 def _program_files() -> list[Path]:
     return [
         *sorted((ROOT / "app").rglob("*.py")),
-        ROOT / "main.py",
         ROOT / "window.py",
         ROOT / "scripts" / "backup_data.py",
         ROOT / "scripts" / "install_desktop_entry.py",
@@ -224,31 +208,30 @@ def test_english_shows_the_texts_as_written() -> None:
     i18n.set_language("en")
 
     assert i18n.language() == "en"
-    assert i18n._("Quit") == "Quit"
+    assert i18n._("Settings") == "Settings"
     assert i18n.ngettext("{n} item", "{n} items", 1) == "{n} item"
     assert i18n.ngettext("{n} item", "{n} items", 2) == "{n} items"
-    assert i18n.pgettext("yes", "y") == "y"
 
 
 def test_another_language_shows_its_translations_and_english_where_it_has_none(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    translate_to(monkeypatch, tmp_path, "fr", {"Quit": "Partir"})
+    translate_to(monkeypatch, tmp_path, "fr", {"Settings": "Réglages"})
 
     i18n.set_language("fr")
 
     assert i18n.language() == "fr"
-    assert i18n._("Quit") == "Partir"
-    assert i18n._("Back") == "Back"  # not translated yet: as written
+    assert i18n._("Settings") == "Réglages"
+    assert i18n._("Ranking") == "Ranking"  # not translated yet: as written
     i18n.set_language("pt")
-    assert i18n._("Quit") == "Encerrar"  # the other languages keep their own files
+    assert i18n._("Settings") == "Configurações"  # the other languages keep their own files
 
 
-@pytest.mark.parametrize(("language", "quit"), [("pt", "Encerrar"), ("fr", "Quitter")])
-def test_the_programs_own_files_are_read(language: str, quit: str) -> None:
+@pytest.mark.parametrize(("language", "settings"), [("pt", "Configurações"), ("fr", "Paramètres")])
+def test_the_programs_own_files_are_read(language: str, settings: str) -> None:
     i18n.set_language(language)
 
-    assert i18n._("Quit") == quit
+    assert i18n._("Settings") == settings
     assert i18n._translations.info()["language"] == language  # the file was found and read
 
 

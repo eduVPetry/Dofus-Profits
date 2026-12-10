@@ -23,16 +23,15 @@ Use [uv](https://docs.astral.sh/uv/), as CI does. `constraints.txt` pins every v
 
 A fresh checkout has the shared settings (`config/config.yaml`) but no prices, recipes or catalogue.
 
-- **The window** (`python window.py`) opens with empty tables.
-- **The terminal** (`python main.py`) downloads the recipes and the catalogue from the API when it starts. Without a network connection it says so and carries on with what is on disk.
-- **Prices** come from the game, or are typed. With *Automatic price reading* off (menu option 7, or *Read prices from the game automatically* in the window), every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
+- **The window** (`python window.py`) downloads the recipes and the catalogue from the API when it starts, with its tables empty until the download ends. Without a network connection it says so and carries on with what is on disk.
+- **Prices** come from the game, or are typed. With *Read prices from the game automatically* unticked, every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
 
 The data goes to `data/` in the repository, which git ignores. To keep a separate set, set `DOFUS_PROFITS_DATA` to another folder, with a copy of `config/config.yaml` in its `config/` subfolder:
 
 ```bash
 mkdir -p ~/dofus-profits-sandbox/config
 cp config/config.yaml ~/dofus-profits-sandbox/config/
-DOFUS_PROFITS_DATA=~/dofus-profits-sandbox python main.py
+DOFUS_PROFITS_DATA=~/dofus-profits-sandbox python window.py
 ```
 
 ## Checks
@@ -57,10 +56,9 @@ python scripts/translations.py  # after changing an interface text: the translat
 ## Rules the code follows
 
 - **Four layers, one direction.** `app/models` imports no other package of the app; `app/services` imports only models; `app/controllers` imports models and services; `app/views` may import any of them. `tests/test_layers.py` fails on an import that goes the other way. See [Layers](docs/ARCHITECTURE.md#layers).
-- **The window and the terminal behave alike.** They give the same results from the same files, through shared code (`app/controllers/`). A change to what one does belongs in both, with tests. Any deliberate difference is agreed with the maintainer first.
 - **Comments say why, in plain words.** Write the reason itself, not a decision code (`D-8`), a phase, a menu number, who decided or when. `tests/test_tooling.py` fails on those. The history lives in the Git log and the pull requests. See [Comments](docs/ARCHITECTURE.md#comments).
 - **Docstrings** on every public module, class, method and function; ruff checks them. Test functions need none: their names say what they check.
-- **Interface texts in English, through `_()`** (`app/models/i18n.py`), in the window, the terminal and the shared code alike: `_("Price: {price}").format(price=...)`, never an f-string, so the whole sentence is translated. A constant is marked with `N_()` and shown with `_()`. Then run `python scripts/translations.py`: it adds the text to every other language's `.po` file, empty: write its Portuguese, French, Spanish and German there and run the script again. A test fails on a text the player reads that is not marked, on a text left untranslated, on a placeholder a translation renames, and on files out of step.
+- **Interface texts in English, through `_()`** (`app/models/i18n.py`), in the window and the shared code alike: `_("Price: {price}").format(price=...)`, never an f-string, so the whole sentence is translated. A constant is marked with `N_()` and shown with `_()`. Then run `python scripts/translations.py`: it adds the text to every other language's `.po` file, empty: write its Portuguese, French, Spanish and German there and run the script again. A test fails on a text the player reads that is not marked, on a text left untranslated, on a placeholder a translation renames, and on files out of step.
 - **LF line endings** in every file. `.gitattributes` handles it, and a test checks it.
 - **The price rules** are in `app/models/pricing.py`. An unknown price is `None`, never 0, and a calculation that lacks a price is incomplete rather than partly computed. See [Pricing rules](docs/ARCHITECTURE.md#pricing-rules).
 - **Automated input stays inside an automation session.** Every click and key goes through a checkpoint, so F8, the mouse in the top-left corner, or the game losing the focus stops it. See [Automation safety](docs/ARCHITECTURE.md#automation-safety). Reading from the game is the player's choice, since automating the game client may break the game's terms of service.
@@ -68,13 +66,13 @@ python scripts/translations.py  # after changing an interface text: the translat
 ## Tests
 
 - **Tests never touch real data.** Each test runs in its own temporary folder (`tests/conftest.py`), and the run fails if anything under the real `data/` or `config/` changed. Keep it that way: never point a test at the repository's own folders.
-- **The game is faked.** `tests/flow_harness.py` drives the real terminal menu with typed answers, a fake market, a fake desktop and a fake clock. The window's tests drive the real Qt widgets off-screen.
+- **The game is faked.** `tests/flow_harness.py` gives the tests a fake market, a fake desktop and a fake clock, and writes the data files by item name. The window's tests drive the real Qt widgets off-screen.
 - **Real captures**, when you have them, can be replayed through the whole reading path; see the README's development section. They show the player's chat and character, so `screenshots/` is git-ignored. Never commit them.
 - A bug fix comes with a test that fails without it.
 
 ## Sending a change
 
-1. For anything beyond a small fix, open an issue first to agree on what to do. This matters most for a new behaviour or a difference between the window and the terminal.
+1. For anything beyond a small fix, open an issue first to agree on what to do. This matters most for a new behaviour.
 2. Work on a branch, one change per pull request.
 3. Keep unrelated formatting and renames out of it, so the diff shows only the change.
 4. Run the checks above.
@@ -86,7 +84,7 @@ python scripts/translations.py  # after changing an interface text: the translat
 
 For a vulnerability, do not open an issue: follow [`SECURITY.md`](SECURITY.md).
 
-Use the bug report template. Say which interface (terminal or window), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
+Use the bug report template. Say which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
 
 ## Licence
 

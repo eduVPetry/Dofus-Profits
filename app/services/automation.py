@@ -114,17 +114,18 @@ class Backend(Protocol):
         ...
 
 
-def is_game_window(window: Window, terminal: Window) -> bool:
-    """True when ``window`` is the game, never the terminal or another window named Dofus."""
+def is_game_window(window: Window, program: Window) -> bool:
+    """True when ``window`` is the game, never the program's own window (``program``, focused when the
+    session began) or another window named Dofus."""
     # Where the process is known, it alone decides: other windows may have "Dofus" in their title too
-    # (another terminal, a browser tab), and Dofus 3's title on Windows, "Character - Class - version -
+    # (a terminal, a browser tab), and Dofus 3's title on Windows, "Character - Class - version -
     # Release", has no "Dofus" at all. It decides even for the window that had the focus when the session
     # began: the user may click the game before the session looks (the game is then recognised at once).
     if window.process:
         return window.process.casefold() in GAME_PROCESSES
-    # Without it (X11), the title decides; the terminal running this program may have "Dofus" in its
+    # Without it (X11), the title decides; the program's own window has "Dofus" in its
     # title (e.g. the Dofus-Profits folder), so it is excluded by its handle.
-    if window.handle == terminal.handle:
+    if window.handle == program.handle:
         return False
     return GAME_TITLE_MARKER in window.title.casefold()
 
@@ -148,7 +149,7 @@ class Session:
         self._game: Window | None = None
         self._stop_listener: Callable[[], None] | None = None
         self._saved_clipboard: str | None = None
-        self._terminal: Window | None = None
+        self._program: Window | None = None
         self.focus_verifiable = False
 
     # ---- lifecycle
@@ -160,13 +161,13 @@ class Session:
         """
         # First, while the focus is still where the user just answered a prompt: the checks below can
         # take seconds (the virtual devices on Wayland), and the user may click the game meanwhile.
-        terminal = self._backend.active_window()
+        program = self._backend.active_window()
         problems = self._backend.problems()
         if problems:
             raise AutomationUnavailable(problems)
 
-        self.focus_verifiable = terminal is not None
-        if terminal is None and not confirm_unverifiable():
+        self.focus_verifiable = program is not None
+        if program is None and not confirm_unverifiable():
             raise AutomationUnavailable([_("the window in focus cannot be checked and its use was not confirmed")])
 
         self._saved_clipboard = self._backend.read_clipboard()
@@ -174,13 +175,13 @@ class Session:
         if self._stop_listener is None:
             self._say(_("Warning: the {key} key cannot be watched on this system.").format(key=ABORT_KEY_LABEL))
 
-        self._terminal = terminal
+        self._program = program
         self._hand_back_to_game()
 
     def _hand_back_to_game(self) -> None:
         """Have the user click the game: waited for when the focus can be seen, else a short countdown."""
-        if self._terminal is not None:
-            self._wait_for_game(self._terminal)
+        if self._program is not None:
+            self._wait_for_game(self._program)
         else:
             self._say(
                 _("Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}.").format(
@@ -199,7 +200,7 @@ class Session:
             self._saved_clipboard = None
         self._backend.close()
 
-    def _wait_for_game(self, terminal: Window) -> None:
+    def _wait_for_game(self, program: Window) -> None:
         """Wait until the user clicks the game window, or raise when it takes too long."""
         self._say(
             _(
@@ -211,7 +212,7 @@ class Session:
         while True:
             self._check_abort_signals()
             window = self._backend.active_window()
-            if window is not None and is_game_window(window, terminal):
+            if window is not None and is_game_window(window, program):
                 self._game = window
                 return
             if self._monotonic() >= deadline:
@@ -262,7 +263,7 @@ def session(
     backend: Backend, confirm_unverifiable: Callable[[], bool], say: Callable[[str], None] = print
 ) -> Iterator[Session]:
     """Run automated input inside a checked session. Raises AutomationUnavailable or AutomationAborted.
-    ``say`` shows the session's messages (click the game window…): the terminal prints them."""
+    ``say`` shows the session's messages (click the game window…): the window shows them."""
     global _current
     if _current is not None:
         raise RuntimeError("automation sessions cannot be nested")

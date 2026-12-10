@@ -202,7 +202,7 @@ def test_the_ranking_lists_only_the_items_with_a_price_record_unless_asked_for_e
         {FERRO: {"price": 100}},
     )
 
-    ranking = data.ranking(sort_by_number(1))  # as the terminal asks for it
+    ranking = data.ranking(sort_by_number(1))
 
     assert [row.name for row in ranking.ranked] == ["Espada"]
     assert ranking.incomplete == [] and ranking.unknown_level == []

@@ -87,7 +87,7 @@ ITEM_TYPE_TO_PROFESSION: dict[int, str] = {
 }
 
 
-# The choice of every profession at once, in the window and the terminal: never a profession of config.yaml or a file's name
+# The choice of every profession at once, in the window: never a profession of config.yaml or a file's name
 ALL_PROFESSIONS = N_("all professions")
 
 

@@ -27,17 +27,15 @@ Rules common to all of them:
 
 Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the blacklisted
 names of a market, the names that could not be read, or the whole market with reading
-off. The window shows the list as one form; the terminal asks the names one by one,
-each when the service takes its answer, so its lines come in the order the names are read.
+off. The window shows the list as one form.
 
 Items are known by their id; the catalogue gives the name searched for in the market
 and the name shown to the player (with its level when another item has that name too).
 The names of a market are read in alphabetical order.
 
-The service prints nothing, so both interfaces can use it: it reports each step as an event to
-``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_prices``
-with a list of ``PriceRequest``. ``app/views/refresh_cli.py`` shows them in the terminal; a
-window can show the same events its own way.
+The service shows nothing itself: it reports each step as an event to ``RefreshIO.progress``
+and asks for typed prices through ``RefreshIO.ask_prices`` with a list of ``PriceRequest``;
+the window shows them (``app/views/update_log.py``, ``app/views/price_dialogs.py``).
 """
 
 from __future__ import annotations
@@ -60,7 +58,7 @@ class RefreshPolicy:
     reuse_fresh_hours: int | None  # None: read every price, even recent ones
 
 
-def option1_policy(max_age_hours: int) -> RefreshPolicy:
+def stale_price_policy(max_age_hours: int) -> RefreshPolicy:
     """The price update's policy: prices younger than ``max_age_hours`` are kept, not read again."""
     return RefreshPolicy(reuse_fresh_hours=max_age_hours)
 
@@ -147,12 +145,11 @@ class PriceRequest:
 
 @dataclass(frozen=True)
 class RefreshIO:
-    """The side effects the service needs, supplied by the CLI (and replaced in tests)."""
+    """The side effects the service needs, supplied by the window (and replaced in tests)."""
 
     copy: Callable[[str], None]  # put the name on the clipboard for the automatic market search
     # Prices the user types (label: "Sell price" or "Buy price"): one answer per request, in
-    # order; None = skipped. They may come all at once (the window's list) or each as it is taken (the
-    # terminal asks one by one). Putting the names on the clipboard for the user's search is up to it.
+    # order; None = skipped. Putting the names on the clipboard for the user's search is up to it.
     ask_prices: Callable[[str, Sequence[PriceRequest]], Iterable[int | None]]
     progress: Callable[[Event], None]  # what happened, to show
     read_price: Callable[[str], Reading]  # OCR for one name
@@ -204,7 +201,7 @@ def _ask(
     book: AnyPriceBook, items: list[ItemId], label: str, io: RefreshIO, catalogue: GameItems
 ) -> Iterator[int | None]:
     """The answers for ``items``, in order. Taken one at a time with ``next``, right after the
-    item's ``ItemStarted``: the terminal asks each only then, on the line that event began."""
+    item's ``ItemStarted``."""
     requests = [PriceRequest(catalogue.name(item), catalogue.label(item), book.price(item)) for item in items]
     return iter(io.ask_prices(label, requests))
 

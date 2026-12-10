@@ -101,7 +101,7 @@ def test_unknown_sort_option_is_rejected() -> None:
         sort_by_number(10)
 
 
-def test_the_window_only_sorts_are_not_in_the_terminal_menu() -> None:
+def test_the_column_only_sorts_follow_the_others() -> None:
     assert [sort.number for sort in SORTS] == [1, 2, 3, 4, 5, 6, 7]
     assert [sort.number for sort in COLUMN_ONLY_SORTS] == [8, 9]
 

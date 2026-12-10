@@ -7,38 +7,37 @@ changes, best item first. All professions ranks every profession's items togethe
 (``AllProfessions``), so items of several professions can be updated at once; the XP sorts are
 off then, as they need the player's level in one profession. Items the chosen
 sort cannot rank (they lack a value it needs) and items of unknown level are listed in their own
-groups, as in the terminal. The results come
-from ``Profession.ranking``, the same function the terminal's ranking uses, so both always agree.
+groups. The results come from ``Profession.ranking``.
 The Resources tab also lists the ingredients nobody crafts, with their buy prices, unless Show only
 craftable is ticked: the profession's ingredients, or with All professions every resource.
 
 Prices can be typed here: an item's sell price and its ingredients' prices (``PriceDialog``), or
 the buy prices of the ingredients selected (``ResourcePriceDialog``), each saved as soon as it is
-confirmed, as in the terminal. Each tab can also list what has no price yet: every item with a
+confirmed. Each tab can also list what has no price yet: every item with a
 recipe and, in the Resources tab, every ingredient of the profession's recipes.
 
-Update prices runs the terminal's price update for the profession and level range shown in the
+Update prices runs the price update for the profession and level range shown in the
 tab (``app/controllers/window_update.py``), with the ingredients the Resources tab lists, and
 Reread selected prices rereads the prices of what is selected: the items, then their ingredients,
 market by market, read from the game in a background thread or typed, as the switch Read prices
-from the game automatically says (the same setting as the terminal's). An ingredient nobody crafts
+from the game automatically says. An ingredient nobody crafts
 has only its buy price read. Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
 The menu bar's Settings opens the freshness thresholds and the game language's blacklist
-(``SettingsDialog``), and asks for a recipe update now, as the terminal's Settings menu does; a
-request is refused while the last download is recent (``recipes_update_wait``), as there.
+(``SettingsDialog``), and asks for a recipe update now; a
+request is refused while the last download is recent (``recipes_update_wait``).
 
-At start, as in the terminal, the recipes are downloaded again from the game's API when the last download is older than the
+At start, the recipes are downloaded again from the game's API when the last download is older than the
 threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
 game language at the top downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
 are read. A data-file error is shown in the log with the file, the problem and how to restore a
 backup, and the file is left as it is.
 
 Items are known by their id (two may have the same name); the tables show each by its name in
-brackets, as the terminal does, with its level when another item of the same market has that name too.
+brackets, with its level when another item of the same market has that name too.
 
-Texts go through ``_`` (``app/models/i18n.py``), as the terminal's: the window is in the language
+Texts go through ``_`` (``app/models/i18n.py``): the window is in the language
 chosen in Program language, and changing it there sets every text again at once.
 """
 
@@ -122,7 +121,7 @@ logger = logging.getLogger(__name__)
 Loader = Callable[[str, str, GameItems], Profession]  # (server, profession, catalogue) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
 
-# Time background notifications get to finish when the window closes, as in the terminal
+# Time background notifications get to finish when the window closes
 NOTIFY_EXIT_TIMEOUT_SECONDS = 15
 
 
@@ -264,7 +263,7 @@ class RankingWindow(QMainWindow):
         self.interface_language_label.setText(_("Program language"))
         self.interface_language.setToolTip(_("The language of the program's texts; the game's does not change"))
         self.reload.setText(_("Reload"))
-        self.reload.setToolTip(_("Reads the files again, after updating prices in the terminal"))
+        self.reload.setToolTip(_("Reads the files again, after they were changed outside this window"))
         self.update_prices.setText(_("Update prices…"))
         self._explain_update()
         self.stop.setText(_("Stop"))
@@ -430,14 +429,14 @@ class RankingWindow(QMainWindow):
         self.show_ranking(page)
 
     def update_recipes_if_old(self) -> None:
-        """At start, as in the terminal: download the recipes again when the last download is older
+        """At start: download the recipes again when the last download is older
         than the threshold, then read the files again. The window is locked and empty meanwhile,
         so nothing is ranked or saved with the recipes being replaced."""
         if recipes_outdated(self._config):
             self._start_recipes_download(requested=False)
 
     def request_recipes_update(self) -> None:
-        """The terminal's "Update the recipes from the API now", as after a game update: refused,
+        """Settings' "Update the recipes from the API now", as after a game update: refused,
         and said, while the last download is recent; else as the download at start."""
         wait = recipes_update_wait(self._config)
         if wait:
@@ -472,7 +471,7 @@ class RankingWindow(QMainWindow):
         self._start(self._download_recipes)
 
     def choose_game_language(self) -> None:
-        """The same setting as the terminal's "Game language": another language is saved for the
+        """Game language: another language is saved for the
         next runs (state.yaml) and its names shown. Nothing is downloaded: every language's names
         came with the last download. Prices are kept, by item id."""
         language = self.game_language.currentData()
@@ -503,7 +502,7 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(text.splitlines()[0])
 
     def choose_interface_language(self) -> None:
-        """The same setting as the terminal's "Program language": every text of the window in the
+        """Program language: every text of the window in the
         language chosen, at once, saved for the next runs (state.yaml). The game's language does not
         change; what the log already says stays as it was written."""
         language = self.interface_language.currentData()
@@ -522,7 +521,7 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
     def choose_new_server(self) -> None:
-        """The terminal's "Adicionar servidor": a name asked until one can be added, or none is given;
+        """Add a server: a name asked until one can be added, or none is given;
         the server added is chosen, and saved for the next runs (state.yaml)."""
         problem: str | None = None
         while True:
@@ -543,7 +542,7 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(_("Server {0} added.").format(server_label(name)))
 
     def remove_chosen_server(self) -> None:
-        """The terminal's "Remover servidor", for the server chosen: confirmed, taken off the list and
+        """Remove the server chosen: confirmed, taken off the list and
         saved; its prices are kept. Another server is then shown."""
         server = self.server.currentData()
         if server is None:
@@ -625,7 +624,7 @@ class RankingWindow(QMainWindow):
             self.close()
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """The terminal's Settings: the freshness thresholds and the game language's blacklist, saved
+        """Settings: the freshness thresholds and the game language's blacklist, saved
         together when the dialog is accepted; nothing changes when it is cancelled."""
         chosen = self.ask_settings(tab)
         if chosen is None:
@@ -764,7 +763,7 @@ class RankingWindow(QMainWindow):
         self.reading.setToolTip(tip)
 
     def switch_reading(self, on: bool) -> None:
-        """The same setting as the terminal's "Automatic price reading", saved for the next runs (state.yaml)."""
+        """Read prices from the game automatically, saved for the next runs (state.yaml)."""
         self._explain_reading()
         self._config.automation = on
         try:
@@ -779,7 +778,7 @@ class RankingWindow(QMainWindow):
                 _("Automatic price reading is off: the prices will be typed. No click or key is sent.")
             )
 
-    # ---- updating prices (the terminal's price update, on what is shown)
+    # ---- updating prices (on what is shown, or selected)
     def _explain_update(self) -> None:
         """The tooltip of Update prices says what it updates in the tab shown."""
         if self.tab.buying:
@@ -792,7 +791,7 @@ class RankingWindow(QMainWindow):
         self.update_prices.setToolTip(tip)
 
     def start_update(self) -> None:
-        """Update prices, on the tab shown: confirm with the item count, as the terminal does for a
+        """Update prices, on the tab shown: confirm with the item count, as for a
         level range, then update in the background. The ingredients bought the tab lists are updated
         with them; the search does not count."""
         page = self.tab
@@ -867,7 +866,7 @@ class RankingWindow(QMainWindow):
         ]
 
     def start_selected_update(self, page: MarketTab) -> None:
-        """The price update on what is selected (as the terminal's choice by name): the items' sell
+        """The price update on what is selected (an item chosen by name): the items' sell
         prices, then their ingredients' buy prices, with those of the ingredients bought selected;
         recent prices are kept."""
         items, bought = self._selected(page)
@@ -926,7 +925,7 @@ class RankingWindow(QMainWindow):
         self._run(reread)
 
     def _keep_listed(self, data: Profession, items: list[ItemId]) -> bool:
-        """Every item updated stays listed, even while its price is unknown, as in the terminal.
+        """Every item updated stays listed, even while its price is unknown.
         False when a file could not be written: the update does not start."""
         try:
             for item in items:

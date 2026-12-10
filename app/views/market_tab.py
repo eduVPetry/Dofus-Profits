@@ -1,4 +1,4 @@
-"""One tab of the window: the items of one kind (``KIND_MARKETS``), ranked as the terminal ranks them.
+"""One tab of the window: the items of one kind (``KIND_MARKETS``), ranked by ``Profession.ranking``.
 
 The Equipment, Consumables and Resources tabs each choose their own profession, sort and level
 range, and keep their own search and selection. A tab's profession box offers only the professions
@@ -326,7 +326,7 @@ class MarketTab(QWidget):
 
     # ---- the levels
     def chosen_levels(self) -> tuple[int, int] | None:
-        """The range chosen, or None when it is backwards: the terminal refuses it too, and both must agree."""
+        """The range chosen, or None when it is backwards."""
         first, last = self.first_level.value(), self.last_level.value()
         return (first, last) if first <= last else None
 

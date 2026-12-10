@@ -6,24 +6,23 @@ How Dofus Profits is put together, for anyone reading or changing the code. It d
 
 Dofus Profits tells a *Dofus* player which items are worth crafting. For each item a profession can craft, it compares what the item sells for in the game's market with what its ingredients cost there. Then it ranks the items by profit, return on investment, level or experience.
 
-Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is the player's choice, switched in the menu or the window. It is on by default until the first public release; from then on, typing the prices will be the default.
+Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is the player's choice, switched in the window. It is on by default until the first public release; from then on, typing the prices will be the default.
 
-There are two interfaces over the same code: a **terminal menu** (`main.py`) and a **desktop window** (`window.py`, built on Qt). Both give the same results from the same files.
+The program is a **desktop window** (`window.py`, built on Qt).
 
 ## The repository
 
 ```text
-main.py             Terminal menu: starts the program in the terminal
 window.py           Starts the desktop window
 app/
   models/           Data and rules: no screen, no game, no network
   services/         The outside world: the game's screen, mouse and keyboard, the API, notifications
-  controllers/      The flows shared by both interfaces: price updates, the recipe update at start
-  views/            What the player sees: the window, and the terminal's input and output
+  controllers/      The flows behind the window: price updates, the recipe update, settings and servers
+  views/            What the player sees: the window
   locale/           The translations of the interface's texts (gettext .po files, compiled to .mo)
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
-tests/              pytest suite; flow_harness.py drives the terminal menu end to end
+tests/              pytest suite; flow_harness.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
 docs/               This file and the roadmap (what is still open)
@@ -39,7 +38,7 @@ packaging/          A proof that the window can be packaged with PyInstaller (it
 | `models` | nothing else in `app/` | Prices and recipes, the pricing and ranking rules, reading and writing the data files, configuration |
 | `services` | `models` | The game's screen, mouse, keyboard and clipboard, OCR, the recipe API, notifications, which window has the focus |
 | `controllers` | `models`, `services` | The steps of a price update, and running them from the window in a background thread |
-| `views` | everything | The Qt window, the terminal's prompts and output |
+| `views` | everything | The Qt window |
 
 The rules are plain functions over small immutable records (dataclasses). Objects are used where there is state to keep or a system to wrap: `PriceBook` (a price file), `Profession` (one profession's data), `GameItems` (the game's catalogue), `automation.Session` (an automation run), and the Qt widgets.
 
@@ -91,11 +90,11 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, so each interface words it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
-| `settings.py` | The thresholds and the game language's blacklist the player sets, for both interfaces: `change_settings` (both at once), `change_thresholds`, `add_to_blacklist` (the name as the catalogue writes it: `blacklisted_name`), `remove_from_blacklist`, `restore_default_settings`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
-| `servers.py` | `add_server` and `remove_server`, for both interfaces: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
-| `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse. It reports each step as an event and asks for typed prices through `RefreshIO` |
-| `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The interface supplies `UpdateIO` |
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
+| `settings.py` | The thresholds and the game language's blacklist the player sets: `change_settings` (both at once), `blacklisted_name` (the name as the catalogue writes it), `default_blacklist`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
+| `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
+| `refresh.py` | The price-reading loop for one market (`refresh_prices`), with a `RefreshPolicy` saying which prices to reuse (`stale_price_policy`, `REREAD_POLICY`). It reports each step as an event and asks for typed prices through `RefreshIO` |
+| `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
 
 **views**
@@ -108,61 +107,36 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `colors.py` | The window's colours |
-| `update_log.py` | The window's log of an update, worded as the terminal prints it |
-| `ui.py` | The terminal's prompts and input checks |
-| `render.py` | The terminal's output (Rich markup) and price formatting |
-| `refresh_cli.py` | The terminal's side of a price update: shows its events, asks for prices |
-| `terminal_options.py` | The terminal menu's options 1–5, and the item a typed name means (`choose_item`: the player chooses when several items match) |
-| `terminal_settings.py` | The terminal menu's Settings (`settings_menu`): the thresholds, the blacklist, the recipe update asked for |
-| `terminal_update.py` | The terminal's side of the update steps: questions, the game's readers, the desktop, notifications |
+| `update_log.py` | The window's log of an update, one line per name |
+| `texts.py` | How prices, names and what a calculation lacks are worded (`format_price`, `bracketed`, `missing_inputs`…) |
 
 ## Starting up
 
-**Terminal** (`python main.py`): `main.run()` loads the configuration. If the recipes are older than `api_update_hours` or the catalogue is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. It then asks for the server and loops over the menu.
-
-**Window** (`python window.py`): `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
+`python window.py`: `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours` or the catalogue is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ### The recipe API's cooldown
 
 One download asks the API for every game language's catalogue, page by page, so the player cannot make it run often:
 
-- `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field and the terminal's question refuse less.
+- `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field refuses less.
 - A download the player asks for (Settings) is refused within `API_COOLDOWN_HOURS` of the last download that ended well, and within `API_RETRY_MINUTES` (30) of a failed one: the API may be refusing too many requests. The refusal says how long is left, and the window's menu entry is off until then.
 - The wait is never longer than the cooldown, even when the computer's clock was set back. It does not apply while some game language's catalogue is missing, since the program cannot work without it. The download at start follows the threshold only, as before: a failed one is tried again at the next start.
 
-## The terminal menu
-
-The menu (`main.py`) calls `option1` to `option5` (`app/views/terminal_options.py`), then `choose_server`, `toggle_automation`, `choose_game_language`, `choose_interface_language` (`main.py`), `settings_menu` (`app/views/terminal_settings.py`) and `quit` (`main.py`). This is what each does, and where it is in the window:
-
-| Option | Menu text (in English) | What it does | In the window |
-|---|---|---|---|
-| 1 | Update prices and work out profits | Updates the stale prices of a profession's items in a level range, then of their ingredients, then shows the results | **Update prices…**, and **Update selected** with **Every item of the profession** |
-| 2 | See the item ranking | Ranks the items by one of the sorts | The **Equipment**, **Consumables** and **Resources** tabs |
-| 3 | See resource prices | Lists the resource prices | The **Resources** tab's ingredients nobody crafts |
-| 4 | Reread item sell prices | Reads the sell prices of the items named again, even recent ones (to fix a wrong price) | **Reread selected prices**, on items |
-| 5 | Reread resource buy prices | The same for resources | **Reread selected prices**, on ingredients bought (Resources tab) |
-| 6 | Choose, add or remove a server | Switches server, or changes the player's list of servers | The server list, with **+** and **−** |
-| 7 | Automatic price reading | Turns reading prices from the game on or off | The **Read prices from the game automatically** switch |
-| 8 | Game language | Chooses the game's language: its names are shown, from the catalogue the last download brought; nothing is downloaded, and the prices are kept (by item id) | The **Game language** list, next to the server |
-| 9 | Program language | Chooses the language of the program's own texts, apart from the game's: used at once, and saved | The **Program language** list, next to the game's |
-| 10 | Settings: freshness thresholds, blacklist, recipe update | Changes the freshness thresholds and the game language's blacklist (saved in `state.yaml`), downloads the recipes now unless the last download is recent, or brings `config.yaml`'s values back | The menu bar's **Settings**: **Freshness thresholds…** and **Blacklist…** (one dialog, two tabs, with **Restore defaults**), and **Update the recipes from the API now** |
-| 11 | Quit | Quits | Closing the window |
-
 ## How a price update runs
 
-Options 1, 4 and 5 share one path, whichever interface starts them:
+**Update prices…**, **Update selected** and **Reread selected prices** share one path:
 
-1. The interface calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) with an `UpdateIO`. This is how the steps ask questions and show messages without knowing which interface they are in. `terminal_update.update_io` builds it for the terminal, and `PriceUpdate` builds it for the window.
-2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls. For each market, `visit_market` tells the player which market to open and waits until it is ready. Option 1 opens each market once: first the markets of the items, where it reads the items and then the ingredients sold there too (a trophy's lesser trophy), then the markets of the other ingredients. An ingredient that is one of the items is read once, as an item. The price of every item read that some profession's recipe uses is copied to the server's resource prices (the market's lowest price is both), which every profession's recipes share. Option 4 copies it the same way.
+1. The window calls `update_profits`, `update_items` or `update_resources` (`controllers/updates.py`) through `PriceUpdate` (`controllers/window_update.py`), which builds an `UpdateIO`: how the steps ask questions and show messages, kept apart from Qt so the steps can be tested without it.
+2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls. For each market, `visit_market` tells the player which market to open and waits until it is ready. `update_profits` opens each market once: first the markets of the items, where it reads the items and then the ingredients sold there too (a trophy's lesser trophy), then the markets of the other ingredients. An ingredient that is one of the items is read once, as an item. The price of every item read that some profession's recipe uses is copied to the server's resource prices (the market's lowest price is both), which every profession's recipes share. `update_items` copies it the same way.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the items, by name, then level:
-   - **Recent prices** are kept, in option 1 only.
+   - **Recent prices** are kept, except when rereading.
    - **Blacklisted names, and names another item of the same market has** (`typed_by_hand`), are left for the player to type: the market's search could open the other item. They are asked by the item's label, so the level tells them apart.
    - **Every other item** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`, searched by its name. Each price is saved the moment it is known.
    - **With reading off**, no session is opened and the whole market is typed.
-4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The terminal prints the events (`views/refresh_cli.py`), and the window writes them to its log (`views/update_log.py`) and progress bar.
-5. Names that could not be read are offered for typing at the end, once the whole market is done (items and ingredients in one offer), so the player can leave the program reading and come back to it. A price update (option 1) also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
+4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The window writes them to its log (`views/update_log.py`) and progress bar.
+5. Names that could not be read are offered for typing at the end, once the whole market is done (items and ingredients in one offer), so the player can leave the program reading and come back to it. `update_profits` also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
 
-In the window, the update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Stop** stops the update at the next step.
+The update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Stop** stops the update at the next step.
 
 ## Pricing rules
 
@@ -194,7 +168,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. That's t
 | `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → sell price and when it was read (`ItemEntry`) | No |
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
 | `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
-| `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API or typed | No |
+| `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds, blacklists | Yes |
 | `config/local.yaml` | The player's ntfy topic for notifications | No |
 | `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages; and the player's servers, thresholds and blacklists (a game language's at a time) once they changed `config.yaml`'s | No |
@@ -204,7 +178,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 ## Testing
 
 - **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`). The run fails if any file under the real data folders changed.
-- **The game is faked.** The flow tests (`tests/flow_harness.py`) drive the real terminal menu with scripted input, a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
+- **The game is faked.** `tests/flow_harness.py` gives the tests a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
 - **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
 - **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all: the tests and the stub check on Linux and on Windows, the rest on Linux.
 
@@ -212,8 +186,8 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 - **English:** every document, the code, comments and commit messages, and the interface's texts as the code writes them (the `msgid`s that `_()` translates).
 - **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`, `runes`, `souls`) are named in English in the code, `config.yaml` and the data files. Each is marked for translation as it is, and shown through `profession_label` and `market_label`, in the interface's language.
-- **The interface's language** (`models/i18n.py`): every text the player reads, in the window, the terminal and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`DEFAULT_LANGUAGE`). `scripts/backup_data.py`, which players run, speaks the language saved, with its own help and errors instead of Python's argument parser, which only speaks English. `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
-- **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. Both interfaces show and read numbers only through it.
+- **The interface's language** (`models/i18n.py`): every text the player reads, in the window and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`DEFAULT_LANGUAGE`). `scripts/backup_data.py`, which players run, speaks the language saved, with its own help and errors instead of Python's argument parser, which only speaks English. `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
+- **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. The window shows and reads numbers only through it.
 - **The game's language** is a separate setting: the names downloaded, typed and read on screen. A new player plays in English (`DEFAULT_LANGUAGE`), as does a `state.yaml` without one. Both settings choose from the same languages (`models/languages.py`).
 
 ## Glossary
@@ -253,11 +227,10 @@ The decisions that shape the code:
 - A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved.
 - Items a sort cannot rank are listed apart, as incomplete.
 - Prices that could not be read are offered for typing after the whole market is read.
-- A missing recipe can be typed; a missing level is shown as unknown and never blocks a calculation.
+- A missing level is shown as unknown and never blocks a calculation.
 - Esc is pressed only when an item window opened.
 - Python 3.15 is the minimum.
 - Reading prices from the game is the player's choice; from the first release, typing the prices will be the default.
-- The window behaves exactly like the terminal, and the terminal menu stays.
 - Recipes come from an API; nothing is scraped.
 - The four packages and their import rule (see Layers).
 - Documents for contributors, and the README, are in English. Every text file uses LF line endings.

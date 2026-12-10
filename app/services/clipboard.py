@@ -1,4 +1,4 @@
-"""The clipboard, shared by the terminal and the automation.
+"""The clipboard, shared by the window and the automation.
 
 The market search is filled by pasting the item name into the game. Under a
 Wayland session the game runs on XWayland and pastes from the X clipboard, but

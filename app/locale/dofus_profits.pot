@@ -11,14 +11,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app/views/terminal_settings.py
-msgid "  (no names)"
-msgstr ""
-
-#: main.py
-msgid " (current)"
-msgstr ""
-
 #: app/views/market_tab.py
 msgid " (reversed)"
 msgstr ""
@@ -116,20 +108,11 @@ msgstr ""
 msgid "'{key}' must be one of these game languages: {languages}"
 msgstr ""
 
-#: app/views/render.py
-#, python-brace-format
-msgid "(Level {level})"
-msgstr ""
-
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/window_update.py
 msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
 msgstr ""
 
-#: app/views/terminal_options.py
-msgid "(The XP sorts need your level in one profession: choose a single profession for them.)"
-msgstr ""
-
-#: app/views/terminal_settings.py app/views/window.py
+#: app/views/window.py
 #, python-brace-format
 msgid "(possible again in {wait})"
 msgstr ""
@@ -146,65 +129,6 @@ msgstr ""
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "; and {count} more problem(s)"
-msgstr ""
-
-#: main.py
-#, python-brace-format
-msgid "<Server: {server}>"
-msgstr ""
-
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "========== Blacklist ({language}) =========="
-msgstr ""
-
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "========== Blacklist: {market} ({language}) =========="
-msgstr ""
-
-#: app/views/ui.py
-msgid "========== Choose a profession =========="
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "========== Choose items =========="
-msgstr ""
-
-#: main.py
-msgid "========== Game language =========="
-msgstr ""
-
-#: app/views/render.py
-msgid "========== Incomplete calculation (not ranked) =========="
-msgstr ""
-
-#: main.py
-msgid "========== Menu =========="
-msgstr ""
-
-#: main.py
-msgid "========== Program language =========="
-msgstr ""
-
-#: main.py
-msgid "========== Remove server =========="
-msgstr ""
-
-#: main.py
-msgid "========== Server =========="
-msgstr ""
-
-#: app/views/terminal_settings.py
-msgid "========== Settings =========="
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "========== Sort by =========="
-msgstr ""
-
-#: app/views/render.py
-msgid "========== Unknown level (not ranked, not filtered by level) =========="
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -224,21 +148,13 @@ msgid ""
 "with the program's environment active."
 msgstr ""
 
-#: app/views/terminal_settings.py
-msgid "Add a name"
-msgstr ""
-
-#: app/views/window.py main.py
+#: app/views/window.py
 msgid "Add server"
 msgstr ""
 
 #: scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "Added to the application menu: {entry}"
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "Alphabetical order"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -249,30 +165,21 @@ msgstr ""
 msgid "Also lists the items with a recipe that have no price yet"
 msgstr ""
 
-#: app/views/ui.py
-msgid "Answer Y (yes) or N (no)."
-msgstr ""
-
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/window_update.py
 msgid "Automatic price reading is not available:"
 msgstr ""
 
-#: app/views/window.py main.py
+#: app/views/window.py
 msgid "Automatic price reading is off: the prices will be typed. No click or key is sent."
 msgstr ""
 
-#: app/views/refresh_cli.py app/views/update_log.py
+#: app/views/update_log.py
 #, python-brace-format
 msgid "Automatic price reading is off: type the {market} prices."
 msgstr ""
 
-#: app/views/window.py main.py
+#: app/views/window.py
 msgid "Automatic price reading is on: the prices are read from the game."
-msgstr ""
-
-#: main.py
-#, python-brace-format
-msgid "Automatic price reading: {state}"
 msgstr ""
 
 #: app/views/window.py
@@ -282,15 +189,6 @@ msgstr ""
 #: app/controllers/window_update.py
 #, python-brace-format
 msgid "Automation stopped: {0}. {1}"
-msgstr ""
-
-#: main.py
-#, python-brace-format
-msgid "Automation stopped: {reason}. {saved}"
-msgstr ""
-
-#: app/views/terminal_options.py app/views/terminal_settings.py app/views/ui.py main.py
-msgid "Back"
 msgstr ""
 
 #: scripts/backup_data.py
@@ -316,11 +214,6 @@ msgstr ""
 msgid "Blacklist"
 msgstr ""
 
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "Blacklist ({language})"
-msgstr ""
-
 #: app/views/window.py
 msgid "Blacklist…"
 msgstr ""
@@ -343,16 +236,8 @@ msgstr ""
 msgid "Buy prices of {0} resources"
 msgstr ""
 
-#: app/views/terminal_options.py
-msgid "By name"
-msgstr ""
-
 #: app/views/settings_dialog.py
 msgid "Cancel"
-msgstr ""
-
-#: main.py
-msgid "Choose, add or remove a server"
 msgstr ""
 
 #: app/services/automation.py
@@ -369,16 +254,8 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: main.py
-msgid "Closing..."
-msgstr ""
-
 #: app/views/window.py
 msgid "Consumables"
-msgstr ""
-
-#: app/views/terminal_update.py
-msgid "Continue anyway? [Y/N] "
 msgstr ""
 
 #: app/models/ranking.py app/views/ranking_table.py
@@ -389,18 +266,9 @@ msgstr ""
 msgid "Craft cost/XP"
 msgstr ""
 
-#: app/views/render.py
-#, python-brace-format
-msgid "Craft cost: {price}"
-msgstr ""
-
-#: app/views/render.py
+#: app/views/texts.py
 #, python-brace-format
 msgid "Crafting, not buying: {ingredients}"
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "Each resource of the recipe must be an item of the catalogue, only once. Enter the resources again."
 msgstr ""
 
 #: app/views/market_tab.py
@@ -411,18 +279,9 @@ msgstr ""
 msgid "Enter (or moving to another field) saves the price. Empty keeps the current price."
 msgstr ""
 
-#: app/controllers/settings.py app/views/terminal_settings.py
+#: app/controllers/settings.py
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
-msgstr ""
-
-#: app/views/ui.py
-msgid "Enter the level range (e.g. 1-200): "
-msgstr ""
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
 msgstr ""
 
 #: app/views/window.py
@@ -456,16 +315,6 @@ msgstr ""
 msgid "Freshness thresholds"
 msgstr ""
 
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "Freshness thresholds: {summary}"
-msgstr ""
-
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "Freshness thresholds: {summary}."
-msgstr ""
-
 #: app/views/window.py
 msgid "Freshness thresholds…"
 msgstr ""
@@ -477,29 +326,6 @@ msgstr ""
 #: app/views/window.py
 #, python-brace-format
 msgid "Game language: {0}. The item names are in that language; the prices were kept."
-msgstr ""
-
-#: main.py
-#, python-brace-format
-msgid "Game language: {language}"
-msgstr ""
-
-#: main.py
-#, python-brace-format
-msgid "Game language: {language}. The item names are in that language; the prices were kept."
-msgstr ""
-
-#: app/views/terminal_settings.py
-msgid "Go back to the freshness thresholds and the blacklist of config/config.yaml? [Y/N] "
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "Go on? [Y/N] "
-msgstr ""
-
-#: app/views/terminal_update.py
-#, python-brace-format
-msgid "Go to the {market} market."
 msgstr ""
 
 #: app/views/market_tab.py
@@ -549,16 +375,6 @@ msgstr ""
 msgid "Invalid YAML ({error})"
 msgstr ""
 
-#: app/views/ui.py
-#, python-brace-format
-msgid "Invalid input. Please enter two numbers separated by a dash (e.g. {low}-{high})."
-msgstr ""
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "Invalid input: enter {expected}."
-msgstr ""
-
 #: app/views/window.py
 msgid "Invalid level range: the first level must be lower than or equal to the last."
 msgstr ""
@@ -566,11 +382,6 @@ msgstr ""
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "Invalid price for {0}: enter a positive whole number (e.g. {1}) or leave it empty to keep the current price."
-msgstr ""
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "Invalid price: enter a positive whole number (e.g. {example}) or leave it empty to skip."
 msgstr ""
 
 #: app/models/servers.py
@@ -595,20 +406,8 @@ msgstr ""
 msgid "Item {id} (not in the catalogue)"
 msgstr ""
 
-#: app/views/terminal_options.py
-msgid "Items (\"[item1] [item2] [item3] ...\") to update: "
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "Items (\"[item1] [item2] [item3] ...\") to work out: "
-msgstr ""
-
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Level"
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "Level range"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -623,20 +422,8 @@ msgstr ""
 msgid "Most profitable:"
 msgstr ""
 
-#: main.py
-msgid "Name of the new server (empty to go back): "
-msgstr ""
-
-#: app/views/terminal_settings.py
-msgid "Name to add, as the game writes it (empty to go back): "
-msgstr ""
-
 #: app/views/market_tab.py
 msgid "Needs your level in one profession: choose a single profession"
-msgstr ""
-
-#: app/views/terminal_update.py
-msgid "No click or key was sent. The prices can be typed by hand."
 msgstr ""
 
 #: app/controllers/window_update.py
@@ -656,18 +443,8 @@ msgstr ""
 msgid "No item of the {market} market is called {name}."
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "No profession has the recipe of [{item}]: choose its profession to add the recipe. Skipped."
-msgstr ""
-
 #: app/views/window.py
 msgid "No server or profession in config/config.yaml."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "None (skip [{name}])"
 msgstr ""
 
 #: app/views/window.py
@@ -701,26 +478,12 @@ msgstr ""
 msgid "Open the {0} market in the game and click Ready."
 msgstr ""
 
-#: main.py
-#, python-brace-format
-msgid "Operation stopped. {saved}"
-msgstr ""
-
 #: app/views/market_tab.py
 msgid "Other orders; to sort by a column, click its title"
 msgstr ""
 
-#: app/views/ui.py
-#, python-brace-format
-msgid "Please enter a valid range within {low}-{high}, where start ≤ end."
-msgstr ""
-
-#: app/views/ranking_table.py app/views/terminal_options.py
+#: app/views/ranking_table.py
 msgid "Price"
-msgstr ""
-
-#: app/views/ui.py
-msgid "Price (empty to skip): "
 msgstr ""
 
 #: app/controllers/updates.py
@@ -744,42 +507,13 @@ msgstr ""
 msgid "Profit/XP"
 msgstr ""
 
-#: app/views/render.py
-#, python-brace-format
-msgid "Profit: {incomplete} (missing: {missing})"
-msgstr ""
-
-#: app/views/render.py
-#, python-brace-format
-msgid "Profit: {profit} Kamas"
-msgstr ""
-
-#: app/views/render.py
-#, python-brace-format
-msgid "Profit: {profit} Kamas (ROI: {roi}%)"
-msgstr ""
-
 #: app/views/window.py
 msgid "Program language"
 msgstr ""
 
-#: main.py
-#, python-brace-format
-msgid "Program language: {language}"
-msgstr ""
-
-#: app/views/window.py main.py
+#: app/views/window.py
 #, python-brace-format
 msgid "Program language: {language}."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Quantities (separated by spaces) of the resources of the recipe of [{item}]: "
-msgstr ""
-
-#: main.py
-msgid "Quit"
 msgstr ""
 
 #: app/views/ranking_table.py
@@ -818,7 +552,7 @@ msgid ""
 msgstr ""
 
 #: app/views/window.py
-msgid "Reads the files again, after updating prices in the terminal"
+msgid "Reads the files again, after they were changed outside this window"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -833,16 +567,11 @@ msgstr ""
 msgid "Ready"
 msgstr ""
 
-#: app/views/terminal_update.py
-#, python-brace-format
-msgid "Ready to start reading the {market} prices? [Enter y/Y] "
-msgstr ""
-
 #: app/views/window.py
 msgid "Recent prices are kept."
 msgstr ""
 
-#: app/services/game_api.py app/views/terminal_settings.py app/views/window.py
+#: app/services/game_api.py app/views/window.py
 msgid "Recipes updated from the API."
 msgstr ""
 
@@ -850,15 +579,11 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
-#: app/views/terminal_settings.py
-msgid "Remove a name"
-msgstr ""
-
 #: app/views/settings_dialog.py
 msgid "Remove selected"
 msgstr ""
 
-#: app/views/window.py main.py
+#: app/views/window.py
 msgid "Remove server"
 msgstr ""
 
@@ -871,21 +596,8 @@ msgstr ""
 msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again."
 msgstr ""
 
-#: main.py
-#, python-brace-format
-msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again. [Y/N] "
-msgstr ""
-
 #: scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
-msgstr ""
-
-#: main.py
-msgid "Reread item sell prices"
-msgstr ""
-
-#: main.py
-msgid "Reread resource buy prices"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -896,21 +608,8 @@ msgstr ""
 msgid "Resources"
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "Resources (\"[res1] [res2] [res3] ...\") of the recipe of [{item}]: "
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid "Resources (\"[res1] [res2] [res3] ...\") to update: "
-msgstr ""
-
 #: app/views/settings_dialog.py
 msgid "Restore defaults"
-msgstr ""
-
-#: app/views/terminal_settings.py
-msgid "Restore the default settings"
 msgstr ""
 
 #: app/models/ranking.py
@@ -923,14 +622,6 @@ msgstr ""
 
 #: app/views/market_tab.py
 msgid "Search item or set"
-msgstr ""
-
-#: main.py
-msgid "See resource prices"
-msgstr ""
-
-#: main.py
-msgid "See the item ranking"
 msgstr ""
 
 #: app/controllers/updates.py app/models/ranking.py app/views/ranking_table.py
@@ -946,11 +637,6 @@ msgstr ""
 msgid "Sell price of {0}"
 msgstr ""
 
-#: app/views/render.py
-#, python-brace-format
-msgid "Sell price: {price}"
-msgstr ""
-
 #: app/views/window.py
 msgid "Server"
 msgstr ""
@@ -959,12 +645,12 @@ msgstr ""
 msgid "Server name:"
 msgstr ""
 
-#: app/views/window.py main.py
+#: app/views/window.py
 #, python-brace-format
 msgid "Server {0} added."
 msgstr ""
 
-#: app/views/window.py main.py
+#: app/views/window.py
 #, python-brace-format
 msgid "Server {0} removed from the list."
 msgstr ""
@@ -975,10 +661,6 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Settings saved."
-msgstr ""
-
-#: main.py
-msgid "Settings: freshness thresholds, blacklist, recipe update"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -1033,11 +715,6 @@ msgstr ""
 msgid "The blacklist holds some {0}: their prices are typed."
 msgstr ""
 
-#: app/views/refresh_cli.py
-#, python-brace-format
-msgid "The blacklist holds some {market}: their prices must be typed."
-msgstr ""
-
 #: app/views/window.py
 #, python-brace-format
 msgid "The buy prices of {0} listed ingredient(s) nobody crafts are updated too."
@@ -1058,23 +735,8 @@ msgstr ""
 msgid "The choice was not saved for next time: {0}"
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "The chosen profession ({profession}) may be wrong for this item. If so, go back and try again."
-msgstr ""
-
 #: app/views/window.py
 msgid "The data was not loaded"
-msgstr ""
-
-#: app/views/terminal_settings.py
-msgid "The default settings are back."
-msgstr ""
-
-#: app/views/terminal_options.py
-msgid ""
-"The game's catalogue has not been downloaded yet, and names are looked up in it. Open the program with internet "
-"access to download it."
 msgstr ""
 
 #: app/views/market_tab.py
@@ -1099,10 +761,6 @@ msgstr ""
 msgid "The language you play in: the item names are downloaded in it. The prices are kept"
 msgstr ""
 
-#: app/views/terminal_settings.py
-msgid "The list has no names."
-msgstr ""
-
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "The name could not be copied to the clipboard: {0}"
@@ -1120,19 +778,8 @@ msgid ""
 "The language stays {1}."
 msgstr ""
 
-#: main.py
-#, python-brace-format
-msgid ""
-"The names in {language} have not been downloaded yet: they come with the next recipe update, when starting with "
-"internet. The language stays {current}."
-msgstr ""
-
-#: app/controllers/servers.py app/views/window.py main.py
+#: app/controllers/servers.py app/views/window.py
 msgid "The only server on the list cannot be removed."
-msgstr ""
-
-#: main.py
-msgid "The operation was stopped"
 msgstr ""
 
 #: app/views/price_dialogs.py
@@ -1154,18 +801,9 @@ msgstr ""
 msgid "The prices obtained so far were saved."
 msgstr ""
 
-#: app/views/terminal_options.py
-msgid "The prices of some resources were not found. Type them by hand? [Y/N] "
-msgstr ""
-
 #: app/views/window.py
 #, python-brace-format
 msgid "The prices of some {0} were not read. Type them?"
-msgstr ""
-
-#: app/views/terminal_update.py
-#, python-brace-format
-msgid "The prices of some {market} were not found. Type them by hand? [Y/N] "
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -1183,15 +821,6 @@ msgstr ""
 msgid "The progress of price updates shows here."
 msgstr ""
 
-#: app/views/ui.py
-msgid "The quantities must be whole numbers greater than zero."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "The recipe of [{item}] is missing. Its recipe must be added."
-msgstr ""
-
 #: app/views/window.py
 msgid "The recipe update was interrupted"
 msgstr ""
@@ -1201,7 +830,7 @@ msgstr ""
 msgid "The recipes can be updated from the API again in {wait}."
 msgstr ""
 
-#: app/views/terminal_settings.py app/views/window.py
+#: app/views/window.py
 #, python-brace-format
 msgid "The recipes could not be updated from the API: {error}. The local data was kept."
 msgstr ""
@@ -1240,15 +869,11 @@ msgstr ""
 msgid "The window was not opened"
 msgstr ""
 
-#: app/views/terminal_settings.py
-msgid "Their prices are always typed, never read from the game."
-msgstr ""
-
 #: app/views/window.py
 msgid "Then click the Dofus window: the reading starts."
 msgstr ""
 
-#: app/views/terminal_options.py app/views/window.py
+#: app/views/window.py
 #, python-brace-format
 msgid "There are no items of level {0}-{1} in any profession."
 msgstr ""
@@ -1256,21 +881,6 @@ msgstr ""
 #: app/views/window.py
 #, python-brace-format
 msgid "There are no {0} items of level {1}-{2}."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "There are no {profession} items of level {first}-{last}."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "There are {count} items of level {first}-{last} in all professions."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "There are {count} {profession} items of level {first}-{last}."
 msgstr ""
 
 #: scripts/install_desktop_entry.py
@@ -1311,10 +921,6 @@ msgstr ""
 msgid "Update prices"
 msgstr ""
 
-#: main.py
-msgid "Update prices and work out profits"
-msgstr ""
-
 #: app/views/window.py
 msgid "Update prices…"
 msgstr ""
@@ -1348,7 +954,7 @@ msgstr ""
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr ""
 
-#: app/views/terminal_settings.py app/views/window.py
+#: app/views/window.py
 msgid "Update the recipes from the API now"
 msgstr ""
 
@@ -1376,7 +982,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr ""
 
-#: app/views/terminal_settings.py app/views/window.py
+#: app/views/window.py
 msgid "Updating the recipes from the API…"
 msgstr ""
 
@@ -1401,24 +1007,10 @@ msgid_plural "Waiting for you to type {n} prices."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/views/terminal_update.py
-msgid ""
-"Warning: on this system the window in focus cannot be checked (on Wayland, for example).\n"
-"The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
-" top left corner of the screen."
-msgstr ""
-
 #: app/views/window.py
 #, python-brace-format
 msgid ""
 "Warning: the recipes could not be updated from the API: {0}.\n"
-"The local data was kept and will be used. It will be tried again next time the program starts."
-msgstr ""
-
-#: main.py
-#, python-brace-format
-msgid ""
-"Warning: the recipes could not be updated from the API: {error}.\n"
 "The local data was kept and will be used. It will be tried again next time the program starts."
 msgstr ""
 
@@ -1427,17 +1019,8 @@ msgstr ""
 msgid "Warning: the {key} key cannot be watched on this system."
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "What is your {profession} level? "
-msgstr ""
-
 #: app/services/desktop_entry.py
 msgid "Work out what crafting earns in Dofus"
-msgstr ""
-
-#: app/views/ui.py
-msgid "Write each name in square brackets, for example: [Sword] [Axe]."
 msgstr ""
 
 #: app/views/market_tab.py
@@ -1447,21 +1030,6 @@ msgstr ""
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "[{key}]: expected an item's numeric id"
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "[{name}] is in the catalogue as [{found}]."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "[{name}] is not in the game's catalogue: check the name. Skipped."
-msgstr ""
-
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "[{name}] is the name of {count} items. Which one?"
 msgstr ""
 
 #: app/models/io_utils.py
@@ -1477,16 +1045,6 @@ msgstr ""
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "[{name}]: field '{key}' missing"
-msgstr ""
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "a whole number between {low} and {high}"
-msgstr ""
-
-#: app/views/ui.py
-#, python-brace-format
-msgid "a whole number from {low} up"
 msgstr ""
 
 #: app/models/professions.py
@@ -1592,17 +1150,8 @@ msgstr ""
 msgid "hunter"
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "id {id}"
-msgstr ""
-
 #: app/views/ranking_table.py
 msgid "incomplete"
-msgstr ""
-
-#: app/views/render.py
-msgid "incomplete calculation"
 msgstr ""
 
 #: app/views/price_dialogs.py
@@ -1618,16 +1167,11 @@ msgstr ""
 msgid "item title unreadable"
 msgstr ""
 
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "items {items} h, resources {resources} h, recipes {recipes} h"
-msgstr ""
-
 #: app/models/professions.py
 msgid "jeweller"
 msgstr ""
 
-#: app/models/game_items.py app/views/terminal_options.py
+#: app/models/game_items.py
 #, python-brace-format
 msgid "level {level}"
 msgstr ""
@@ -1653,12 +1197,6 @@ msgstr ""
 msgid "mouse, keyboard or screen capture unavailable ({kind}: {error})"
 msgstr ""
 
-#. the one letter typed to answer no, in lower case
-#: app/views/ui.py
-msgctxt "no"
-msgid "n"
-msgstr ""
-
 #: app/services/desktop.py
 msgid ""
 "no X server available (DISPLAY not set). On Wayland the automation works only with XWayland; on pure Wayland type the"
@@ -1680,11 +1218,11 @@ msgstr ""
 msgid "non-empty text"
 msgstr ""
 
-#: app/views/refresh_cli.py app/views/update_log.py
+#: app/views/update_log.py
 msgid "not found"
 msgstr ""
 
-#: app/views/refresh_cli.py app/views/update_log.py
+#: app/views/update_log.py
 #, python-brace-format
 msgid "not found ({reason})"
 msgstr ""
@@ -1698,14 +1236,6 @@ msgstr ""
 msgid "object {ingredient id: whole quantity}"
 msgstr ""
 
-#: main.py
-msgid "off"
-msgstr ""
-
-#: main.py
-msgid "on"
-msgstr ""
-
 #: app/services/auto.py
 msgid "price unreadable or of one digit"
 msgstr ""
@@ -1715,7 +1245,7 @@ msgstr ""
 msgid "professions without known recipes: {unknown} (known: {known})"
 msgstr ""
 
-#: app/views/render.py
+#: app/views/texts.py
 msgid "recipe"
 msgstr ""
 
@@ -1731,7 +1261,7 @@ msgstr ""
 msgid "saved"
 msgstr ""
 
-#: app/views/render.py
+#: app/views/texts.py
 msgid "sell price"
 msgstr ""
 
@@ -1751,7 +1281,7 @@ msgstr ""
 msgid "souls"
 msgstr ""
 
-#: app/views/refresh_cli.py
+#: app/views/texts.py
 msgid "suspicious reading (a one-digit price not confirmed by another lot)"
 msgstr ""
 
@@ -1848,11 +1378,11 @@ msgstr ""
 msgid "unexpected arguments: {arguments}"
 msgstr ""
 
-#: app/views/ranking_table.py app/views/render.py
+#: app/views/ranking_table.py app/views/texts.py
 msgid "unknown"
 msgstr ""
 
-#: app/models/game_items.py app/views/terminal_options.py
+#: app/models/game_items.py
 msgid "unknown level"
 msgstr ""
 
@@ -1862,12 +1392,6 @@ msgstr ""
 
 #: app/models/io_utils.py
 msgid "whole number"
-msgstr ""
-
-#. the one letter typed to answer yes, in lower case ("y" in English)
-#: app/views/ui.py
-msgctxt "yes"
-msgid "y"
 msgstr ""
 
 #: app/views/price_dialogs.py
@@ -1885,7 +1409,7 @@ msgstr ""
 msgid "{0} market."
 msgstr ""
 
-#: app/views/terminal_options.py app/views/window.py
+#: app/views/window.py
 #, python-brace-format
 msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr ""
@@ -1905,11 +1429,6 @@ msgstr ""
 msgid "{0}: {1} of {2} prices typed."
 msgstr ""
 
-#: app/views/terminal_options.py
-#, python-brace-format
-msgid "{count} {profession} recipe(s) without a known level are left out of the range."
-msgstr ""
-
 #: app/controllers/recipes.py
 #, python-brace-format
 msgid "{hours} h {minutes:02d} min"
@@ -1920,12 +1439,7 @@ msgstr ""
 msgid "{key} key pressed"
 msgstr ""
 
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "{label} ({low} to {high}, now {current}; empty keeps it): "
-msgstr ""
-
-#: app/views/refresh_cli.py
+#: app/views/texts.py
 #, python-brace-format
 msgid "{label} of [{name}]"
 msgstr ""
@@ -1937,19 +1451,9 @@ msgid_plural "{minutes} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "{name} added: its price will be typed."
-msgstr ""
-
 #: app/controllers/settings.py
 #, python-brace-format
 msgid "{name} is already on the list."
-msgstr ""
-
-#: app/views/terminal_settings.py
-#, python-brace-format
-msgid "{name} removed: its price will be read from the game again."
 msgstr ""
 
 #: app/controllers/updates.py
@@ -1987,7 +1491,7 @@ msgid_plural "{n} suspicious"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/views/ui.py
+#: app/views/texts.py
 #, python-brace-format
 msgid "{plain} or {grouped}"
 msgstr ""

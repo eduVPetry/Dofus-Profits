@@ -1,4 +1,4 @@
-"""The recipe update at start, shared by the terminal and the window: when the recipes count as
+"""The recipe update at start: when the recipes count as
 old, and what is recorded after a download or a failed one."""
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def test_recipes_are_outdated_while_the_catalogue_is_missing(app: App) -> None:
 
 
 def test_recipes_are_outdated_from_the_threshold_on(app: App) -> None:
-    # api_update_hours is 24 in the test configuration; the boundary itself is stale, as in the terminal
+    # api_update_hours is 24 in the test configuration; the boundary itself is stale
     app.clock.advance(hours=23)
     assert not recipes_outdated(app.config)
     app.clock.current = NOW + timedelta(hours=24)

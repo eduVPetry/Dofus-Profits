@@ -1,14 +1,13 @@
 """The ranking's sort orders: pure functions over the items' valuations.
 
-Every order puts the *best* item last, so in the terminal it ends up next to the prompt
-at the bottom of the screen; the window reverses the list to show the best item on top.
+Every order puts the *best* item last; the window reverses the list to show the best item on top.
 
 An item whose valuation lacks a value that the chosen sort needs is not ranked: it is
 returned separately so the caller can still show it, rather than placed as if the value
 were zero. The level sort needs no price, so it ranks every item.
 
-Each sort is a ``Sort`` record: its number in the terminal's menu, its label, its key and
-its direction. The terminal menu and the window are both built from ``SORTS``.
+Each sort is a ``Sort`` record: its number, its label, its key and its direction. The window's
+Sort by box and its columns are built from ``SORTS`` and ``COLUMN_ONLY_SORTS``.
 """
 
 from __future__ import annotations
@@ -66,9 +65,9 @@ SortKey = Callable[[Entry, int], SortValue | None]
 
 @dataclass(frozen=True)
 class Sort:
-    """One sort order of the ranking, as the terminal menu and the window offer it."""
+    """One sort order of the ranking, as the window offers it."""
 
-    number: int  # the option in the terminal menu
+    number: int  # names the sort in the window's Sort by box and columns
     label: str  # shown in the menu and the window
     key: SortKey
     descending: bool  # the best item last either way (see the module docstring)
@@ -113,8 +112,8 @@ def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
     return name_order(e.name), e.level, e.item
 
 
-# In the window, the columns Item and Sell price sort too. They are not in the terminal's
-# menu; their numbers follow its options so that every sort has one. The best item last as
+# The columns Item and Sell price sort too. They are not in the Sort by box; their numbers
+# follow the others' so that every sort has one. The best item last as
 # well: the window shows the names from A and the highest sell price on top.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
     Sort(8, N_("Item"), _alphabetical, descending=True),

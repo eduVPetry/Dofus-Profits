@@ -1,7 +1,4 @@
-"""Start Dofus Profits in a window (``app/views/window.py``).
-
-The terminal menu is ``main.py``.
-"""
+"""Start Dofus Profits (``app/views/window.py``)."""
 
 import sys
 

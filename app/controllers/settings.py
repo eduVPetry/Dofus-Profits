@@ -1,4 +1,4 @@
-"""The thresholds and the blacklists the player sets, shared by the terminal and the window.
+"""The thresholds and the blacklists the player sets in the window's Settings.
 
 config.yaml holds everyone's, and is never written: the player's own are saved in state.yaml
 (``save_state``) once they differ from it, and restoring config.yaml's removes them from there. A
@@ -7,8 +7,6 @@ saved is undone, so what is shown is always what is saved, and the error goes on
 """
 
 from __future__ import annotations
-
-from dataclasses import replace
 
 from ..models.config import (
     BLACKLIST_MARKETS,
@@ -23,7 +21,7 @@ from ..models.dofus_types import market_label
 from ..models.game_items import GameItems
 from ..models.i18n import N_, _
 
-# What each threshold is, as the terminal asks for it and the window labels it
+# What each threshold is, as the window labels it
 THRESHOLD_LABELS = {
     "item_update_hours": N_("Hours before an item's sell price is updated again"),
     "resource_update_hours": N_("Hours before a resource's buy price is updated again"),
@@ -61,22 +59,6 @@ def change_settings(config: Config, thresholds: Thresholds, blacklist: Blacklist
         raise
 
 
-def change_thresholds(config: Config, thresholds: Thresholds) -> None:
-    """Use ``thresholds`` from now on, and save them. Raises ``SettingRefused`` for an hour count out
-    of its range: the API's is never below its cooldown."""
-    change_settings(config, thresholds, config.blacklist)
-
-
-def blacklist_names(config: Config, market: str) -> list[str]:
-    """The names always typed in ``market``, in the game's language."""
-    return list(getattr(config.blacklist, market))
-
-
-def change_blacklist(config: Config, market: str, names: list[str]) -> None:
-    """Make ``names`` the game language's blacklist for ``market``, and save it; a name given twice is kept once."""
-    change_settings(config, config.thresholds, replace(config.blacklist, **{market: names}))
-
-
 def blacklisted_name(catalogue: GameItems, market: str, typed: str, names: list[str]) -> str:
     """The name of the item of ``market`` that ``typed`` means, as the game writes it: the price
     updates compare that. Case, accents and punctuation do not count in what is typed. Raises
@@ -93,25 +75,6 @@ def blacklisted_name(catalogue: GameItems, market: str, typed: str, names: list[
     if name in names:
         raise SettingRefused(_("{name} is already on the list.").format(name=name))
     return name
-
-
-def add_to_blacklist(config: Config, market: str, typed: str, catalogue: GameItems) -> str:
-    """Add the item of ``market`` that ``typed`` means to the game language's blacklist and save it;
-    returns its name as kept (``blacklisted_name``, which raises ``SettingRefused`` for a name refused)."""
-    names = blacklist_names(config, market)
-    name = blacklisted_name(catalogue, market, typed, names)
-    change_blacklist(config, market, [*names, name])
-    return name
-
-
-def remove_from_blacklist(config: Config, market: str, name: str) -> None:
-    """Take ``name`` off the game language's blacklist for ``market`` and save it."""
-    change_blacklist(config, market, [each for each in blacklist_names(config, market) if each != name])
-
-
-def restore_default_settings(config: Config) -> None:
-    """Go back to config.yaml's thresholds and blacklist in the game's language, and save."""
-    change_settings(config, config.default_thresholds, default_blacklist(config))
 
 
 def default_blacklist(config: Config) -> Blacklists:

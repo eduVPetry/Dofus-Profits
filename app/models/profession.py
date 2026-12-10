@@ -1,6 +1,6 @@
 """One profession on one server: its item prices, its recipes and the server's resource prices.
 
-The files are loaded once here, with the game's catalogue, and the questions both interfaces ask
+The files are loaded once here, with the game's catalogue, and the questions the window asks
 of them (an item's level, its valuation, the items in a level range) are answered in one place.
 Items are known by their id; the catalogue gives each its name and level. Derived values (craft
 cost, profit, ROI) are always computed from current prices, never stored.
@@ -61,7 +61,7 @@ LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_by_number(2), COLUMN_ONLY_SORTS[0], COL
 
 @dataclass(frozen=True)
 class Ranking:
-    """A ranking's result, for the terminal and the window alike."""
+    """A ranking's result."""
 
     ranked: list[Row]  # best item last (app/models/ranking.py)
     incomplete: list[Row]  # lack a value the sort needs: listed apart, not ranked

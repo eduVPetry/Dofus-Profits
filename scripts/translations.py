@@ -3,7 +3,7 @@
 Usage (from anywhere):
     python scripts/translations.py
 
-Every text marked in the code (``_``, ``N_``, ``ngettext`` and ``pgettext``, from
+Every text marked in the code (``_``, ``N_`` and ``ngettext``, from
 ``app/models/i18n.py``) is extracted to ``app/locale/dofus_profits.pot``. Each language's
 ``app/locale/<language>/LC_MESSAGES/dofus_profits.po`` then gets the new texts, empty, and loses
 the texts no longer in the code; the translations already written are kept. Last, each ``.po`` is
@@ -45,10 +45,9 @@ HEADER = (
 FIXED_DATE = datetime(2026, 1, 1, tzinfo=UTC)
 # Lines of the files' headers that change on every run: left out, so the files change only with the texts
 UNSTABLE_HEADERS = (b'"POT-Creation-Date: ', b'"PO-Revision-Date: ', b'"Last-Translator: ', b'"Language-Team: ')
-# The program's code: the app package, the two ways to start it, and the scripts the player runs
+# The program's code: the app package, the way to start it, and the scripts the player runs
 SOURCES = (
     REPO_ROOT / "app",
-    REPO_ROOT / "main.py",
     REPO_ROOT / "window.py",
     REPO_ROOT / "scripts" / "backup_data.py",
     REPO_ROOT / "scripts" / "install_desktop_entry.py",
