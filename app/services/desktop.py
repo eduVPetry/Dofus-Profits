@@ -5,15 +5,19 @@ was not verified. Status:
 
 * Windows: focused window and its process via pygetwindow and the Win32 API.
   Tested with the game (Windows 11).
-* Linux X11 session: focused window via python-xlib (EWMH ``_NET_ACTIVE_WINDOW``).
-  Not yet tested with the game.
-* Linux Wayland session: X cannot be trusted there. Measured on Fedora with KDE
+* Linux X11 session: focused window via python-xlib (EWMH ``_NET_ACTIVE_WINDOW``), and its
+  process via the XRes extension. Not yet tested with the game.
+* Linux Wayland session: X cannot be trusted there by default. Measured on Fedora with KDE
   under Wayland: while a native Wayland window such as the terminal has the
   focus, X kept reporting the last X window (the game) as active, input-focused
   and ``_NET_WM_STATE_FOCUSED``. On KDE the focused window and its process are
   asked of KDE's window manager instead (``app/services/kwin_focus.py``, over D-Bus with
-  jeepney). On other Wayland desktops, and on macOS, the focused window is
-  reported as unknown, so the session asks the user to confirm before any input.
+  jeepney). On GNOME, X is asked, but only once it has passed a check (``_x_tells_the_focus``):
+  X should report no window while a native Wayland window has the focus. Not yet tested on GNOME.
+  On other Wayland desktops nothing is sent, since neither the focus nor the mouse corner can be
+  checked, and F8 is seen only while an X window has the focus.
+* macOS: the focused window is reported as unknown, so the session asks the user to confirm
+  before any input.
 
 This module needs a desktop session, so it is excluded from coverage; the
 safety logic itself is in app/services/automation.py and is fully tested.
@@ -23,6 +27,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -31,7 +36,7 @@ from pytesseract import get_tesseract_version
 from ..models.i18n import _
 from . import auto, clipboard, kwin_focus, uinput_input
 from .automation import Window
-from .display_server import wayland_session
+from .display_server import gnome_wayland_session, wayland_session
 
 if TYPE_CHECKING:  # loaded at run time, on the platform that has them
     from jeepney.io.blocking import DBusConnection
@@ -40,6 +45,8 @@ if TYPE_CHECKING:  # loaded at run time, on the platform that has them
 
 KWIN_SERVICE = "org.kde.KWin"
 DBUS_CALL_SECONDS = 2.0
+X_FOCUS_SECONDS = 1.0  # how long the focus may take to come back from a dialog just closed
+X_POLL_SECONDS = 0.05
 
 
 class DesktopBackend:
@@ -49,6 +56,7 @@ class DesktopBackend:
         self._x_display: Display | None = None
         self._kwin: kwin_focus.FocusTracker | None = None
         self._kwin_tried = False  # once per session: a desktop without KWin is not asked again
+        self._x_trusted: bool | None = None  # under Wayland, whether X tells the focus; None before the check
 
     # ---- capability probe
     def problems(self) -> list[str]:
@@ -79,6 +87,13 @@ class DesktopBackend:
             uinput_problem = uinput_input.problem()
             if uinput_problem is not None:
                 problems.append(uinput_problem)
+            if self.active_window() is None:  # neither the focus nor the mouse corner could stop the input
+                problems.append(
+                    _(
+                        "on this Wayland desktop the window in focus could not be checked. Reading works on KDE, "
+                        "and on GNOME if you click the Dofus window only when asked"
+                    )
+                )
         clipboard_problem = clipboard.problem()
         if clipboard_problem is not None:
             problems.append(clipboard_problem)
@@ -99,10 +114,34 @@ class DesktopBackend:
             return self._windows_active_window()
         elif sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not wayland_session():
             return self._x11_active_window()
-        elif wayland_session():  # X reports a stale window there (see above): ask KDE's window manager
-            return self._kwin_active_window()
+        elif wayland_session():  # X may report a stale window there (see above)
+            return self._wayland_active_window()
         else:  # macOS
             return None
+
+    def _wayland_active_window(self) -> Window | None:
+        """The focused window under Wayland: from KWin, else from X where it can be trusted."""
+        window = self._kwin_active_window()
+        if window is not None:
+            return window
+        if self._x_trusted is None:
+            self._x_trusted = gnome_wayland_session() and bool(os.environ.get("DISPLAY")) and self._x_tells_the_focus()
+        return self._x11_active_window() if self._x_trusted else None
+
+    def _x_tells_the_focus(self) -> bool:
+        """Whether X knows that a native Wayland window has the focus: it must then report no window.
+
+        Asked as a session starts, when this program's own window, a Wayland one (``app/views/window.py``),
+        has the focus. An X that still names the game would let clicks through to any other window.
+        """
+        deadline = time.monotonic() + X_FOCUS_SECONDS
+        while True:
+            window = self._x11_active_window()
+            if window is not None and window.handle == 0:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(X_POLL_SECONDS)
 
     def _kwin_active_window(self) -> Window | None:
         """The focused window according to KWin; the tracker is started on first use."""
@@ -117,6 +156,7 @@ class DesktopBackend:
             self._kwin.stop()
         self._kwin = None
         self._kwin_tried = False
+        self._x_trusted = None
 
     def _windows_active_window(self) -> Window | None:
         """The focused window and its process, from the Win32 API."""
@@ -135,7 +175,7 @@ class DesktopBackend:
         )
 
     def _x11_active_window(self) -> Window | None:
-        """The focused window from X (``_NET_ACTIVE_WINDOW``); its process is not known."""
+        """The focused window from X (``_NET_ACTIVE_WINDOW``), with its process when X knows it."""
         try:
             from Xlib import X as xlib_x
             from Xlib import display as xlib_display
@@ -156,7 +196,7 @@ class DesktopBackend:
                 name = window.get_full_property(display.intern_atom("WM_NAME"), xlib_x.AnyPropertyType)
             raw = name.value if name is not None else b""
             title = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
-            return Window(handle=handle, title=title)
+            return Window(handle=handle, title=title, process=_x11_process_name(display, handle))
         except Exception:
             return None
 
@@ -258,6 +298,21 @@ class _JeepneyBus:
     def close(self) -> None:
         """Close the connection."""
         self._connection.close()
+
+
+def _x11_process_name(display: Display, window: int) -> str:
+    """The name of the process that owns an X window, or "" when unknown.
+
+    The XRes extension gives the process the X server sees, which is right for a sandboxed game
+    too; ``_NET_WM_PID`` is what the program says, and counts from inside the sandbox.
+    """
+    try:
+        from Xlib.ext import res
+
+        reply = display.res_query_client_ids([{"client": window, "mask": res.LocalClientPIDMask}])
+        return kwin_focus.process_name(str(int(reply.ids[0].value[0])))
+    except Exception:
+        return ""
 
 
 def _windows_process_name(hwnd: int) -> str:

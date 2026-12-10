@@ -44,6 +44,7 @@ chosen in Program language, and changing it there sets every text again at once.
 from __future__ import annotations
 
 import logging
+import os
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
@@ -110,6 +111,7 @@ from ..models.professions import ALL_PROFESSIONS
 from ..models.servers import ServerRefused, server_label
 from ..services import automation
 from ..services.desktop_entry import APP_ID
+from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
 from .market_tab import RESOURCES, MarketTab
@@ -934,6 +936,15 @@ class RankingWindow(QMainWindow):
     def _how_prices_come(self) -> str:
         """What the update confirmation says about how the prices are obtained (read or typed)."""
         text = _("The program says which market to open in the game.")
+        if self._config.automation and gnome_wayland_session():  # the cursor's position is unknown there
+            return (
+                text
+                + " "
+                + _(
+                    "The prices are read from the game when you click the Dofus window. To stop: the F8 key, "
+                    "a click on another window, or the Stop button."
+                )
+            )
         if self._config.automation:
             return (
                 text
@@ -1064,7 +1075,7 @@ class RankingWindow(QMainWindow):
             self,
             _("Update prices"),
             _(
-                "On this system the window in focus cannot be checked (on Wayland, for example).\n"
+                "On this system the window in focus cannot be checked.\n"
                 "The automation will send clicks and keys to whichever window is in focus. To stop it: the "
                 "F8 key, or the mouse in the top left corner of the screen.\n"
                 "\n"
@@ -1095,6 +1106,10 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     # The application menu's entry (scripts/install_desktop_entry.py): on Wayland, how the taskbar
     # knows the window as that entry, to show its name and icon and to pin it
     QApplication.setDesktopFileName(APP_ID)
+    if gnome_wayland_session():
+        # As a Wayland window, not an X one (Qt's choice on GNOME): the automation's focus check
+        # relies on X reporting no window while this program has the focus (app/services/desktop.py)
+        os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     app = QApplication(sys.argv)
     app.setWindowIcon(program_icon())  # every window and dialog, as the application's own
     language = saved_interface_language()  # first, so that even a problem with the files is told in it

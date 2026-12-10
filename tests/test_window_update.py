@@ -43,6 +43,7 @@ from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS
 from app.services import clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
+from app.views import window as window_module
 from app.views.market_tab import MarketTab
 from app.views.price_dialogs import PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import SELL
@@ -355,6 +356,19 @@ def test_an_unverifiable_focus_is_confirmed_in_the_window(app: App, qt: QApplica
 
     assert prompts.asked[:2] == [("market", "equipment"), ("unverifiable",)]
     assert _log(window)[-1] == DONE
+
+
+def test_on_gnome_under_wayland_the_mouse_corner_is_not_promised(
+    app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window = RankingWindow(app.config)
+    monkeypatch.setattr(window_module, "gnome_wayland_session", lambda: False)
+    assert "corner" in window._how_prices_come()
+
+    monkeypatch.setattr(window_module, "gnome_wayland_session", lambda: True)
+
+    assert "corner" not in window._how_prices_come()
+    assert "F8" in window._how_prices_come()
 
 
 def test_a_notification_is_sent_after_many_readings(

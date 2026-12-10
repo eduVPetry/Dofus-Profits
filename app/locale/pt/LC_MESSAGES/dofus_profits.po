@@ -481,13 +481,13 @@ msgstr "Desligado: nenhum clique ou tecla é enviado ao jogo; você digita os pr
 
 #: app/views/window.py
 msgid ""
-"On this system the window in focus cannot be checked (on Wayland, for example).\n"
+"On this system the window in focus cannot be checked.\n"
 "The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
 " top left corner of the screen.\n"
 "\n"
 "Continue anyway?"
 msgstr ""
-"Neste sistema não é possível verificar qual janela está em foco (por exemplo, em Wayland).\n"
+"Neste sistema não é possível verificar qual janela está em foco.\n"
 "A automação enviará cliques e teclas para a janela que estiver em foco. Para interromper: tecla F8 ou mouse no canto "
 "superior esquerdo da tela.\n"
 "\n"
@@ -822,6 +822,14 @@ msgstr ""
 
 #: app/views/window.py
 msgid ""
+"The prices are read from the game when you click the Dofus window. To stop: the F8 key, a click on another window, or"
+" the Stop button."
+msgstr ""
+"Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, clicar em outra janela ou o "
+"botão Parar."
+
+#: app/views/window.py
+msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the F8 key, the mouse in the top left "
 "corner of the screen, a click on another window, or the Stop button."
 msgstr ""
@@ -922,6 +930,11 @@ msgid ""
 "This Python cannot open the window (PySide6 is missing): {python}. Activate the program's environment and run it "
 "again."
 msgstr "Este Python não consegue abrir a janela (falta o PySide6): {python}. Ative o ambiente do programa e execute de novo."
+
+#: app/services/automation.py
+#, python-brace-format
+msgid "To stop: the {key} key"
+msgstr "Para interromper: tecla {key}"
 
 #: app/services/automation.py
 #, python-brace-format
@@ -1281,6 +1294,14 @@ msgstr "não salvo"
 #, python-brace-format
 msgid "object {ingredient id: whole quantity}"
 msgstr "objeto {id do ingrediente: quantidade inteira}"
+
+#: app/services/desktop.py
+msgid ""
+"on this Wayland desktop the window in focus could not be checked. Reading works on KDE, and on GNOME if you click the"
+" Dofus window only when asked"
+msgstr ""
+"neste ambiente Wayland não foi possível verificar a janela em foco. A leitura funciona no KDE, e no GNOME se você "
+"clicar na janela do Dofus só quando for pedido"
 
 #: app/services/auto.py
 msgid "price unreadable or of one digit"

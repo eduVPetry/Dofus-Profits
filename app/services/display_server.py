@@ -16,3 +16,9 @@ def wayland_session() -> bool:
         return bool(os.environ.get("WAYLAND_DISPLAY")) or os.environ.get("XDG_SESSION_TYPE") == "wayland"
     else:
         return False
+
+
+def gnome_wayland_session() -> bool:
+    """A Wayland session on GNOME, where X can tell the focused window (see app/services/desktop.py)."""
+    desktops = os.environ.get("XDG_CURRENT_DESKTOP", "").casefold().split(":")  # e.g. "ubuntu:GNOME"
+    return wayland_session() and "gnome" in desktops

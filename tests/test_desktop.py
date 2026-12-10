@@ -1,5 +1,5 @@
 """Focus under Wayland: X reports a stale window there, so KDE's window manager is
-asked instead (app/services/kwin_focus.py); elsewhere the focus is unknown. KWin is faked here: tests never
+asked instead (app/services/kwin_focus.py), or on GNOME X once it has passed a check; elsewhere the focus is unknown. KWin is faked here: tests never
 load a script into the real desktop."""
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from app.services import auto, desktop, display_server, kwin_focus
-from app.services.automation import Window
+from app.services import auto, clipboard, desktop, display_server, kwin_focus, uinput_input
+from app.services.automation import AutomationAborted, AutomationUnavailable, Session, StopCause, Window
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
@@ -61,6 +61,7 @@ def wayland(monkeypatch: pytest.MonkeyPatch) -> desktop.DesktopBackend:
     """A desktop backend under a Wayland session, where asking X fails the test."""
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-1")
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
     backend = desktop.DesktopBackend()
     monkeypatch.setattr(backend, "_x11_active_window", lambda: pytest.fail("X must not be asked under Wayland"))
     return backend
@@ -118,6 +119,89 @@ def test_under_wayland_without_kwin_the_cursor_is_unknown(
     monkeypatch.setattr(auto, "_get_gui", lambda: pytest.fail("the virtual mouse must not be asked"))
 
     assert wayland.pointer() is None
+
+
+# ---------------------------------------------------------------- Wayland without KWin
+X_GAME = Window(handle=7, title="Dofus", process="Dofus.x64")
+NO_X_WINDOW = Window(handle=0, title="")  # a native Wayland window has the focus
+
+
+@pytest.fixture
+def gnome(monkeypatch: pytest.MonkeyPatch) -> tuple[desktop.DesktopBackend, list[Window | None]]:
+    """A backend on GNOME under Wayland, and the windows X reports in turn (the last one repeats)."""
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-1")
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "ubuntu:GNOME")
+    monkeypatch.setattr(kwin_focus.FocusTracker, "start", lambda connect: None)
+    monkeypatch.setattr(desktop, "X_FOCUS_SECONDS", 0.0)
+    monkeypatch.setattr(desktop, "X_POLL_SECONDS", 0.0)
+    screen = SimpleNamespace(screenshot=lambda bbox: None)
+    monkeypatch.setattr(auto, "_get_gui", lambda: screen)
+    monkeypatch.setattr(desktop, "get_tesseract_version", lambda: "5")
+    monkeypatch.setattr(uinput_input, "problem", lambda: None)
+    monkeypatch.setattr(clipboard, "problem", lambda: None)
+    monkeypatch.setattr(clipboard, "paste", lambda: "")
+    backend = desktop.DesktopBackend()
+    reports: list[Window | None] = []
+    monkeypatch.setattr(backend, "_x11_active_window", lambda: reports.pop(0) if len(reports) > 1 else reports[0])
+    # Watching keys needs a real display
+    monkeypatch.setattr(backend, "listen_for_abort_key", lambda on_press: lambda: None)
+    return backend, reports
+
+
+def _refuse() -> bool:
+    """A confirmation that fails the test: Wayland never asks to go on unchecked."""
+    pytest.fail("the player must not be asked to go on unchecked")
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+def test_on_gnome_x_tells_the_focus_and_losing_it_stops_the_run(
+    gnome: tuple[desktop.DesktopBackend, list[Window | None]],
+) -> None:
+    backend, reports = gnome
+    said: list[str] = []
+    session = Session(backend, say=said.append, sleep=lambda seconds: None)
+    reports[:] = [NO_X_WINDOW, NO_X_WINDOW, NO_X_WINDOW, X_GAME]
+
+    session.start(_refuse)
+
+    session.checkpoint()  # the game has the focus: input allowed
+    assert "F8" in said[0] and "corner" not in said[0]  # only the ways to stop that work there
+    reports[:] = [NO_X_WINDOW]
+    with pytest.raises(AutomationAborted) as stopped:
+        session.checkpoint()
+    assert stopped.value.cause is StopCause.FOCUS_LOST
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+@pytest.mark.parametrize("report", [X_GAME, Window(1, "Dofus Profits"), None], ids=["stale", "program", "unknown"])
+def test_on_gnome_nothing_is_sent_when_x_fails_the_check(
+    gnome: tuple[desktop.DesktopBackend, list[Window | None]], report: Window | None
+) -> None:
+    backend, reports = gnome
+    reports[:] = [report]
+    session = Session(backend, say=lambda text: None, sleep=lambda seconds: None)
+
+    with pytest.raises(AutomationUnavailable, match="could not be checked"):
+        session.start(_refuse)
+
+    reports[:] = [NO_X_WINDOW]
+    assert backend.active_window() is None  # the check is made once, as the session starts
+    backend.close()
+    assert backend.active_window() == NO_X_WINDOW  # and again in the next session
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+@pytest.mark.parametrize("name", ["KDE", "sway", ""])
+def test_on_other_wayland_desktops_nothing_is_sent(
+    gnome: tuple[desktop.DesktopBackend, list[Window | None]], monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    backend, reports = gnome
+    reports[:] = [NO_X_WINDOW]  # even an X that seems right is not trusted there
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", name)
+
+    with pytest.raises(AutomationUnavailable, match="could not be checked"):
+        Session(backend, say=lambda text: None).start(_refuse)
 
 
 # ---------------------------------------------------------------- the jeepney connection, with real jeepney messages

@@ -81,6 +81,7 @@ def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
 def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
     # Measured on Fedora with KDE under Wayland: process and title of the game
     assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), PROGRAM)
+    assert is_game_window(Window(handle=6, title="", process="Dofus.exe"), PROGRAM)  # under Wine
 
 
 @pytest.mark.parametrize(

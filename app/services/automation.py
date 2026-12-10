@@ -6,11 +6,10 @@ Rules enforced here, independently of the platform:
   ``AutomationUnavailable`` lists the problems and the caller falls back to
   manual entry.
 * No input is sent until the game window has the focus. Where the focused
-  window can be identified (Windows; an X11 session; a KDE Wayland session,
-  through KDE's window manager), the session waits for the user to click the
-  game. Where it cannot, the user must confirm first.
-* The game is recognised by its process name where that is known (Windows, KDE
-  Wayland), so another window with "Dofus" in its title (a terminal, a browser
+  window can be identified (Windows; an X11 session; a KDE or GNOME Wayland
+  session), the session waits for the user to click the game. Where it cannot,
+  the user must confirm first, or on Wayland no input is sent at all.
+* The game is recognised by its process name where that is known (Windows, Linux), so another window with "Dofus" in its title (a terminal, a browser
   tab) is never taken for it; by its title elsewhere.
 * Before **every** mouse or keyboard action, ``checkpoint()`` aborts when:
   the abort key was pressed; the mouse is in the top-left corner of the
@@ -38,12 +37,15 @@ FOCUS_WAIT_SECONDS = 30
 UNVERIFIED_START_DELAY_SECONDS = 5
 POLL_SECONDS = 0.05
 GAME_TITLE_MARKER = "dofus"
-# The game's process name, in lower case: Dofus.exe on Windows (without the extension), Dofus.x64 on Linux
-GAME_PROCESSES = frozenset({"dofus", "dofus.x64"})
+# The game's process name, in lower case: Dofus.exe on Windows (without the extension), Dofus.x64 on
+# Linux, Dofus.exe under Wine
+GAME_PROCESSES = frozenset({"dofus", "dofus.x64", "dofus.exe"})
 
 
-def abort_help() -> str:
-    """How the player stops the automation, said as it starts."""
+def abort_help(*, corner: bool) -> str:
+    """How the player stops the automation, said as it starts; ``corner``: whether the mouse corner works."""
+    if not corner:
+        return _("To stop: the {key} key").format(key=ABORT_KEY_LABEL)
     return _("To stop: the {key} key, the mouse in the top left corner of the screen").format(key=ABORT_KEY_LABEL)
 
 
@@ -79,7 +81,7 @@ class Window:
 
     handle: object  # platform window id; 0 when no window of ours is focused
     title: str
-    process: str = ""  # the process name, when known: Windows (without ".exe") and KDE Wayland
+    process: str = ""  # the process name, when known: Windows (without ".exe") and Linux
 
 
 class Backend(Protocol):
@@ -123,7 +125,7 @@ def is_game_window(window: Window, program: Window) -> bool:
     # began: the user may click the game before the session looks (the game is then recognised at once).
     if window.process:
         return window.process.casefold() in GAME_PROCESSES
-    # Without it (X11), the title decides; the program's own window has "Dofus" in its
+    # Without it (X cannot always tell), the title decides; the program's own window has "Dofus" in its
     # title (e.g. the Dofus-Profits folder), so it is excluded by its handle.
     if window.handle == program.handle:
         return False
@@ -185,10 +187,14 @@ class Session:
         else:
             self._say(
                 _("Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}.").format(
-                    seconds=UNVERIFIED_START_DELAY_SECONDS, how_to_stop=abort_help()
+                    seconds=UNVERIFIED_START_DELAY_SECONDS, how_to_stop=self._how_to_stop()
                 )
             )
             self.pause(UNVERIFIED_START_DELAY_SECONDS)
+
+    def _how_to_stop(self) -> str:
+        """The ways to stop that work here: the mouse corner needs the cursor's position."""
+        return abort_help(corner=self._backend.pointer() is not None)
 
     def close(self) -> None:
         """Stop listening for the abort key and put back the clipboard's earlier content."""
@@ -206,7 +212,7 @@ class Session:
             _(
                 "Click the Dofus window to start (waiting up to {seconds} s). {how_to_stop}, or take the "
                 "focus away from the game."
-            ).format(seconds=FOCUS_WAIT_SECONDS, how_to_stop=abort_help())
+            ).format(seconds=FOCUS_WAIT_SECONDS, how_to_stop=self._how_to_stop())
         )
         deadline = self._monotonic() + FOCUS_WAIT_SECONDS
         while True:
