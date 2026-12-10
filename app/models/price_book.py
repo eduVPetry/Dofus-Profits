@@ -164,14 +164,18 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
 
         self._update(change)
 
-    def ensure_record(self, item_id: ItemId) -> None:
-        """Create an empty record so the item stays listed while its price is unknown."""
+    def ensure_records(self, item_ids: Iterable[ItemId]) -> None:
+        """Create an empty record for each item without one, so it stays listed while its price is
+        unknown. The file is read and saved once for all of them: an update may list thousands."""
+        wanted = list(item_ids)
+        if not wanted:
+            return
 
         def change(entries: dict[ItemId, E]) -> bool:
-            if item_id in entries:
-                return False
-            entries[item_id] = {}
-            return True
+            missing = [item_id for item_id in wanted if item_id not in entries]
+            for item_id in missing:
+                entries[item_id] = {}
+            return bool(missing)
 
         self._update(change)
 

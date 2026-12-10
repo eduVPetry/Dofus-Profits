@@ -356,9 +356,13 @@ class ItemBooks(PriceBook[ItemEntry]):
         """Mark the reading suspicious in the item's own profession's file."""
         self._book(item_id).mark_suspicious(item_id)
 
-    def ensure_record(self, item_id: ItemId) -> None:
-        """Keep the item listed, in its own profession's file."""
-        self._book(item_id).ensure_record(item_id)
+    def ensure_records(self, item_ids: Iterable[ItemId]) -> None:
+        """Keep the items listed, each in its own profession's file, each file saved once."""
+        by_book: dict[PriceBook[ItemEntry], list[ItemId]] = {}
+        for item_id in item_ids:
+            by_book.setdefault(self._book(item_id), []).append(item_id)
+        for book, items in by_book.items():
+            book.ensure_records(items)
 
 
 class AllProfessions(Profession):

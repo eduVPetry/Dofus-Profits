@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+import app.models.price_book
 from app.models.dofus_types import GameItem
 from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
@@ -255,7 +257,7 @@ def test_all_professions_save_each_price_in_its_own_professions_file() -> None:
     data.items.set_price(ESPADA, 1200)  # a smith's recipe
     data.items.set_price(ARCO, 600)  # a tailor's
     data.items.mark_suspicious(FACA)  # priced by the smith, without a recipe
-    data.items.ensure_record(MACHADO)
+    data.items.ensure_records([MACHADO])
 
     smith = json.loads(get_item_prices_path(SERVER, "smith").read_text(encoding="utf-8"))
     tailor = json.loads(get_item_prices_path(SERVER, "tailor").read_text(encoding="utf-8"))
@@ -267,6 +269,24 @@ def test_all_professions_save_each_price_in_its_own_professions_file() -> None:
     assert data.items.updated(ARCO) is not None and data.items.updated(MARTELO) is None
     with pytest.raises(ValueError, match="no profession"):
         data.items.set_price(MARTELO, 10)
+
+
+def test_all_professions_keep_items_listed_saving_each_file_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = _all()
+    get_item_prices_path(SERVER, "tailor").unlink()  # so the tailor's file has a record to add too
+    saved: list[Path] = []
+
+    def count(entries: Mapping[int, object], path: Path) -> None:
+        saved.append(path)
+        save_by_id(entries, path)
+
+    monkeypatch.setattr(app.models.price_book, "save_by_id", count)
+    data.items.ensure_records([ESPADA, ARCO, MACHADO])
+
+    assert sorted(saved) == sorted(get_item_prices_path(SERVER, name) for name in ("smith", "tailor"))
+    assert data.items.ids() == sorted([ESPADA, MACHADO, FACA, ARCO])
+    with pytest.raises(ValueError, match="no profession"):
+        data.items.ensure_records([MARTELO])
 
 
 def test_all_professions_save_a_recipe_with_its_own_profession() -> None:

@@ -423,10 +423,10 @@ def test_a_suspicious_reading_is_said_and_not_stored(app: App, qt: QApplication)
 def test_an_items_file_that_cannot_be_written_starts_nothing(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def full_disk(self: AnyPriceBook, name: str) -> None:
+    def full_disk(self: AnyPriceBook, items: list[int]) -> None:
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
-    monkeypatch.setattr(PriceBook, "ensure_record", full_disk)
+    monkeypatch.setattr(PriceBook, "ensure_records", full_disk)
     prompts = FakePrompts()
     window = _window(app, prompts)
 
@@ -1101,14 +1101,14 @@ def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication)
 def test_selected_items_that_cannot_be_kept_listed_start_nothing(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def full_disk(self: AnyPriceBook, name: str) -> None:
+    def full_disk(self: AnyPriceBook, items: list[int]) -> None:
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
     prompts = FakePrompts()
     window = _window(app, prompts, levels=(1, 200))
     window.tab.every_item.setChecked(True)
     _select(window.tab.table, {"Arco"})
-    monkeypatch.setattr(PriceBook, "ensure_record", full_disk)
+    monkeypatch.setattr(PriceBook, "ensure_records", full_disk)
 
     window.tab.update_selected.click()
     window.tab.reread_items.click()
