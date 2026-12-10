@@ -22,7 +22,7 @@ pretty = true
 ignore_missing_imports = false
 # packaging/ has its own environment (PySide6, PyInstaller); see packaging/proof/README.md
 exclude = "mutants|packaging"
-# tests/ holds the shared flow_harness helper module
+# tests/ holds the shared fakes module (tests/fakes.py)
 mypy_path = "typings,tests"
 explicit_package_bases = true
 

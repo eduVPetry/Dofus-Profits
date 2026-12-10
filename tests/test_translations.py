@@ -13,7 +13,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from flow_harness import translate_to
+from fakes import translate_to
 
 from app.models import i18n
 from app.models.dofus_types import MARKETS

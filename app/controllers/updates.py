@@ -3,7 +3,7 @@
 Each update reads its prices market by market. For one market (``update_market``):
 
 1. the user is told which market to open, and says when it is ready;
-2. the prices are read (``app/controllers/refresh.py``, with the update's policy);
+2. the prices are read (``app/controllers/refresh.py``), recent ones kept or not as the update says;
 3. the price update notifies the user after more than ``NOTIFY_AFTER_READS`` readings, so a
    long run left alone can be checked from elsewhere (only when the prices were really read).
    The notification says what was read, whether the program now waits for the player, and,
@@ -57,16 +57,12 @@ from ..models.professions import profession_label
 from ..services.automation import AutomationAborted, StopCause
 from ..services.market_reading import Reading
 from .refresh import (
-    REREAD_POLICY,
     Event,
     PriceRead,
     RefreshIO,
-    RefreshPolicy,
     RefreshReport,
-    StepEnded,
     enter_manually,
     refresh_prices,
-    stale_price_policy,
 )
 
 log = logging.getLogger(__name__)
@@ -161,12 +157,13 @@ def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iter
 @dataclass(frozen=True)
 class Step:
     """One price list read in an open market: ``items``' prices in ``book``. ``label`` says what the
-    prices are (``SELL_PRICE`` or ``BUY_PRICE``); ``stage``, when set, is announced before it."""
+    prices are (``SELL_PRICE`` or ``BUY_PRICE``); prices younger than ``max_age_hours`` are kept (None:
+    every price is read again); ``stage``, when set, is announced before it."""
 
     book: AnyPriceBook
     items: list[ItemId]
     label: str
-    policy: RefreshPolicy
+    max_age_hours: int | None
     stage: Stage | None = None
 
 
@@ -177,7 +174,7 @@ def update_market(
     *,
     catalogue: GameItems,
     label: str,
-    policy: RefreshPolicy,
+    max_age_hours: int | None,
     blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
@@ -186,7 +183,7 @@ def update_market(
     ``label`` says what the prices are (``SELL_PRICE`` or ``BUY_PRICE``)."""
     (report,) = visit_market(
         category,
-        [Step(book, list(items), label, policy)],
+        [Step(book, list(items), label, max_age_hours)],
         catalogue=catalogue,
         blacklist=blacklist,
         io=io,
@@ -231,7 +228,7 @@ def visit_market(
                     catalogue=catalogue,
                     label=_(step.label),
                     category=category,
-                    policy=step.policy,
+                    max_age_hours=step.max_age_hours,
                     io=replace(refresh_io, progress=progress),
                 )
             )
@@ -254,7 +251,6 @@ def visit_market(
         for step, report in zip(steps, reports, strict=True):
             if report.not_found:
                 enter_manually(step.book, report.not_found, _(step.label), refresh_io, catalogue, report)
-                refresh_io.progress(StepEnded())
     return reports
 
 
@@ -423,8 +419,7 @@ def update_profits(
     catalogue = data.catalogue
     sold = catalogue.by_market(chosen)
     bought = catalogue.by_market((data.ingredients(items) | set(also_bought)) - chosen)
-    item_policy = stale_price_policy(thresholds.item_update_hours)
-    resource_policy = stale_price_policy(thresholds.resource_update_hours)
+    item_hours, resource_hours = thresholds.item_update_hours, thresholds.resource_update_hours
     announced: set[Stage] = set()
 
     def first(stage: Stage) -> Stage | None:
@@ -439,9 +434,9 @@ def update_profits(
     for category in [*sold, *(category for category in bought if category not in sold)]:
         steps = []
         if category in sold:
-            steps.append(Step(data.items, sold[category], SELL_PRICE, item_policy, first(Stage.ITEMS)))
+            steps.append(Step(data.items, sold[category], SELL_PRICE, item_hours, first(Stage.ITEMS)))
         if category in bought:
-            steps.append(Step(data.resources, bought[category], BUY_PRICE, resource_policy, first(Stage.INGREDIENTS)))
+            steps.append(Step(data.resources, bought[category], BUY_PRICE, resource_hours, first(Stage.INGREDIENTS)))
         visits.append((category, steps))
     used = _ingredients_anywhere(data)
     for count, (category, steps) in enumerate(visits):
@@ -483,7 +478,7 @@ def update_items(
             items,
             catalogue=data.catalogue,
             label=SELL_PRICE,
-            policy=REREAD_POLICY,
+            max_age_hours=None,
             blacklist=blacklists[category],
             io=io,
         )
@@ -509,7 +504,7 @@ def update_resources(
             in_market,
             catalogue=catalogue,
             label=BUY_PRICE,
-            policy=REREAD_POLICY if max_age_hours is None else stale_price_policy(max_age_hours),
+            max_age_hours=max_age_hours,
             blacklist=blacklists[category],
             io=io,
         )

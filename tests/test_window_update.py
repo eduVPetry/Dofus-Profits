@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import App, pseudo_language, ts, untranslated
+from fakes import App, pseudo_language, ts, untranslated
 from pyperclip import PyperclipException
 from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
@@ -574,7 +574,7 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
         if first is not None:
             window.tab.table.setCurrentItem(first)
         window.open_price_dialog(window.tab)  # does nothing while the update writes the prices
-        controls = ("server", "add_server_button", "remove_server_button", "reload", "update_prices", "reading")
+        controls = ("server", "add_server_button", "remove_server_button", "update_prices", "reading")
         in_tabs = (
             "profession",
             "sort",
@@ -928,9 +928,9 @@ def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QAppl
     current = window.tab.table.selected_item()
     _select(_resources(window).table, {"Couro"})
 
-    window.tab.sort.setCurrentIndex(window.tab.sort.findData(5))  # min(sell, cost): ranked in another order
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData("min_sell_or_cost"))  # ranked in another order
     _resources(window).sort_by_column(SELL)
-    window.reload.click()
+    window.load_data()
 
     assert set(window.tab.table.selected_items()) == {app.id("Espada"), app.id("Arco")}
     assert window.tab.table.selected_item() == current and current is not None  # Editar preços still acts on it

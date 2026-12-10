@@ -574,10 +574,6 @@ msgstr ""
 "Preços lidos e salvos antes da parada: {saved}.\n"
 "Volte ao computador para continuar."
 
-#: app/views/window.py
-msgid "Reads the files again, after they were changed outside this window"
-msgstr "Lê os arquivos de novo, depois de serem alterados fora desta janela"
-
 #: app/views/market_tab.py
 msgid "Reads the sell price of the selected items again, even recent ones"
 msgstr "Lê de novo o preço de venda dos itens selecionados, mesmo os recentes"
@@ -599,10 +595,6 @@ msgstr "Os preços recentes são mantidos."
 #: app/services/game_api.py app/views/window.py
 msgid "Recipes updated from the API."
 msgstr "Receitas atualizadas pela API."
-
-#: app/views/window.py
-msgid "Reload"
-msgstr "Recarregar"
 
 #: app/views/settings_dialog.py
 msgid "Remove selected"

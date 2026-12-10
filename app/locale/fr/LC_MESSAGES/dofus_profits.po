@@ -578,10 +578,6 @@ msgstr ""
 "Prix lus et enregistrés avant l'arrêt : {saved}.\n"
 "Revenez à l'ordinateur pour continuer."
 
-#: app/views/window.py
-msgid "Reads the files again, after they were changed outside this window"
-msgstr "Relit les fichiers, après leur modification hors de cette fenêtre"
-
 #: app/views/market_tab.py
 msgid "Reads the sell price of the selected items again, even recent ones"
 msgstr "Relit le prix de vente des objets sélectionnés, même les récents"
@@ -601,10 +597,6 @@ msgstr "Les prix récents sont conservés."
 #: app/services/game_api.py app/views/window.py
 msgid "Recipes updated from the API."
 msgstr "Recettes mises à jour depuis l'API."
-
-#: app/views/window.py
-msgid "Reload"
-msgstr "Recharger"
 
 #: app/views/settings_dialog.py
 msgid "Remove selected"

@@ -10,7 +10,7 @@ import pytest
 project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
 
-from flow_harness import TESTS_LANGUAGE  # noqa: E402
+from fakes import TESTS_LANGUAGE  # noqa: E402
 
 from app.models import i18n  # noqa: E402 (needs the project root on the path)
 
@@ -54,7 +54,7 @@ def _no_fsync(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def _tests_language() -> Iterator[None]:
     """Every test starts with the interface in English, the language the tests read it in
-    (``flow_harness.TESTS_LANGUAGE``), and leaves it so: a test that switches language does not
+    (``fakes.TESTS_LANGUAGE``), and leaves it so: a test that switches language does not
     change the next one's texts."""
     i18n.set_language(TESTS_LANGUAGE)
     yield

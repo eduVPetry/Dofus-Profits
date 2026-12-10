@@ -9,10 +9,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from flow_harness import FakeDesktop
+from fakes import FakeDesktop
 
 from app.controllers import updates
-from app.controllers.refresh import REREAD_POLICY, Event, PriceRequest, RefreshIO, RefreshReport, StepEnded
+from app.controllers.refresh import Event, PriceRequest, RefreshIO, RefreshReport
 from app.controllers.updates import (
     Notification,
     Stage,
@@ -158,7 +158,7 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         [MADEIRA, FERRO],
         catalogue=CATALOGUE,
         label="Buy price",
-        policy=REREAD_POLICY,
+        max_age_hours=None,
         blacklist=[],
         io=fake.io(),
     )
@@ -172,7 +172,6 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
     ]
     assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (110, 40)
     assert report.not_found == [MADEIRA] and report.manual == [MADEIRA]
-    assert fake.events[-1] == StepEnded()  # the typing step ends like a reading step
 
 
 def test_declining_to_type_keeps_the_stored_price(data: Profession) -> None:
@@ -241,7 +240,7 @@ def _reread_resources(
         items,
         catalogue=CATALOGUE,
         label="L",
-        policy=REREAD_POLICY,
+        max_age_hours=None,
         blacklist=[],
         io=fake.io(),
         notification=notification,

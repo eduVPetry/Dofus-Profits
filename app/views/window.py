@@ -225,7 +225,6 @@ class RankingWindow(QMainWindow):
         self.server_label = QLabel()
         self.game_language_label = QLabel()
         self.interface_language_label = QLabel()
-        self.reload = QPushButton()
         self.update_prices = QPushButton()
         self.stop = QPushButton()
         self.stop.setEnabled(False)
@@ -262,8 +261,6 @@ class RankingWindow(QMainWindow):
         )
         self.interface_language_label.setText(_("Program language"))
         self.interface_language.setToolTip(_("The language of the program's texts; the game's does not change"))
-        self.reload.setText(_("Reload"))
-        self.reload.setToolTip(_("Reads the files again, after they were changed outside this window"))
         self.update_prices.setText(_("Update prices…"))
         self._explain_update()
         self.stop.setText(_("Stop"))
@@ -294,7 +291,6 @@ class RankingWindow(QMainWindow):
         top.addWidget(self.interface_language_label)
         top.addWidget(self.interface_language)
         top.addStretch()
-        top.addWidget(self.reload)
 
         for page in self.pages.values():
             self.tabs.addTab(page, "")
@@ -321,7 +317,6 @@ class RankingWindow(QMainWindow):
         self.server.currentIndexChanged.connect(self.load_data)
         self.add_server_button.clicked.connect(self.choose_new_server)
         self.remove_server_button.clicked.connect(self.remove_chosen_server)
-        self.reload.clicked.connect(self.load_data)
         for page in self.pages.values():
             self._connect_page(page)
         self.update_prices.clicked.connect(self.start_update)
@@ -339,7 +334,6 @@ class RankingWindow(QMainWindow):
             self.server,
             self.add_server_button,
             self.remove_server_button,
-            self.reload,
             self.update_prices,
             self.reading,
             self.game_language,

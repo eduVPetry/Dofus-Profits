@@ -8,7 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from flow_harness import NOW, App
+from fakes import NOW, App
 
 from app.controllers import recipes
 from app.controllers.recipes import (
