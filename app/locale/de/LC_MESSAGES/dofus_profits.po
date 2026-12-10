@@ -754,8 +754,8 @@ msgid "Profit"
 msgstr "Gewinn"
 
 #: app/models/ranking.py
-msgid "Profit*XP"
-msgstr "Gewinn*EP"
+msgid "Profit/XP"
+msgstr "Gewinn/EP"
 
 #: app/views/render.py
 #, python-brace-format

@@ -895,7 +895,7 @@ def test_all_professions_offers_no_xp_sort(app: App) -> None:
     app.run(terminal_options.option2, [ALL, "6"])  # the XP sorts would be 6 and 7: 6 is Back
 
     menu = app.input.prompts[1]
-    assert "Craft cost/XP" not in menu and "Profit*XP" not in menu
+    assert "Craft cost/XP" not in menu and "Profit/XP" not in menu
     assert "6. Back" in menu and "choose a single profession" in menu
     assert app.displayed == []
 

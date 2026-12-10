@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.models.pricing import Valuation
-from app.models.ranking import COLUMN_ONLY_SORTS, SORTS, XP_TABLES, Entry, in_xp_window, rank, sort_by_number, xp_factor
+from app.models.ranking import COLUMN_ONLY_SORTS, SORTS, Entry, craft_xp, in_xp_window, rank, sort_by_number
 
 COMPLETE = Entry(1, "complete", 10, Valuation(sell_price=1000, craft_cost=400))
 NO_SELL = Entry(2, "no-sell", 12, Valuation(sell_price=None, craft_cost=300))
@@ -42,7 +42,7 @@ def test_cost_per_xp_ranks_items_with_known_cost() -> None:
     assert _names(u) == ["no-cost"]
 
 
-def test_profit_times_xp_excludes_incomplete_items() -> None:
+def test_profit_per_xp_excludes_incomplete_items() -> None:
     r, u = rank(ENTRIES, sort_by_number(7), user_level=20)
     assert _names(r) == ["complete"]
     assert _names(u) == ["no-sell", "no-cost"]
@@ -64,12 +64,36 @@ def test_xp_sorts_require_user_level() -> None:
         rank(ENTRIES, sort_by_number(6))
 
 
-def test_xp_factor_matches_the_original_formula() -> None:
-    # xp[nearest curve][user_level - item_level] * (user_level * 20)
-    assert xp_factor(10, 30) == XP_TABLES[0][20] * 600
-    assert xp_factor(90, 100) == XP_TABLES[1][10] * 2000
-    assert xp_factor(150, 160) == XP_TABLES[2][10] * 3200
-    assert xp_factor(75, 75) == XP_TABLES[0][0] * 1500  # tie between 50 and 100 -> first curve, as before
+@pytest.mark.parametrize(
+    "recipe, user, xp",
+    [
+        (1, 1, 20),  # at the crafter's level: 20 × level, what the next level needs
+        (100, 100, 2000),
+        (200, 200, 4000),
+        (95, 100, 20 * 95 / (5**1.1 / 10 + 1)),
+        (1, 25, 20 / (24**1.1 / 10 + 1)),  # about 4.7: an old recipe gives little
+        (100, 200, 2000 / (100**1.1 / 10 + 1)),  # the last gap that still gives XP
+        (99, 200, 0),  # past 100 levels below, nothing
+    ],
+)
+def test_craft_xp_follows_the_game_formula(recipe: int, user: int, xp: float) -> None:
+    assert craft_xp(recipe, user) == pytest.approx(xp)
+
+
+def test_profit_per_xp_prefers_the_smaller_loss_for_each_xp() -> None:
+    # Both lose 100 kamas; the level-30 craft gives far more XP to a level-30 crafter, so each XP costs less.
+    loss = Valuation(sell_price=0, craft_cost=100)
+    low, high = Entry(1, "low", 10, loss), Entry(2, "high", 30, loss)
+
+    ranked, _ = rank([high, low], sort_by_number(7), user_level=30)
+
+    assert _names(ranked) == ["low", "high"]  # best last
+
+
+@pytest.mark.parametrize("option", [6, 7])
+def test_a_craft_that_gives_no_xp_is_not_ranked_by_the_xp_sorts(option: int) -> None:
+    zero = Entry(4, "level-0", 0, Valuation(sell_price=1000, craft_cost=400))
+    assert rank([zero], sort_by_number(option), user_level=10) == ([], [zero])
 
 
 def test_unknown_sort_option_is_rejected() -> None:

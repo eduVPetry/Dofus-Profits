@@ -13,6 +13,7 @@ its direction. The terminal menu and the window are both built from ``SORTS``.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -24,22 +25,8 @@ from .pricing import Valuation
 # Only items up to this many levels below the user's level are considered by the XP sorts.
 XP_LEVEL_WINDOW = 24
 
-# XP tables (index by ~50, ~100, ~150) -> each has 25 entries
-XP_TABLES: tuple[tuple[float, ...], ...] = (
-    (  # ~lvl 50
-        1.0, 0.89, 0.79, 0.704, 0.63, 0.566, 0.512, 0.464, 0.423, 0.386, 0.354, 0.325, 0.299,
-        0.276, 0.255, 0.235, 0.218, 0.202, 0.188, 0.174, 0.162, 0.15, 0.14, 0.13, 0.12,
-    ),
-    (  # ~lvl 100
-        1.0, 0.901, 0.809, 0.73, 0.661, 0.607, 0.552, 0.51, 0.469, 0.434, 0.404, 0.377, 0.353,
-        0.331, 0.311, 0.293, 0.277, 0.261, 0.248, 0.235, 0.223, 0.212, 0.202, 0.193, 0.185,
-    ),
-    (  # ~lvl 150
-        1.0, 0.903, 0.819, 0.734, 0.666, 0.612, 0.558, 0.515, 0.476, 0.443, 0.412, 0.386, 0.362,
-        0.34, 0.32, 0.302, 0.286, 0.271, 0.258, 0.245, 0.233, 0.222, 0.213, 0.203, 0.195,
-    ),
-)  # fmt: skip
-XP_TABLE_LEVELS = (50, 100, 150)
+# Past this many levels below the crafter's level, a recipe gives no XP at all.
+XP_MAX_GAP = 100
 
 
 @dataclass(frozen=True)
@@ -57,11 +44,16 @@ def in_xp_window(level: int, user_level: int) -> bool:
     return max(0, user_level - XP_LEVEL_WINDOW) <= level <= user_level
 
 
-def xp_factor(item_level: int, user_level: int) -> float:
-    """XP weight of crafting an item of ``item_level`` at ``user_level`` (nearest XP curve)."""
-    diffs = [abs(user_level - table_level) for table_level in XP_TABLE_LEVELS]
-    table = XP_TABLES[diffs.index(min(diffs))]
-    return table[user_level - item_level] * (user_level * 20)
+def craft_xp(recipe_level: int, user_level: int) -> float:
+    """The profession XP one craft of a ``recipe_level`` recipe gives a crafter of ``user_level``:
+    20 × the recipe's level, divided by (gap^1.1 ÷ 10 + 1), the gap being how many levels the recipe
+    is below the crafter. A recipe at the crafter's level gives just enough for the next level
+    (which needs 20 × level XP more than the last); past ``XP_MAX_GAP`` levels below, nothing.
+    Some items (breads, potions…) give less by a ratio of their own, which is not applied here."""
+    gap = user_level - recipe_level
+    if gap > XP_MAX_GAP:
+        return 0.0
+    return 20 * recipe_level / (math.pow(max(gap, 0), 1.1) / 10 + 1)
 
 
 # The value a sort orders by: a number, or the alphabetical place of the item's name
@@ -90,15 +82,18 @@ def _min_sell_or_cost(e: Entry, _: int) -> int | None:
 
 
 def _cost_per_xp(e: Entry, user_level: int) -> float | None:
-    """Craft cost divided by the XP the craft gives at ``user_level``: the cheapest XP first."""
-    cost = e.valuation.craft_cost
-    return None if cost is None else cost / xp_factor(e.level, user_level)
+    """Craft cost divided by the XP the craft gives at ``user_level``: the cheapest XP first. A craft
+    that gives no XP (a level-0 item) is not ranked."""
+    cost, xp = e.valuation.craft_cost, craft_xp(e.level, user_level)
+    return None if cost is None or xp <= 0 else cost / xp
 
 
-def _profit_times_xp(e: Entry, user_level: int) -> float | None:
-    """Profit weighted by the XP the craft gives at ``user_level``."""
-    profit = e.valuation.profit
-    return None if profit is None else profit * xp_factor(e.level, user_level)
+def _profit_per_xp(e: Entry, user_level: int) -> float | None:
+    """Profit divided by the XP the craft gives at ``user_level``: the kamas gained (or, below zero,
+    spent) for each XP when the item is sold, so the cheapest way to level first. Multiplying by the
+    XP instead would rank a loss as worse the more XP it buys."""
+    profit, xp = e.valuation.profit, craft_xp(e.level, user_level)
+    return None if profit is None or xp <= 0 else profit / xp
 
 
 SORTS: tuple[Sort, ...] = (
@@ -108,7 +103,7 @@ SORTS: tuple[Sort, ...] = (
     Sort(4, N_("Craft cost"), lambda e, _: e.valuation.craft_cost, descending=True),
     Sort(5, N_("min(Sell price, Craft cost)"), _min_sell_or_cost, descending=True),
     Sort(6, N_("Craft cost/XP"), _cost_per_xp, descending=True, uses_xp=True),
-    Sort(7, N_("Profit*XP"), _profit_times_xp, descending=False, uses_xp=True),
+    Sort(7, N_("Profit/XP"), _profit_per_xp, descending=False, uses_xp=True),
 )
 
 

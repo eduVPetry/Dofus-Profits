@@ -14,7 +14,7 @@ from app.views import terminal_options
 # name: (level, sell price, craft cost). All ingredients are Ferro at 1 kama.
 ITEMS = {
     "A": (10, 1000, 400),  # profit  600, ROI 150 %
-    "B": (20, 500, 450),  # profit   50, ROI  11 %
+    "B": (20, 350, 450),  # profit -107, ROI -24 %
     "C": (30, 300, 600),  # profit -300, ROI -50 %
     "D": (25, 2000, 1000),  # profit 1000, ROI 100 %
 }
@@ -37,10 +37,11 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
         ("2", "1-200", ["A", "B", "D", "C"]),  # level, ascending
         ("3", "1-200", ["C", "B", "D", "A"]),  # ROI, ascending
         ("4", "1-200", ["D", "C", "B", "A"]),  # craft cost, descending
-        ("5", "1-200", ["D", "B", "A", "C"]),  # min(sell, cost), descending
+        ("5", "1-200", ["D", "A", "B", "C"]),  # min(sell, cost), descending
         # XP sorts take the user's profession level (30) instead of a level range.
         ("6", "30", ["A", "D", "B", "C"]),  # cost / XP, descending
-        ("7", "30", ["C", "B", "A", "D"]),  # profit * XP, ascending
+        # C loses more than B, but less for each XP it gives: profit / XP ranks it above B.
+        ("7", "30", ["B", "C", "D", "A"]),  # profit / XP, ascending
     ],
 )
 def test_option2_sort_order(app: App, sort_option: str, extra: str, expected: list[str]) -> None:
