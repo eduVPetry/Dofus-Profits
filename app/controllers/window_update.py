@@ -21,27 +21,24 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
-from functools import partial
 from typing import Any, TypeVar, cast
 
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..models.config import Config
 from ..models.dofus_types import market_label
-from ..models.i18n import N_, _
-from ..models.io_utils import DataFileError
+from ..models.i18n import _
+from ..models.io_utils import DataFileError, data_file_error_text
 from ..services import automation, clipboard
 from ..services.automation import AutomationAborted, AutomationUnavailable, Backend, Session
 from ..services.market_reading import Reading
 from ..services.notifier import send_notification_in_background
 from .refresh import Event, PriceRequest, RefreshIO
-from .updates import Notification, Stage, StoppedByPlayer, UpdateIO
+from .updates import PRICES_SAVED, STAGE_TEXT, Notification, Reader, Stage, StoppedByPlayer, UpdateIO
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
-
-Reader = Callable[[str], Reading]  # reads one name's price in the open market (app/services/auto.py)
 
 
 class UpdateStopped(StoppedByPlayer):
@@ -130,38 +127,6 @@ class View:
     say: Callable[[str], None]  # a line of the update's log
     event: Callable[[Event], None]  # a step of the update (``refresh.Event``): the view words it
     finished: Callable[[str], None]  # the update is over; the text says how
-
-
-PRICES_SAVED = N_("The prices obtained so far were saved.")
-
-
-def data_file_error_text(error: DataFileError, stopped: str) -> str:
-    """A data-file error as the terminal explains it: the file, the problem and how to restore a
-    backup. ``stopped`` says what did not happen; the file itself was not written."""
-    return _(
-        "Error in a data file. {0}, and the file below was not changed.\n"
-        "File: {1}\n"
-        "Problem: {2}\n"
-        "Fix the file or restore it from a backup (scripts/backup_data.py)."
-    ).format(stopped, error.path, error.detail)
-
-
-STAGE_TEXT = {
-    Stage.ITEMS: N_("Starting to read the prices of craftable items."),
-    Stage.INGREDIENTS: N_("Starting to read the prices of resources for crafting."),
-}
-
-
-def game_readers(language: str) -> dict[str, Reader]:
-    """Reading prices from the game, by market, the game in ``language``. Imported when an update
-    starts: it needs OpenCV."""
-    from ..services.auto import fetch_consumable_price, fetch_equipment_price, fetch_resource_price
-
-    return {
-        "equipment": partial(fetch_equipment_price, language=language),
-        "resources": partial(fetch_resource_price, language=language),
-        "consumables": partial(fetch_consumable_price, language=language),
-    }
 
 
 def desktop_backend() -> Backend:  # pragma: no cover - needs a graphical session; tests pass a fake

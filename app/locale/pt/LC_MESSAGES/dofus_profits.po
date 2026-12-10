@@ -418,20 +418,7 @@ msgstr "Informe o intervalo de níveis (ex.: 1-200): "
 msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
 msgstr "Informe {count} quantidade(s), uma por recurso, separadas por espaço."
 
-#: main.py
-#, python-brace-format
-msgid ""
-"Error in a data file. The operation was stopped and the file below was not changed.\n"
-"File: {path}\n"
-"Problem: {problem}\n"
-"Fix the file or restore it from a backup (scripts/backup_data.py)."
-msgstr ""
-"Erro em um arquivo de dados. A operação foi interrompida e o arquivo abaixo não foi alterado.\n"
-"Arquivo: {path}\n"
-"Problema: {problem}\n"
-"Corrija o arquivo ou restaure-o a partir de um backup (scripts/backup_data.py)."
-
-#: app/controllers/window_update.py
+#: app/models/io_utils.py
 #, python-brace-format
 msgid ""
 "Error in a data file. {0}, and the file below was not changed.\n"
@@ -996,11 +983,11 @@ msgstr "Configurações: limites de validade, blacklist, atualização das recei
 msgid "Sort by"
 msgstr "Ordenar por"
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of craftable items."
 msgstr "Iniciando a extração de preços de itens craftáveis."
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of resources for crafting."
 msgstr "Iniciando a extração de preços de recursos para o craft."
 
@@ -1121,6 +1108,10 @@ msgstr ""
 msgid "The only server on the list cannot be removed."
 msgstr "O único servidor da lista não pode ser removido."
 
+#: main.py
+msgid "The operation was stopped"
+msgstr "A operação foi interrompida"
+
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid ""
@@ -1142,7 +1133,7 @@ msgstr ""
 "Os preços são lidos do jogo quando você clica na janela do Dofus. Para parar: tecla F8, mouse no canto superior "
 "esquerdo da tela, clicar em outra janela ou o botão Parar."
 
-#: app/controllers/window_update.py main.py
+#: app/controllers/updates.py
 msgid "The prices obtained so far were saved."
 msgstr "Os preços obtidos até aqui foram salvos."
 

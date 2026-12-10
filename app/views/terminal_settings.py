@@ -23,7 +23,7 @@ from ..models.config import BLACKLIST_MARKETS, THRESHOLD_MAX_HOURS, THRESHOLD_MI
 from ..models.dofus_types import market_label
 from ..models.game_items import GameItems
 from ..models.i18n import _
-from ..models.languages import GAME_LANGUAGES
+from ..models.languages import LANGUAGES
 from ..services.game_api import download_from_api
 from .ui import get_bool_input, get_integer_input, show_error
 
@@ -47,7 +47,7 @@ def settings_menu(config: Config) -> None:
             update += " " + _("(possible again in {wait})").format(wait=duration_label(wait))
         labels = [
             _("Freshness thresholds: {summary}").format(summary=thresholds_summary(config.thresholds)),
-            _("Blacklist ({language})").format(language=GAME_LANGUAGES[config.game_language]),
+            _("Blacklist ({language})").format(language=LANGUAGES[config.game_language]),
             update,
             _("Restore the default settings"),
             _("Back"),
@@ -103,7 +103,7 @@ def ask_thresholds(config: Config) -> None:
 
 def choose_blacklist_market(config: Config) -> None:
     """Ask which market's blacklist to change, then change it."""
-    print(_("========== Blacklist ({language}) ==========").format(language=GAME_LANGUAGES[config.game_language]))
+    print(_("========== Blacklist ({language}) ==========").format(language=LANGUAGES[config.game_language]))
     for number, market in enumerate(BLACKLIST_MARKETS, start=1):
         print(f"{number}. {market_label(market).capitalize()}")
     back = len(BLACKLIST_MARKETS) + 1
@@ -119,7 +119,7 @@ def edit_blacklist(config: Config, market: str) -> None:
         names = blacklist_names(config, market)
         print(
             _("========== Blacklist: {market} ({language}) ==========").format(
-                market=market_label(market), language=GAME_LANGUAGES[config.game_language]
+                market=market_label(market), language=LANGUAGES[config.game_language]
             )
         )
         print(_("Their prices are always typed, never read from the game."))

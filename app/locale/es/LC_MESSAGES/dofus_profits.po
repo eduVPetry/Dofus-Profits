@@ -418,20 +418,7 @@ msgstr "Escribe el intervalo de niveles (p. ej.: 1-200): "
 msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
 msgstr "Escribe {count} cantidad(es), una por recurso, separadas por espacios."
 
-#: main.py
-#, python-brace-format
-msgid ""
-"Error in a data file. The operation was stopped and the file below was not changed.\n"
-"File: {path}\n"
-"Problem: {problem}\n"
-"Fix the file or restore it from a backup (scripts/backup_data.py)."
-msgstr ""
-"Error en un archivo de datos. La operación se detuvo y el archivo de abajo no se modificó.\n"
-"Archivo: {path}\n"
-"Problema: {problem}\n"
-"Corrige el archivo o restáuralo desde una copia de seguridad (scripts/backup_data.py)."
-
-#: app/controllers/window_update.py
+#: app/models/io_utils.py
 #, python-brace-format
 msgid ""
 "Error in a data file. {0}, and the file below was not changed.\n"
@@ -994,11 +981,11 @@ msgstr "Ajustes: umbrales de vigencia, lista negra, actualización de recetas"
 msgid "Sort by"
 msgstr "Ordenar por"
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of craftable items."
 msgstr "Empezando a leer los precios de los objetos fabricables."
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of resources for crafting."
 msgstr "Empezando a leer los precios de los recursos para la fabricación."
 
@@ -1119,6 +1106,10 @@ msgstr ""
 msgid "The only server on the list cannot be removed."
 msgstr "El único servidor de la lista no se puede quitar."
 
+#: main.py
+msgid "The operation was stopped"
+msgstr "La operación se detuvo"
+
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid ""
@@ -1140,7 +1131,7 @@ msgstr ""
 "Los precios se leen del juego cuando haces clic en la ventana de Dofus. Para detener: tecla F8, el ratón en la "
 "esquina superior izquierda de la pantalla, un clic en otra ventana o el botón Detener."
 
-#: app/controllers/window_update.py main.py
+#: app/controllers/updates.py
 msgid "The prices obtained so far were saved."
 msgstr "Los precios obtenidos hasta ahora se guardaron."
 
