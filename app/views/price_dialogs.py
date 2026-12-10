@@ -277,7 +277,7 @@ class _PriceForm(QDialog):
 
 
 class PriceDialog(_PriceForm):
-    """Type an item's sell price and its ingredients' prices (the Items tab's Edit prices)."""
+    """Type an item's sell price and its ingredients' prices (a tab's Edit prices, on an item)."""
 
     def __init__(self, data: Profession, item: ItemId, *, game_language: str, parent: QWidget | None = None) -> None:
         super().__init__(data, game_language, parent)

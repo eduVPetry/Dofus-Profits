@@ -51,10 +51,14 @@ def _write(path: Path, data: dict[int, Any]) -> None:
 
 
 def _setup(
-    recipes: dict[int, Any], items: dict[int, Any] | None = None, resources: dict[int, Any] | None = None
+    recipes: dict[int, Any],
+    items: dict[int, Any] | None = None,
+    resources: dict[int, Any] | None = None,
+    catalogue: dict[int, GameItem] | None = None,
 ) -> Profession:
-    """Write the catalogue and ferreiro's three files on the test server, and load them."""
-    _write(get_game_items_path("pt"), dict(CATALOGUE))
+    """Write the catalogue (``CATALOGUE`` with ``catalogue``'s items) and ferreiro's three files on
+    the test server, and load them."""
+    _write(get_game_items_path("pt"), CATALOGUE | (catalogue or {}))
     _write(get_game_recipes_path("smith"), recipes)
     _write(get_item_prices_path(SERVER, "smith"), items or {})
     _write(get_resource_prices_path(SERVER), resources or {})
@@ -373,3 +377,42 @@ def test_a_resource_price_serves_every_recipe_of_every_profession_on_the_server(
     assert (smith.valuation(ESPADA).craft_cost, smith.valuation(MACHADO).craft_cost) == (20, 30)
     assert tailor.valuation(ARCO).craft_cost == 11
     assert [both.valuation(item).craft_cost for item in (ESPADA, MACHADO, ARCO)] == [20, 30, 11]
+
+
+def test_a_ranking_of_one_kind_lists_only_its_items_and_the_ingredients_bought_apart() -> None:
+    data = _setup(
+        {ESPADA: {"recipe": {FERRO: 1}}, MADEIRA: {"recipe": {COURO: 2}}},
+        resources={FERRO: {"price": 3}, COURO: {"price": 1}},
+        catalogue={MADEIRA: {"name": "Tábua", "market": "resources", "level": 5}},
+    )
+    profit = sort_by_number(1)
+
+    equipment = data.ranking(profit, every_recipe=True, kind="equipment", bought=[FERRO, COURO])
+    resources = data.ranking(profit, every_recipe=True, kind="resources", bought=[FERRO, COURO, MADEIRA])
+
+    assert [row.name for row in equipment.incomplete] == ["Espada"]
+    assert [row.name for row in resources.incomplete] == ["Tábua"]
+    # Tábua is ranked: not listed again as bought
+    assert [(row.name, row.price) for row in resources.bought] == [("Couro", 1), ("Ferro", 3)]
+    assert data.kinds() == {"equipment", "resources"}
+    assert data.recipes_in_levels(1, 200, kind="resources") == ([MADEIRA], 0)
+
+
+def test_the_ingredients_bought_follow_the_level_and_price_sorts() -> None:
+    data = _setup(
+        {},
+        resources={FERRO: {"price": 3}, MADEIRA: {"price": 8}},
+        catalogue={COURO: {"name": "Couro", "market": "resources", "level": 9}},
+    )
+    bought = [FERRO, MADEIRA, COURO]
+
+    def names(sort: int, turned: bool = False, levels: tuple[int, int] | None = None) -> list[str]:
+        return [row.name for row in data.bought_rows(bought, sort_by_number(sort), levels=levels, turned=turned)]
+
+    assert names(1) == ["Couro", "Ferro", "Madeira"]  # a sort they have no value for: from A
+    assert names(1, turned=True) == ["Couro", "Ferro", "Madeira"]
+    assert names(8, turned=True) == ["Madeira", "Ferro", "Couro"]  # by name, turned: from Z
+    assert names(2) == ["Couro", "Ferro", "Madeira"]  # the highest level first, one level from A
+    assert names(9) == ["Madeira", "Ferro", "Couro"]  # the dearest first, unknown last
+    assert names(9, turned=True) == ["Ferro", "Madeira", "Couro"]
+    assert names(1, levels=(5, 10)) == ["Couro"]

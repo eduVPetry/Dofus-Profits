@@ -10,6 +10,17 @@ from .i18n import N_, _
 # with ``market_label``, in the interface's language
 MARKETS = (N_("equipment"), N_("resources"), N_("consumables"), N_("runes"), N_("souls"))
 
+# The kinds of item the window has a tab for, each listing the items of some markets. Every market
+# is in one kind, so every item is on a tab: a rune is a resource, as the API lists it, and a soul
+# stone a consumable. An item the catalogue does not have (its market unknown) is equipment.
+KIND_MARKETS: dict[str, tuple[str, ...]] = {
+    "equipment": ("equipment",),
+    "consumables": ("consumables", "souls"),
+    "resources": ("resources", "runes"),
+}
+MARKET_KINDS: dict[str, str] = {market: kind for kind, markets in KIND_MARKETS.items() for market in markets}
+DEFAULT_KIND = "equipment"
+
 # The game's id of an item (``ankama_id``): the same in every language, and never shared by two items
 ItemId = int
 

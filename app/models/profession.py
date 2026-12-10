@@ -12,12 +12,16 @@ counts that ingredient as bought, so a loop in the recipes cannot recurse foreve
 
 ``AllProfessions`` asks the same questions of every profession at once ("All
 professions"): each item is still read from and saved to its own profession's file.
+
+The window lists each kind of item in a tab of its own (``KIND_MARKETS``): a ranking given a
+``kind`` keeps only the items of that kind. The resources' tab also lists the ingredients nobody
+crafts, with their buy prices (``Bought``): they are bought, so they have no profit to rank.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
@@ -29,7 +33,7 @@ from .path_utils import get_game_recipes_path, get_item_prices_path, get_resourc
 from .price_book import PriceBook
 from .pricing import Valuation, value_item
 from .professions import ALL_PROFESSIONS
-from .ranking import Entry, Sort, rank
+from .ranking import COLUMN_ONLY_SORTS, Entry, Sort, rank, sort_by_number
 
 
 class Row(NamedTuple):
@@ -42,6 +46,19 @@ class Row(NamedTuple):
     set_name: str | None = None  # the set the item belongs to, found by the window's search too
 
 
+class Bought(NamedTuple):
+    """An ingredient nobody crafts, as the window's resources tab shows it: bought, never ranked."""
+
+    item: ItemId
+    name: str  # as the player sees it (``GameItems.label``)
+    level: int | None
+    price: int | None  # its buy price on the server
+
+
+# The sorts the ingredients bought follow too; under the others, they are listed from A to Z
+LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_by_number(2), COLUMN_ONLY_SORTS[0], COLUMN_ONLY_SORTS[1]
+
+
 @dataclass(frozen=True)
 class Ranking:
     """A ranking's result, for the terminal and the window alike."""
@@ -49,6 +66,7 @@ class Ranking:
     ranked: list[Row]  # best item last (app/models/ranking.py)
     incomplete: list[Row]  # lack a value the sort needs: listed apart, not ranked
     unknown_level: list[Row]  # no level filter or level-based sort can place them: listed apart
+    bought: list[Bought] = field(default_factory=list)  # ingredients nobody crafts, top to bottom as shown
 
 
 @dataclass
@@ -122,13 +140,15 @@ class Profession:
         """The item's level in the catalogue, or None when unknown."""
         return self.catalogue.level(item)
 
-    def recipes_in_levels(self, start: int, end: int) -> tuple[list[ItemId], int]:
+    def recipes_in_levels(self, start: int, end: int, *, kind: str | None = None) -> tuple[list[ItemId], int]:
         """Items with a recipe of level ``start``..``end``, the highest level first (by name within a
         level, ``GameItems.order``), and how many recipes have no known level (they cannot be placed
-        in any range)."""
+        in any range). With ``kind``, only the items of that kind (``GameItems.kind``)."""
         found: list[ItemId] = []
         unknown = 0
         for item in self.recipes:
+            if kind is not None and self.catalogue.kind(item) != kind:
+                continue
             level = self.level(item)
             if level is None:
                 unknown += 1
@@ -187,15 +207,22 @@ class Profession:
         """A row for each item, in the order given."""
         return [self.row(item) for item in items]
 
-    def ranking_entries(self, *, every_recipe: bool = False) -> tuple[list[Entry], list[Row]]:
+    def kinds(self) -> set[str]:
+        """The kinds of item the profession lists: those of its recipes and of its priced items."""
+        return {self.catalogue.kind(item) for item in {*self.recipes, *self.items.ids()}}
+
+    def ranking_entries(self, *, every_recipe: bool = False, kind: str | None = None) -> tuple[list[Entry], list[Row]]:
         """Every item with a stored price record, split into rankable entries and those of unknown
         level, each alphabetically (``GameItems.order``). An unknown level cannot be placed by a level
         filter, the level sort or the XP sorts. ``every_recipe`` adds the items with a recipe and no
-        record yet (the window's "every item"): without a sell price they are incomplete. An entry
-        holds the item's name in the game, by which the ranking sorts; the rows show its label."""
+        record yet (the window's "every item"): without a sell price they are incomplete. With
+        ``kind``, only the items of that kind. An entry holds the item's name in the game, by which
+        the ranking sorts; the rows show its label."""
         listed = set(self.items.ids())
         if every_recipe:
             listed |= set(self.recipes)
+        if kind is not None:
+            listed = {item for item in listed if self.catalogue.kind(item) == kind}
         entries: list[Entry] = []
         unknown_level: list[Row] = []
         for item in sorted(listed, key=self.catalogue.order):
@@ -213,20 +240,52 @@ class Profession:
         levels: tuple[int, int] | None = None,
         user_level: int | None = None,
         every_recipe: bool = False,
+        kind: str | None = None,
+        bought: Iterable[ItemId] = (),
+        turned: bool = False,
     ) -> Ranking:
-        """Rank the stored items (``every_recipe``: and those with a recipe and no record yet).
-        ``levels`` (first, last) filters the other sorts; the XP sorts take ``user_level`` instead
-        and keep only the items within reach of it.
+        """Rank the stored items (``every_recipe``: and those with a recipe and no record yet), of
+        ``kind`` only when given. ``levels`` (first, last) filters the other sorts; the XP sorts take
+        ``user_level`` instead and keep only the items within reach of it.
 
         Items of equal value keep the order they are given in. They are given from Z to A, so that,
         read from the best item (the last), they go from A to Z; the items left out of the ranking
-        are listed from A to Z."""
-        entries, unknown_level = self.ranking_entries(every_recipe=every_recipe)
+        are listed from A to Z.
+
+        The ingredients ``bought`` are listed apart, top to bottom as the window shows them
+        (``bought_rows``), filtered by ``levels`` as the items, but kept when of unknown level; one
+        the ranking lists as an item is not listed again."""
+        entries, unknown_level = self.ranking_entries(every_recipe=every_recipe, kind=kind)
+        ranked_too = {e.item for e in entries} | {row.item for row in unknown_level}  # listed once, as an item
+        bought = set(bought) - ranked_too
         if levels is not None and not sort.uses_xp:
             first, last = levels
             entries = [e for e in entries if first <= e.level <= last]
         ranked, unrankable = rank(entries[::-1], sort, user_level)
-        return Ranking(self._rows(ranked), self._rows(unrankable[::-1]), unknown_level)
+        shown = levels if not sort.uses_xp else None
+        rows = self.bought_rows(bought, sort, levels=shown, turned=turned)
+        return Ranking(self._rows(ranked), self._rows(unrankable[::-1]), unknown_level, rows)
+
+    def bought_rows(
+        self, items: Iterable[ItemId], sort: Sort, *, levels: tuple[int, int] | None = None, turned: bool = False
+    ) -> list[Bought]:
+        """The ingredients ``items`` with their buy prices, top to bottom as the window shows them: by
+        level from the highest, by price from the highest, or by name from A, when the ranking is
+        sorted so, ``turned`` (the sort chosen again) the other way round; under any other sort, from A. An unknown level or price comes
+        last either way. ``levels`` leaves out those of a known level outside the range."""
+        catalogue, book = self.catalogue, self.resources
+        listed = sorted(set(items), key=catalogue.order, reverse=turned and sort == NAME_SORT)
+        if levels is not None:
+            first, last = levels
+            listed = [item for item in listed if (level := self.level(item)) is None or first <= level <= last]
+        if sort == LEVEL_SORT:
+            listed = catalogue.by_level(listed, reverse=turned)
+        elif sort == PRICE_SORT:
+            known = [item for item in listed if book.price(item) is not None]
+            # sorted() is stable, also with reverse=True: items of one price stay from A
+            known = sorted(known, key=lambda item: book.price(item) or 0, reverse=not turned)
+            listed = known + [item for item in listed if book.price(item) is None]
+        return [Bought(item, self.label(item), self.level(item), book.price(item)) for item in listed]
 
     def _rows(self, entries: Iterable[Entry]) -> list[Row]:
         """A row for each ranked entry, the item shown by its label."""

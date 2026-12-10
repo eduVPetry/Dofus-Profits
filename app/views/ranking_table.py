@@ -1,4 +1,5 @@
-"""The window's ranking table: the ranked items, then those that cannot be ranked, each in a group.
+"""The window's ranking table: the ranked items, then those that cannot be ranked, each in a group;
+in the resources tab, then the ingredients nobody crafts, with their buy prices.
 
 The window decides what to rank (``Profession.ranking``); this table shows it, each item's name in
 brackets as the terminal shows it. It keeps the selection while it is filled again, hides what the
@@ -17,7 +18,7 @@ from ..models.dofus_types import ItemId
 from ..models.i18n import _
 from ..models.names import normalize_name
 from ..models.numbers import format_decimal, format_kamas
-from ..models.profession import Ranking, Row
+from ..models.profession import Bought, Ranking, Row
 from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
 from .render import bracketed, crafted_inputs, format_price, missing_inputs
 
@@ -40,11 +41,15 @@ SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # colum
 
 
 class RankingTable(QTreeWidget):
-    """The items of a ranking in three groups, with their prices, profit, ROI and what is missing."""
+    """The items of a ranking in three groups, with their prices, profit, ROI and what is missing,
+    and the ingredients bought in a fourth. With ``buying`` (the resources tab) the price column holds
+    the sell price of what is crafted and the buy price of what is bought."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, buying: bool = False) -> None:
         super().__init__()
+        self._buying = buying
         self._kept: tuple[set[ItemId], ItemId | None] = (set(), None)  # the selection, while the table is refilled
+        self.bought: set[ItemId] = set()  # the ingredients listed, bought rather than crafted
         self.retranslate()
         self.setRootIsDecorated(False)
         self.header().setSectionsClickable(True)
@@ -58,17 +63,20 @@ class RankingTable(QTreeWidget):
             [
                 _("Item"),
                 _("Level"),
-                _("Sell price"),
+                _("Price") if self._buying else _("Sell price"),
                 _("Craft cost"),
                 _("Profit"),
                 _("ROI"),
                 _("Missing"),
             ]
         )
+        header = self.headerItem()
+        header.setToolTip(SELL, _("Sell price of what is crafted, buy price of what is bought") if self._buying else "")
 
     def clear_keeping_selection(self) -> None:
         """Empty the table; the items selected now are selected again when it is filled."""
         self._kept = set(self.selected_items()), self.selected_item()
+        self.bought = set()
         self.clear()
 
     def fill(self, ranking: Ranking, *, turned: bool) -> None:
@@ -79,6 +87,10 @@ class RankingTable(QTreeWidget):
         self._group(_("Ranking"), ranked)
         self._group(_("Incomplete calculation (not ranked)"), ranking.incomplete)
         self._group(_("Unknown level (not ranked, not filtered by level)"), ranking.unknown_level)
+        if ranking.bought:
+            header = self._header(_("Ingredients nobody crafts (bought)"), len(ranking.bought))
+            for bought in ranking.bought:
+                self._bought_row(header, bought)
         self.expandAll()
         for column in range(self.columnCount()):
             self.resizeColumnToContents(column)
@@ -87,14 +99,40 @@ class RankingTable(QTreeWidget):
         """A group of rows under a title with its count; nothing when the group is empty."""
         if not rows:
             return
-        header = QTreeWidgetItem(self, [f"{title} ({len(rows)})"])
+        header = self._header(title, len(rows))
+        for row in rows:
+            self._row(header, row)
+
+    def _header(self, title: str, count: int) -> QTreeWidgetItem:
+        """A group's title, in bold, with its count."""
+        header = QTreeWidgetItem(self, [f"{title} ({count})"])
         header.setData(NAME, TITLE_ROLE, title)  # the count changes with the search
         header.setFirstColumnSpanned(True)
         font = header.font(NAME)
         font.setBold(True)
         header.setFont(NAME, font)
-        for row in rows:
-            self._row(header, row)
+        return header
+
+    def _keep_selected(self, item: QTreeWidgetItem, item_id: ItemId) -> None:
+        """Select the row again when its item was selected before the table was filled again."""
+        item.setData(NAME, ITEM_ROLE, item_id)  # group headers have none
+        selected, current = self._kept
+        if item_id == current:  # the item Edit prices acts on, without changing the selection
+            self.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
+        item.setSelected(item_id in selected)  # ranked again after prices change: the selection stays
+
+    def _bought_row(self, parent: QTreeWidgetItem, bought: Bought) -> None:
+        """One ingredient bought: its level and buy price; nothing is crafted, so nothing else."""
+        cells = [""] * self.columnCount()
+        cells[NAME] = bracketed(bought.name)
+        cells[LEVEL] = _("unknown") if bought.level is None else str(bought.level)
+        cells[SELL] = format_price(bought.price)
+        item = QTreeWidgetItem(parent, cells)
+        item.setData(NAME, SET_ROLE, "")
+        self.bought.add(bought.item)
+        self._keep_selected(item, bought.item)
+        for column in (LEVEL, SELL):
+            item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 
     def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
         """One item's row: level, prices, profit, ROI and what is missing."""
@@ -114,14 +152,10 @@ class RankingTable(QTreeWidget):
         item = QTreeWidgetItem(parent, cells)
         if crafted := crafted_inputs(valuation):
             item.setToolTip(COST, crafted)  # which ingredients the mark stands for
-        item.setData(NAME, ITEM_ROLE, row.item)  # group headers have none
         item.setData(NAME, SET_ROLE, normalize_name(row.set_name or ""))
         if row.set_name:
             item.setToolTip(NAME, row.set_name)  # why a search for the set shows it
-        selected, current = self._kept
-        if row.item == current:  # the item Edit prices acts on, without changing the selection
-            self.setCurrentItem(item, NAME, QItemSelectionModel.SelectionFlag.NoUpdate)
-        item.setSelected(row.item in selected)  # ranked again after prices change: the selection stays
+        self._keep_selected(item, row.item)
         for column in NUMBER_COLUMNS:
             item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         if profit is None:
@@ -163,6 +197,20 @@ class RankingTable(QTreeWidget):
         items = [row.data(NAME, ITEM_ROLE) for row in self.selectedItems() if not row.isHidden()]
         return [item for item in items if isinstance(item, int)]
 
+    def listed_bought(self) -> list[ItemId]:
+        """Every ingredient bought listed, top to bottom, whether the search shows it or not."""
+        items: list[ItemId] = []
+        for i in range(self.topLevelItemCount()):
+            header = self.topLevelItem(i)
+            assert header is not None
+            for j in range(header.childCount()):
+                child = header.child(j)
+                assert child is not None
+                item = child.data(NAME, ITEM_ROLE)
+                if item in self.bought:
+                    items.append(item)
+        return items
+
     def shown(self) -> dict[str, list[str]]:
         """Each group's title (without its count) -> the item names in it (without their brackets), top to
         bottom."""
@@ -177,3 +225,16 @@ class RankingTable(QTreeWidget):
                 names.append(child.text(NAME)[1:-1])
             groups[header.text(NAME).rsplit(" (", 1)[0]] = names
         return groups
+
+    def bought_shown(self) -> list[tuple[str, str, str]]:
+        """The ingredients bought, top to bottom, shown or not: (name without its brackets, level, price), as shown."""
+        rows: list[tuple[str, str, str]] = []
+        for i in range(self.topLevelItemCount()):
+            header = self.topLevelItem(i)
+            assert header is not None
+            for j in range(header.childCount()):
+                child = header.child(j)
+                assert child is not None
+                if child.data(NAME, ITEM_ROLE) in self.bought:
+                    rows.append((child.text(NAME)[1:-1], child.text(LEVEL), child.text(SELL)))
+        return rows

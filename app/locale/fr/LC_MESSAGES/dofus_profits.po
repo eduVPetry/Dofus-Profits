@@ -23,7 +23,7 @@ msgstr "  (aucun nom)"
 msgid " (current)"
 msgstr " (actuel)"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid " (reversed)"
 msgstr " (inversé)"
 
@@ -249,13 +249,13 @@ msgstr "Ajouté au menu des applications : {entry}"
 msgid "Alphabetical order"
 msgstr "Ordre alphabétique"
 
-#: app/views/window.py
+#: app/views/market_tab.py
+msgid "Also lists the items with a recipe and the profession's ingredients that have no price yet"
+msgstr "Liste aussi les objets avec une recette et les ingrédients du métier qui n'ont pas encore de prix"
+
+#: app/views/market_tab.py
 msgid "Also lists the items with a recipe that have no price yet"
 msgstr "Liste aussi les objets avec recette qui n'ont pas encore de prix"
-
-#: app/views/window.py
-msgid "Also lists the recipes' ingredients that have no price yet"
-msgstr "Liste aussi les ingrédients des recettes qui n'ont pas encore de prix"
 
 #: app/views/ui.py
 msgid "Answer Y (yes) or N (no)."
@@ -336,13 +336,9 @@ msgstr "Liste noire ({language})"
 msgid "Blacklist…"
 msgstr "Liste noire…"
 
-#: app/controllers/updates.py app/views/resource_table.py
+#: app/controllers/updates.py
 msgid "Buy price"
 msgstr "Prix d'achat"
-
-#: app/views/window.py
-msgid "Buy price of the selected resources (or double-click the resource)"
-msgstr "Prix d'achat des ressources sélectionnées (ou double-cliquez sur la ressource)"
 
 #: app/views/price_dialogs.py
 #, python-brace-format
@@ -390,6 +386,10 @@ msgstr "Fermer"
 msgid "Closing..."
 msgstr "Fermeture..."
 
+#: app/views/window.py
+msgid "Consumables"
+msgstr "Consommables"
+
 #: app/views/terminal_update.py
 msgid "Continue anyway? [Y/N] "
 msgstr "Continuer quand même ? [O/N] "
@@ -416,7 +416,7 @@ msgstr "Crafté, pas acheté : {ingredients}"
 msgid "Each resource of the recipe must be an item of the catalogue, only once. Enter the resources again."
 msgstr "Chaque ressource de la recette doit être un objet du catalogue, une seule fois. Saisissez à nouveau les ressources."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr "Modifier les prix…"
 
@@ -438,6 +438,10 @@ msgstr "Indiquez la plage de niveaux (ex. : 1-200) : "
 msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
 msgstr "Indiquez {count} quantité(s), une par ressource, séparées par des espaces."
 
+#: app/views/window.py
+msgid "Equipment"
+msgstr "Équipements"
+
 #: app/models/io_utils.py
 #, python-brace-format
 msgid ""
@@ -456,13 +460,9 @@ msgstr ""
 msgid "Error in a data file: {0}"
 msgstr "Erreur dans un fichier de données : {0}"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Every item of the profession"
 msgstr "Tous les objets du métier"
-
-#: app/views/window.py
-msgid "Every resource"
-msgstr "Toutes les ressources"
 
 #. the word that stands for the folder typed after --dest, in capitals
 #: scripts/backup_data.py
@@ -519,6 +519,10 @@ msgstr "Continuer ? [O/N] "
 msgid "Go to the {market} market."
 msgstr "Allez à l'hôtel de vente des {market}."
 
+#: app/views/market_tab.py
+msgid "Hides the ingredients nobody crafts, which are bought"
+msgstr "Masque les ingrédients que personne ne crafte, qui sont achetés"
+
 #: app/controllers/settings.py
 msgid "Hours before a resource's buy price is updated again"
 msgstr "Heures avant de remettre à jour le prix d'achat d'une ressource"
@@ -542,6 +546,15 @@ msgstr "Calcul incomplet (hors classement)"
 #: app/views/price_dialogs.py
 msgid "Ingredients (buy price per unit)"
 msgstr "Ingrédients (prix d'achat à l'unité)"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Ingredients bought: {0}"
+msgstr "Ingrédients achetés : {0}"
+
+#: app/views/ranking_table.py
+msgid "Ingredients nobody crafts (bought)"
+msgstr "Ingrédients que personne ne crafte (achetés)"
 
 #: app/models/io_utils.py
 #, python-brace-format
@@ -601,10 +614,6 @@ msgstr "Nom de l'objet, tel que le jeu l'écrit"
 msgid "Item {id} (not in the catalogue)"
 msgstr "Objet {id} (hors catalogue)"
 
-#: app/views/window.py
-msgid "Items"
-msgstr "Objets"
-
 #: app/views/terminal_options.py
 msgid "Items (\"[item1] [item2] [item3] ...\") to update: "
 msgstr "Objets (\"[objet1] [objet2] [objet3] ...\") à mettre à jour : "
@@ -613,7 +622,7 @@ msgstr "Objets (\"[objet1] [objet2] [objet3] ...\") à mettre à jour : "
 msgid "Items (\"[item1] [item2] [item3] ...\") to work out: "
 msgstr "Objets (\"[objet1] [objet2] [objet3] ...\") à calculer : "
 
-#: app/models/ranking.py app/views/ranking_table.py app/views/resource_table.py
+#: app/models/ranking.py app/views/ranking_table.py
 msgid "Level"
 msgstr "Niveau"
 
@@ -621,7 +630,7 @@ msgstr "Niveau"
 msgid "Level range"
 msgstr "Plage de niveaux"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Levels"
 msgstr "Niveaux"
 
@@ -641,7 +650,7 @@ msgstr "Nom du nouveau serveur (vide pour revenir) : "
 msgid "Name to add, as the game writes it (empty to go back): "
 msgstr "Nom à ajouter, tel que le jeu l'écrit (vide pour revenir) : "
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Needs your level in one profession: choose a single profession"
 msgstr "Nécessite votre niveau dans un métier : choisissez un seul métier"
 
@@ -672,10 +681,6 @@ msgid "No profession has the recipe of [{item}]: choose its profession to add th
 msgstr "Aucun métier n'a la recette de [{item}] : choisissez son métier pour ajouter la recette. Ignoré."
 
 #: app/views/window.py
-msgid "No resources are listed."
-msgstr "Aucune ressource n'est listée."
-
-#: app/views/window.py
 msgid "No server or profession in config/config.yaml."
 msgstr "Aucun serveur ni métier dans config/config.yaml."
 
@@ -683,6 +688,10 @@ msgstr "Aucun serveur ni métier dans config/config.yaml."
 #, python-brace-format
 msgid "None (skip [{name}])"
 msgstr "Aucun (ignorer [{name}])"
+
+#: app/views/window.py
+msgid "None of the professions in config/config.yaml has items of this kind."
+msgstr "Aucun métier de config/config.yaml n'a d'objets de ce type."
 
 #: app/services/notifier.py
 #, python-format
@@ -721,7 +730,7 @@ msgstr "Ouvrez l'hôtel de vente des {0} dans le jeu et cliquez sur Prêt."
 msgid "Operation stopped. {saved}"
 msgstr "Opération interrompue. {saved}"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Other orders; to sort by a column, click its title"
 msgstr "Autres tris ; pour trier selon une colonne, cliquez sur son titre"
 
@@ -730,7 +739,7 @@ msgstr "Autres tris ; pour trier selon une colonne, cliquez sur son titre"
 msgid "Please enter a valid range within {low}-{high}, where start ≤ end."
 msgstr "Veuillez indiquer une plage valide entre {low}-{high}, où début ≤ fin."
 
-#: app/views/terminal_options.py
+#: app/views/ranking_table.py app/views/terminal_options.py
 msgid "Price"
 msgstr "Prix"
 
@@ -747,7 +756,7 @@ msgstr "Lecture des prix interrompue"
 msgid "Prices of {0}"
 msgstr "Prix de {0}"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Profession"
 msgstr "Métier"
 
@@ -836,16 +845,16 @@ msgstr ""
 "Revenez à l'ordinateur pour continuer."
 
 #: app/views/window.py
-msgid "Reads the buy price of the selected resources again, even recent ones"
-msgstr "Relit le prix d'achat des ressources sélectionnées, même les récents"
-
-#: app/views/window.py
 msgid "Reads the files again, after updating prices in the terminal"
 msgstr "Relit les fichiers, après une mise à jour des prix dans le terminal"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Reads the sell price of the selected items again, even recent ones"
 msgstr "Relit le prix de vente des objets sélectionnés, même les récents"
+
+#: app/views/market_tab.py
+msgid "Reads the sell price of the selected items and the buy price of the selected ingredients again, even recent ones"
+msgstr "Relit le prix de vente des objets sélectionnés et le prix d'achat des ingrédients sélectionnés, même les récents"
 
 #: app/views/window.py
 msgid "Ready"
@@ -910,13 +919,9 @@ msgstr "Relire les prix de vente des objets"
 msgid "Reread resource buy prices"
 msgstr "Relire les prix d'achat des ressources"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Reread selected prices"
 msgstr "Relire les prix sélectionnés"
-
-#: app/views/resource_table.py
-msgid "Resource"
-msgstr "Ressource"
 
 #: app/views/window.py
 msgid "Resources"
@@ -930,10 +935,6 @@ msgstr "Ressources (\"[res1] [res2] [res3] ...\") de la recette de [{item}] : "
 #: app/views/terminal_options.py
 msgid "Resources (\"[res1] [res2] [res3] ...\") to update: "
 msgstr "Ressources (\"[res1] [res2] [res3] ...\") à mettre à jour : "
-
-#: app/views/window.py
-msgid "Resources without a price were not listed"
-msgstr "Les ressources sans prix n'ont pas été listées"
 
 #: app/views/settings_dialog.py
 msgid "Restore defaults"
@@ -951,13 +952,9 @@ msgstr "Retour sur investissement (ROI)"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Search item or set"
 msgstr "Chercher un objet ou une panoplie"
-
-#: app/views/window.py
-msgid "Search resource"
-msgstr "Chercher une ressource"
 
 #: main.py
 msgid "See resource prices"
@@ -970,6 +967,10 @@ msgstr "Voir le classement des objets"
 #: app/controllers/updates.py app/models/ranking.py app/views/ranking_table.py
 msgid "Sell price"
 msgstr "Prix de vente"
+
+#: app/views/ranking_table.py
+msgid "Sell price of what is crafted, buy price of what is bought"
+msgstr "Prix de vente de ce qui est crafté, prix d'achat de ce qui est acheté"
 
 #: app/views/price_dialogs.py
 #, python-brace-format
@@ -1011,7 +1012,11 @@ msgstr "Paramètres enregistrés."
 msgid "Settings: freshness thresholds, blacklist, recipe update"
 msgstr "Paramètres : seuils de fraîcheur, liste noire, mise à jour des recettes"
 
-#: app/views/window.py
+#: app/views/market_tab.py
+msgid "Show only craftable"
+msgstr "Afficher seulement les craftables"
+
+#: app/views/market_tab.py
 msgid "Sort by"
 msgstr "Trier par"
 
@@ -1064,6 +1069,16 @@ msgstr "La liste noire contient des {0} : leurs prix sont saisis."
 msgid "The blacklist holds some {market}: their prices must be typed."
 msgstr "La liste noire contient des {market} : leurs prix doivent être saisis."
 
+#: app/views/window.py
+#, python-brace-format
+msgid "The buy prices of {0} listed ingredient(s) nobody crafts are updated too."
+msgstr "Les prix d'achat de {0} ingrédient(s) listé(s) que personne ne crafte sont aussi mis à jour."
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The buy prices of {0} selected ingredient(s) are updated too."
+msgstr "Les prix d'achat de {0} ingrédient(s) sélectionné(s) sont aussi mis à jour."
+
 #: app/models/backup.py
 #, python-brace-format
 msgid "The check of the copied file failed: {path}"
@@ -1097,9 +1112,17 @@ msgstr ""
 "Le catalogue du jeu n'a pas encore été téléchargé, et les noms y sont cherchés. Ouvrez le programme avec un accès à "
 "internet pour le télécharger."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "The item's sell price and its ingredients' prices (or double-click the item)"
 msgstr "Prix de vente de l'objet et prix des ingrédients (ou double-cliquez sur l'objet)"
+
+#: app/views/market_tab.py
+msgid ""
+"The item's sell price and its ingredients' prices, or the buy price of the selected ingredients (or double-click the "
+"row)"
+msgstr ""
+"Le prix de vente de l'objet et les prix de ses ingrédients, ou le prix d'achat des ingrédients sélectionnés (ou "
+"double-cliquez sur la ligne)"
 
 #: app/views/window.py
 msgid "The language change was interrupted"
@@ -1347,7 +1370,7 @@ msgstr "Mettre à jour les prix et calculer les bénéfices"
 msgid "Update prices…"
 msgstr "Mettre à jour les prix…"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Update selected"
 msgstr "Mettre à jour la sélection"
 
@@ -1355,6 +1378,11 @@ msgstr "Mettre à jour la sélection"
 #, python-brace-format
 msgid "Update the buy prices of {0} listed resource(s)?"
 msgstr "Mettre à jour les prix d'achat de {0} ressource(s) listée(s) ?"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the buy prices of {0} selected resource(s)?"
+msgstr "Mettre à jour les prix d'achat de {0} ressource(s) sélectionnée(s) ?"
 
 #: app/views/window.py
 #, python-brace-format
@@ -1376,14 +1404,26 @@ msgid "Update the recipes from the API now"
 msgstr "Mettre à jour les recettes depuis l'API maintenant"
 
 #: app/views/window.py
-msgid "Updates the buy prices of the resources listed; recent ones are kept"
-msgstr "Met à jour les prix d'achat des ressources listées ; les récents sont conservés"
+msgid ""
+"Updates the prices of the profession's items at the chosen levels and of their ingredients, and the buy prices of the"
+" ingredients listed; recent ones are kept"
+msgstr ""
+"Met à jour les prix des objets du métier aux niveaux choisis et de leurs ingrédients, et les prix d'achat des "
+"ingrédients listés ; les récents sont conservés"
 
 #: app/views/window.py
 msgid "Updates the prices of the profession's items at the chosen levels, and of their ingredients"
 msgstr "Met à jour les prix des objets du métier aux niveaux choisis, et de leurs ingrédients"
 
-#: app/views/window.py
+#: app/views/market_tab.py
+msgid ""
+"Updates the sell price of the selected items and the prices of their ingredients, and the buy price of the selected "
+"ingredients; recent ones are kept"
+msgstr ""
+"Met à jour le prix de vente des objets sélectionnés et les prix de leurs ingrédients, et le prix d'achat des "
+"ingrédients sélectionnés ; les récents sont conservés"
+
+#: app/views/market_tab.py
 msgid "Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept"
 msgstr "Met à jour le prix de vente des objets sélectionnés et les prix de leurs ingrédients ; les récents sont conservés"
 
@@ -1463,7 +1503,7 @@ msgstr "Calculez ce que rapporte l'artisanat dans Dofus"
 msgid "Write each name in square brackets, for example: [Sword] [Axe]."
 msgstr "Écrivez chaque nom entre crochets, par exemple : [Épée] [Hache]."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Your level in the profession"
 msgstr "Votre niveau dans le métier"
 
@@ -1853,7 +1893,7 @@ msgstr "la recherche n'a trouvé aucun objet"
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "impossible de vérifier la fenêtre qui a le focus, et l'utilisation n'a pas été confirmée"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "to"
 msgstr "à"
 

@@ -1,0 +1,351 @@
+"""One tab of the window: the items of one kind (``KIND_MARKETS``), ranked as the terminal ranks them.
+
+The Equipment, Consumables and Resources tabs each choose their own profession, sort and level
+range, and keep their own search and selection. A tab's profession box offers only the professions
+that list items of its kind (``offer_professions``), with All professions when it lists several.
+The Resources tab also lists the ingredients nobody crafts, with their buy prices, unless Show only
+craftable is ticked.
+
+The window loads the data and runs the updates; the tab holds the choices and says, through
+``changed``, when the ranking must be shown again.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QStandardItemModel
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..models.i18n import _
+from ..models.profession import Profession
+from ..models.professions import ALL_PROFESSIONS, profession_label
+from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_by_number
+from .colors import LOSS_COLOR
+from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
+
+MIN_LEVEL, MAX_LEVEL = 1, 200
+RESOURCES = "resources"  # the kind whose tab also lists the ingredients bought
+
+
+class MarketTab(QWidget):
+    """The widgets of one kind's tab, and the sort, levels and profession chosen in it."""
+
+    changed = Signal()  # a choice changed what the tab lists: the window ranks again
+    profession_changed = Signal()  # another profession chosen: the window gives the tab its data
+
+    def __init__(self, kind: str) -> None:
+        super().__init__()
+        self.kind = kind
+        self.data: Profession | None = None  # the profession chosen, as the window loaded it
+        self.summary = ""  # what the status bar says of the tab's table, when it is shown
+        self._make_widgets()
+        self._lay_out()
+        self.retranslate()
+        self._connect()
+
+    @property
+    def buying(self) -> bool:
+        """True for the Resources tab: it lists the ingredients bought too."""
+        return self.kind == RESOURCES
+
+    def _make_widgets(self) -> None:
+        """The tab's widgets; their texts are set by ``retranslate``."""
+        self.profession = QComboBox()
+        # Named in the interface's language: the box follows a longer name after a change
+        self.profession.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.sort = QComboBox()
+        for sort in SORTS:
+            if sort.number not in SORT_COLUMNS.values():
+                self.sort.addItem("", sort.number)
+        self.sort.setCurrentIndex(-1)  # empty while the table is sorted by a column's header
+        self._column = PROFIT  # the header clicked last; the tab opens sorted by profit, best on top
+        self._turned = False  # chosen twice (a header or the box): the ranked items worst on top
+        self._last_chosen = -1  # the box's entry chosen last, to know when it is chosen again
+        self._box_labels: list[str] = []
+        self.sort.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        self.first_level = _level_box(MIN_LEVEL)
+        self.last_level = _level_box(MAX_LEVEL)
+        self.user_level = _level_box(MAX_LEVEL)
+        self.profession_label = QLabel()
+        self.sort_label = QLabel()
+        self.levels_label = QLabel()
+        self.to_label = QLabel()
+        self.user_level_label = QLabel()
+        # Case, accents and punctuation do not count
+        self.item_search = QLineEdit()
+        self.item_search.setClearButtonEnabled(True)
+        # The same in every tab, about 30 letters
+        self.item_search.setFixedWidth(self.item_search.fontMetrics().averageCharWidth() * 32)
+        # Every item, priced or not, unless the player hides them
+        self.every_item = QCheckBox()
+        self.every_item.setChecked(True)
+        self.only_craftable = QCheckBox()  # the Resources tab only: hides the ingredients bought
+        self.only_craftable.setVisible(self.buying)
+        self.edit_prices = QPushButton()
+        self.edit_prices.setEnabled(False)
+        self.update_selected = QPushButton()
+        self.reread_items = QPushButton()
+        self.table = RankingTable(buying=self.buying)
+
+    def _lay_out(self) -> None:
+        """The choices, then what to do with what is listed, then the table."""
+        filters = QHBoxLayout()
+        level_widgets: tuple[QWidget, ...] = (
+            self.profession_label,
+            self.profession,
+            self.sort_label,
+            self.sort,
+            self.levels_label,
+            self.first_level,
+            self.to_label,
+            self.last_level,
+            self.user_level_label,
+            self.user_level,
+        )
+        for widget in level_widgets:
+            filters.addWidget(widget)
+        filters.addStretch()
+        # A second row, so the window fits a 1366-pixel screen: what is listed, then what to do with it
+        choosing = QHBoxLayout()
+        choosing.addWidget(self.item_search)
+        choosing.addWidget(self.every_item)
+        choosing.addWidget(self.only_craftable)
+        choosing.addStretch()
+        choosing.addWidget(self.edit_prices)
+        choosing.addWidget(self.update_selected)
+        choosing.addWidget(self.reread_items)
+        layout = QVBoxLayout(self)
+        layout.addLayout(filters)
+        layout.addLayout(choosing)
+        layout.addWidget(self.table)
+
+    def _connect(self) -> None:
+        """Each choice ranks again; the window connects the buttons."""
+        self.profession.currentIndexChanged.connect(self._profession_chosen)
+        self.sort.currentIndexChanged.connect(self._box_changed)
+        self.sort.activated.connect(self._box_chosen)
+        self.table.header().sectionClicked.connect(self.sort_by_column)
+        for box in (self.first_level, self.last_level, self.user_level):
+            box.valueChanged.connect(self.changed)
+        self.every_item.toggled.connect(self.changed)
+        self.only_craftable.toggled.connect(self.changed)
+
+    def retranslate(self) -> None:
+        """Every text of the tab in the interface's language."""
+        self.profession_label.setText(_("Profession"))
+        self._name_professions()
+        self.sort_label.setText(_("Sort by"))
+        self._box_labels = [_(sort_by_number(self.sort.itemData(i)).label) for i in range(self.sort.count())]
+        self.sort.setToolTip(_("Other orders; to sort by a column, click its title"))
+        self.offer_xp_sorts()
+        self.levels_label.setText(_("Levels"))
+        self.to_label.setText(_("to"))
+        self.user_level_label.setText(_("Your level in the profession"))
+        self.edit_prices.setText(_("Edit prices…"))
+        self.item_search.setPlaceholderText(_("Search item or set"))
+        self.every_item.setText(_("Every item of the profession"))
+        self.only_craftable.setText(_("Show only craftable"))
+        self.only_craftable.setToolTip(_("Hides the ingredients nobody crafts, which are bought"))
+        self.update_selected.setText(_("Update selected"))
+        self.reread_items.setText(_("Reread selected prices"))
+        if self.buying:
+            self.edit_prices.setToolTip(
+                _(
+                    "The item's sell price and its ingredients' prices, or the buy price of the selected "
+                    "ingredients (or double-click the row)"
+                )
+            )
+            self.every_item.setToolTip(
+                _("Also lists the items with a recipe and the profession's ingredients that have no price yet")
+            )
+            self.update_selected.setToolTip(
+                _(
+                    "Updates the sell price of the selected items and the prices of their ingredients, and the "
+                    "buy price of the selected ingredients; recent ones are kept"
+                )
+            )
+            self.reread_items.setToolTip(
+                _(
+                    "Reads the sell price of the selected items and the buy price of the selected "
+                    "ingredients again, even recent ones"
+                )
+            )
+        else:
+            self.edit_prices.setToolTip(
+                _("The item's sell price and its ingredients' prices (or double-click the item)")
+            )
+            self.every_item.setToolTip(_("Also lists the items with a recipe that have no price yet"))
+            self.update_selected.setToolTip(
+                _(
+                    "Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept"
+                )
+            )
+            self.reread_items.setToolTip(_("Reads the sell price of the selected items again, even recent ones"))
+        self.table.retranslate()
+        self.show_sort_arrow()  # the box's entries, one of them maybe marked as turned around
+
+    def locked_widgets(self) -> tuple[QWidget, ...]:
+        """The choices locked while an update runs: they read the prices it is writing."""
+        return (
+            self.profession,
+            self.sort,
+            self.first_level,
+            self.last_level,
+            self.user_level,
+            self.every_item,
+            self.only_craftable,
+        )
+
+    # ---- the professions
+    def offer_professions(self, professions: Sequence[str], *, every: bool) -> None:
+        """Offer ``professions`` (those listing items of the tab's kind), and All professions with
+        ``every``. The profession chosen stays chosen when it is still offered; else the first is."""
+        chosen = self.profession.currentData()
+        offered = [*professions, *([ALL_PROFESSIONS] if every else [])]
+        if offered == [self.profession.itemData(i) for i in range(self.profession.count())]:
+            return
+        self.profession.blockSignals(True)  # the window gives the data once the box is filled
+        self.profession.clear()
+        for profession in offered:
+            self.profession.addItem("", profession)
+        self._name_professions()
+        index = self.profession.findData(chosen) if chosen is not None else -1
+        self.profession.setCurrentIndex(max(index, 0) if offered else -1)
+        self.profession.blockSignals(False)
+        self.offer_xp_sorts()
+
+    def _name_professions(self) -> None:
+        """The professions' names in the interface's language."""
+        for i in range(self.profession.count()):
+            label = profession_label(self.profession.itemData(i))
+            # The first letter only: capitalize() would lower German nouns ("alle Berufe")
+            self.profession.setItemText(i, label[:1].upper() + label[1:])
+
+    def _profession_chosen(self) -> None:
+        """Another profession: the XP sorts follow, and the window gives the tab its data."""
+        self.offer_xp_sorts()
+        self.profession_changed.emit()
+
+    # ---- the sort
+    def chosen_sort(self) -> Sort:
+        """The sort in use: the header clicked, or the box's entry."""
+        return sort_by_number(SORT_COLUMNS[self._column] if self._by_column() else self.sort.currentData())
+
+    def _by_column(self) -> bool:
+        """True when a column's header chose the sort (the box then shows nothing)."""
+        return self.sort.currentIndex() < 0
+
+    def sort_by_column(self, column: int) -> None:
+        """A header clicked: its sort, best on top; the same header again: the other way round.
+        A column without a sort keeps the order."""
+        if column not in SORT_COLUMNS:
+            self.show_sort_arrow()  # Qt moved the arrow on the click: put it back
+            return
+        by_column = self._by_column()
+        turned = by_column and column == self._column and not self._turned
+        self._column = column
+        self._last_chosen = -1
+        if not by_column:
+            self.sort.blockSignals(True)  # ranked once, below
+            self.sort.setCurrentIndex(-1)  # the box empty again
+            self.sort.blockSignals(False)
+        self._turned = turned
+        self.changed.emit()
+
+    def _box_changed(self) -> None:
+        """Another sort in the box (or the box emptied by a header): best on top."""
+        self._turned = False
+        self.changed.emit()
+
+    def _box_chosen(self, index: int) -> None:
+        """The user chose an entry of the box; the one already chosen: the other way round, as a
+        header clicked again. Qt says so only through ``activated``."""
+        if index == self._last_chosen:
+            self._turned = not self._turned
+            self.changed.emit()
+        self._last_chosen = index
+
+    def turned_around(self) -> bool:
+        """The ranked items worst on top: the header or the box's entry sorted by was chosen again."""
+        return self._turned
+
+    def show_sort_arrow(self) -> None:
+        """The arrow on the header sorted by, pointing as the numbers go down the ranking; none for
+        the sorts of the box."""
+        header = self.table.header()
+        for i, label in enumerate(self._box_labels):  # a box's sort has no arrow: its text says it
+            turned = i == self.sort.currentIndex() and self._turned
+            self.sort.setItemText(i, label + _(" (reversed)") if turned else label)
+        if not self._by_column():
+            header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+            return
+        # Every sort ranks the best last (ranking.py); the window shows it first unless turned
+        ascending = self.chosen_sort().descending != self.turned_around()
+        header.setSortIndicator(
+            self._column, Qt.SortOrder.AscendingOrder if ascending else Qt.SortOrder.DescendingOrder
+        )
+
+    def offer_xp_sorts(self) -> None:
+        """The XP sorts on, but off with All professions: they need the player's level in one
+        profession. One chosen then gives way to the ranking by profit, as the tab opens."""
+        every = self.profession.currentData() == ALL_PROFESSIONS
+        model = self.sort.model()
+        assert isinstance(model, QStandardItemModel)  # a QComboBox's own model
+        why = _("Needs your level in one profession: choose a single profession")
+        for i in range(self.sort.count()):
+            if sort_by_number(self.sort.itemData(i)).uses_xp:
+                entry = model.item(i)
+                entry.setEnabled(not every)
+                entry.setToolTip(why if every else "")
+        if every and not self._by_column() and self.chosen_sort().uses_xp:
+            self._column = PROFIT
+            self.sort.setCurrentIndex(-1)
+
+    def show_level_choices(self) -> None:
+        """The level range, or with an XP sort the player's level; the range in red when backwards."""
+        uses_xp = self.chosen_sort().uses_xp
+        for widget in (self.levels_label, self.first_level, self.to_label, self.last_level):
+            widget.setVisible(not uses_xp)
+        for widget in (self.user_level_label, self.user_level):
+            widget.setVisible(uses_xp)
+        backwards = self.chosen_levels() is None and not uses_xp
+        for box in (self.first_level, self.last_level):
+            box.setStyleSheet(f"color: {LOSS_COLOR}" if backwards else "")
+
+    # ---- the levels
+    def chosen_levels(self) -> tuple[int, int] | None:
+        """The range chosen, or None when it is backwards: the terminal refuses it too, and both must agree."""
+        first, last = self.first_level.value(), self.last_level.value()
+        return (first, last) if first <= last else None
+
+    def update_levels(self) -> tuple[int, int] | None:
+        """The levels an update covers: the range chosen, or with an XP sort the items within reach
+        of the player's level. None when the range is backwards."""
+        if self.chosen_sort().uses_xp:
+            user = self.user_level.value()
+            return max(MIN_LEVEL, user - XP_LEVEL_WINDOW), user
+        return self.chosen_levels()
+
+    def lists_bought(self) -> bool:
+        """True when the tab lists the ingredients bought: the Resources tab, unless Show only craftable is ticked."""
+        return self.buying and not self.only_craftable.isChecked()
+
+
+def _level_box(value: int) -> QSpinBox:
+    """A level field limited to the game's levels."""
+    box = QSpinBox()
+    box.setRange(MIN_LEVEL, MAX_LEVEL)
+    box.setValue(value)
+    return box

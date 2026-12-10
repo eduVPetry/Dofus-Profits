@@ -58,7 +58,6 @@ from app.models.io_utils import DataFileWriteError, save_by_id
 from app.models.numbers import format_kamas
 from app.models.path_utils import (
     get_game_items_path,
-    get_game_recipes_path,
     get_item_prices_path,
     get_resource_prices_path,
     get_state_path,
@@ -72,9 +71,9 @@ from app.services import clipboard
 from app.services.game_api import ApiError
 from app.views import terminal_options
 from app.views import window as window_module
+from app.views.market_tab import MarketTab
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
-from app.views.resource_table import RESOURCE_LEVEL, RESOURCE_NAME, RESOURCE_PRICE
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.window import RankingWindow, program_icon
 
@@ -136,12 +135,12 @@ def _choose_sort(window: RankingWindow, number: int) -> None:
     """Profit, level, ROI and craft cost by their column's header (one click); the rest in the box."""
     columns = {sort: column for column, sort in SORT_COLUMNS.items()}
     if number in columns:
-        window.sort_by_column(columns[number])
-        if window.turned_around():  # it was sorted by that column already: once more, best on top
-            window.sort_by_column(columns[number])
+        window.tab.sort_by_column(columns[number])
+        if window.tab.turned_around():  # it was sorted by that column already: once more, best on top
+            window.tab.sort_by_column(columns[number])
     else:
-        window.sort.setCurrentIndex(window.sort.findData(number))
-    assert window.chosen_sort().number == number
+        window.tab.sort.setCurrentIndex(window.tab.sort.findData(number))
+    assert window.tab.chosen_sort().number == number
 
 
 # ---------------------------------------------------------------- the same results as the terminal's ranking
@@ -183,8 +182,8 @@ def _number(text: str) -> int | None:
 def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
     """The window's rows, by group title."""
     groups: dict[str, list[Shown]] = {}
-    for i in range(window.table.topLevelItemCount()):
-        header = window.table.topLevelItem(i)
+    for i in range(window.tab.table.topLevelItemCount()):
+        header = window.tab.table.topLevelItem(i)
         assert header is not None
         rows: list[Shown] = []
         for j in range(header.childCount()):
@@ -241,10 +240,10 @@ def test_every_sort_and_filter_shows_what_option_2_shows_best_first(
     _choose_sort(window, number)
     if "-" in terminal_answer:
         first, last = map(int, terminal_answer.split("-"))
-        window.first_level.setValue(first)
-        window.last_level.setValue(last)
+        window.tab.first_level.setValue(first)
+        window.tab.last_level.setValue(last)
     else:
-        window.user_level.setValue(int(terminal_answer))
+        window.tab.user_level.setValue(int(terminal_answer))
 
     assert _window_rows(window) == _terminal_rows(app.displayed[-1])
 
@@ -252,14 +251,14 @@ def test_every_sort_and_filter_shows_what_option_2_shows_best_first(
 # ---------------------------------------------------------------- sorting by the column headers
 def _click_header(window: RankingWindow, column: int) -> None:
     """A real click on the header, so Qt's own handling of the sort arrow takes part."""
-    header = window.table.header()
+    header = window.tab.table.header()
     x = header.sectionViewportPosition(column) + header.sectionSize(column) // 2
     QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, header.height() // 2))
 
 
 def _arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder] | None:
     """The column and direction of the ranking header's sort arrow, or None when it shows none."""
-    header = window.table.header()
+    header = window.tab.table.header()
     section = header.sortIndicatorSection()
     return None if section < 0 or section >= header.count() else (section, header.sortIndicatorOrder())
 
@@ -277,30 +276,32 @@ def shown_window(qt: QApplication, app: App) -> Iterator[RankingWindow]:
 
 def test_the_window_opens_sorted_by_profit_best_on_top(shown_window: RankingWindow) -> None:
     window = shown_window
-    assert window.sort.currentIndex() == -1 and window.sort.currentText() == ""  # empty: sorted by a header
-    assert [window.sort.itemData(i) for i in range(window.sort.count())] == [5, 6, 7]  # the others: the headers
-    assert window.table.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert window.tab.sort.currentIndex() == -1 and window.tab.sort.currentText() == ""  # empty: sorted by a header
+    assert [window.tab.sort.itemData(i) for i in range(window.tab.sort.count())] == [5, 6, 7]  # the others: the headers
+    assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
     assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
 
 
 def test_clicking_the_header_again_turns_the_ranking_around(shown_window: RankingWindow) -> None:
     window = shown_window
-    others = {title: rows for title, rows in window.table.shown().items() if title != RANKED}
+    others = {title: rows for title, rows in window.tab.table.shown().items() if title != RANKED}
 
     _click_header(window, PROFIT)
-    assert window.table.shown()[RANKED] == ["C", "B", "A", "D"]  # worst on top
-    assert {title: rows for title, rows in window.table.shown().items() if title != RANKED} == others  # as they were
+    assert window.tab.table.shown()[RANKED] == ["C", "B", "A", "D"]  # worst on top
+    assert {
+        title: rows for title, rows in window.tab.table.shown().items() if title != RANKED
+    } == others  # as they were
     assert _arrow(window) == (PROFIT, Qt.SortOrder.AscendingOrder)
 
     _click_header(window, PROFIT)
-    assert window.table.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
     assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
 
 
 def _ranked_values(window: RankingWindow, column: int) -> list[float]:
     """The numbers of one column in the ranked group, top to bottom, as Portuguese writes them
     ("1,000" -> 1000, "8.89%" -> 8.89)."""
-    header = window.table.topLevelItem(0)
+    header = window.tab.table.topLevelItem(0)
     assert header is not None and header.text(NAME).startswith(RANKED)
     rows = [header.child(i) for i in range(header.childCount())]
     return [float(row.text(column).replace(",", "").replace("%", "")) for row in rows if row is not None]
@@ -324,11 +325,11 @@ def test_another_header_sorts_by_it_best_on_top_first(
     _click_header(window, column)
     values = _ranked_values(window, column)
     assert len(values) >= 4 and values == sorted(values, reverse=best_first)
-    assert _arrow(window) == (column, order) and not window.turned_around()
-    first = window.table.shown()[RANKED]
+    assert _arrow(window) == (column, order) and not window.tab.turned_around()
+    first = window.tab.table.shown()[RANKED]
 
     _click_header(window, column)
-    assert window.table.shown()[RANKED] == list(reversed(first))
+    assert window.tab.table.shown()[RANKED] == list(reversed(first))
     assert _arrow(window) == (column, Qt.SortOrder.AscendingOrder if best_first else Qt.SortOrder.DescendingOrder)
 
 
@@ -336,12 +337,12 @@ def test_the_item_header_sorts_by_name(shown_window: RankingWindow) -> None:
     window = shown_window
 
     _click_header(window, NAME)
-    first = window.table.shown()[RANKED]
+    first = window.tab.table.shown()[RANKED]
     assert first == sorted(first) and len(first) > 4  # every item has a name: all ranked
     assert _arrow(window) == (NAME, Qt.SortOrder.AscendingOrder)
 
     _click_header(window, NAME)
-    assert window.table.shown()[RANKED] == list(reversed(first))
+    assert window.tab.table.shown()[RANKED] == list(reversed(first))
     assert _arrow(window) == (NAME, Qt.SortOrder.DescendingOrder)
 
 
@@ -350,57 +351,57 @@ def test_a_header_without_a_sort_changes_nothing(shown_window: RankingWindow) ->
     for column in (MISSING,):
         _click_header(window, column)
 
-        assert window.table.shown()[RANKED] == ["D", "A", "B", "C"]
+        assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
         assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)  # Qt moved it: put back
 
 
 def test_the_box_and_the_headers_take_turns(shown_window: RankingWindow) -> None:
     window = shown_window  # sorted by profit, best on top
 
-    window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost)
-    assert _arrow(window) is None and not window.turned_around()
-    assert window.chosen_sort().number == 5 and window.sort.currentText().startswith("min(")
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData(5))  # min(sell, cost)
+    assert _arrow(window) is None and not window.tab.turned_around()
+    assert window.tab.chosen_sort().number == 5 and window.tab.sort.currentText().startswith("min(")
 
     _click_header(window, PROFIT)  # back to the headers: a first click, so best on top, not turned around
-    assert window.sort.currentIndex() == -1  # the box empty again
-    assert window.table.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert window.tab.sort.currentIndex() == -1  # the box empty again
+    assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
     assert _arrow(window) == (PROFIT, Qt.SortOrder.DescendingOrder)
 
 
 def _pick(window: RankingWindow, number: int) -> None:
     """The user chooses an entry of the box, as Qt reports it: the index changes (if it does), then
     ``activated``, which comes also when the entry was already chosen."""
-    index = window.sort.findData(number)
-    window.sort.setCurrentIndex(index)
-    window.sort.activated.emit(index)
+    index = window.tab.sort.findData(number)
+    window.tab.sort.setCurrentIndex(index)
+    window.tab.sort.activated.emit(index)
 
 
 def test_choosing_the_box_entry_again_turns_the_ranking_around(shown_window: RankingWindow) -> None:
     window = shown_window
     _pick(window, 5)  # min(sell, cost)
-    best_on_top = window.table.shown()[RANKED]
-    others = {title: rows for title, rows in window.table.shown().items() if title != RANKED}
-    assert len(best_on_top) > 1 and not window.turned_around()
+    best_on_top = window.tab.table.shown()[RANKED]
+    others = {title: rows for title, rows in window.tab.table.shown().items() if title != RANKED}
+    assert len(best_on_top) > 1 and not window.tab.turned_around()
 
     _pick(window, 5)
-    assert window.table.shown()[RANKED] == list(reversed(best_on_top))
-    assert {title: rows for title, rows in window.table.shown().items() if title != RANKED} == others
-    assert window.sort.currentText().endswith(" (reversed)") and _arrow(window) is None
+    assert window.tab.table.shown()[RANKED] == list(reversed(best_on_top))
+    assert {title: rows for title, rows in window.tab.table.shown().items() if title != RANKED} == others
+    assert window.tab.sort.currentText().endswith(" (reversed)") and _arrow(window) is None
 
     _pick(window, 5)
-    assert window.table.shown()[RANKED] == best_on_top
-    assert not window.sort.currentText().endswith(" (reversed)")
+    assert window.tab.table.shown()[RANKED] == best_on_top
+    assert not window.tab.sort.currentText().endswith(" (reversed)")
 
 
 def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingWindow) -> None:
     window = shown_window
-    window.user_level.setValue(30)
+    window.tab.user_level.setValue(30)
     _pick(window, 5)
     _pick(window, 5)  # turned around
 
     _pick(window, 6)  # another entry: best on top, and no entry says it is turned
-    assert not window.turned_around()
-    assert [window.sort.itemText(i) for i in range(window.sort.count())] == [
+    assert not window.tab.turned_around()
+    assert [window.tab.sort.itemText(i) for i in range(window.tab.sort.count())] == [
         "min(Sell price, Craft cost)",
         "Craft cost/XP",
         "Profit/XP",
@@ -408,21 +409,21 @@ def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingW
 
     _pick(window, 6)  # turned around again
     _click_header(window, PROFIT)  # a header: best on top, the box empty
-    assert not window.turned_around() and window.sort.currentIndex() == -1
-    assert window.table.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert not window.tab.turned_around() and window.tab.sort.currentIndex() == -1
+    assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
 
     _pick(window, 6)  # back to the box after a header: a first choice, so best on top
-    assert not window.turned_around()
+    assert not window.tab.turned_around()
 
 
 def test_the_level_range_filters(qt: QApplication, app: App) -> None:
     window = _window(app)
     _choose_sort(window, 2)
 
-    window.first_level.setValue(15)
-    window.last_level.setValue(25)
+    window.tab.first_level.setValue(15)
+    window.tab.last_level.setValue(25)
 
-    assert window.table.shown()[RANKED] == ["D", "B", "E"]  # highest level first; E has a level but no price
+    assert window.tab.table.shown()[RANKED] == ["D", "B", "E"]  # highest level first; E has a level but no price
 
 
 def test_a_backwards_range_is_refused_as_in_the_terminal(qt: QApplication, app: App) -> None:
@@ -433,16 +434,16 @@ def test_a_backwards_range_is_refused_as_in_the_terminal(qt: QApplication, app: 
     window = _window(app)
     _choose_sort(window, 2)
 
-    window.first_level.setValue(25)
-    window.last_level.setValue(15)
+    window.tab.first_level.setValue(25)
+    window.tab.last_level.setValue(15)
 
-    assert window.table.shown() == {}  # nothing ranked until the range is valid
+    assert window.tab.table.shown() == {}  # nothing ranked until the range is valid
     assert "Invalid level range" in window.statusBar().currentMessage()
 
-    window.last_level.setValue(30)
+    window.tab.last_level.setValue(30)
 
-    assert window.table.shown()[RANKED] == ["C", "D"]
-    assert window.first_level.styleSheet() == ""
+    assert window.tab.table.shown()[RANKED] == ["C", "D"]
+    assert window.tab.first_level.styleSheet() == ""
 
 
 def test_xp_sorts_ask_for_the_profession_level_instead_of_a_range(qt: QApplication, app: App) -> None:
@@ -450,17 +451,17 @@ def test_xp_sorts_ask_for_the_profession_level_instead_of_a_range(qt: QApplicati
     window.show()
 
     _choose_sort(window, 6)
-    assert window.user_level.isVisible() and not window.first_level.isVisible()
+    assert window.tab.user_level.isVisible() and not window.tab.first_level.isVisible()
 
     _choose_sort(window, 1)
-    assert window.first_level.isVisible() and not window.user_level.isVisible()
+    assert window.tab.first_level.isVisible() and not window.tab.user_level.isVisible()
     window.close()
 
 
 def test_incomplete_items_say_what_is_missing(qt: QApplication, app: App) -> None:
     window = _window(app)
 
-    header = window.table.topLevelItem(1)
+    header = window.tab.table.topLevelItem(1)
     assert header is not None and header.text(0).startswith(INCOMPLETE)
     row = header.child(0)
     assert row is not None
@@ -470,45 +471,45 @@ def test_incomplete_items_say_what_is_missing(qt: QApplication, app: App) -> Non
 def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: App) -> None:
     app.config.servers = [SERVER, "outro"]
     window = _window(app)
-    window.every_item.setChecked(False)  # only the items with a price
+    window.tab.every_item.setChecked(False)  # only the items with a price
 
-    window.profession.setCurrentIndex(1)
-    assert window.table.shown() == {RANKED: ["Chapéu"]}
+    window.tab.profession.setCurrentIndex(1)
+    assert window.tab.table.shown() == {RANKED: ["Chapéu"]}
 
     window.server.setCurrentIndex(1)  # nothing stored for that server yet
-    assert window.table.shown() == {}
+    assert window.tab.table.shown() == {}
 
 
 def test_all_professions_ranks_every_professions_items_together(qt: QApplication, app: App) -> None:
     window = _window(app)
-    window.every_item.setChecked(False)  # only the items with a price
+    window.tab.every_item.setChecked(False)  # only the items with a price
 
-    window.profession.setCurrentIndex(window.profession.findData(ALL_PROFESSIONS))
+    window.tab.profession.setCurrentIndex(window.tab.profession.findData(ALL_PROFESSIONS))
 
-    assert window.profession.currentText() == "All professions"
-    shown = window.table.shown()
+    assert window.tab.profession.currentText() == "All professions"
+    shown = window.tab.table.shown()
     assert "Chapéu" in shown[RANKED] and "A" in shown[RANKED]  # the tailor's and the smith's
     assert shown[INCOMPLETE] == ["E"]
 
 
 def _xp_entries_enabled(window: RankingWindow) -> list[bool]:
     """Whether each XP sort's entry of the box can be chosen."""
-    model = window.sort.model()
+    model = window.tab.sort.model()
     assert isinstance(model, QStandardItemModel)
-    return [model.item(window.sort.findData(sort.number)).isEnabled() for sort in SORTS if sort.uses_xp]
+    return [model.item(window.tab.sort.findData(sort.number)).isEnabled() for sort in SORTS if sort.uses_xp]
 
 
 def test_all_professions_turns_the_xp_sorts_off(qt: QApplication, app: App) -> None:
     window = _window(app)
     _choose_sort(window, 6)
 
-    window.profession.setCurrentIndex(window.profession.findData(ALL_PROFESSIONS))
+    window.tab.profession.setCurrentIndex(window.tab.profession.findData(ALL_PROFESSIONS))
 
     assert _xp_entries_enabled(window) == [False, False]
-    assert window.chosen_sort().number == 1  # back to the ranking by profit
-    assert window.first_level.isVisibleTo(window) and not window.user_level.isVisibleTo(window)
+    assert window.tab.chosen_sort().number == 1  # back to the ranking by profit
+    assert window.tab.first_level.isVisibleTo(window) and not window.tab.user_level.isVisibleTo(window)
 
-    window.profession.setCurrentIndex(window.profession.findData("tailor"))
+    window.tab.profession.setCurrentIndex(window.tab.profession.findData("tailor"))
     assert _xp_entries_enabled(window) == [True, True]
 
 
@@ -517,18 +518,21 @@ def test_all_professions_is_offered_only_with_more_than_one(qt: QApplication, ap
 
     window = _window(app)
 
-    assert window.profession.findData(ALL_PROFESSIONS) == -1
+    assert window.tab.profession.findData(ALL_PROFESSIONS) == -1
+    # The smith crafts no resource: its ingredients are listed with All professions
+    resources = window.pages["resources"].profession
+    assert [resources.itemData(i) for i in range(resources.count())] == [ALL_PROFESSIONS]
 
 
 def test_reload_reads_prices_changed_elsewhere(qt: QApplication, app: App) -> None:
     window = _window(app)
-    window.every_item.setChecked(False)  # only the items with a price
-    assert INCOMPLETE in window.table.shown()
+    window.tab.every_item.setChecked(False)  # only the items with a price
+    assert INCOMPLETE in window.tab.table.shown()
 
     app.write_items("smith", {"E": {"sell_price": 5000, "time_updated": ts(0)}})
     window.reload.click()
 
-    assert window.table.shown() == {RANKED: ["E"]}
+    assert window.tab.table.shown() == {RANKED: ["E"]}
 
 
 def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: App) -> None:
@@ -537,7 +541,7 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
 
     window = _window(app)
 
-    assert window.table.shown() == {}
+    assert window.tab.table.shown() == {RANKED: ["Chapéu"]}  # the tailor's: only the smith's are not shown
     assert "Error in a data file" in window.statusBar().currentMessage()
     # As the terminal explains it: which file, the problem, and how to restore a backup
     lines = window.log.toPlainText().splitlines()
@@ -552,7 +556,7 @@ def test_without_professions_the_window_says_so(qt: QApplication, app: App) -> N
 
     window = _window(app)
 
-    assert window.table.shown() == {}
+    assert window.tab.table.shown() == {}
     assert "No server or profession" in window.statusBar().currentMessage()
 
 
@@ -563,6 +567,17 @@ RESOURCES = {
     "Ferro": {"price": 100, "time_updated": ts(1)},
     "Lã": {"price": 50, "time_updated": ts(1)},  # the same price as Madeira, later in the file
 }
+BOUGHT = "Ingredients nobody crafts (bought)"
+
+
+def _resource_tab(window: RankingWindow) -> MarketTab:
+    """The Resources tab."""
+    return window.pages["resources"]
+
+
+def _bought(window: RankingWindow) -> list[tuple[str, str]]:
+    """The ingredients bought the Resources tab lists, top to bottom: (name, price), as shown."""
+    return [(name, price) for name, _level, price in _resource_tab(window).table.bought_shown()]
 
 
 def _terminal_order(app: App, capsys: pytest.CaptureFixture[str], choice: str) -> list[tuple[str, str]]:
@@ -578,11 +593,12 @@ def test_the_resources_tab_lists_them_as_option_3_does(
     qt: QApplication, app: App, capsys: pytest.CaptureFixture[str], by_price: bool
 ) -> None:
     app.write_resources(RESOURCES)
-    window = _window(app)  # sorted by name
+    window = _window(app)  # from A
     if by_price:
-        window.sort_resources_by_column(RESOURCE_PRICE)
+        _resource_tab(window).sort_by_column(SELL)  # the dearest first
+        _resource_tab(window).sort_by_column(SELL)  # again: the cheapest first
 
-    shown = window.resources.shown()
+    shown = _bought(window)
 
     assert shown == _terminal_order(app, capsys, "2" if by_price else "1")  # the terminal lists them alike
     if by_price:  # cheapest first, ties by name, unknown last
@@ -605,7 +621,7 @@ def test_resources_of_one_name_are_listed_with_their_level_as_option_3_does(
     )
     window = _window(app)
 
-    shown = window.resources.shown()
+    shown = _bought(window)
 
     assert shown == _terminal_order(app, capsys, "1")  # the terminal lists them alike
     assert shown == [("Ferro", "1"), ("Pá (level 5)", "7"), ("Pá (level 40)", "7")]  # one name: by level
@@ -617,62 +633,51 @@ def test_names_are_sorted_as_option_3_ignoring_case_and_accents(
     names = ["ferro", "Água", "Couro", "Ébano", "asa", "Zinco"]
     app.write_resources({name: {} for name in names})
     window = _window(app)
+    _resource_tab(window).every_item.setChecked(False)  # those with a price record, as the terminal
 
-    shown = window.resources.shown()
+    shown = _bought(window)
 
     assert shown == _terminal_order(app, capsys, "1")  # the terminal lists them the same
     assert [name for name, _ in shown] == ["Água", "asa", "Couro", "Ébano", "ferro", "Zinco"]
-    window.sort_resources_by_column(RESOURCE_NAME)
-    assert [name for name, _ in window.resources.shown()] == ["Zinco", "ferro", "Ébano", "Couro", "asa", "Água"]
+    _resource_tab(window).sort_by_column(NAME)  # from A
+    assert [name for name, _ in _bought(window)] == ["Água", "asa", "Couro", "Ébano", "ferro", "Zinco"]
+    _resource_tab(window).sort_by_column(NAME)  # again: from Z
+    assert [name for name, _ in _bought(window)] == ["Zinco", "ferro", "Ébano", "Couro", "asa", "Água"]
 
 
-def _resource_arrow(window: RankingWindow) -> tuple[int, Qt.SortOrder]:
-    """The column and direction of the resources header's sort arrow."""
-    header = window.resources.header()
-    return header.sortIndicatorSection(), header.sortIndicatorOrder()
-
-
-def _click_resource_header(window: RankingWindow, column: int) -> None:
-    """Click a resources column's header, as the player would."""
-    header = window.resources.header()
-    x = header.sectionViewportPosition(column) + header.sectionSize(column) // 2
-    QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(x, header.height() // 2))
-
-
-def test_the_resources_are_sorted_by_their_headers(qt: QApplication, app: App) -> None:
+def test_the_ingredients_bought_follow_the_price_header(qt: QApplication, app: App) -> None:
     app.write_resources(RESOURCES)
     window = _window(app)
-    window.resize(1100, 500)
-    window.show()  # the header needs a size to be clicked
-    window.tabs.setCurrentIndex(1)
-    assert _resource_arrow(window) == (RESOURCE_NAME, Qt.SortOrder.AscendingOrder)  # opens from A
+    page = _resource_tab(window)
 
-    _click_resource_header(window, RESOURCE_NAME)  # again: from Z
-    assert [name for name, _ in window.resources.shown()] == ["Madeira", "Lã", "Ferro", "Couro"]
-    assert _resource_arrow(window) == (RESOURCE_NAME, Qt.SortOrder.DescendingOrder)
+    page.sort_by_column(SELL)  # the dearest first, ties still by name
+    assert _bought(window) == [("Ferro", "100"), ("Lã", "50"), ("Madeira", "50"), ("Couro", "unknown")]
 
-    _click_resource_header(window, RESOURCE_PRICE)  # another header: the cheapest first
-    assert [name for name, _ in window.resources.shown()] == ["Lã", "Madeira", "Ferro", "Couro"]
-    assert _resource_arrow(window) == (RESOURCE_PRICE, Qt.SortOrder.AscendingOrder)
+    page.sort_by_column(SELL)  # again: the cheapest first, unknown still last
+    assert _bought(window) == [("Lã", "50"), ("Madeira", "50"), ("Ferro", "100"), ("Couro", "unknown")]
 
-    _click_resource_header(window, RESOURCE_PRICE)  # the dearest first, ties still by name
-    assert window.resources.shown() == [("Ferro", "100"), ("Lã", "50"), ("Madeira", "50"), ("Couro", "unknown")]
-    assert _resource_arrow(window) == (RESOURCE_PRICE, Qt.SortOrder.DescendingOrder)  # unknown still last
+    page.sort_by_column(PROFIT)  # a sort the ingredients have no value for: from A
+    assert [name for name, _ in _bought(window)] == ["Couro", "Ferro", "Lã", "Madeira"]
 
-    _click_resource_header(window, RESOURCE_PRICE)
-    assert not window.resources.turned_around()
-    window.close()
+
+def test_the_tabs_list_each_kind_of_item(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ["Equipment", "Consumables", "Resources"]
+    assert window.tab is window.pages["equipment"]
+    assert _bought(window) == [("Ferro", "1")]
+    header = _resource_tab(window).table.headerItem()
+    assert header is not None and header.text(SELL) == "Price"  # sell price of what is crafted, buy price of the rest
 
 
 def test_the_resources_tab_is_read_again_with_the_rest(qt: QApplication, app: App) -> None:
     window = _window(app)
-    assert window.resources.shown() == [("Ferro", "1")]
-    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == ["Items", "Resources"]
+    assert _bought(window) == [("Ferro", "1")]
 
     app.write_resources(RESOURCES)
     window.reload.click()
 
-    assert len(window.resources.shown()) == 4
+    assert len(_bought(window)) == 4
 
 
 def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
@@ -687,15 +692,15 @@ def test_prices_typed_in_the_dialog_show_in_the_resources_tab(
 
     monkeypatch.setattr(PriceDialog, "exec", type_and_close)
     _select(window, "A")
-    window.edit_prices.click()
+    window.tab.edit_prices.click()
 
-    assert window.resources.shown() == [("Ferro", "7")]
+    assert _bought(window) == [("Ferro", "7")]
 
 
 def test_names_are_shown_in_brackets_as_the_terminal_shows_them(qt: QApplication, app: App) -> None:
     window = _window(app)
 
-    ranked = window.table.topLevelItem(0)
+    ranked = window.tab.table.topLevelItem(0)
     assert ranked is not None and ranked.text(NAME) == "Ranking (4)"  # a group's title has none
     assert [child.text(NAME) for child in (ranked.child(i) for i in range(4)) if child is not None] == [
         "[D]",
@@ -703,84 +708,180 @@ def test_names_are_shown_in_brackets_as_the_terminal_shows_them(qt: QApplication
         "[B]",
         "[C]",
     ]
-    row = window.resources.topLevelItem(0)
-    assert row is not None and row.text(RESOURCE_NAME) == "[Ferro]"
+    assert [row.text(NAME) for row in _table_rows(_resource_tab(window).table)] == ["[Ferro]"]
 
 
-def test_the_resources_level_column_sorts_from_the_highest_then_turns_around(qt: QApplication, app: App) -> None:
+def test_the_ingredients_bought_follow_the_level_header(qt: QApplication, app: App) -> None:
     for name, level in (("Prata", 20), ("Cobre", 5), ("Ouro", 20)):
         app.add_item(name, "resources", level=level)
     app.write_resources({name: {"price": 1, "time_updated": ts(1)} for name in ("Ferro", "Prata", "Cobre", "Ouro")})
     window = _window(app)
-    window.resize(1100, 500)
-    window.show()  # the header needs a size to be clicked
-    window.tabs.setCurrentIndex(1)
-    assert window.resources.levels() == ["5", "unknown", "20", "20"]  # Cobre, Ferro (no level), Ouro, Prata
+    page = _resource_tab(window)
+    assert [level for _, level, _ in page.table.bought_shown()] == ["5", "unknown", "20", "20"]  # from A
 
-    _click_resource_header(window, RESOURCE_LEVEL)  # the highest on top, as the items' Nível
-    assert [name for name, _ in window.resources.shown()] == ["Ouro", "Prata", "Cobre", "Ferro"]  # one level: from A
-    assert window.resources.levels() == ["20", "20", "5", "unknown"]  # unknown last
-    assert _resource_arrow(window) == (RESOURCE_LEVEL, Qt.SortOrder.DescendingOrder)
+    page.sort_by_column(LEVEL)  # the highest on top, as the items
+    assert [name for name, _ in _bought(window)] == ["Ouro", "Prata", "Cobre", "Ferro"]  # one level: from A
+    assert [level for _, level, _ in page.table.bought_shown()] == ["20", "20", "5", "unknown"]  # unknown last
 
-    _click_resource_header(window, RESOURCE_LEVEL)  # again: the lowest on top
-    assert [name for name, _ in window.resources.shown()] == ["Cobre", "Ouro", "Prata", "Ferro"]  # unknown still last
-    assert _resource_arrow(window) == (RESOURCE_LEVEL, Qt.SortOrder.AscendingOrder)
+    page.sort_by_column(LEVEL)  # again: the lowest on top
+    assert [name for name, _ in _bought(window)] == ["Cobre", "Ouro", "Prata", "Ferro"]  # unknown still last
 
-    _click_resource_header(window, RESOURCE_NAME)  # another header: its own order, from A
-    assert [name for name, _ in window.resources.shown()] == ["Cobre", "Ferro", "Ouro", "Prata"]
-    assert _resource_arrow(window) == (RESOURCE_NAME, Qt.SortOrder.AscendingOrder)
-    window.close()
+    page.first_level.setValue(10)  # the range leaves out the known levels outside it, not the unknown
+    assert [name for name, _ in _bought(window)] == ["Ouro", "Prata", "Ferro"]
 
 
-def test_every_resource_lists_every_recipes_ingredients_without_a_price_too(qt: QApplication, app: App) -> None:
+def test_every_item_lists_the_recipes_ingredients_without_a_price_too(qt: QApplication, app: App) -> None:
     app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3}}})
     app.write_recipes("jeweller", {"Anel": {"level": 1, "recipe": {"Ouro": 1}}})  # a profession not chosen
     before = get_resource_prices_path(SERVER).read_bytes()
     window = _window(app)
-    assert window.resources.shown() == [("Ferro", "1")]
+    page = _resource_tab(window)
+    page.every_item.setChecked(False)
+    assert _bought(window) == [("Ferro", "1")]
 
-    window.every_resource.setChecked(True)
+    page.every_item.setChecked(True)
 
-    # Each once: Ferro has a record and is an ingredient too
-    assert window.resources.shown() == [("Ferro", "1"), ("Linho", "unknown"), ("Ouro", "unknown")]
-    window.sort_resources_by_column(RESOURCE_PRICE)
-    window.sort_resources_by_column(RESOURCE_PRICE)  # the dearest first: unknown prices still last
-    assert [name for name, _ in window.resources.shown()] == ["Ferro", "Linho", "Ouro"]
-    window.resource_search.setText("lin")
-    assert [name for name, _ in _visible_resources(window)] == ["[Linho]"]
+    # Each once: Ferro has a record and is an ingredient too; the jeweller is not one of the professions
+    assert _bought(window) == [("Ferro", "1"), ("Linho", "unknown")]
+    page.sort_by_column(SELL)  # the dearest first: unknown prices still last
+    assert [name for name, _ in _bought(window)] == ["Ferro", "Linho"]
+    page.item_search.setText("lin")
+    assert [row.text(NAME) for row in _table_rows(page.table) if not row.isHidden()] == ["[Linho]"]
 
-    app.write_recipes("jeweller", {"Anel": {"level": 1, "recipe": {"Ouro": 1, "Prata": 1}}})
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"Ferro": 10, "Linho": 3, "Prata": 1}}})
     window.reload.click()  # the recipes are read again with the rest
-    window.resource_search.clear()
-    assert [name for name, _ in window.resources.shown()] == ["Ferro", "Linho", "Ouro", "Prata"]
+    page.item_search.clear()
+    assert [name for name, _ in _bought(window)] == ["Ferro", "Linho", "Prata"]
 
-    window.every_resource.setChecked(False)
-    assert window.resources.shown() == [("Ferro", "1")]
+    page.every_item.setChecked(False)
+    assert _bought(window) == [("Ferro", "1")]
     assert get_resource_prices_path(SERVER).read_bytes() == before  # listing writes nothing
 
 
-def test_a_damaged_recipe_file_is_said_and_the_resources_priced_are_still_listed(qt: QApplication, app: App) -> None:
-    path = get_game_recipes_path("jeweller")
+def test_show_only_craftable_hides_the_ingredients_bought(qt: QApplication, app: App) -> None:
+    app.write_recipes("lumberjack", {"Tábua": {"level": 10, "recipe": {"Madeira": 10}}})
+    app.write_catalogue([], ["Tábua", "Madeira"])
+    app.write_items("lumberjack", {"Tábua": {"sell_price": 600, "time_updated": ts(1)}})
+    app.write_resources(RESOURCES)
+    app.config.professions = ["smith", "lumberjack"]
+    window = _window(app)
+    page = _resource_tab(window)
+    window.tabs.setCurrentIndex(2)
+    page.profession.setCurrentIndex(page.profession.findData(ALL_PROFESSIONS))
+    assert page.table.shown() == {RANKED: ["Tábua"], BOUGHT: ["Couro", "Ferro", "Lã", "Madeira"]}
+    assert window.statusBar().currentMessage().endswith(" · Ingredients bought: 4")
+
+    page.only_craftable.setChecked(True)
+
+    assert page.table.shown() == {RANKED: ["Tábua"]}
+    assert "Ingredients bought" not in window.statusBar().currentMessage()
+
+
+def test_a_damaged_file_of_one_profession_leaves_the_others_shown(qt: QApplication, app: App) -> None:
+    path = get_item_prices_path(SERVER, "tailor")
     path.write_text("{not json", encoding="utf-8")
+
     window = _window(app)  # the smith's files are fine
 
-    window.every_resource.setChecked(True)
-
-    assert window.resources.shown() == [("Ferro", "1")]
-    assert window.log.toPlainText().startswith(
-        "Error in a data file. Resources without a price were not listed, and the file below was not changed."
-    )
+    assert [window.tab.profession.itemData(i) for i in range(window.tab.profession.count())] == ["smith"]
+    assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
+    assert _bought(window) == [("Ferro", "1")]  # with All professions, of those read
     assert f"File: {path}" in window.log.toPlainText()
     assert "Error in a data file" in window.statusBar().currentMessage()
     assert path.read_text(encoding="utf-8") == "{not json"
+
+
+def test_each_tab_offers_only_the_professions_with_items_of_its_kind(qt: QApplication, app: App) -> None:
+    app.write_recipes("alchemist", {"Poção": {"level": 10, "recipe": {"Flor": 2}}, "Tinta": {"recipe": {"Flor": 1}}})
+    app.write_recipes("lumberjack", {"Tábua": {"level": 10, "recipe": {"Madeira": 10}}})
+    app.write_catalogue([], ["Tinta", "Tábua", "Flor", "Madeira"], ["Poção"])
+    app.config.professions = ["tailor", "alchemist", "smith", "lumberjack"]
+
+    window = _window(app)
+
+    def offered(kind: str) -> list[str]:
+        box = window.pages[kind].profession
+        return [box.itemData(i) for i in range(box.count())]
+
+    assert offered("equipment") == ["tailor", "smith", ALL_PROFESSIONS]
+    assert offered("consumables") == ["alchemist"]  # one: All professions would list the same
+    # The ingredients of the tailor's and the smith's recipes are resources too: All professions lists them
+    assert offered("resources") == ["alchemist", "lumberjack", ALL_PROFESSIONS]
+    window.tabs.setCurrentIndex(1)
+    assert window.tab.table.shown() == {INCOMPLETE: ["Poção"]}
+    assert window.statusBar().currentMessage().startswith("Ranked: 0 · Incomplete calculation: 1")
+    resources = _resource_tab(window)
+    # The alchemist's: without the lumberjack's Tábua, with the ingredients of its recipes
+    assert resources.table.shown() == {UNKNOWN: ["Tinta"], BOUGHT: ["Flor"]}
+    resources.profession.setCurrentIndex(resources.profession.findData(ALL_PROFESSIONS))
+    assert resources.table.shown() == {INCOMPLETE: ["Tábua"], UNKNOWN: ["Tinta"], BOUGHT: ["Ferro", "Flor", "Madeira"]}
+
+
+def test_each_tab_keeps_its_own_profession(qt: QApplication, app: App) -> None:
+    app.write_recipes("lumberjack", {"Tábua": {"level": 10, "recipe": {"Madeira": 10}}})
+    app.write_catalogue([], ["Tábua", "Madeira"])
+    app.config.professions = ["smith", "tailor", "lumberjack"]
+    window = _window(app)
+    resources = _resource_tab(window)
+    resources.profession.setCurrentIndex(resources.profession.findData(ALL_PROFESSIONS))
+
+    window.tab.profession.setCurrentIndex(window.tab.profession.findData("tailor"))
+
+    assert window.tab.table.shown() == {RANKED: ["Chapéu"]}
+    assert resources.profession.currentData() == ALL_PROFESSIONS  # the other tab keeps its own
+    assert resources.table.shown()[INCOMPLETE] == ["Tábua"]
+    window.reload.click()  # read again: the choices stay
+    assert window.tab.profession.currentData() == "tailor"
+    assert resources.profession.currentData() == ALL_PROFESSIONS
+
+
+def test_a_tab_no_profession_has_items_for_says_so(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    window.tabs.setCurrentIndex(1)  # neither the smith nor the tailor crafts consumables
+
+    assert window.tab.profession.count() == 0 and window.tab.table.shown() == {}
+    assert window.statusBar().currentMessage() == (
+        "None of the professions in config/config.yaml has items of this kind."
+    )
+
+
+def test_a_damaged_catalogue_shows_nothing_and_says_why(qt: QApplication, app: App) -> None:
+    path = get_game_items_path("pt")
+    path.write_text("{not json", encoding="utf-8")
+
+    window = _window(app)
+
+    assert all(page.table.shown() == {} and page.profession.count() == 0 for page in window.pages.values())
+    assert window.statusBar().currentMessage().startswith("Error in a data file")
+    assert f"File: {path}" in window.log.toPlainText()
+
+
+def test_every_item_is_on_a_tab(qt: QApplication, app: App) -> None:
+    rune = app.add_item("Runa", "runes", level=1)
+    soul = app.add_item("Pedra de alma", "souls", level=1)
+    app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Ferro": 1}}, rune: {"level": 1, "recipe": {"Ferro": 1}}})
+    app.write_recipes("tailor", {soul: {"level": 1, "recipe": {"Ferro": 1}}})
+    app.write_items("smith", {404404: {"sell_price": 5, "time_updated": ts(1)}})  # gone from the catalogue
+    window = _window(app)  # the tailor's Chapéu keeps its price
+
+    def listed(kind: str) -> set[str]:
+        page = window.pages[kind]
+        page.profession.setCurrentIndex(max(page.profession.findData(ALL_PROFESSIONS), 0))
+        page.only_craftable.setChecked(True)
+        return {name for names in page.table.shown().values() for name in names}
+
+    assert listed("equipment") == {"A", "Chapéu", "Item 404404 (not in the catalogue)"}
+    assert listed("consumables") == {"Pedra de alma"}  # a soul stone
+    assert listed("resources") == {"Runa"}  # a rune
 
 
 # ---------------------------------------------------------------- searching
 def _shown_rows(window: RankingWindow) -> dict[str, list[str]]:
     """Each group's title with its count, as shown -> the item names shown in it."""
     groups: dict[str, list[str]] = {}
-    for i in range(window.table.topLevelItemCount()):
-        header = window.table.topLevelItem(i)
+    for i in range(window.tab.table.topLevelItemCount()):
+        header = window.tab.table.topLevelItem(i)
         assert header is not None
         if header.isHidden():
             continue
@@ -792,11 +893,11 @@ def _shown_rows(window: RankingWindow) -> dict[str, list[str]]:
 def test_the_item_search_shows_only_the_names_with_the_text(qt: QApplication, app: App) -> None:
     window = _window(app)
 
-    window.item_search.setText("  a  ")  # spaces do not count
+    window.tab.item_search.setText("  a  ")  # spaces do not count
 
     assert _shown_rows(window) == {"Ranking (1 of 4)": ["[A]"]}  # E (incomplete) and F hidden: no match
 
-    window.item_search.setText("")
+    window.tab.item_search.setText("")
     assert _shown_rows(window) == {
         "Ranking (4)": ["[D]", "[A]", "[B]", "[C]"],  # best first; brackets do not match "a"
         "Incomplete calculation (not ranked) (1)": ["[E]"],
@@ -808,19 +909,19 @@ def test_the_item_search_shows_the_items_of_a_set_its_name_or_part_of_it(qt: QAp
     app.put_in_set("Conjunto do Papatudo", ["B", "C"])
     window = _window(app)
 
-    window.item_search.setText("papatudo")  # part of the set's name: neither B nor C has it in theirs
+    window.tab.item_search.setText("papatudo")  # part of the set's name: neither B nor C has it in theirs
     assert _shown_rows(window) == {"Ranking (2 of 4)": ["[B]", "[C]"]}
 
-    window.item_search.setText("CONJUNTO DO PAPATUDO")  # the whole name, case aside
+    window.tab.item_search.setText("CONJUNTO DO PAPATUDO")  # the whole name, case aside
     assert _shown_rows(window) == {"Ranking (2 of 4)": ["[B]", "[C]"]}
 
-    window.item_search.setText("a")  # items by their own name still: A, with no set
+    window.tab.item_search.setText("a")  # items by their own name still: A, with no set
     assert _shown_rows(window) == {"Ranking (3 of 4)": ["[A]", "[B]", "[C]"]}  # "conjunto do papatudo" has an a
 
-    window.item_search.setText("d")  # D by its name, B and C by their set's
+    window.tab.item_search.setText("d")  # D by its name, B and C by their set's
     assert _shown_rows(window) == {"Ranking (3 of 4)": ["[D]", "[B]", "[C]"]}
 
-    window.item_search.setText("conjunto x")
+    window.tab.item_search.setText("conjunto x")
     assert _shown_rows(window) == {}
 
 
@@ -835,7 +936,7 @@ def test_an_item_in_a_set_names_it_when_pointed_at(qt: QApplication, app: App) -
 
 def _rows(window: RankingWindow) -> list[QTreeWidgetItem]:
     """Every item's row, in every group."""
-    return _table_rows(window.table)
+    return _table_rows(window.tab.table)
 
 
 def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: App) -> None:
@@ -843,25 +944,26 @@ def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: 
         {n: {"price": 1, "time_updated": ts(1)} for n in ("Lã de Rama", "Lâmina", "Madeira", "Poção-Ácida")}
     )
     window = _window(app)
+    search = _resource_tab(window).item_search
 
-    window.resource_search.setText("LA")
+    search.setText("LA")
     assert [n for n, _ in _visible_resources(window)] == ["[Lã de Rama]", "[Lâmina]"]  # "la de rama" < "lamina"
-    window.resource_search.setText("pocao acida")
+    search.setText("pocao acida")
     assert [n for n, _ in _visible_resources(window)] == ["[Poção-Ácida]"]
 
 
 def _visible_resources(window: RankingWindow) -> list[tuple[str, str]]:
-    """The resources shown, as shown, with their prices."""
-    rows = [window.resources.topLevelItem(i) for i in range(window.resources.topLevelItemCount())]
-    return [(r.text(RESOURCE_NAME), r.text(RESOURCE_PRICE)) for r in rows if r is not None and not r.isHidden()]
+    """The rows the Resources tab shows, as shown, with their prices."""
+    rows = _table_rows(_resource_tab(window).table)
+    return [(r.text(NAME), r.text(SELL)) for r in rows if not r.isHidden()]
 
 
 def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app: App) -> None:
     window = _window(app)
-    window.item_search.setText("b")
-    window.resource_search.setText("nada")
+    window.tab.item_search.setText("b")
+    _resource_tab(window).item_search.setText("nada")
 
-    window.sort.setCurrentIndex(window.sort.findData(5))  # min(sell, cost)
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData(5))  # min(sell, cost)
     window.reload.click()
 
     assert [names for names in _shown_rows(window).values()] == [["[B]"]]
@@ -871,24 +973,24 @@ def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app:
 def test_hidden_rows_are_not_acted_on(qt: QApplication, app: App) -> None:
     window = _window(app)
     _select(window, "A")
-    assert window.table.selected_items() == [app.id("A")] and window.table.selected_item() == app.id("A")
+    assert window.tab.table.selected_items() == [app.id("A")] and window.tab.table.selected_item() == app.id("A")
 
-    window.item_search.setText("b")  # A is hidden, still selected underneath
+    window.tab.item_search.setText("b")  # A is hidden, still selected underneath
 
-    assert window.table.selected_items() == [] and window.table.selected_item() is None
-    assert not window.reread_items.isEnabled() and not window.edit_prices.isEnabled()
+    assert window.tab.table.selected_items() == [] and window.tab.table.selected_item() is None
+    assert not window.tab.reread_items.isEnabled() and not window.tab.edit_prices.isEnabled()
 
 
 # ---------------------------------------------------------------- typing prices, as in the terminal
 def _select(window: RankingWindow, name: str) -> None:
     """Select the ranking's row of ``name``."""
-    for i in range(window.table.topLevelItemCount()):
-        header = window.table.topLevelItem(i)
+    for i in range(window.tab.table.topLevelItemCount()):
+        header = window.tab.table.topLevelItem(i)
         assert header is not None
         for j in range(header.childCount()):
             row = header.child(j)
             if row is not None and row.text(0) == f"[{name}]":
-                window.table.setCurrentItem(row)
+                window.tab.table.setCurrentItem(row)
                 return
     raise AssertionError(f"{name} is not shown")
 
@@ -918,8 +1020,8 @@ def _files() -> tuple[bytes, bytes]:
 def _dialog(qt: QApplication, app: App, item: str = "E") -> PriceDialog:
     """E's dialog, open: E has no sell price, and its recipe is Ferro ×100."""
     window = _window(app)
-    assert window._data is not None
-    dialog = PriceDialog(window._data, app.id(item), game_language="pt")
+    assert window.tab.data is not None
+    dialog = PriceDialog(window.tab.data, app.id(item), game_language="pt")
     dialog.show()
     qt.processEvents()
     return dialog
@@ -1073,16 +1175,16 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
     app.write_recipes("tailor", {low: {"level": 30, "recipe": {pa: 2}}, high: {"level": 60, "recipe": {"Ferro": 2}}})
     app.write_items("tailor", {item: {"sell_price": 900, "time_updated": ts(1)} for item in (low, high)})
     window = _window(app)
-    window.profession.setCurrentIndex(1)  # tailor
+    window.tab.profession.setCurrentIndex(1)  # tailor
 
-    assert window.table.shown() == {
+    assert window.tab.table.shown() == {
         RANKED: ["Gultar (level 60)"],
         INCOMPLETE: ["Gultar (level 30)"],  # its Pá has no price yet
     }
     _select(window, "Gultar (level 30)")
-    assert window.table.selected_item() == low
-    assert window._data is not None
-    dialog = PriceDialog(window._data, low, game_language="pt")
+    assert window.tab.table.selected_item() == low
+    assert window.tab.data is not None
+    dialog = PriceDialog(window.tab.data, low, game_language="pt")
     dialog.show()
     qt.processEvents()
     assert dialog.windowTitle() == "Prices of [Gultar (level 30)]"
@@ -1100,8 +1202,8 @@ def test_items_of_one_name_are_shown_with_their_level_and_searched_by_their_name
 
 def _cell(window: RankingWindow, name: str, column: int) -> str:
     """The text of ``name``'s cell in ``column`` of the ranking."""
-    for i in range(window.table.topLevelItemCount()):
-        header = window.table.topLevelItem(i)
+    for i in range(window.tab.table.topLevelItemCount()):
+        header = window.tab.table.topLevelItem(i)
         assert header is not None
         for j in range(header.childCount()):
             row = header.child(j)
@@ -1141,7 +1243,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
 
     monkeypatch.setattr(PriceDialog, "exec", type_them)
     _select(window, "E")
-    window.edit_prices.click()
+    window.tab.edit_prices.click()
 
     assert seen[0] is False and f"(e.g. 1500 or {grouped})" in str(seen[1])  # refused, the example in the interface's
     assert seen[2:] == [True, f"current: {grouped}"]
@@ -1226,7 +1328,7 @@ def test_an_item_without_recipe_only_asks_its_sell_price(qt: QApplication, app: 
 
 def test_saving_in_the_dialog_ranks_again(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     window = _window(app)
-    assert "E" in window.table.shown()[INCOMPLETE]
+    assert "E" in window.tab.table.shown()[INCOMPLETE]
 
     def type_and_close(dialog: PriceDialog) -> int:
         dialog.fields[0].edit.setText("5000")
@@ -1235,10 +1337,10 @@ def test_saving_in_the_dialog_ranks_again(qt: QApplication, app: App, monkeypatc
 
     monkeypatch.setattr(PriceDialog, "exec", type_and_close)
     _select(window, "E")
-    window.edit_prices.click()
+    window.tab.edit_prices.click()
 
-    assert INCOMPLETE not in window.table.shown()
-    assert window.table.shown()[RANKED][0] == "E"  # profit 4800: the best
+    assert INCOMPLETE not in window.tab.table.shown()
+    assert window.tab.table.shown()[RANKED][0] == "E"  # profit 4800: the best
 
 
 def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1250,26 +1352,26 @@ def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch:
         return 0  # closed without typing
 
     monkeypatch.setattr(PriceDialog, "exec", record)
-    assert not window.edit_prices.isEnabled()
+    assert not window.tab.edit_prices.isEnabled()
 
-    header = window.table.topLevelItem(0)
+    header = window.tab.table.topLevelItem(0)
     assert header is not None
-    window.table.setCurrentItem(header)  # a group header is not an item
-    assert not window.edit_prices.isEnabled()
-    window.open_price_dialog()
+    window.tab.table.setCurrentItem(header)  # a group header is not an item
+    assert not window.tab.edit_prices.isEnabled()
+    window.open_price_dialog(window.tab)
     assert opened == []
 
     _select(window, "A")
-    assert window.edit_prices.isEnabled()
-    window.table.itemDoubleClicked.emit(window.table.currentItem(), 0)
+    assert window.tab.edit_prices.isEnabled()
+    window.tab.table.itemDoubleClicked.emit(window.tab.table.currentItem(), 0)
     assert opened == ["Prices of [A]"]
 
 
 def _select_resources(window: RankingWindow, names: list[str]) -> None:
-    """Select the resources of ``names``, in that order, as Ctrl-clicks would."""
-    rows = [window.resources.topLevelItem(i) for i in range(window.resources.topLevelItemCount())]
+    """Select the rows of ``names`` in the Resources tab, in that order, as Ctrl-clicks would."""
+    rows = _table_rows(_resource_tab(window).table)
     for name in names:
-        row = next(row for row in rows if row is not None and row.text(RESOURCE_NAME) == f"[{name}]")
+        row = next(row for row in rows if row.text(NAME) == f"[{name}]")
         row.setSelected(True)
 
 
@@ -1289,15 +1391,16 @@ def test_the_resources_selected_are_edited_in_one_form(
         return dialog.result()
 
     monkeypatch.setattr(ResourcePriceDialog, "exec", type_and_close)
-    assert not window.edit_resources.isEnabled()  # nothing selected
+    page = _resource_tab(window)
+    assert not page.edit_prices.isEnabled()  # nothing selected
 
     _select_resources(window, ["Ferro", "Couro"])
-    assert window.edit_resources.isEnabled()
-    window.edit_resources.click()
+    assert page.edit_prices.isEnabled()
+    page.edit_prices.click()
 
     assert opened == [("Buy prices of 2 resources", ["Couro", "Ferro"])]  # as the table lists them
     assert (_resources()["Couro"]["price"], _resources()["Ferro"]["price"]) == (30, 2)
-    assert window.resources.shown()[:2] == [("Couro", "30"), ("Ferro", "2")]  # shown again
+    assert _bought(window)[:2] == [("Couro", "30"), ("Ferro", "2")]  # shown again
     assert _cost(window, "A") == 800  # and the items ranked again with the new price
 
 
@@ -1311,23 +1414,23 @@ def test_a_double_click_edits_that_resource(qt: QApplication, app: App, monkeypa
         return 0  # closed without typing: nothing shown again
 
     monkeypatch.setattr(ResourcePriceDialog, "exec", record)
-    row = window.resources.topLevelItem(2)  # Lã
-    assert row is not None
-    window.resources.setCurrentItem(row)
-    window.resources.itemDoubleClicked.emit(row, RESOURCE_NAME)
+    page = _resource_tab(window)
+    row = _table_rows(page.table)[2]  # Lã
+    page.table.setCurrentItem(row)
+    page.table.itemDoubleClicked.emit(row, NAME)
     assert opened == ["Buy price of [Lã]"]
 
-    window.resource_search.setText("madeira")  # Lã hidden: neither the button nor a double-click acts on it
-    assert not window.edit_resources.isEnabled()
-    window.open_resource_dialog()
+    page.item_search.setText("madeira")  # Lã hidden: neither the button nor a double-click acts on it
+    assert not page.edit_prices.isEnabled()
+    window.open_price_dialog(page)
     assert opened == ["Buy price of [Lã]"]
 
 
 def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App, copied: list[str]) -> None:
     app.write_resources(RESOURCES)
     window = _window(app)
-    assert window._data is not None
-    dialog = ResourcePriceDialog(window._data, [app.id("Couro"), app.id("Lã")], game_language="pt")
+    assert window.tab.data is not None
+    dialog = ResourcePriceDialog(window.tab.data, [app.id("Couro"), app.id("Lã")], game_language="pt")
     dialog.show()
     qt.processEvents()
     couro, la = dialog.fields
@@ -1346,8 +1449,8 @@ def test_many_resources_scroll_in_the_form(qt: QApplication, app: App) -> None:
     names = [f"Recurso {i:02}" for i in range(60)]
     app.write_resources({name: {} for name in names})
     window = _window(app)
-    assert window._data is not None
-    dialog = ResourcePriceDialog(window._data, [app.id(name) for name in names], game_language="pt")
+    assert window.tab.data is not None
+    dialog = ResourcePriceDialog(window.tab.data, [app.id(name) for name in names], game_language="pt")
     dialog.show()
     qt.processEvents()
     scroll, prices = dialog._scroll, dialog._prices
@@ -1394,7 +1497,7 @@ def test_old_recipes_are_downloaded_with_the_window_locked_and_empty(qt: QApplic
     def download() -> None:
         # Nothing is ranked or typed while the recipes are replaced, and a download is not stopped
         seen["locked"] = not (window.server.isEnabled() or window.update_prices.isEnabled() or window.stop.isEnabled())
-        seen["shown"] = window.table.shown()
+        seen["shown"] = window.tab.table.shown()
         app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Ferro": 100}}})
 
     window = _starting_window(app, download)
@@ -1491,7 +1594,7 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
         "Error in a data file. The data was not loaded, and the file below was not changed.",
     ]
     assert window.statusBar().currentMessage().startswith("Error in a data file")
-    assert window.table.shown() == {} and window.server.isEnabled()
+    assert window.tab.table.shown() == {RANKED: ["Chapéu"]} and window.server.isEnabled()  # the tailor's
 
 
 # ---- the game's language, as the terminal's "Idioma do jogo"
@@ -1589,24 +1692,27 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 ) -> None:
     app.write_config()
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
-    window.item_search.setText("a")
+    window.tab.item_search.setText("a")
     before = _window_rows(window)
 
     _choose_interface_language(window, "Português")
 
     assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
-    assert window.reload.text() == "Recarregar" and window.tabs.tabText(0) == "Itens"
+    assert window.reload.text() == "Recarregar" and window.tabs.tabText(0) == "Equipamentos"
     assert window.interface_language_label.text() == "Idioma do programa"
-    assert window.table.headerItem().text(LEVEL) == "Nível" and window.resources.headerItem().text(1) == "Nível"
-    assert list(window.table.shown())[0] == "Classificação"  # the groups too
-    group = window.table.topLevelItem(0)
+    assert (
+        window.tab.table.headerItem().text(LEVEL) == "Nível"
+        and _resource_tab(window).table.headerItem().text(1) == "Nível"
+    )
+    assert list(window.tab.table.shown())[0] == "Classificação"  # the groups too
+    group = window.tab.table.topLevelItem(0)
     assert group is not None and group.text(NAME) == "Classificação (1 de 4)"  # with the search kept
-    assert window.profession.currentText() == "Ferreiro"
-    assert window.sort.itemText(window.sort.findData(6)) == "Custo de Craft/XP"
-    assert window.edit_prices.text() == "Editar preços…"
+    assert window.tab.profession.currentText() == "Ferreiro"
+    assert window.tab.sort.itemText(window.tab.sort.findData(6)) == "Custo de Craft/XP"
+    assert window.tab.edit_prices.text() == "Editar preços…"
     assert window.statusBar().currentMessage() == "Idioma do programa: Português."
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Sim"  # Qt's own buttons too
-    assert window.item_search.text() == "a"  # what the player chose stays
+    assert window.tab.item_search.text() == "a"  # what the player chose stays
     assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
     assert saved_interface_language() == "pt" and load_config().interface_language == "pt"
 
@@ -1626,7 +1732,7 @@ def test_a_window_opened_in_another_language_shows_it(
     window = _window(app)
 
     assert window.interface_language.currentText() == "English" and window.reload.text() == "Reload"
-    assert window.resources.levels()[0] == "unknown"
+    assert _resource_tab(window).table.bought_shown()[0][1] == "unknown"
 
 
 def test_an_interface_language_that_cannot_be_saved_is_still_shown_but_said(
@@ -1656,7 +1762,7 @@ def test_a_longer_profession_name_still_fits_after_a_language_change(
     _choose_interface_language(window, "Français")
     qt.processEvents()
 
-    box = window.profession
+    box = window.tab.profession
     assert box.currentText() == "Forgeron au nom bien plus long"
     assert box.width() > box.fontMetrics().horizontalAdvance(box.currentText())
     window.close()
@@ -1822,7 +1928,6 @@ def _untranslated_widgets(root: QWidget) -> list[str]:
 def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
     window = _window(app)
-    window.every_resource.setChecked(True)
     window.show_prices()
 
     assert _untranslated_widgets(window) == []
@@ -1832,11 +1937,11 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
     assert window.statusBar().currentMessage().startswith(OPEN)
     assert window.progress.format().startswith(OPEN)
     assert window.log.placeholderText().startswith(OPEN)
-    assert window._data is not None
+    assert window.tab.data is not None
     dialogs: list[QWidget] = [
-        PriceDialog(window._data, app.id("E"), game_language="pt"),
-        ResourcePriceDialog(window._data, [app.id("Ferro")], game_language="pt"),
-        ResourcePriceDialog(window._data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
+        PriceDialog(window.tab.data, app.id("E"), game_language="pt"),
+        ResourcePriceDialog(window.tab.data, [app.id("Ferro")], game_language="pt"),
+        ResourcePriceDialog(window.tab.data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
         PriceListDialog("Sell price", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
         SettingsDialog(app.config, GameItems.load("pt")),
     ]
@@ -1890,7 +1995,7 @@ def test_a_recipe_update_asked_for_runs_as_at_start(qt: QApplication, app: App) 
     window.recipes_action.trigger()
 
     # Locked and empty meanwhile, the settings too
-    assert window.updating_recipes and window.table.shown() == {}
+    assert window.updating_recipes and window.tab.table.shown() == {}
     assert not (window.server.isEnabled() or window.thresholds_action.isEnabled() or window.recipes_action.isEnabled())
     pending.pop()()
     assert window.log.toPlainText() == "Updating the recipes from the API…\nRecipes updated from the API."
