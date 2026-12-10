@@ -9,7 +9,8 @@ click lands where it is.
 
 The pointer is an absolute device (like a virtual machine's tablet) whose range
 is the screen in pixels; the compositor maps it to the screen. The keyboard is a
-standard keyboard device. Only the calls ``app/services/auto.py`` makes are provided.
+standard keyboard device; its keys are positions, so letters are looked up in the active layout
+(``app/services/keyboard_layout.py``). Only the calls ``app/services/auto.py`` makes are provided.
 
 Access to ``/dev/uinput`` is needed: Fedora grants it to the user at the seat.
 """
@@ -22,6 +23,7 @@ from contextlib import contextmanager
 from typing import Any, Protocol
 
 from ..models.i18n import _
+from . import keyboard_layout
 
 DEVICE_NAME = "Dofus Profits"
 SETTLE_SECONDS = 2.0  # time for the compositor to pick up new devices (1 s lost the first click once)
@@ -32,7 +34,7 @@ EV_SYN, EV_KEY, EV_ABS = 0x00, 0x01, 0x03
 SYN_REPORT = 0
 ABS_X, ABS_Y = 0x00, 0x01
 BTN_LEFT, BTN_RIGHT, BTN_MIDDLE = 0x110, 0x111, 0x112
-KEY_ESC, KEY_LEFTCTRL, KEY_A, KEY_V = 1, 29, 30, 47
+KEY_ESC, KEY_LEFTCTRL, KEY_A, KEY_V = 1, 29, 30, 47  # A and V: their QWERTY positions
 
 
 def uinput_missing() -> str:
@@ -62,12 +64,17 @@ def problem() -> str | None:
     return None
 
 
-def _key_code(key: object) -> int:
-    """pynput's names for the keys auto.py uses -> Linux key codes."""
+def _key_code(key: object, letter_code: Callable[[str], int | None]) -> int:
+    """pynput's names for the keys auto.py uses -> Linux key codes. Letters are where ``letter_code``
+    says the active layout has them, or at their QWERTY positions when it cannot tell."""
     name = key if isinstance(key, str) else getattr(key, "name", None)
     codes = {"a": KEY_A, "v": KEY_V, "esc": KEY_ESC, "ctrl": KEY_LEFTCTRL, "ctrl_l": KEY_LEFTCTRL}
     if name not in codes:
         raise ValueError(f"key not supported by the virtual keyboard: {key!r}")
+    if len(name) == 1:
+        found = letter_code(name)
+        if found is not None:
+            return found
     return codes[name]
 
 
@@ -132,19 +139,29 @@ class Mouse:
 
 
 class Keyboard:
-    """The subset of pynput's keyboard Controller used by auto.py."""
+    """The subset of pynput's keyboard Controller used by auto.py.
 
-    def __init__(self, device: Device) -> None:
+    ``letter_code`` gives the key code of a letter on the active layout (None when unknown).
+    """
+
+    def __init__(self, device: Device, letter_code: Callable[[str], int | None] = lambda letter: None) -> None:
         self._device = device
+        self._letter_code = letter_code
+        self._held: dict[object, int] = {}  # so the key released is the one pressed, even if the layout changed
 
     def press(self, key: object) -> None:
         """Press ``key`` (a pynput key or a character)."""
-        self._device.write(EV_KEY, _key_code(key), 1)
+        code = _key_code(key, self._letter_code)
+        self._held[key] = code
+        self._device.write(EV_KEY, code, 1)
         self._device.syn()
 
     def release(self, key: object) -> None:
         """Release ``key``."""
-        self._device.write(EV_KEY, _key_code(key), 0)
+        code = self._held.pop(key, None)
+        if code is None:
+            code = _key_code(key, self._letter_code)
+        self._device.write(EV_KEY, code, 0)
         self._device.syn()
 
     @contextmanager
@@ -203,4 +220,4 @@ def create(
     atexit.register(pointer.close)
     atexit.register(keyboard.close)
     time.sleep(SETTLE_SECONDS)
-    return Mouse(pointer, start, where), Keyboard(keyboard)
+    return Mouse(pointer, start, where), Keyboard(keyboard, keyboard_layout.key_code)
