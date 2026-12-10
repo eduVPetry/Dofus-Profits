@@ -727,7 +727,7 @@ msgid "Profit"
 msgstr ""
 
 #: app/models/ranking.py
-msgid "Profit*XP"
+msgid "Profit/XP"
 msgstr ""
 
 #: app/views/render.py

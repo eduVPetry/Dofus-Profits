@@ -401,7 +401,7 @@ def test_another_box_entry_or_a_header_starts_best_on_top(shown_window: RankingW
     assert [window.sort.itemText(i) for i in range(window.sort.count())] == [
         "min(Sell price, Craft cost)",
         "Craft cost/XP",
-        "Profit*XP",
+        "Profit/XP",
     ]
 
     _pick(window, 6)  # turned around again

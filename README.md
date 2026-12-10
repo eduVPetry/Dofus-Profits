@@ -68,7 +68,7 @@ At start, the recipes are updated from the API (at most once every `api_update_h
 | Option | What it does |
 |---|---|
 | 1. Update prices and work out profits | Choose items (by name or by level range); the prices that are out of date are read, then cost, profit and ROI are shown |
-| 2. See the item ranking | Lists a profession's items, sorted by profit, level, ROI, cost, min(sell, cost), cost/XP or profit×XP |
+| 2. See the item ranking | Lists a profession's items, sorted by profit, level, ROI, cost, min(sell, cost), cost/XP or profit/XP |
 | 3. See resource prices | Lists the resources, in alphabetical order (ignoring case and accents) or by price |
 | 4. Reread item sell prices | **Manual correction**: reads the given items' prices again, even recent ones |
 | 5. Reread resource buy prices | Reads the given resources' prices again, even recent ones |
@@ -103,7 +103,7 @@ The entry starts the window with the Python that ran the script, from the reposi
 
 The server (with **+** and **−** to add a server or remove the one chosen, as in the terminal's option 6), **Game language**, **Program language** (as in the terminal: every text of the window changes at once) and **Reload** are at the top; below are two tabs. Both show item and resource names in brackets, `[Caracape]`, as the terminal does.
 
-**Items** shows the **option 2 ranking**. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Sell price, Craft cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit×XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups, as in the terminal.
+**Items** shows the **option 2 ranking**. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Sell price, Craft cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit/XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups, as in the terminal.
 
 **Resources** shows the server's resource buy prices, like **option 3**. Click the **Resource** title for alphabetical order, **Level** to sort from the highest level, as in the Items tab, or **Buy price** to sort from the cheapest; another click on the same column reverses the order. Alphabetical order ignores case, accents and punctuation, like the search, and the Item column sorts the same way. Resources with an unknown level or price are always last; resources of the same level or price are in alphabetical order. **Every resource** also lists every ingredient of every profession's recipes that has no price yet.
 
@@ -331,7 +331,7 @@ Dofus-Profits/
 │   ├── models/              # Data and rules, with no screen or game; imports no other package
 │   │   ├── pricing.py       # Price rules: sale tax, unknown prices, an item's valuation
 │   │   ├── numbers.py       # Numbers as each language writes them, shown and typed
-│   │   ├── ranking.py       # Option 2's sorts (XP tables)
+│   │   ├── ranking.py       # Option 2's sorts (XP formula)
 │   │   ├── names.py         # Names compared ignoring case, accents and punctuation (search and order)
 │   │   ├── languages.py     # The game languages, and the default
 │   │   ├── i18n.py          # The program's language: _() and the translations
