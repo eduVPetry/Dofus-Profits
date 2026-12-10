@@ -72,7 +72,8 @@ from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, Re
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.texts import missing_inputs
-from app.views.window import RankingWindow, lock_single_window, program_icon
+from app.views.window import RankingWindow, program_icon
+from app.views.window_lock import lock_single_window
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Ranking",
@@ -543,7 +544,7 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
     lines = window.log.toPlainText().splitlines()
     assert lines[0] == "Error in a data file. The data was not loaded, and the file below was not changed."
     assert lines[1] == f"File: {path}" and lines[2].startswith("Problem: ")
-    assert lines[3] == "Fix the file or restore it from a backup (scripts/backup_data.py)."
+    assert lines[3] == "Fix the file or restore it from a backup (scripts/restore_data.py)."
     assert path.read_text(encoding="utf-8") == "{not json"
 
 
@@ -1521,7 +1522,7 @@ def test_a_state_file_that_cannot_be_written_is_explained(
         "Error in a data file. The recipe update was interrupted, and the file below was not changed.",
         f"File: {Path('config/state.yaml')}",
         "Problem: disco cheio",
-        "Fix the file or restore it from a backup (scripts/backup_data.py).",
+        "Fix the file or restore it from a backup (scripts/restore_data.py).",
     ]
     assert _cost(window, "A") == 400 and window.server.isEnabled()
 

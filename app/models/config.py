@@ -403,7 +403,8 @@ def save_state(config: Config) -> None:
     yaml.default_flow_style = False
     stream = StringIO()
     stream.write(
-        "# State written by the program (not tracked in git). It can be deleted safely: the defaults come back.\n"
+        "# Written by the program (not tracked in git). It holds the choices you made in the window:\n"
+        "# deleting it loses them, and the defaults come back.\n"
     )
     state: dict[str, Any] = {
         "last_api_update": config.last_api_update.isoformat() if config.last_api_update else None,

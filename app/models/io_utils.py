@@ -47,7 +47,7 @@ def data_file_error_text(error: DataFileError, stopped: str) -> str:
         "Error in a data file. {0}, and the file below was not changed.\n"
         "File: {1}\n"
         "Problem: {2}\n"
-        "Fix the file or restore it from a backup (scripts/backup_data.py)."
+        "Fix the file or restore it from a backup (scripts/restore_data.py)."
     ).format(stopped, error.path, error.detail)
 
 
@@ -100,7 +100,12 @@ def _fsync_directory(directory: Path) -> None:
 
 
 def atomic_write_text(path: Path, text: str) -> None:
-    """Atomically replace ``path`` with ``text`` (UTF-8).
+    """Atomically replace ``path`` with ``text`` (UTF-8), as ``atomic_write`` does."""
+    atomic_write(path, text)
+
+
+def atomic_write(path: Path, content: str | bytes) -> None:
+    """Atomically replace ``path`` with ``content``: text in UTF-8, or bytes exactly as given.
 
     Raises ``DataFileWriteError`` on failure; the previous content of ``path`` is never truncated.
     """
@@ -109,8 +114,9 @@ def atomic_write_text(path: Path, text: str) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
+        with os.fdopen(fd, "wb") as f:
+            # Text gets the system's line ends, as a file opened for text would
+            f.write(content if isinstance(content, bytes) else content.replace("\n", os.linesep).encode("utf-8"))
             f.flush()
             os.fsync(f.fileno())
         # mkstemp creates the file with mode 0600; keep the permissions users expect.

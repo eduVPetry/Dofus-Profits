@@ -50,6 +50,7 @@ SOURCES = (
     REPO_ROOT / "app",
     REPO_ROOT / "window.py",
     REPO_ROOT / "scripts" / "backup_data.py",
+    REPO_ROOT / "scripts" / "restore_data.py",
     REPO_ROOT / "scripts" / "install_desktop_entry.py",
 )
 # Comments for translators, put just before the text: "# TRANSLATORS: ..."
