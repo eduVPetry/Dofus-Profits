@@ -4,7 +4,7 @@ old, and what is recorded after a download or a failed one."""
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -165,6 +165,12 @@ def test_a_failed_download_lets_a_request_try_again_only_after_a_while(app: App)
 
 def test_a_clock_set_back_never_makes_the_wait_longer_than_the_cooldown(app: App) -> None:
     app.clock.advance(hours=-100)
+
+    assert recipes_update_wait(app.config) == timedelta(hours=API_COOLDOWN_HOURS)
+
+
+def test_a_download_dated_in_the_last_year_there_is_waits_the_cooldown(app: App) -> None:
+    app.config.last_api_update = datetime.max  # as edited by hand: adding to it would overflow
 
     assert recipes_update_wait(app.config) == timedelta(hours=API_COOLDOWN_HOURS)
 
