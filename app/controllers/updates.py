@@ -244,7 +244,7 @@ def _notification(
     """What the player needs to know, away from the computer, once a market of the price update is read:
     what was read, whether the program now waits for them and for what, and, at the end, the best items."""
     name = profession_label(data.name)
-    profession = name.capitalize()
+    profession = name[:1].upper() + name[1:]  # not capitalize(): it would lower German nouns ("alle Berufe")
     scope = _(", levels {first}-{last}").format(first=levels[0], last=levels[1]) if levels is not None else ""
     read, cached, not_found, suspicious = (
         len(report.read),
