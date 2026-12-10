@@ -111,7 +111,7 @@ The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item
 
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
-A damaged data file is explained below the table: the file, the problem and how to restore it from a backup. The file is not changed, and the window stays open: the other professions are still shown, and you can choose another server.
+A damaged data file is explained below the table: the file, the problem and how to restore it from a backup ([Backup](#backup)). The file is not changed, and the window stays open: the other professions are still shown, and you can choose another server.
 
 ---
 
@@ -187,7 +187,7 @@ The files are in `config/`:
 |---|---|---|
 | `config.yaml` | Servers (the list you start with), professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
 | `local.yaml` | Your personal settings: the ntfy topic for notifications | No (`.gitignore`) |
-| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used) | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
@@ -241,13 +241,22 @@ python scripts/backup_data.py --help              # how to run it
 
 The backup speaks the program language you chose. It copies the prices, recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
 
+To put a backup back, close the window and give the backup's folder:
+
+```bash
+python scripts/restore_data.py ~/DofusProfits-backups/<date-time>                      # everything
+python scripts/restore_data.py ~/DofusProfits-backups/<date-time> config/state.yaml    # only this file (or folder)
+```
+
+Every file of the backup is checked before anything is changed, and your current data is first copied to `~/DofusProfits-backups/<date-time>-before-restore`. Files that the backup does not have are left as they are. A backup made before the prices were kept by item id cannot be restored.
+
 ---
 
 ## 🩺 Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
-| "Error in a data file" at start | A JSON or YAML file is corrupt or has an unexpected format. The message shows the file and the problem. Fix the file or restore it from a backup; the program does not change it |
+| "Error in a data file" at start | A JSON or YAML file is corrupt or has an unexpected format. The message shows the file and the problem. Fix the file or [restore it from a backup](#backup); the program does not change it |
 | "the recipes could not be updated from the API" | No internet, or the API is down. The local data is used; the program tries again at the next start |
 | "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
 | "the Dofus window did not get the focus" | You did not click the game within 30 s |
@@ -291,7 +300,7 @@ python scripts/check_stubs.py  # typings/ vs. the installed libraries
 pre-commit install     # ruff, mypy, deptry, stub check before each commit; pytest before each push
 ```
 
-The tests never touch real data: each test runs in a temporary folder (`DOFUS_PROFITS_DATA`), and the run fails if any real file was changed.
+The tests never touch real data: the data folder (`DOFUS_PROFITS_DATA`) is a temporary one from the moment they load, each test has its own, and the run fails if any real file was changed.
 
 **Game captures as tests.** Reading an item (`app/services/auto.py`) is tested with a fake screen, mouse, keyboard and clock. To replay a real reading, copy the `.png` and `.txt` pair saved by `DOFUS_PROFITS_OCR_DEBUG` to the folder of its market: `screenshots/replay/equipment/`, `screenshots/replay/resources/`, `screenshots/replay/consumables/`, `screenshots/replay/runes/` or `screenshots/replay/souls/`. `pytest` then runs the whole reading again on the capture, with Tesseract, and checks that it reads what the `.txt` recorded. The `screenshots/` folder is not tracked: the captures show the chat and the character's name.
 
@@ -312,7 +321,7 @@ Dofus-Profits/
 │   │   ├── dofus_types.py   # The format of the saved records
 │   │   ├── game_items.py    # The game's catalogue by item id: name, market, level; how each item is shown
 │   │   ├── game_recipes.py  # Every profession's recipes by item id, and their ingredients
-│   │   ├── backup.py        # Backups of the data, each file checked
+│   │   ├── backup.py        # Backups of the data and restoring them, each file checked
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
 │   │   ├── servers.py       # What makes a server's name, and how it is shown
 │   │   ├── io_utils.py      # Safe reading and writing of JSON
@@ -341,6 +350,7 @@ Dofus-Profits/
 │   ├── locale/              # The translations of the program's texts (.po, compiled to .mo)
 │   └── views/               # The window; imports any of them
 │       ├── window.py        # The window (PySide6)
+│       ├── window_lock.py   # The lock that says the window is open
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
 │       ├── ranking_table.py # The window's ranking table
 │       ├── price_dialogs.py # Dialogs for typing prices
@@ -352,7 +362,7 @@ Dofus-Profits/
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
-├── scripts/             # backup_data.py (backs up the data), install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
+├── scripts/             # backup_data.py (backs up the data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template
