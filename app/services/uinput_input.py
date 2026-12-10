@@ -194,13 +194,22 @@ def write_only(uinput: type[Any]) -> type[Any]:
     return WriteOnlyUInput
 
 
+_devices: list[Any] = []  # the virtual devices in use
+
+
+def _close_devices() -> None:
+    """Remove the virtual devices in use."""
+    while _devices:
+        _devices.pop().close()
+
+
 def create(
     width: int,
     height: int,
     start: Callable[[], tuple[int, int]],
     where: Callable[[], tuple[int, int] | None],
 ) -> tuple[Mouse, Keyboard]:  # pragma: no cover
-    """Create the two virtual devices (needs /dev/uinput; exercised in the game, not in tests)."""
+    """Create the two virtual devices, in place of any made for an earlier screen size (needs /dev/uinput; exercised in the game, not in tests)."""
     import evdev  # Linux only (installed there with pynput, which needs it too)
 
     # Absolute axes take (code, AbsInfo) pairs, as evdev documents; its annotation says int only
@@ -211,13 +220,15 @@ def create(
             (ABS_Y, evdev.AbsInfo(value=0, min=0, max=height - 1, fuzz=0, flat=0, resolution=0)),
         ],
     }
+    _close_devices()
     uinput = write_only(evdev.UInput)
     pointer = uinput(capabilities, name=f"{DEVICE_NAME} mouse")
     keyboard = uinput(name=f"{DEVICE_NAME} keyboard")  # default: a full keyboard
+    _devices.extend((pointer, keyboard))
     import atexit
     import time
 
-    atexit.register(pointer.close)
-    atexit.register(keyboard.close)
+    atexit.unregister(_close_devices)  # registered once, however many times devices are made
+    atexit.register(_close_devices)
     time.sleep(SETTLE_SECONDS)
     return Mouse(pointer, start, where), Keyboard(keyboard, keyboard_layout.key_code)

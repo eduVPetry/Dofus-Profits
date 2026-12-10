@@ -204,6 +204,19 @@ def test_on_other_wayland_desktops_nothing_is_sent(
         Session(backend, say=lambda text: None).start(_refuse)
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
+def test_each_session_checks_the_screen_size(
+    gnome: tuple[desktop.DesktopBackend, list[Window | None]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backend, reports = gnome
+    reports[:] = [NO_X_WINDOW]
+    asked: list[bool] = []
+    monkeypatch.setattr(auto, "refresh_screen_size", lambda: asked.append(True))
+
+    assert backend.problems() == []
+    assert asked == [True]
+
+
 # ---------------------------------------------------------------- the jeepney connection, with real jeepney messages
 class FakeConnection:
     """jeepney's blocking connection, without a bus."""

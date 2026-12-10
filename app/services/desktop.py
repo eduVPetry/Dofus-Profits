@@ -71,6 +71,7 @@ class DesktopBackend:
             )
         else:
             try:
+                auto.refresh_screen_size()
                 gui = auto._get_gui()
                 gui.screenshot(bbox=(0, 0, 1, 1))
             except Exception as exc:  # any backend failure means "unavailable", never a crash

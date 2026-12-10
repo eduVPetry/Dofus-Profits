@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import unicodedata
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -140,7 +141,7 @@ def _get_gui() -> _Gui:
     """The mouse, keyboard and screen capture, imported on first use (they need a desktop)."""
     global _gui
     if _gui is None:  # pragma: no cover - needs a desktop session; tests set _gui to fakes (tests/test_auto.py)
-        # Importing pyautogui makes the process DPI-aware on Windows, so mouse
+        # On Windows, importing pyautogui (``_screen_size``) makes the process DPI-aware, so mouse
         # coordinates and screenshots are both in physical pixels (this happens
         # at import, before any capture).
         # Screenshots come from Pillow directly: pyautogui's own screenshot needs
@@ -148,13 +149,13 @@ def _get_gui() -> _Gui:
         # screen through X (XWayland included); on Windows it is the call
         # pyautogui makes anyway.
         from PIL.ImageGrab import grab
-        from pyautogui import size
+
+        width, height = _screen_size()  # first: see above
         from pynput.keyboard import Controller as KeyboardController
         from pynput.keyboard import Key
         from pynput.mouse import Button
         from pynput.mouse import Controller as MouseController
 
-        width, height = size()
         mouse: Mouse = MouseController()
         keyboard: Keyboard = KeyboardController()
         if wayland_session():
@@ -177,6 +178,34 @@ def _get_gui() -> _Gui:
             screen_height=height,
         )
     return _gui
+
+
+def _screen_size() -> tuple[int, int]:  # pragma: no cover - needs a desktop session
+    """The screen's width and height now, in the mouse's coordinates."""
+    if sys.platform.startswith("linux"):
+        # A new connection each time: X tells the size as a connection opens, and pyautogui keeps
+        # the one it opened first, so its answer never changes
+        from Xlib.display import Display
+
+        display = Display()
+        try:
+            screen = display.screen()
+            return int(screen.width_in_pixels), int(screen.height_in_pixels)
+        finally:
+            display.close()
+    else:
+        from pyautogui import size
+
+        width, height = size()
+        return int(width), int(height)
+
+
+def refresh_screen_size() -> None:
+    """Called as a session starts: when the resolution changed, the handles are made again at their next use
+    (under Wayland, the virtual mouse covers the screen size it was created with)."""
+    global _gui
+    if _gui is not None and _screen_size() != (_gui.screen_width, _gui.screen_height):
+        _gui = None
 
 
 def capture_screen() -> Img:

@@ -406,6 +406,25 @@ def test_clicks_follow_the_screen_scale(monkeypatch: pytest.MonkeyPatch) -> None
     assert _inside(search, SEARCH_BOX, scale=0.5) and _inside(result, FIRST_RESULT, scale=0.5)
 
 
+@pytest.mark.parametrize(("size", "kept"), [((1600, 1000), True), ((1920, 1080), False)], ids=["same", "changed"])
+def test_a_new_screen_size_is_used_from_the_next_session(
+    monkeypatch: pytest.MonkeyPatch, size: tuple[int, int], kept: bool
+) -> None:
+    Rig(monkeypatch, screen_size=(1600, 1000))
+    before = auto._gui
+    monkeypatch.setattr(auto, "_screen_size", lambda: size)
+
+    auto.refresh_screen_size()
+
+    assert auto._gui is (before if kept else None)  # None: made again, with the new size, at its next use
+
+
+def test_the_screen_size_is_not_asked_before_the_first_use(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(auto, "_gui", None)
+    monkeypatch.setattr(auto, "_screen_size", lambda: pytest.fail("the desktop must not be asked"))
+    auto.refresh_screen_size()
+
+
 # ---------------------------------------------------------------- the item window
 def test_another_item_opened(monkeypatch: pytest.MonkeyPatch) -> None:
     rig = Rig(monkeypatch)
