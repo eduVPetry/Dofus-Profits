@@ -1349,8 +1349,8 @@ msgid "souls"
 msgstr "almas"
 
 #: app/views/texts.py
-msgid "suspicious reading (a one-digit price not confirmed by another lot)"
-msgstr "leitura suspeita (preço de um dígito sem confirmação de outro lote)"
+msgid "suspicious reading (the price is too low or inconsistent to trust)"
+msgstr "leitura suspeita (preço baixo demais ou incoerente para ser confiável)"
 
 #: app/models/professions.py
 msgid "tailor"

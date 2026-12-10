@@ -414,7 +414,7 @@ def test_a_suspicious_reading_is_said_and_not_stored(app: App, qt: QApplication)
 
     window.update_prices.click()
 
-    assert "[1/2] Sell price of [Espada]: suspicious reading (a one-digit price not confirmed by another lot)" in _log(
+    assert "[1/2] Sell price of [Espada]: suspicious reading (the price is too low or inconsistent to trust)" in _log(
         window
     )
     assert "sell_price" not in app.items("smith")["Espada"]

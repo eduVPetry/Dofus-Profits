@@ -12,8 +12,14 @@ one of three explicit outcomes, so a failure is never confused with a price:
 Resources and consumables are sold in lots of 1, 10, 100 and 1000. The price is
 the cheapest unit price across the lots. A unit price below 10 is accepted only
 when another lot's unit price is also below 10: OCR sometimes loses digits, and one
-reading alone cannot tell a real 7 from a misread 7.000. Equipment is sold one at a
-time, with no other lot to check against; a single-digit price is treated as an OCR failure.
+reading alone cannot tell a real 7 from a misread 7.000. Above that, the cheapest lot is
+refused when it is far below the next one, or when a lot size was read twice. Equipment is
+sold one at a time, with no other lot to check against; a single-digit price is treated as
+an OCR failure.
+
+Last, ``checked_against_saved`` refuses a price far below the one saved before: the only
+check for equipment, and for a resource of which one lot was read. Only a fall counts: lost
+digits make a price lower, and a rise is how a wrong saved price is corrected by reading again.
 
 Before any price is used, the item window's title must be the name that was
 searched for: the market's first result can be another item
@@ -33,6 +39,10 @@ from ..models.names import normalize_name
 
 LOT_SIZES = (1, 10, 100, 1000)
 SINGLE_DIGIT_LIMIT = 10  # unit prices below this need a second lot to back them up
+# The cheapest lot this many times cheaper than the next one is a misreading. A lot of 10 read as 100
+# makes it about 10 times cheaper; the lots of the captured markets differ by less than 3 times
+LOT_GAP = 5
+SAVED_GAP = 10  # a price this many times below the saved one is a misreading
 
 # Thousands are grouped with dots ("17.500"). OCR may see a dot as a comma, and
 # may add spaces; it may also drop the dots ("17500"), which is still unambiguous.
@@ -116,9 +126,21 @@ def lots_reading(lots: Sequence[Lot]) -> Reading:
     low = [lot for lot in lots if lot.unit_price < SINGLE_DIGIT_LIMIT]
     if len(low) == 1:  # a single-digit unit price that no other lot backs up
         return SUSPICIOUS
-    cheapest = min(lot.unit_price for lot in lots)
+    if len({lot.size for lot in lots}) < len(lots):  # the market shows each size once: one was misread
+        return SUSPICIOUS
+    cheapest, *others = sorted(lot.unit_price for lot in lots)
+    # Two single-digit prices already back each other up, and between them a few kamas are a big gap
+    if others and others[0] >= SINGLE_DIGIT_LIMIT and cheapest * LOT_GAP <= others[0]:
+        return SUSPICIOUS
     # A unit price under 1 kama (a large lot sold very cheaply) still costs something
     return price(max(1, round(cheapest)))
+
+
+def checked_against_saved(reading: Reading, saved: int | None) -> Reading:
+    """``reading``, or ``SUSPICIOUS`` when its price is far below the one ``saved`` before (None: none was)."""
+    if reading.price is not None and saved is not None and reading.price * SAVED_GAP <= saved:
+        return SUSPICIOUS
+    return reading
 
 
 def title_matches(searched: str, title: str) -> bool:

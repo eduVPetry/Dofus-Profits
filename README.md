@@ -126,6 +126,7 @@ A damaged data file is explained below the table: the file, the problem and how 
   - Items with no known level are in an "Unknown level" group, outside the level filters and sorts.
 - **A failed reading (OCR)** is never saved and never replaces a saved price.
 - **A price under 10 kamas per unit** (resources, consumables, runes and soul stones): OCR sometimes loses digits ("7.000" read as "7"), so such a price is only accepted if **another lot also gives less than 10 per unit** (a real 6 comes with a ×10 lot near 60). Without that confirmation the reading is **suspicious**: it is not saved, it is not asked for by hand, and the item's calculation is **incomplete** (out of the rankings) until a trusted reading or a typed price. The old price stays in the file but is not used. Under 1 kama per unit, the price counts as 1.
+- **Other suspicious readings**, treated the same way: the cheapest lot is at least **5 times cheaper** per unit than the next one (unless both are under 10), a lot size is read twice, or the price is at least **10 times below the saved one**. If such a price is real, type it.
 - **Equipment:** the first listing (the cheapest) is used. A one-digit price is treated as a failed reading.
 - **The XP sorts (cost/XP and profit/XP)** only consider items up to 24 levels below your level in the profession.
 
@@ -251,7 +252,7 @@ The backup speaks the program language you chose. It copies the prices, recipes,
 | "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
 | "the Dofus window did not get the focus" | You did not click the game within 30 s |
 | An item with "incomplete calculation" | A price or the recipe is missing. The **Missing** column says which; use **Update prices…**, **Reread selected prices** or **Edit prices…** |
-| "suspicious reading" | A one-digit price that no other lot confirms. Check it in the game. If the price is right and there is only one lot, put the item on the blacklist, or read it again when there are more lots |
+| "suspicious reading" | The price is too low or inconsistent to trust: a one-digit price that no other lot confirms, lots that disagree, or a price at least 10 times below the saved one. Check it in the game, and if it is right, type it with **Edit prices…**. If it keeps happening because the item has only one lot, put it on the blacklist |
 | "not found (item opened: …)" | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
 | "the item is not for sale at the moment" or "no offer in any lot" | Nobody is selling the item now. Type a reference price, or read it again later with **Reread selected prices** |
 | A price read wrong, or "not found" with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |

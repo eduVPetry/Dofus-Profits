@@ -262,6 +262,8 @@ def test_all_professions_save_each_price_in_its_own_professions_file() -> None:
     assert set(smith) == {str(ESPADA), str(MACHADO), str(FACA)} and set(tailor) == {str(ARCO)}
     assert smith[str(ESPADA)]["sell_price"] == 1200 and tailor[str(ARCO)]["sell_price"] == 600
     assert data.items.is_suspicious(FACA) and data.items.is_fresh(ARCO, 24)
+    assert data.items.price(FACA) is None and data.items.saved_price(FACA) == 90  # set aside, still known
+    assert data.items.saved_price(MARTELO) is None
     assert data.items.updated(ARCO) is not None and data.items.updated(MARTELO) is None
     with pytest.raises(ValueError, match="no profession"):
         data.items.set_price(MARTELO, 10)

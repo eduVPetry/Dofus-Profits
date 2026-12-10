@@ -147,7 +147,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 - **A craftable ingredient costs the cheaper of buying and crafting it** (`Profession.valuation`), worked out down every level of the recipes; a tie buys it. Either alone counts when the other is unknown. A recipe that leads back to the item being valued buys it there. `Valuation.crafted_ingredients` names those counted as crafted. So that the comparison can be made, `Profession.ingredients` also gives the ingredients of the ingredients the profession crafts.
 - **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
 - **Resources, consumables, runes and soul stones are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read.
-- **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. Otherwise the reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
+- **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. A price is also refused when the cheapest lot is at least 5 times below the next one, when a lot size is read twice, or when it is at least 10 times below the saved price (only a fall: a rise is how a wrong saved price gets corrected). Such a reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
 - **A failed reading is never saved** and never replaces a saved price.
 - **Blacklisted names** (`config/config.yaml`), and names shared by two items of one market, are always typed, because searching for them can open the wrong item.
 
@@ -206,7 +206,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Net revenue | Sell price minus the 2 % sale tax |
 | Profit, ROI | Net revenue − craft cost; profit ÷ craft cost |
 | Incomplete | An item whose profit cannot be computed, with the list of what is missing |
-| Suspicious reading | A single-digit unit price that no other lot backs up: not trusted, not saved |
+| Suspicious reading | A price too low or inconsistent to trust (see Suspicious readings): not saved |
 | Blacklist | Names whose price is always typed, because the search may open the wrong item |
 | Stale, fresh | A price older or younger than the threshold in `config.yaml` (`item_update_hours`, `resource_update_hours`) |
 | Catalogue | The game's list of items: each one's id, name, level, type and the market that sells it (`data/game/items.<language>.json`) |
@@ -225,7 +225,7 @@ The decisions that shape the code:
 - The 2 % sale tax is rounded up, so profit is never overstated.
 - A price of 0, or none, is unknown; it never counts as free.
 - Data is found from the code's location (`data/`, not inside `app/`); `DOFUS_PROFITS_DATA` overrides it.
-- A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved.
+- A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved. So is a price far below the next lot's or the saved one.
 - Items a sort cannot rank are listed apart, as incomplete.
 - Prices that could not be read are offered for typing after the whole market is read.
 - A missing level is shown as unknown and never blocks a calculation.

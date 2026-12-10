@@ -17,7 +17,7 @@ Records are keyed by the item's id (written as text, in id order), with ``sell_p
 shared by two items and stays the same in every language of the game. Craft cost, profit
 and ROI are never stored: they are always computed from current prices, so they can never be stale.
 
-A suspicious market reading (a single-digit price no other lot backs up) is recorded as ``suspicious_reading`` (its
+A suspicious market reading (a price too low or inconsistent to trust) is recorded as ``suspicious_reading`` (its
 time). While it is there the stored price is kept in the file but not used: the
 item is incomplete. The next price set for the item removes it.
 """
@@ -108,6 +108,12 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         if entry is None or SUSPICIOUS_FIELD in entry:
             return None
         return known_price(entry.get(self._field))
+
+    def saved_price(self, item_id: ItemId) -> int | None:
+        """The stored price, even when set aside by a suspicious reading: what the next reading is
+        compared with, so the same misreading is refused again."""
+        entry = self._entries.get(item_id)
+        return None if entry is None else known_price(entry.get(self._field))
 
     def is_suspicious(self, item_id: ItemId) -> bool:
         """True while the item's last reading was suspicious."""
