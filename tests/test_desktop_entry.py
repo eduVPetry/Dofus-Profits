@@ -16,6 +16,8 @@ from app.models.path_utils import PROGRAM_ICON, REPOSITORY_ROOT
 from app.services import desktop_entry
 
 _SCRIPT = REPOSITORY_ROOT / "scripts" / "install_desktop_entry.py"
+# The entry is written for Linux: POSIX paths in Exec, and the script refuses other systems
+LINUX_ONLY = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
 
 
 def _load_module() -> ModuleType:
@@ -43,6 +45,7 @@ def _keys(text: str) -> dict[str, str]:
     return dict(line.split("=", 1) for line in text.splitlines()[1:])
 
 
+@LINUX_ONLY
 def test_the_entry_starts_the_window_with_the_python_given_from_the_repository() -> None:
     text = desktop_entry.entry_text(Path("/env/bin/python"))
     keys = _keys(text)
@@ -67,6 +70,7 @@ def test_the_description_is_written_in_every_language() -> None:
     }
 
 
+@LINUX_ONLY
 def test_a_path_with_spaces_and_special_characters_is_quoted_and_escaped() -> None:
     keys = _keys(desktop_entry.entry_text(Path('/my games/"env"/50%/$bin\\python')))
     # Exec quoting first ("\"", "\$", "\\"), then the string's escaping doubles each backslash
@@ -98,6 +102,7 @@ def test_in_language_translates_without_changing_the_interface_language() -> Non
         i18n.in_language("xx", "text")
 
 
+@LINUX_ONLY
 def test_the_script_installs_with_its_own_python_then_removes(
     data_home: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -134,12 +139,14 @@ def test_the_script_refuses_outside_linux_and_without_pyside6(
     assert not (data_home / "applications").exists()
 
 
+@LINUX_ONLY
 def test_the_script_says_when_the_entry_cannot_be_written(data_home: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (data_home / "applications").write_text("a file where the folder goes", encoding="utf-8")
     assert script.main([]) == 1
     assert "The application menu's entry was not changed:" in capsys.readouterr().err
 
 
+@LINUX_ONLY
 def test_the_script_speaks_the_saved_language(
     data_home: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
