@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import shutil
 import tempfile
 from collections.abc import Callable
@@ -44,6 +43,9 @@ SCRIPTING_INTERFACE = "org.kde.kwin.Scripting"
 SCRIPT_INTERFACE = "org.kde.kwin.Script"
 INTERFACE = "org.dofusprofits.Focus"  # what the KWin script calls on this program
 FIRST_REPORT_SECONDS = 1.0  # KWin reports the focused window as soon as the script runs
+# The script's name in KWin: always the same, so a script left by a crash is found and unloaded by the next
+# run. Only one window runs at a time (``app/views/window_lock.py``), so it is never another run's script
+PLUGIN = "dofusprofits_focus"
 POLL_SECONDS = 0.2  # how often the receiving thread checks whether it should stop
 NO_WINDOW = Window(handle=0, title="")
 
@@ -129,7 +131,6 @@ class FocusTracker:
     def __init__(self, connect: Callable[[], Bus], *, proc: Path = Path("/proc")) -> None:
         self._connect = connect
         self._proc = proc
-        self._plugin = f"dofusprofits_focus_{os.getpid()}"  # one per run: a crash may leave one behind
         self._control: Bus | None = None  # calls KWin (this thread)
         self._reports: Bus | None = None  # receives the reports (the receiving thread)
         self._folder: Path | None = None
@@ -177,7 +178,7 @@ class FocusTracker:
         self._stopping.set()
         if self._control is not None:
             with suppress(Exception):
-                self._control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "unloadScript", "s", (self._plugin,))
+                self._control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "unloadScript", "s", (PLUGIN,))
         if self._thread is not None:
             self._thread.join(timeout=5 * POLL_SECONDS)
         for bus in (self._control, self._reports):
@@ -200,10 +201,8 @@ class FocusTracker:
         script = self._folder / "focus.js"
         script.write_text(kwin_script(reports.name), encoding="utf-8")
         # A script of this program left by an interrupted run would report to a closed connection
-        control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "unloadScript", "s", (self._plugin,))
-        (script_id,) = control.call(
-            SCRIPTING_PATH, SCRIPTING_INTERFACE, "loadScript", "ss", (str(script), self._plugin)
-        )
+        control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "unloadScript", "s", (PLUGIN,))
+        (script_id,) = control.call(SCRIPTING_PATH, SCRIPTING_INTERFACE, "loadScript", "ss", (str(script), PLUGIN))
         if not isinstance(script_id, int) or script_id < 0:
             raise RuntimeError(f"KWin did not load the script ({script_id!r})")
         self._thread = Thread(target=self._receive, args=(reports,), name="kwin-focus", daemon=True)

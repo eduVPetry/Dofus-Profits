@@ -6,6 +6,7 @@ with KWin's reports, and its fail-safe, are tested here on every platform.
 
 from __future__ import annotations
 
+import os
 import queue
 import threading
 import time
@@ -306,17 +307,21 @@ def test_kwin_may_number_the_script_0(proc: Path) -> None:
         tracker.stop()
 
 
-def test_a_script_left_by_an_interrupted_run_is_unloaded_first(proc: Path) -> None:
+def test_a_script_left_by_a_crash_is_unloaded_by_the_next_run(proc: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     kwin = FakeKWin()
-    plugin = FocusTracker(kwin.connect)._plugin
-    kwin.loaded[plugin] = "an old script"
+    with monkeypatch.context() as earlier:
+        earlier.setattr(os, "getpid", lambda: 1)  # the run that crashed was another process
+        crashed = FocusTracker.start(kwin.connect, proc=proc)
+    assert crashed is not None
+    (left,) = kwin.loaded.values()  # it crashed: never stopped
 
     tracker = FocusTracker.start(kwin.connect, proc=proc)
     assert tracker is not None
     try:
-        assert "an old script" not in kwin.loaded.values()
+        assert len(kwin.loaded) == 1 and left not in kwin.loaded.values()
     finally:
         tracker.stop()
+        crashed.stop()  # only its thread is left
 
 
 def _no_bus() -> FakeBus:
