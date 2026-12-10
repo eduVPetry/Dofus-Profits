@@ -4,6 +4,7 @@ changes kept."""
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -11,9 +12,9 @@ import pytest
 
 import app.models.price_book
 from app.models import clock
-from app.models.dofus_types import GameItem
+from app.models.dofus_types import GameItem, ItemEntry
 from app.models.game_items import GameItems
-from app.models.io_utils import CorruptDataFileError, DataFileWriteError
+from app.models.io_utils import CorruptDataFileError, DataFileWriteError, save_by_id
 from app.models.price_book import PriceBook
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
@@ -78,13 +79,13 @@ def test_freshness_requires_a_known_recent_price(tmp_path: Path) -> None:
     assert [book.is_fresh(item, 2) for item in (1, 2, 3, 4)] == [True, False, False, False]  # 4: no record
 
 
-def test_ensure_record_creates_an_empty_entry_once(tmp_path: Path) -> None:
+def test_ensure_records_creates_an_empty_entry_once(tmp_path: Path) -> None:
     path = tmp_path / "smith.json"
     book = PriceBook.items(path)
 
-    book.ensure_record(ESPADA)
+    book.ensure_records([ESPADA])
     book.set_price(ESPADA, 10)
-    book.ensure_record(ESPADA)
+    book.ensure_records([ESPADA])
 
     assert json.loads(path.read_text(encoding="utf-8")) == {"44": {"sell_price": 10, "time_updated": NOW.isoformat()}}
     assert book.ids() == [ESPADA]
@@ -95,7 +96,7 @@ def test_ensure_record_creates_an_empty_entry_once(tmp_path: Path) -> None:
 WRITERS = {
     "set_price": lambda book: book.set_price(OURO, 50),
     "mark_suspicious": lambda book: book.mark_suspicious(OURO),
-    "ensure_record": lambda book: book.ensure_record(OURO),
+    "ensure_records": lambda book: book.ensure_records([OURO]),
 }
 
 
@@ -150,9 +151,36 @@ def test_a_record_already_on_disk_is_not_written_again(tmp_path: Path) -> None:
     book = PriceBook.items(path)
     before = path.stat().st_mtime_ns, path.read_bytes()
 
-    book.ensure_record(ESPADA)
+    book.ensure_records([ESPADA])
 
     assert (path.stat().st_mtime_ns, path.read_bytes()) == before
+
+
+def test_many_records_are_read_and_saved_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "smith.json"
+    book = PriceBook.items(path)
+    book.set_price(ESPADA, 10)
+    calls: list[str] = []
+    load = book._load
+
+    def counted_load(file: Path) -> Mapping[int, ItemEntry]:
+        calls.append("read")
+        return load(file)
+
+    def counted_save(entries: Mapping[int, object], file: Path) -> None:
+        calls.append("save")
+        save_by_id(entries, file)
+
+    monkeypatch.setattr(book, "_load", counted_load)
+    monkeypatch.setattr(app.models.price_book, "save_by_id", counted_save)
+    book.ensure_records(range(1, 101))
+
+    assert calls == ["read", "save"]
+    assert book.ids() == list(range(1, 101))
+    assert book.price(ESPADA) == 10  # an item already listed keeps its price
+
+    book.ensure_records([])
+    assert calls == ["read", "save"]  # nothing to list: the file is not even read
 
 
 NAMES = {1: "Poção-Ácida", 2: "bota", 3: "Lã", 4: "Água", 5: "La", 6: "Poção de Cura"}

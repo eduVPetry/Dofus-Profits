@@ -925,8 +925,7 @@ class RankingWindow(QMainWindow):
         """Every item updated stays listed, even while its price is unknown.
         False when a file could not be written: the update does not start."""
         try:
-            for item in items:
-                data.items.ensure_record(item)
+            data.items.ensure_records(items)
         except DataFileError as error:
             self.log.appendPlainText(data_file_error_text(error, _("The update did not start")))
             self.statusBar().showMessage(_("Error in a data file: {0}").format(error))
