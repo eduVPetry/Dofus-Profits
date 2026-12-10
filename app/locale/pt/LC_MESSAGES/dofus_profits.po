@@ -282,6 +282,10 @@ msgstr "Custo de Craft/XP"
 msgid "Crafting, not buying: {ingredients}"
 msgstr "Craftando, não comprando: {ingredients}"
 
+#: app/views/window.py
+msgid "Dofus Profits is already open."
+msgstr "O Dofus Profits já está aberto."
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr "Editar preços…"

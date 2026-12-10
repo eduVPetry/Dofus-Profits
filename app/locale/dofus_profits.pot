@@ -271,6 +271,10 @@ msgstr ""
 msgid "Crafting, not buying: {ingredients}"
 msgstr ""
 
+#: app/views/window.py
+msgid "Dofus Profits is already open."
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr ""

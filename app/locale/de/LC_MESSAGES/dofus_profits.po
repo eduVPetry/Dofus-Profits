@@ -283,6 +283,10 @@ msgstr "Herstellungskosten/EP"
 msgid "Crafting, not buying: {ingredients}"
 msgstr "Hergestellt, nicht gekauft: {ingredients}"
 
+#: app/views/window.py
+msgid "Dofus Profits is already open."
+msgstr "Dofus Profits ist bereits geöffnet."
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr "Preise bearbeiten …"

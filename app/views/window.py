@@ -47,8 +47,9 @@ import logging
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 
-from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+from PySide6.QtCore import QDir, QLibraryInfo, QLocale, QLockFile, QTranslator
 from PySide6.QtGui import QAction, QCloseEvent, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -1079,6 +1080,16 @@ def program_icon() -> QIcon:
     return QIcon(str(PROGRAM_ICON))
 
 
+def lock_single_window(path: Path) -> QLockFile | None:
+    """Take the lock that keeps a second window from opening, or None when an open window holds it.
+
+    The file holds this process's id, so one left behind by a crash is taken over: its process is gone.
+    Two windows would each save the prices and the settings over the other's.
+    """
+    lock = QLockFile(str(path))
+    return lock if lock.tryLock(0) else None
+
+
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
     """Open the window. Returns the exit code; a bad config file stops it with a message."""
     # The application menu's entry (scripts/install_desktop_entry.py): on Wayland, how the taskbar
@@ -1089,6 +1100,10 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     language = saved_interface_language()  # first, so that even a problem with the files is told in it
     set_language(language)
     translate_qt(language)
+    lock = lock_single_window(Path(QDir.tempPath()) / f"{APP_ID}.lock")  # held until the window closes
+    if lock is None:
+        QMessageBox.information(None, "Dofus Profits", _("Dofus Profits is already open."))
+        return 1
     try:
         config = load_config()
     except DataFileError as error:

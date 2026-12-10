@@ -72,7 +72,7 @@ from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, Re
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.texts import missing_inputs
-from app.views.window import RankingWindow, program_icon
+from app.views.window import RankingWindow, lock_single_window, program_icon
 
 RANKED, INCOMPLETE, UNKNOWN = (
     "Ranking",
@@ -89,6 +89,15 @@ def qt() -> Iterator[QApplication]:
     """The Qt application, made once for the module."""
     existing = QApplication.instance()
     yield existing if isinstance(existing, QApplication) else QApplication([])
+
+
+def test_a_second_window_does_not_get_the_lock_until_the_first_lets_it_go(tmp_path: Path) -> None:
+    path = tmp_path / "dofus-profits.lock"
+    first = lock_single_window(path)
+    assert first is not None
+    assert lock_single_window(path) is None  # the first window still holds it
+    first.unlock()  # what closing it does
+    assert lock_single_window(path) is not None
 
 
 def test_the_program_icon_is_found_and_read(qt: QApplication) -> None:
