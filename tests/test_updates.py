@@ -1,5 +1,5 @@
-"""The steps of the three price updates (app/controllers/updates.py), driven without the terminal, as
-the window calls them. The terminal's wording of the same steps is tested through main.py in test_flows.py."""
+"""The steps of the three price updates (app/controllers/updates.py), driven without Qt, as the
+window calls them."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from flow_harness import FakeDesktop
+from fakes import FakeDesktop
 
 from app.controllers import updates
-from app.controllers.refresh import REREAD_POLICY, Event, PriceRequest, RefreshIO, RefreshReport, StepEnded
+from app.controllers.refresh import Event, PriceRequest, RefreshIO, RefreshReport
 from app.controllers.updates import (
     Notification,
     Stage,
@@ -113,11 +113,13 @@ class FakeUpdateIO:
 
         return read
 
-    def _ask(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
+    def _ask(self, label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Answer a price list from the typed answers, recording each name."""
+        answers = []
         for request in requests:
             self.steps.append(("typed", request.name))
-            yield next(self.typed)
+            answers.append(next(self.typed))
+        return answers
 
     def _refresh(self, category: str) -> RefreshIO:
         """The reading loop's side of these fakes for one market."""
@@ -156,7 +158,7 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         [MADEIRA, FERRO],
         catalogue=CATALOGUE,
         label="Buy price",
-        policy=REREAD_POLICY,
+        max_age_hours=None,
         blacklist=[],
         io=fake.io(),
     )
@@ -170,7 +172,6 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
     ]
     assert (data.resources.price(FERRO), data.resources.price(MADEIRA)) == (110, 40)
     assert report.not_found == [MADEIRA] and report.manual == [MADEIRA]
-    assert fake.events[-1] == StepEnded()  # the typing step ends like a reading step
 
 
 def test_declining_to_type_keeps_the_stored_price(data: Profession) -> None:
@@ -239,7 +240,7 @@ def _reread_resources(
         items,
         catalogue=CATALOGUE,
         label="L",
-        policy=REREAD_POLICY,
+        max_age_hours=None,
         blacklist=[],
         io=fake.io(),
         notification=notification,

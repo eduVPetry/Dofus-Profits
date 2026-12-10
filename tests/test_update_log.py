@@ -1,9 +1,9 @@
-"""The window's log of a price update: each step worded as the terminal prints it."""
+"""The window's log of a price update: how each step is worded."""
 
 from __future__ import annotations
 
 import pytest
-from flow_harness import pseudo_language, untranslated
+from fakes import pseudo_language, untranslated
 
 from app.controllers.refresh import (
     BlacklistNotice,
@@ -13,7 +13,6 @@ from app.controllers.refresh import (
     PriceNotFound,
     PriceRead,
     ReadingSuspicious,
-    StepEnded,
     TypingNotice,
 )
 from app.models import i18n
@@ -34,14 +33,13 @@ def test_each_name_is_one_line_and_moves_the_bar() -> None:
     lines, progress = _shown(
         [
             ItemStarted(1, 4, "Sell price", "Espada"),
-            PriceRead("Espada", 1500),
+            PriceRead(ItemStarted(1, 4, "Sell price", "Espada"), 1500),
             ItemStarted(2, 4, "Sell price", "Arco"),
-            PriceKept("Arco", None),
+            PriceKept(ItemStarted(2, 4, "Sell price", "Arco"), None),
             ItemStarted(3, 4, "Sell price", "Machado"),
-            ReadingSuspicious("Machado"),
+            ReadingSuspicious(ItemStarted(3, 4, "Sell price", "Machado")),
             ItemStarted(4, 4, "Sell price", "Escudo"),
-            PriceNotFound("Escudo", "no offer in any lot"),
-            StepEnded(),
+            PriceNotFound(ItemStarted(4, 4, "Sell price", "Escudo"), "no offer in any lot"),
         ]
     )
 
@@ -69,12 +67,6 @@ def test_notices_are_lines_of_their_own() -> None:
     assert progress == []
 
 
-def test_a_step_ended_starts_the_next_line_afresh() -> None:
-    lines, _ = _shown([ItemStarted(1, 1, "Buy price", "Ferro"), StepEnded(), PriceNotFound("Ferro", None)])
-
-    assert lines == ["not found"]  # no name left over from the step before
-
-
 def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) -> None:
     pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
     label, note = i18n._("Sell price"), i18n._("nenhuma oferta")  # as the update and the reader give them
@@ -84,13 +76,13 @@ def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) ->
             BlacklistNotice("equipment"),
             TypingNotice("resources"),
             ItemStarted(1, 3, label, "Espada"),
-            PriceRead("Espada", 1500),
+            PriceRead(ItemStarted(1, 3, label, "Espada"), 1500),
             ItemStarted(2, 3, label, "Arco"),
-            PriceKept("Arco", None),
+            PriceKept(ItemStarted(2, 3, label, "Arco"), None),
             ItemStarted(3, 3, label, "Machado"),
-            ReadingSuspicious("Machado"),
-            PriceNotFound("Machado", note),
-            PriceNotFound("Machado", None),
+            ReadingSuspicious(ItemStarted(3, 3, label, "Machado")),
+            PriceNotFound(ItemStarted(3, 3, label, "Machado"), note),
+            PriceNotFound(ItemStarted(3, 3, label, "Machado"), None),
         ]
     )
 

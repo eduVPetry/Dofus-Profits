@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
-from flow_harness import GAME, TERMINAL, FakeDesktop
+from fakes import GAME, PROGRAM, FakeDesktop
 
 from app.services import automation
 from app.services.automation import AutomationAborted, AutomationUnavailable, Session, StopCause, Window, is_game_window
@@ -54,7 +54,7 @@ def test_unavailable_system_sends_nothing_and_touches_nothing() -> None:
 
 
 def test_waits_until_the_user_clicks_the_game() -> None:
-    desktop = FakeDesktop(focus_script=[TERMINAL, TERMINAL, OTHER, TERMINAL])  # then GAME
+    desktop = FakeDesktop(focus_script=[PROGRAM, PROGRAM, OTHER, PROGRAM])  # then GAME
     session, said = _session(desktop)
 
     session.start(_never)
@@ -64,23 +64,23 @@ def test_waits_until_the_user_clicks_the_game() -> None:
     session.checkpoint()  # game focused: input allowed
 
 
-def test_terminal_with_dofus_in_its_title_is_not_the_game() -> None:
-    assert not is_game_window(TERMINAL, TERMINAL)
-    assert is_game_window(GAME, TERMINAL)
-    assert not is_game_window(OTHER, TERMINAL)
+def test_the_programs_window_with_dofus_in_its_title_is_not_the_game() -> None:
+    assert not is_game_window(PROGRAM, PROGRAM)
+    assert is_game_window(GAME, PROGRAM)
+    assert not is_game_window(OTHER, PROGRAM)
 
 
 def test_game_is_recognised_by_its_process_when_the_title_lacks_dofus() -> None:
     game = Window(handle=4, title="Xabraladora - Sacrier - 3.7.14.18 - Release", process="Dofus")
-    assert is_game_window(game, TERMINAL)
-    assert not is_game_window(Window(handle=5, title="Notas - Release", process="notepad"), TERMINAL)
+    assert is_game_window(game, PROGRAM)
+    assert not is_game_window(Window(handle=5, title="Notas - Release", process="notepad"), PROGRAM)
     # The process decides even for the window that had the focus when the session began
     assert is_game_window(game, game)
 
 
 def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
     # Measured on Fedora with KDE under Wayland: process and title of the game
-    assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), TERMINAL)
+    assert is_game_window(Window(handle="{game}", title="Dofus", process="Dofus.x64"), PROGRAM)
 
 
 @pytest.mark.parametrize(
@@ -92,12 +92,12 @@ def test_on_linux_the_game_is_its_process_dofus_x64() -> None:
     ],
 )
 def test_where_the_process_is_known_a_dofus_title_is_not_enough(window: Window) -> None:
-    assert not is_game_window(window, TERMINAL)
+    assert not is_game_window(window, PROGRAM)
 
 
 def test_a_game_clicked_before_the_session_looked_starts_it_at_once() -> None:
     # Seen on KDE: the game was clicked during the startup checks, so it had the
-    # focus when the session looked for the terminal; the session then waited 30 s for it in vain
+    # focus when the session looked for the program's window; the session then waited 30 s for it in vain
     game = Window(handle="{game}", title="Dofus", process="Dofus.x64")
     desktop = FakeDesktop(focus_script=[game], focused=game)
     time = FakeTime()
@@ -109,7 +109,7 @@ def test_a_game_clicked_before_the_session_looked_starts_it_at_once() -> None:
     assert time.now < 1
 
 
-def test_the_terminal_is_read_before_the_slow_checks() -> None:
+def test_the_programs_window_is_read_before_the_slow_checks() -> None:
     class ClickDuringChecks(FakeDesktop):
         """The user clicks the game while the checks run (creating the virtual devices takes seconds)."""
 
@@ -118,7 +118,7 @@ def test_the_terminal_is_read_before_the_slow_checks() -> None:
             self.focus.clear()
             return super().problems()
 
-    desktop = ClickDuringChecks()  # the game is known by its title only (X11): the terminal must be known
+    desktop = ClickDuringChecks()  # the game is known by its title only (X11): the program's window must be known
     time = FakeTime()
     session, _ = _session(desktop, time)
 
@@ -194,9 +194,7 @@ def test_mouse_near_but_outside_the_corner_does_not_abort(running: tuple[Session
     session.checkpoint()
 
 
-@pytest.mark.parametrize(
-    "focused", [OTHER, TERMINAL, Window(0, ""), None], ids=["other", "terminal", "none", "unknown"]
-)
+@pytest.mark.parametrize("focused", [OTHER, PROGRAM, Window(0, ""), None], ids=["other", "program", "none", "unknown"])
 def test_losing_the_game_focus_aborts(running: tuple[Session, FakeDesktop], focused: Window | None) -> None:
     session, desktop = running
     desktop.focused = focused

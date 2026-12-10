@@ -1,24 +1,22 @@
-"""The thresholds and blacklists the player sets, shared by the terminal and the window: what is
-refused, what is saved in state.yaml (never in config.yaml), and what comes back next time. Each
-interface's side is tested with it (``test_flows.py``, ``test_window.py``)."""
+"""The thresholds and blacklists the player sets: what is refused, what is saved in state.yaml (never
+in config.yaml), and what comes back next time. The window's side is tested in ``test_window.py``."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from flow_harness import App
+from fakes import App
 
 from app.controllers import settings
 from app.controllers.settings import (
     SettingRefused,
-    add_to_blacklist,
+    blacklisted_name,
     change_settings,
-    change_thresholds,
-    remove_from_blacklist,
-    restore_default_settings,
+    default_blacklist,
 )
-from app.models.config import API_COOLDOWN_HOURS, THRESHOLD_MAX_HOURS, Blacklists, Thresholds, load_config
+from app.models.config import API_COOLDOWN_HOURS, THRESHOLD_MAX_HOURS, Blacklists, Config, Thresholds, load_config
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, InvalidDataError
 from app.models.path_utils import get_config_path, get_state_path
@@ -32,6 +30,20 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     app.write_catalogue(["Espada", "Amuleto Ementar"], ["Ferro", "Água-marinha", "Ouro"])
     app.write_config()
     return app
+
+
+def change_thresholds(config: Config, thresholds: Thresholds) -> None:
+    """New thresholds, the blacklist as it is."""
+    change_settings(config, thresholds, config.blacklist)
+
+
+def add_to_blacklist(config: Config, market: str, typed: str, catalogue: GameItems) -> str:
+    """Add what ``typed`` means to the game language's blacklist for ``market``, as the window's
+    Settings do; returns the name kept."""
+    names = list(getattr(config.blacklist, market))
+    name = blacklisted_name(catalogue, market, typed, names)
+    change_settings(config, config.thresholds, replace(config.blacklist, **{market: [*names, name]}))
+    return name
 
 
 def _catalogue() -> GameItems:
@@ -127,7 +139,7 @@ def test_a_name_no_item_of_the_market_has_or_one_already_listed_is_refused(app: 
 
 
 def test_a_blacklist_changes_only_in_the_game_language(app: App) -> None:
-    remove_from_blacklist(app.config, "resources", "Ferro")
+    change_settings(app.config, app.config.thresholds, Blacklists())
     add_to_blacklist(app.config, "equipment", "Espada", _catalogue())
 
     loaded = load_config()
@@ -150,7 +162,7 @@ def test_a_language_config_yaml_lists_nothing_for_gets_the_players_list(app: App
 def test_restoring_the_defaults_brings_back_config_yamls_and_empties_the_state_file(app: App) -> None:
     change_settings(app.config, Thresholds(6, 1, 48), Blacklists(consumables=["Poção"]))
 
-    restore_default_settings(app.config)
+    change_settings(app.config, app.config.default_thresholds, default_blacklist(app.config))
 
     assert app.config.thresholds == Thresholds(12, 2, 24) and app.config.blacklist == Blacklists(resources=["Ferro"])
     state = get_state_path().read_text(encoding="utf-8")

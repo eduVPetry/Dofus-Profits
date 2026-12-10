@@ -91,7 +91,7 @@ def test_ensure_record_creates_an_empty_entry_once(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------- two programs on the same file
-# The window and the terminal may be open at the same time, each with its own copy of a file.
+# Two windows may be open at the same time, each with its own copy of a file.
 WRITERS = {
     "set_price": lambda book: book.set_price(OURO, 50),
     "mark_suspicious": lambda book: book.mark_suspicious(OURO),
@@ -103,9 +103,9 @@ WRITERS = {
 def test_a_change_keeps_what_another_program_saved_meanwhile(tmp_path: Path, write: object) -> None:
     path = tmp_path / "resources.json"
     _write(path, {"311": {"price": 10, "time_updated": "2026-12-01T00:00:00"}})
-    window, terminal = PriceBook.resources(path), PriceBook.resources(path)
+    window, other = PriceBook.resources(path), PriceBook.resources(path)
 
-    terminal.set_price(FERRO, 777)
+    other.set_price(FERRO, 777)
     assert callable(write)
     write(window)
 

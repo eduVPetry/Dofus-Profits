@@ -19,7 +19,7 @@ from app.models.path_utils import (
 )
 from app.models.profession import AllProfessions, Profession, Row
 from app.models.professions import ALL_PROFESSIONS
-from app.models.ranking import Entry, sort_by_number
+from app.models.ranking import Entry, sort_named
 
 SERVER = "dakal"
 
@@ -166,10 +166,10 @@ def test_the_item_sort_puts_items_of_one_name_by_level_as_numbers() -> None:
     same = {"recipe": {FERRO: 1}}
     data = _setup({HIGH_ASTUTO: same, LOW_ASTUTO: same, ESPADA: same}, {}, {FERRO: {"price": 1}})
 
-    ranking = data.ranking(sort_by_number(8), every_recipe=True)  # the window's Item column
+    ranking = data.ranking(sort_named("item"), every_recipe=True)  # the window's Item column
 
     # 59 before 100, though "100" comes first as text; and Astuto before Espada
-    assert [row.name for row in reversed(ranking.ranked)] == ["Astuto (level 59)", "Astuto (level 100)", "Espada"]
+    assert [row.name for row in ranking.ranked] == ["Astuto (level 59)", "Astuto (level 100)", "Espada"]
 
 
 def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
@@ -202,13 +202,13 @@ def test_the_ranking_lists_only_the_items_with_a_price_record_unless_asked_for_e
         {FERRO: {"price": 100}},
     )
 
-    ranking = data.ranking(sort_by_number(1))  # as the terminal asks for it
+    ranking = data.ranking(sort_named("profit"))
 
     assert [row.name for row in ranking.ranked] == ["Espada"]
     assert ranking.incomplete == [] and ranking.unknown_level == []
 
 
-def test_items_of_equal_value_are_ranked_from_a_to_z_read_from_the_best() -> None:
+def test_items_of_equal_value_are_ranked_from_a_to_z() -> None:
     same = {"recipe": {FERRO: 1}}
     price = {"sell_price": 1000}
     data = _setup(
@@ -217,9 +217,9 @@ def test_items_of_equal_value_are_ranked_from_a_to_z_read_from_the_best() -> Non
         {FERRO: {"price": 100}},
     )
 
-    ranking = data.ranking(sort_by_number(1), every_recipe=True)
+    ranking = data.ranking(sort_named("profit"), every_recipe=True)
 
-    assert [row.name for row in reversed(ranking.ranked)] == ["Adaga", "Machado", "Martelo"]  # the best is last
+    assert [row.name for row in ranking.ranked] == ["Adaga", "Machado", "Martelo"]
     assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (level 30)"]  # no sell price yet
     assert [row.name for row in ranking.unknown_level] == ["Arco", "Faca"]
 
@@ -385,7 +385,7 @@ def test_a_ranking_of_one_kind_lists_only_its_items_and_the_ingredients_bought_a
         resources={FERRO: {"price": 3}, COURO: {"price": 1}},
         catalogue={MADEIRA: {"name": "Tábua", "market": "resources", "level": 5}},
     )
-    profit = sort_by_number(1)
+    profit = sort_named("profit")
 
     equipment = data.ranking(profit, every_recipe=True, kind="equipment", bought=[FERRO, COURO])
     resources = data.ranking(profit, every_recipe=True, kind="resources", bought=[FERRO, COURO, MADEIRA])
@@ -406,13 +406,13 @@ def test_the_ingredients_bought_follow_the_level_and_price_sorts() -> None:
     )
     bought = [FERRO, MADEIRA, COURO]
 
-    def names(sort: int, turned: bool = False, levels: tuple[int, int] | None = None) -> list[str]:
-        return [row.name for row in data.bought_rows(bought, sort_by_number(sort), levels=levels, turned=turned)]
+    def names(sort: str, turned: bool = False, levels: tuple[int, int] | None = None) -> list[str]:
+        return [row.name for row in data.bought_rows(bought, sort_named(sort), levels=levels, turned=turned)]
 
-    assert names(1) == ["Couro", "Ferro", "Madeira"]  # a sort they have no value for: from A
-    assert names(1, turned=True) == ["Couro", "Ferro", "Madeira"]
-    assert names(8, turned=True) == ["Madeira", "Ferro", "Couro"]  # by name, turned: from Z
-    assert names(2) == ["Couro", "Ferro", "Madeira"]  # the highest level first, one level from A
-    assert names(9) == ["Madeira", "Ferro", "Couro"]  # the dearest first, unknown last
-    assert names(9, turned=True) == ["Ferro", "Madeira", "Couro"]
-    assert names(1, levels=(5, 10)) == ["Couro"]
+    assert names("profit") == ["Couro", "Ferro", "Madeira"]  # a sort they have no value for: from A
+    assert names("profit", turned=True) == ["Couro", "Ferro", "Madeira"]
+    assert names("item", turned=True) == ["Madeira", "Ferro", "Couro"]  # by name, turned: from Z
+    assert names("level") == ["Couro", "Ferro", "Madeira"]  # the highest level first, one level from A
+    assert names("sell_price") == ["Madeira", "Ferro", "Couro"]  # the dearest first, unknown last
+    assert names("sell_price", turned=True) == ["Ferro", "Madeira", "Couro"]
+    assert names("profit", levels=(5, 10)) == ["Couro"]

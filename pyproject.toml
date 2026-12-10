@@ -22,7 +22,7 @@ pretty = true
 ignore_missing_imports = false
 # packaging/ has its own environment (PySide6, PyInstaller); see packaging/proof/README.md
 exclude = "mutants|packaging"
-# tests/ holds the shared flow_harness helper module
+# tests/ holds the shared fakes module (tests/fakes.py)
 mypy_path = "typings,tests"
 explicit_package_bases = true
 
@@ -61,8 +61,7 @@ DEP004 = ["babel"]
 fail_under = 95
 
 [tool.coverage.run]
-# main.py holds the menu flows; it must be measured too
-source = ["app", "main"]
+source = ["app"]
 omit = [
   # Needs a desktop session; its safety logic is in app/services/automation.py (tested). app/services/auto.py is
   # measured: tests/test_auto.py runs it on fake screens, mouse and keyboard
@@ -88,9 +87,9 @@ do_not_mutate = [
 ]
 pytest_add_cli_args_test_selection = ["tests"]
 # mutmut runs the tests in a copy of the project (mutants/) holding only app/, tests/ and pyproject.toml.
-# The tests also import main.py, window.py and scripts/, and check the configuration and requirement files
+# The tests also import window.py and scripts/, and check the configuration and requirement files
 also_copy = [
-  "main.py", "window.py", "scripts", "config", "typings", "packaging", ".github",
+  "window.py", "scripts", "config", "typings", "packaging", ".github",
   "requirements.txt", "dev-requirements.txt", "constraints.txt", "overrides.txt",
   ".pre-commit-config.yaml", ".gitattributes", ".gitignore",
 ]

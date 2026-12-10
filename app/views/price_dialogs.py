@@ -4,7 +4,7 @@
 the buy prices of the resources selected, each saved as soon as it is confirmed. ``PriceListDialog``
 types a list of prices an update asks for, in one form; the update saves the answers. All put the
 name whose turn it is on the clipboard, for the market search, and say so. All show each item as
-the player sees it, in brackets as the terminal does: with its level when another item has the same
+the player sees it, in brackets: with its level when another item has the same
 name. In all, more prices than fit scroll, and Enter in the last price closes the dialog.
 """
 
@@ -38,8 +38,7 @@ from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
 from ..services import clipboard
 from .colors import LOSS_COLOR, PROFIT_COLOR
-from .render import bracketed, format_price
-from .ui import price_example
+from .texts import bracketed, format_price, price_example
 
 
 def _scrolling(prices: QWidget) -> QScrollArea:
@@ -109,14 +108,13 @@ class PriceField:
 
 
 class _PriceForm(QDialog):
-    """Prices typed one at a time and saved as each is confirmed, as in the terminal.
+    """Prices typed one at a time and saved as each is confirmed.
 
     Each price is saved as soon as it is confirmed, with Enter or by leaving its field, so nothing
-    is lost if the window closes; Enter then goes to the next price, as the terminal asks for the
-    next one, and closes the dialog after the last one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
+    is lost if the window closes; Enter then goes to the next price, and closes the dialog after the last one. An empty field keeps the price (a price is never erased). An invalid price is refused with a message and the
     field keeps the focus; the other prices are not affected. Closing saves what was typed and not
     yet confirmed: nothing typed is thrown away. If that refuses a price, the dialog stays open
-    once so the message is seen. As in the terminal's manual entry, the name of the price whose
+    once so the message is seen. The name of the price whose
     turn it is goes to the clipboard, for the market search, and the dialog says so. More prices
     than fit scroll."""
 
@@ -177,7 +175,7 @@ class _PriceForm(QDialog):
         self._form.addRow(label, row)
         self.fields.append(field)
 
-    # ---- one price at a time, as in the terminal
+    # ---- one price at a time
     def _turn_of(self, field: PriceField) -> None:
         """A field got the focus (a click, Tab or Enter): scrolled into view, and its name copied,
         once per turn (not again when the player comes back from the game to the same field)."""
@@ -199,7 +197,7 @@ class _PriceForm(QDialog):
             self.focusNextChild()
 
     def confirm(self, field: PriceField) -> bool:
-        """Handle the text typed in ``field``, as when Enter is pressed in the terminal: save it,
+        """Handle the text typed in ``field``, as when Enter is pressed: save it,
         keep the price if it is empty, or refuse it. False when it was refused or not saved."""
         text = field.edit.text()
         if text != field.handled:

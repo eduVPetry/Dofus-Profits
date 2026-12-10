@@ -1,6 +1,6 @@
 """One profession on one server: its item prices, its recipes and the server's resource prices.
 
-The files are loaded once here, with the game's catalogue, and the questions both interfaces ask
+The files are loaded once here, with the game's catalogue, and the questions the window asks
 of them (an item's level, its valuation, the items in a level range) are answered in one place.
 Items are known by their id; the catalogue gives each its name and level. Derived values (craft
 cost, profit, ROI) are always computed from current prices, never stored.
@@ -33,7 +33,7 @@ from .path_utils import get_game_recipes_path, get_item_prices_path, get_resourc
 from .price_book import PriceBook
 from .pricing import Valuation, value_item
 from .professions import ALL_PROFESSIONS
-from .ranking import COLUMN_ONLY_SORTS, Entry, Sort, rank, sort_by_number
+from .ranking import Entry, Sort, rank, sort_named
 
 
 class Row(NamedTuple):
@@ -56,14 +56,14 @@ class Bought(NamedTuple):
 
 
 # The sorts the ingredients bought follow too; under the others, they are listed from A to Z
-LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_by_number(2), COLUMN_ONLY_SORTS[0], COLUMN_ONLY_SORTS[1]
+LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_named("level"), sort_named("item"), sort_named("sell_price")
 
 
 @dataclass(frozen=True)
 class Ranking:
-    """A ranking's result, for the terminal and the window alike."""
+    """A ranking's result."""
 
-    ranked: list[Row]  # best item last (app/models/ranking.py)
+    ranked: list[Row]  # best item first (app/models/ranking.py)
     incomplete: list[Row]  # lack a value the sort needs: listed apart, not ranked
     unknown_level: list[Row]  # no level filter or level-based sort can place them: listed apart
     bought: list[Bought] = field(default_factory=list)  # ingredients nobody crafts, top to bottom as shown
@@ -248,9 +248,8 @@ class Profession:
         ``kind`` only when given. ``levels`` (first, last) filters the other sorts; the XP sorts take
         ``user_level`` instead and keep only the items within reach of it.
 
-        Items of equal value keep the order they are given in. They are given from Z to A, so that,
-        read from the best item (the last), they go from A to Z; the items left out of the ranking
-        are listed from A to Z.
+        The best item comes first; items of equal value, and the items left out of the ranking, are
+        listed from A to Z.
 
         The ingredients ``bought`` are listed apart, top to bottom as the window shows them
         (``bought_rows``), filtered by ``levels`` as the items, but kept when of unknown level; one
@@ -261,10 +260,10 @@ class Profession:
         if levels is not None and not sort.uses_xp:
             first, last = levels
             entries = [e for e in entries if first <= e.level <= last]
-        ranked, unrankable = rank(entries[::-1], sort, user_level)
+        ranked, unrankable = rank(entries, sort, user_level)
         shown = levels if not sort.uses_xp else None
         rows = self.bought_rows(bought, sort, levels=shown, turned=turned)
-        return Ranking(self._rows(ranked), self._rows(unrankable[::-1]), unknown_level, rows)
+        return Ranking(self._rows(ranked), self._rows(unrankable), unknown_level, rows)
 
     def bought_rows(
         self, items: Iterable[ItemId], sort: Sort, *, levels: tuple[int, int] | None = None, turned: bool = False

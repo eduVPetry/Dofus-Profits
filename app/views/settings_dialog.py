@@ -1,7 +1,6 @@
 """The window's settings: the freshness thresholds and the game language's blacklist, in one dialog.
 
-The terminal's Settings menu changes the same values (``app/views/terminal_settings.py``), through
-the same rules (``app/controllers/settings.py``). Nothing is saved until Save; Restore defaults puts
+The rules are in ``app/controllers/settings.py``. Nothing is saved until Save; Restore defaults puts
 config.yaml's values in the fields, also saved only with Save.
 """
 

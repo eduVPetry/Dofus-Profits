@@ -1,12 +1,11 @@
-"""The recipe update from the game's API at start, and the game's language, shared by the terminal
-and the window.
+"""The recipe update from the game's API at start, and the game's language.
 
 The recipes and the catalogue (``app/services/game_api.py``) are downloaded again when the last
 download is older than ``thresholds.api_update_hours``, or when the catalogue by item id was never
 downloaded. Each download brings every language's names, so changing the game's language downloads nothing: it
 reads the catalogue already there (``change_game_language``), and prices are kept, being by item id.
 When the API cannot be reached, the local files are kept and used, and the time of the last download
-is left as it was, so the next start tries again. Each interface words the outcome itself.
+is left as it was, so the next start tries again. The window words the outcome itself.
 
 The player may also ask for a download (``update_recipes_on_request``), as after a game update. The
 API is free and public, so a request is refused within ``API_COOLDOWN_HOURS`` of the last download,

@@ -51,8 +51,7 @@ def parse_price(raw: str, game_language: str) -> int:
     """A typed price in kamas: a positive whole number, either plain ("1500") or grouped by
     thousands as the interface's language or the game's writes it ("1.500" in Portuguese, "1,500"
     in English, "1 500" in French). One separator throughout. Zero, decimals ("1.5") and anything
-    else raise ValueError: only a positive whole number is a price.
-    Shared by the terminal and the window."""
+    else raise ValueError: only a positive whole number is a price."""
     text = raw.strip()
     separators = {THOUSANDS_SEPARATORS[language] for language in (i18n.language(), game_language)}
     if any(re.fullmatch(_grouped(separator), text) for separator in separators) or re.fullmatch(r"\d+", text):

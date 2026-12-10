@@ -1,0 +1,51 @@
+"""How the window words prices, names and what a calculation lacks, wherever it shows them."""
+
+from __future__ import annotations
+
+from ..models.i18n import N_, _
+from ..models.numbers import format_kamas
+from ..models.pricing import Valuation
+
+UNKNOWN = N_("unknown")  # a price or level not known; shown as _(UNKNOWN)
+SUSPICIOUS_TEXT = N_("suspicious reading (a one-digit price not confirmed by another lot)")
+
+
+def bracketed(name: str) -> str:
+    """An item's or resource's name as the window shows it: "[Espada]"."""
+    return f"[{name}]"
+
+
+def item_line(label: str, name: str) -> str:
+    """What a price is and whose: "Sell price of [Sword]"."""
+    return _("{label} of [{name}]").format(label=label, name=name)
+
+
+def format_price(value: int | None) -> str:
+    """A price in kamas with thousands separators, or the unknown marker."""
+    return _(UNKNOWN) if value is None else format_kamas(value)
+
+
+def price_example() -> str:
+    """The examples of a valid price an invalid one's message gives: "1500 ou 1.500" in Portuguese."""
+    return _("{plain} or {grouped}").format(plain=1500, grouped=format_kamas(1500))
+
+
+def missing_inputs(valuation: Valuation) -> list[str]:
+    """Human-readable list of what is missing for a complete calculation. An ingredient whose
+    price is missing is listed by its name alone, in brackets: "missing: [Oats], [Wild Mint]"."""
+    missing: list[str] = []
+    if valuation.sell_price is None:
+        missing.append(_("sell price"))
+    if valuation.recipe_unknown:
+        missing.append(_("recipe"))
+    missing.extend(bracketed(name) for name in valuation.missing_ingredients)
+    return missing
+
+
+def crafted_inputs(valuation: Valuation) -> str:
+    """The ingredients the craft cost counts as crafted, cheaper than buying them:
+    "Crafting, not buying: [Minor Locker]"; empty when every ingredient is bought."""
+    if not valuation.crafted_ingredients:
+        return ""
+    names = ", ".join(bracketed(name) for name in valuation.crafted_ingredients)
+    return _("Crafting, not buying: {ingredients}").format(ingredients=names)

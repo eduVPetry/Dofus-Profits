@@ -1,4 +1,4 @@
-"""Updating prices from the window: the terminal's price update on the profession and level range
+"""Updating prices from the window: the price update on the profession and level range
 shown, in a background thread, with typed prices as one form per list."""
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from flow_harness import App, pseudo_language, ts, untranslated
+from fakes import App, pseudo_language, ts, untranslated
 from pyperclip import PyperclipException
 from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QFocusEvent
@@ -574,7 +574,7 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
         if first is not None:
             window.tab.table.setCurrentItem(first)
         window.open_price_dialog(window.tab)  # does nothing while the update writes the prices
-        controls = ("server", "add_server_button", "remove_server_button", "reload", "update_prices", "reading")
+        controls = ("server", "add_server_button", "remove_server_button", "update_prices", "reading")
         in_tabs = (
             "profession",
             "sort",
@@ -617,7 +617,7 @@ def test_declining_the_confirmation_starts_nothing(app: App, qt: QApplication) -
 
 def test_with_an_xp_sort_the_update_covers_the_items_within_reach(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
-    window.tab.sort.setCurrentIndex(window.tab.sort.findData(next(sort.number for sort in SORTS if sort.uses_xp)))
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData(next(sort.id for sort in SORTS if sort.uses_xp)))
 
     window.tab.user_level.setValue(30)
     assert window.tab.update_levels() == (6, 30)
@@ -928,9 +928,9 @@ def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QAppl
     current = window.tab.table.selected_item()
     _select(_resources(window).table, {"Couro"})
 
-    window.tab.sort.setCurrentIndex(window.tab.sort.findData(5))  # min(sell, cost): ranked in another order
+    window.tab.sort.setCurrentIndex(window.tab.sort.findData("min_sell_or_cost"))  # ranked in another order
     _resources(window).sort_by_column(SELL)
-    window.reload.click()
+    window.load_data()
 
     assert set(window.tab.table.selected_items()) == {app.id("Espada"), app.id("Arco")}
     assert window.tab.table.selected_item() == current and current is not None  # Editar preços still acts on it
@@ -1081,7 +1081,7 @@ def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication)
 
     assert app.market.calls == [("equipment", "Arco")]  # not found
     window.tab.every_item.setChecked(False)
-    assert window.tab.table.shown() == {INCOMPLETE: ["Arco"]}  # kept listed, as the terminal does
+    assert window.tab.table.shown() == {INCOMPLETE: ["Arco"]}  # kept listed
 
 
 def test_selected_items_that_cannot_be_kept_listed_start_nothing(
@@ -1103,8 +1103,8 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
     assert prompts.asked == [] and window.running is None
 
 
-# ---------------------------------------------------------------- the switch Ler preços do jogo automaticamente
-def test_the_switch_is_the_terminals_setting_and_is_saved(app: App, qt: QApplication) -> None:
+# ---------------------------------------------------------------- the switch Read prices from the game automatically
+def test_the_reading_switch_is_saved(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts())
     assert window.reading.isChecked()
     assert window.reading.toolTip().startswith("On:")  # the tooltip says the state it is in

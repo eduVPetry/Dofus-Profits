@@ -1,4 +1,4 @@
-"""The price-reading loop: one test group per policy, plus the rules they share."""
+"""The price-reading loop: recent prices kept or read again, plus the rules both share."""
 
 from __future__ import annotations
 
@@ -9,10 +9,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from flow_harness import FakeDesktop
+from fakes import FakeDesktop
 
 from app.controllers.refresh import (
-    REREAD_POLICY,
     BlacklistNotice,
     Event,
     ItemStarted,
@@ -22,12 +21,9 @@ from app.controllers.refresh import (
     PriceRequest,
     ReadingSuspicious,
     RefreshIO,
-    RefreshPolicy,
     RefreshReport,
-    StepEnded,
     TypingNotice,
     enter_manually,
-    option1_policy,
     refresh_prices,
 )
 from app.models import clock
@@ -38,7 +34,6 @@ from app.models.price_book import PriceBook
 from app.services import automation
 from app.services.automation import AutomationUnavailable, Session
 from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price, wrong_item
-from app.views import refresh_cli
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
 
@@ -100,20 +95,19 @@ class FakeIO:
         """A real automation session on the fake desktop."""
         return automation.session(self.desktop, lambda: True)
 
-    def ask_prices(self, label: str, requests: Sequence[PriceRequest]) -> Iterator[int | None]:
-        """Answer a price list one name at a time, as the terminal does."""
-        # Like the terminal: each name copied and asked when its answer is taken; the answers come
-        # from the list instead of the keyboard
+    def ask_prices(self, label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        """Answer a price list from the queued answers, each name copied as the window does."""
         self.lists.append((label, [request.name for request in requests]))
+        answers = []
         for request in requests:
             self.copied.append(request.name)
             self.requests.append(request)
-            yield next(self.answers)
+            answers.append(next(self.answers))
+        return answers
 
     def show(self, event: Event) -> None:
-        """Record an event and print it as the terminal would."""
+        """Record an event."""
         self.events.append(event)
-        refresh_cli.show(event)
 
     def io(self) -> RefreshIO:
         """These fakes as the loop's ``RefreshIO``."""
@@ -146,7 +140,7 @@ def _run(
     book: PriceBook[ResourceEntry],
     io: FakeIO,
     items: list[ItemId],
-    policy: RefreshPolicy,
+    max_age_hours: int | None,
     blacklist: Sequence[ItemId] = (),
 ) -> RefreshReport:
     """Run the loop on the resources market; the ``blacklist`` items are typed."""
@@ -157,7 +151,7 @@ def _run(
         catalogue=CATALOGUE,
         label="Buy price",
         category="resources",
-        policy=policy,
+        max_age_hours=max_age_hours,
         io=io.io(),
     )
 
@@ -173,7 +167,7 @@ def _manually(
 def test_option1_reuses_fresh_prices_and_reads_stale_ones(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Velho": 25, "Novo": 7})
 
-    report = _run(book, io, [FRESCO, VELHO, NOVO], option1_policy(2))
+    report = _run(book, io, [FRESCO, VELHO, NOVO], 2)
 
     assert io.reads == ["Novo", "Velho"]  # alphabetical; Fresco reused
     assert (report.cached, sorted(report.read)) == ([FRESCO], [NOVO, VELHO])
@@ -182,14 +176,14 @@ def test_option1_reuses_fresh_prices_and_reads_stale_ones(book: PriceBook[Resour
 
 def test_option1_everything_fresh_starts_no_session(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({})
-    report = _run(book, io, [FRESCO], option1_policy(2))
+    report = _run(book, io, [FRESCO], 2)
     assert report.cached == [FRESCO] and io.desktop.sessions == 0
 
 
 def test_option1_collects_failures_without_asking(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[])  # any question would raise StopIteration
 
-    report = _run(book, io, [VELHO, NOVO], option1_policy(2))
+    report = _run(book, io, [VELHO, NOVO], 2)
 
     assert report.not_found == [NOVO, VELHO]
     assert book.price(VELHO) == 20  # a failure never replaces a stored price
@@ -199,7 +193,7 @@ def test_option1_collects_failures_without_asking(book: PriceBook[ResourceEntry]
 # ---------------------------------------------------------------- rereading items: always read, collect failures
 def test_option4_reads_even_fresh_prices(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Fresco": 11})
-    report = _run(book, io, [FRESCO], REREAD_POLICY)
+    report = _run(book, io, [FRESCO], None)
     assert report.read == [FRESCO] and book.price(FRESCO) == 11
 
 
@@ -208,7 +202,7 @@ def test_option4_collects_failures_without_asking(book: PriceBook[ResourceEntry]
     # automation running
     io = FakeIO({"Fresco": 11}, answers=[])  # any question would raise StopIteration
 
-    report = _run(book, io, [VELHO, NOVO, FRESCO], REREAD_POLICY)
+    report = _run(book, io, [VELHO, NOVO, FRESCO], None)
 
     assert io.reads == ["Fresco", "Novo", "Velho"]
     assert (report.read, report.not_found, report.manual) == ([FRESCO], [NOVO, VELHO], [])
@@ -218,7 +212,7 @@ def test_option4_collects_failures_without_asking(book: PriceBook[ResourceEntry]
 def test_option4_unavailable_automation_reports_every_name(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[], desktop=FakeDesktop(problem_list=["sem Tesseract"]))
 
-    report = _run(book, io, [NOVO, VELHO], REREAD_POLICY)
+    report = _run(book, io, [NOVO, VELHO], None)
 
     assert io.reads == [] and len(io.unavailable) == 1
     assert report.automation_unavailable and report.not_found == [NOVO, VELHO]
@@ -227,22 +221,22 @@ def test_option4_unavailable_automation_reports_every_name(book: PriceBook[Resou
 # ---------------------------------------------------------------- rereading resources: always read, collect failures
 def test_option5_reads_even_fresh_prices_and_collects_failures(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Fresco": 12})
-    report = _run(book, io, [FRESCO, NOVO], REREAD_POLICY)
+    report = _run(book, io, [FRESCO, NOVO], None)
     assert (report.read, report.not_found) == ([FRESCO], [NOVO])
 
 
 def test_option5_unavailable_automation_reports_every_stale_name(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, desktop=FakeDesktop(problem_list=["sem DISPLAY"]))
-    report = _run(book, io, [FRESCO, NOVO], REREAD_POLICY)
+    report = _run(book, io, [FRESCO, NOVO], None)
     assert report.not_found == [FRESCO, NOVO] and report.automation_unavailable
 
 
 # ---------------------------------------------------------------- shared rules
-@pytest.mark.parametrize("policy", [option1_policy(2), REREAD_POLICY], ids=["opt1", "reread"])
-def test_blacklisted_names_are_always_typed(book: PriceBook[ResourceEntry], policy: RefreshPolicy) -> None:
+@pytest.mark.parametrize("max_age_hours", [2, None], ids=["stale", "reread"])
+def test_blacklisted_names_are_always_typed(book: PriceBook[ResourceEntry], max_age_hours: int | None) -> None:
     io = FakeIO({"Velho": 1, "Novo": 2}, answers=[40, None])
 
-    report = _run(book, io, [VELHO, NOVO], policy, blacklist=[VELHO, NOVO])
+    report = _run(book, io, [VELHO, NOVO], max_age_hours, blacklist=[VELHO, NOVO])
 
     assert io.reads == [] and io.desktop.sessions == 0  # no automation for blacklisted names
     assert io.copied == ["Novo", "Velho"]  # copied for the user's own market search
@@ -252,7 +246,7 @@ def test_blacklisted_names_are_always_typed(book: PriceBook[ResourceEntry], poli
 
 def test_option1_reuses_fresh_blacklisted_prices(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[])
-    report = _run(book, io, [FRESCO], option1_policy(2), blacklist=[FRESCO])
+    report = _run(book, io, [FRESCO], 2, blacklist=[FRESCO])
     assert report.cached == [FRESCO]
 
 
@@ -262,7 +256,7 @@ def test_with_reading_off_every_stale_price_is_typed_and_the_game_is_not_touched
 ) -> None:
     io = FakeIO({"Velho": 25, "Novo": 7}, answers=[30, None], automated=False)
 
-    report = _run(book, io, [FRESCO, VELHO, NOVO], option1_policy(2))
+    report = _run(book, io, [FRESCO, VELHO, NOVO], 2)
 
     assert io.desktop.sessions == 0 and io.reads == []  # no session: nothing is sent to the game
     assert io.copied == ["Novo", "Velho"]  # for the user's own market search
@@ -273,16 +267,15 @@ def test_with_reading_off_every_stale_price_is_typed_and_the_game_is_not_touched
     assert io.events == [
         TypingNotice("resources"),
         ItemStarted(1, 3, label, "Fresco"),
-        PriceKept("Fresco", 10),  # recent: kept, as when reading (the price update)
+        PriceKept(ItemStarted(1, 3, label, "Fresco"), 10),  # recent: kept, as when reading (the price update)
         ItemStarted(2, 3, label, "Novo"),
         ItemStarted(3, 3, label, "Velho"),
-        StepEnded(),
     ]
 
 
 def test_with_reading_off_options_4_and_5_ask_even_recent_prices(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[11], automated=False)
-    report = _run(book, io, [FRESCO], REREAD_POLICY)
+    report = _run(book, io, [FRESCO], None)
     assert report.manual == [FRESCO] and book.price(FRESCO) == 11
 
 
@@ -291,7 +284,7 @@ def test_with_reading_off_the_whole_market_is_one_list_blacklisted_names_among_t
 ) -> None:
     io = FakeIO({}, answers=[1, 2, 3], automated=False)
 
-    report = _run(book, io, [VELHO, NOVO, ANTIGO], REREAD_POLICY, blacklist=[VELHO])
+    report = _run(book, io, [VELHO, NOVO, ANTIGO], None, blacklist=[VELHO])
 
     assert io.lists == [("Buy price", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
     assert not any(isinstance(event, BlacklistNotice) for event in io.events)  # nothing is read anyway
@@ -321,7 +314,7 @@ def _all_at_once(io: FakeIO, ask: AllAtOnce) -> RefreshIO:
 def test_each_typed_step_is_one_list_with_the_current_prices(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Novo": 7}, answers=[30, None, 9])
 
-    report = _run(book, io, [VELHO, BLOQUEADO, NOVO, RARO], REREAD_POLICY, blacklist=[BLOQUEADO, VELHO])
+    report = _run(book, io, [VELHO, BLOQUEADO, NOVO, RARO], None, blacklist=[BLOQUEADO, VELHO])
     _manually(book, report.not_found, io.io(), report)
 
     assert io.lists == [
@@ -343,7 +336,7 @@ def test_answers_given_all_at_once_are_stored_by_name(book: PriceBook[ResourceEn
         catalogue=CATALOGUE,
         label="Buy price",
         category="resources",
-        policy=option1_policy(2),
+        max_age_hours=2,
         io=_all_at_once(io, ask),
     )
 
@@ -366,7 +359,7 @@ def test_a_price_turning_old_while_the_list_is_filled_does_not_shift_the_answers
         catalogue=CATALOGUE,
         label="Buy price",
         category="resources",
-        policy=option1_policy(2),
+        max_age_hours=2,
         io=_all_at_once(io, ask),
     )
 
@@ -380,31 +373,9 @@ def test_manual_entry_answered_all_at_once(book: PriceBook[ResourceEntry]) -> No
     assert (report.manual, report.skipped, book.price(NOVO)) == ([NOVO], [VELHO], 5)
 
 
-def test_the_terminal_copies_each_name_just_before_asking_it(monkeypatch: pytest.MonkeyPatch) -> None:
-    steps: list[str] = []
-
-    def typed(game_language: str, end: str) -> int:
-        steps.append(f"asked in {game_language}")
-        return 7
-
-    monkeypatch.setattr(refresh_cli, "get_price_input", typed)
-
-    requests = [PriceRequest("A", "A (level 1)", None), PriceRequest("B", "B", 3)]
-    answers = refresh_cli.ask_prices(requests, lambda name: steps.append(name), "fr")
-
-    assert steps == []  # nothing is asked until the service takes an answer
-    assert next(answers) == 7 and steps == ["A", "asked in fr"]
-    assert next(answers) == 7 and steps == ["A", "asked in fr", "B", "asked in fr"]
-
-
-def test_the_terminal_says_that_reading_is_off(capsys: pytest.CaptureFixture[str]) -> None:
-    refresh_cli.show(TypingNotice("equipment"))
-    assert capsys.readouterr().out == "Automatic price reading is off: type the equipment prices.\n"
-
-
 def test_automated_lists_the_non_blacklisted_names(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Novo": 1}, answers=[None])
-    report = _run(book, io, [NOVO, VELHO], REREAD_POLICY, blacklist=[VELHO])
+    report = _run(book, io, [NOVO, VELHO], None, blacklist=[VELHO])
     assert report.automated == [NOVO]
 
 
@@ -416,13 +387,13 @@ def test_enter_manually_reports_saved_and_skipped(book: PriceBook[ResourceEntry]
 
 
 # ---------------------------------------------------------------- suspicious readings (a single-digit price no other lot backs up)
-@pytest.mark.parametrize("policy", [option1_policy(2), REREAD_POLICY], ids=["opt1", "reread"])
+@pytest.mark.parametrize("max_age_hours", [2, None], ids=["stale", "reread"])
 def test_suspicious_reading_is_not_stored_nor_asked_and_sets_the_old_price_aside(
-    book: PriceBook[ResourceEntry], policy: RefreshPolicy
+    book: PriceBook[ResourceEntry], max_age_hours: int | None
 ) -> None:
     io = FakeIO({"Velho": SUSPICIOUS}, answers=[])  # any question would raise StopIteration
 
-    report = _run(book, io, [VELHO], policy)
+    report = _run(book, io, [VELHO], max_age_hours)
 
     assert report.suspicious == [VELHO]
     assert (report.read, report.manual, report.not_found) == ([], [], [])
@@ -430,41 +401,42 @@ def test_suspicious_reading_is_not_stored_nor_asked_and_sets_the_old_price_aside
 
 
 def test_a_later_trusted_price_clears_the_suspicion(book: PriceBook[ResourceEntry]) -> None:
-    _run(book, FakeIO({"Velho": SUSPICIOUS}), [VELHO], REREAD_POLICY)
-    _run(book, FakeIO({"Velho": 22}), [VELHO], REREAD_POLICY)
+    _run(book, FakeIO({"Velho": SUSPICIOUS}), [VELHO], None)
+    _run(book, FakeIO({"Velho": 22}), [VELHO], None)
     assert book.price(VELHO) == 22 and not book.is_suspicious(VELHO)
 
 
-def test_wrong_item_is_a_failure_that_keeps_the_old_price_and_says_what_opened(
-    book: PriceBook[ResourceEntry], capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_wrong_item_is_a_failure_that_keeps_the_old_price_and_says_what_opened(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Velho": wrong_item("Velho maior")})
 
-    report = _run(book, io, [VELHO], REREAD_POLICY)
+    report = _run(book, io, [VELHO], None)
 
     assert report.not_found == [VELHO] and book.price(VELHO) == 20
-    assert 'not found (item opened: "Velho maior")' in capsys.readouterr().out
+    assert PriceNotFound(ItemStarted(1, 1, "Buy price", "Velho"), 'item opened: "Velho maior"') in io.events
 
 
 # ---------------------------------------------------------------- items of the same name
 def test_items_of_one_name_are_read_by_it_one_after_the_other_and_shown_with_their_level(
-    book: PriceBook[ResourceEntry], capsys: pytest.CaptureFixture[str]
+    book: PriceBook[ResourceEntry],
 ) -> None:
     io = FakeIO({"Pá": 30, "Novo": 5})
 
-    report = _run(book, io, [PA_LOW, PA_HIGH, NOVO], REREAD_POLICY)
+    report = _run(book, io, [PA_LOW, PA_HIGH, NOVO], None)
 
     assert io.reads == ["Novo", "Pá", "Pá"]
     assert report.read == [NOVO, PA_LOW, PA_HIGH]  # by name, then by level (the lower level has the larger id)
-    assert capsys.readouterr().out.endswith(
-        "[2/3] Buy price of [Pá (level 10)]: 30\n[3/3] Buy price of [Pá (level 20)]: 30\n\n"
-    )
+    assert io.events[-4:] == [
+        ItemStarted(2, 3, "Buy price", "Pá (level 10)"),
+        PriceRead(ItemStarted(2, 3, "Buy price", "Pá (level 10)"), 30),
+        ItemStarted(3, 3, "Buy price", "Pá (level 20)"),
+        PriceRead(ItemStarted(3, 3, "Buy price", "Pá (level 20)"), 30),
+    ]
 
 
 def test_a_typed_price_is_asked_by_the_item_shown_and_searched_by_its_name(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[12, 34])
 
-    report = _run(book, io, [PA_LOW, PA_HIGH], REREAD_POLICY, blacklist=[PA_LOW, PA_HIGH])
+    report = _run(book, io, [PA_LOW, PA_HIGH], None, blacklist=[PA_LOW, PA_HIGH])
 
     assert io.requests == [PriceRequest("Pá", "Pá (level 10)", None), PriceRequest("Pá", "Pá (level 20)", None)]
     assert io.copied == ["Pá", "Pá"]  # the market's search knows only the name
@@ -477,22 +449,20 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
     """What a window relies on to show progress: one ItemStarted per name, then what happened to it."""
     io = FakeIO({"Velho": 25, "Novo": SUSPICIOUS, "Raro": wrong_item("Raro maior")}, answers=[30])
 
-    _run(book, io, [FRESCO, VELHO, NOVO, RARO, BLOQUEADO], option1_policy(1), blacklist=[BLOQUEADO])
+    _run(book, io, [FRESCO, VELHO, NOVO, RARO, BLOQUEADO], 1, blacklist=[BLOQUEADO])
 
     label = "Buy price"
     assert io.events == [
         BlacklistNotice("resources"),
         ItemStarted(1, 1, label, "Bloqueado"),
-        StepEnded(),
         ItemStarted(1, 4, label, "Fresco"),
-        PriceKept("Fresco", 10),
+        PriceKept(ItemStarted(1, 4, label, "Fresco"), 10),
         ItemStarted(2, 4, label, "Novo"),
-        ReadingSuspicious("Novo"),
+        ReadingSuspicious(ItemStarted(2, 4, label, "Novo")),
         ItemStarted(3, 4, label, "Raro"),
-        PriceNotFound("Raro", 'item opened: "Raro maior"'),
+        PriceNotFound(ItemStarted(3, 4, label, "Raro"), 'item opened: "Raro maior"'),
         ItemStarted(4, 4, label, "Velho"),
-        PriceRead("Velho", 25),
-        StepEnded(),
+        PriceRead(ItemStarted(4, 4, label, "Velho"), 25),
     ]
     # Only the blacklisted name was asked for; the failed reading waits for the end of the batch
     assert io.requests == [PriceRequest("Bloqueado", "Bloqueado", None)]
@@ -502,36 +472,19 @@ def test_names_kept_without_a_session_are_counted_too(book: PriceBook[ResourceEn
     book.set_price(NOVO, 7)  # fresh, as are the others within 10 h
     io = FakeIO({})
 
-    _run(book, io, [VELHO, NOVO, FRESCO], option1_policy(10), blacklist=[VELHO])
+    _run(book, io, [VELHO, NOVO, FRESCO], 10, blacklist=[VELHO])
 
     label = "Buy price"
     assert io.events == [
         BlacklistNotice("resources"),
         ItemStarted(1, 1, label, "Velho"),
-        PriceKept("Velho", 20),
-        StepEnded(),
+        PriceKept(ItemStarted(1, 1, label, "Velho"), 20),
         ItemStarted(1, 2, label, "Fresco"),
-        PriceKept("Fresco", 10),
+        PriceKept(ItemStarted(1, 2, label, "Fresco"), 10),
         ItemStarted(2, 2, label, "Novo"),
-        PriceKept("Novo", 7),
-        StepEnded(),
+        PriceKept(ItemStarted(2, 2, label, "Novo"), 7),
     ]
     assert io.desktop.sessions == 0  # nothing to read: the game is not touched
-
-
-@pytest.mark.parametrize(
-    "event, line",
-    [
-        (BlacklistNotice("resources"), "The blacklist holds some resources: their prices must be typed.\n"),
-        (PriceNotFound("Ferro", None), "not found\n"),
-        (PriceNotFound("Ferro", 'item opened: "Ferro velho"'), 'not found (item opened: "Ferro velho")\n'),
-        (PriceKept("Ferro", None), "unknown\n"),
-        (PriceRead("Ferro", 1500), "1,500\n"),
-    ],
-)
-def test_terminal_wording_of_each_event(event: Event, line: str, capsys: pytest.CaptureFixture[str]) -> None:
-    refresh_cli.show(event)
-    assert capsys.readouterr().out == line
 
 
 def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: PriceBook[ResourceEntry]) -> None:
@@ -544,19 +497,3 @@ def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: Pr
         PriceRequest("Velho", "Velho", 20),
         PriceRequest("Novo", "Novo", None),
     ]
-
-
-def test_the_terminal_prints_each_name_on_one_line(
-    book: PriceBook[ResourceEntry], capsys: pytest.CaptureFixture[str]
-) -> None:
-    io = FakeIO({"Velho": 25, "Novo": SUSPICIOUS})
-
-    _run(book, io, [FRESCO, VELHO, NOVO], option1_policy(1))
-
-    # After the automation session's own message (click the game window)
-    assert capsys.readouterr().out.endswith(
-        "[1/3] Buy price of [Fresco]: 10\n"
-        "[2/3] Buy price of [Novo]: suspicious reading (a one-digit price not confirmed by another lot)\n"
-        "[3/3] Buy price of [Velho]: 25\n"
-        "\n"
-    )

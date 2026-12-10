@@ -20,7 +20,7 @@ from typing import Any, cast
 import cv2
 import numpy as np
 import pytest
-from flow_harness import FakeDesktop
+from fakes import FakeDesktop
 
 from app.controllers.updates import game_readers
 from app.models.i18n import _

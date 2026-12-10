@@ -1,6 +1,6 @@
 """The price-reading loop for one market, shared by the three price updates.
 
-What differs between them is stated as a ``RefreshPolicy``:
+What differs between them is ``max_age_hours``:
 
 * the price update: reuse prices younger than the configured threshold; OCR failures
   are collected and offered for manual entry after the batch;
@@ -27,22 +27,20 @@ Rules common to all of them:
 
 Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the blacklisted
 names of a market, the names that could not be read, or the whole market with reading
-off. The window shows the list as one form; the terminal asks the names one by one,
-each when the service takes its answer, so its lines come in the order the names are read.
+off. The window shows the list as one form.
 
 Items are known by their id; the catalogue gives the name searched for in the market
 and the name shown to the player (with its level when another item has that name too).
 The names of a market are read in alphabetical order.
 
-The service prints nothing, so both interfaces can use it: it reports each step as an event to
-``RefreshIO.progress`` and asks for typed prices through ``RefreshIO.ask_prices``
-with a list of ``PriceRequest``. ``app/views/refresh_cli.py`` shows them in the terminal; a
-window can show the same events its own way.
+The service shows nothing itself: it reports each step as an event to ``RefreshIO.progress``
+and asks for typed prices through ``RefreshIO.ask_prices`` with a list of ``PriceRequest``;
+the window shows them (``app/views/update_log.py``, ``app/views/price_dialogs.py``).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 
@@ -51,21 +49,6 @@ from ..models.game_items import GameItems
 from ..models.price_book import AnyPriceBook
 from ..services.automation import AutomationUnavailable, Session
 from ..services.market_reading import Outcome, Reading
-
-
-@dataclass(frozen=True)
-class RefreshPolicy:
-    """How one price update treats prices already stored."""
-
-    reuse_fresh_hours: int | None  # None: read every price, even recent ones
-
-
-def option1_policy(max_age_hours: int) -> RefreshPolicy:
-    """The price update's policy: prices younger than ``max_age_hours`` are kept, not read again."""
-    return RefreshPolicy(reuse_fresh_hours=max_age_hours)
-
-
-REREAD_POLICY = RefreshPolicy(reuse_fresh_hours=None)  # rereading items or resources: every price is read again
 
 
 # ---------------------------------------------------------------- progress events
@@ -79,8 +62,8 @@ class BlacklistNotice:
 
 @dataclass(frozen=True)
 class ItemStarted:
-    """Name ``count`` of ``total`` in this step is being handled. In every event, ``name`` is the
-    item as the player sees it."""
+    """Name ``count`` of ``total`` in this step is being handled; ``name`` is the item as the player
+    sees it. The events that end its handling carry it as ``started``."""
 
     count: int
     total: int
@@ -92,7 +75,7 @@ class ItemStarted:
 class PriceKept:
     """The stored price is recent enough and is not read again."""
 
-    name: str
+    started: ItemStarted
     price: int | None
 
 
@@ -100,7 +83,7 @@ class PriceKept:
 class PriceRead:
     """OCR read the price, and it is saved."""
 
-    name: str
+    started: ItemStarted
     price: int
 
 
@@ -108,14 +91,14 @@ class PriceRead:
 class ReadingSuspicious:
     """A single-digit price no other lot backs up: not stored, the item is incomplete."""
 
-    name: str
+    started: ItemStarted
 
 
 @dataclass(frozen=True)
 class PriceNotFound:
     """OCR found no price; ``note`` says why, when known."""
 
-    name: str
+    started: ItemStarted
     note: str | None
 
 
@@ -126,14 +109,7 @@ class TypingNotice:
     category: str
 
 
-@dataclass(frozen=True)
-class StepEnded:
-    """The blacklisted names, or the others, are done."""
-
-
-Event = (
-    BlacklistNotice | TypingNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound | StepEnded
-)
+Event = BlacklistNotice | TypingNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound
 
 
 @dataclass(frozen=True)
@@ -147,13 +123,12 @@ class PriceRequest:
 
 @dataclass(frozen=True)
 class RefreshIO:
-    """The side effects the service needs, supplied by the CLI (and replaced in tests)."""
+    """The side effects the service needs, supplied by the window (and replaced in tests)."""
 
     copy: Callable[[str], None]  # put the name on the clipboard for the automatic market search
-    # Prices the user types (label: "Sell price" or "Buy price"): one answer per request, in
-    # order; None = skipped. They may come all at once (the window's list) or each as it is taken (the
-    # terminal asks one by one). Putting the names on the clipboard for the user's search is up to it.
-    ask_prices: Callable[[str, Sequence[PriceRequest]], Iterable[int | None]]
+    # Prices the user types (label: "Sell price" or "Buy price"), asked as one list: one answer per
+    # request, in order; None = skipped. Putting the names on the clipboard for the user's search is up to it.
+    ask_prices: Callable[[str, Sequence[PriceRequest]], list[int | None]]
     progress: Callable[[Event], None]  # what happened, to show
     read_price: Callable[[str], Reading]  # OCR for one name
     session: Callable[[], AbstractContextManager[Session]]
@@ -196,17 +171,16 @@ def enter_manually(
     answers = _ask(book, items, label, io, catalogue)
     for count, item in enumerate(items, start=1):
         io.progress(ItemStarted(count, len(items), label, catalogue.label(item)))
-        _store_answer(book, item, next(answers), report)
+        _store_answer(book, item, answers[item], report)
     return report
 
 
 def _ask(
     book: AnyPriceBook, items: list[ItemId], label: str, io: RefreshIO, catalogue: GameItems
-) -> Iterator[int | None]:
-    """The answers for ``items``, in order. Taken one at a time with ``next``, right after the
-    item's ``ItemStarted``: the terminal asks each only then, on the line that event began."""
+) -> dict[ItemId, int | None]:
+    """The answer typed for each of ``items``, asked as one list."""
     requests = [PriceRequest(catalogue.name(item), catalogue.label(item), book.price(item)) for item in items]
-    return iter(io.ask_prices(label, requests))
+    return dict(zip(items, io.ask_prices(label, requests), strict=True))
 
 
 def _store_answer(book: AnyPriceBook, item: ItemId, price: int | None, report: RefreshReport) -> None:
@@ -226,10 +200,11 @@ def refresh_prices(
     catalogue: GameItems,
     label: str,
     category: str,
-    policy: RefreshPolicy,
+    max_age_hours: int | None,
     io: RefreshIO,
 ) -> RefreshReport:
-    """Bring the prices of ``items`` in one market up to date, following ``policy``.
+    """Bring the prices of ``items`` in one market up to date: prices younger than ``max_age_hours``
+    are kept, and with None every price is read again, even a recent one.
 
     The items ``typed_by_hand`` (the blacklisted names, and the names the market's search cannot
     tell apart) are typed; the others are read from the game (or typed, with reading off). Each
@@ -244,15 +219,15 @@ def refresh_prices(
     report.automated = others if io.automated else []
 
     def fresh(item: ItemId) -> bool:
-        hours = policy.reuse_fresh_hours
-        return hours is not None and book.is_fresh(item, hours)
+        return max_age_hours is not None and book.is_fresh(item, max_age_hours)
 
-    def started(count: int, total: int, item: ItemId) -> None:
-        io.progress(ItemStarted(count, total, label, catalogue.label(item)))
+    def started(count: int, total: int, item: ItemId) -> ItemStarted:
+        event = ItemStarted(count, total, label, catalogue.label(item))
+        io.progress(event)
+        return event
 
     def kept(count: int, total: int, item: ItemId) -> None:
-        started(count, total, item)
-        io.progress(PriceKept(catalogue.label(item), book.price(item)))
+        io.progress(PriceKept(started(count, total, item), book.price(item)))
         report.cached.append(item)
 
     def typed(items: list[ItemId], notice: Event) -> None:
@@ -268,8 +243,7 @@ def refresh_prices(
                 kept(count, len(items), item)
             else:
                 started(count, len(items), item)
-                _store_answer(book, item, next(answers), report)
-        io.progress(StepEnded())
+                _store_answer(book, item, answers[item], report)
 
     if not io.automated:  # nothing is sent to the game; the whole market is one list to type
         typed(wanted, TypingNotice(category))
@@ -290,29 +264,27 @@ def refresh_prices(
                     if fresh(item):
                         kept(count, len(others), item)
                         continue
-                    started(count, len(others), item)
-                    name, shown = catalogue.name(item), catalogue.label(item)
+                    at = started(count, len(others), item)
+                    name = catalogue.name(item)
                     io.copy(name)
                     reading = io.read_price(name)
                     if reading.outcome is Outcome.PRICE and reading.price is not None:
                         book.set_price(item, reading.price)  # saved at once: an abort keeps it
                         report.read.append(item)
-                        io.progress(PriceRead(shown, reading.price))
+                        io.progress(PriceRead(at, reading.price))
                         continue
                     if reading.outcome is Outcome.SUSPICIOUS:
                         # Not stored, not asked; the item is incomplete until a trusted price comes
                         book.mark_suspicious(item)
                         report.suspicious.append(item)
-                        io.progress(ReadingSuspicious(shown))
+                        io.progress(ReadingSuspicious(at))
                         continue
-                    io.progress(PriceNotFound(shown, reading.note))
+                    io.progress(PriceNotFound(at, reading.note))
                     report.not_found.append(item)  # offered for manual entry after the batch
         except AutomationUnavailable as error:
             # Manual fallback (automation unavailable): nothing was sent
             io.report_unavailable(error)
             report.automation_unavailable = True
             report.not_found = to_read
-    if others:
-        io.progress(StepEnded())
 
     return report

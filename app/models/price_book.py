@@ -6,7 +6,7 @@ an existing valid price is never replaced by an unknown one: a failed reading
 must not erase a price that was right.
 
 Each change reads the file again and changes only its own entry, so a price saved
-meanwhile by another program (the window and the terminal open at the same time)
+meanwhile by another program (two windows open at the same time)
 is kept instead of being overwritten with the copy loaded earlier. A file that
 became unreadable meanwhile raises ``DataFileError`` and is not written. The copy
 in memory follows the file only after a successful write: a failed write leaves

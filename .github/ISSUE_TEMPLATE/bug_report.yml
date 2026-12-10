@@ -14,7 +14,7 @@ body:
       label: What happened
       description: What you did, step by step, and what the program did.
       placeholder: |
-        1. In the terminal, option 1, profession smith, levels 1–50
+        1. In the Equipment tab, profession smith, levels 1–50, Update prices…
         2. ...
     validations:
       required: true
@@ -22,16 +22,6 @@ body:
     id: expected
     attributes:
       label: What you expected
-    validations:
-      required: true
-  - type: dropdown
-    id: interface
-    attributes:
-      label: Interface
-      options:
-        - Terminal (main.py)
-        - Window (window.py)
-        - Both
     validations:
       required: true
   - type: dropdown
@@ -60,7 +50,7 @@ body:
     id: output
     attributes:
       label: Output or error
-      description: The terminal's output, the error, or the window's update log. Remove anything personal first.
+      description: The error, or the window's update log. Remove anything personal first.
       render: text
   - type: textarea
     id: capture

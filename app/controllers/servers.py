@@ -1,4 +1,4 @@
-"""Adding and removing servers, shared by the terminal and the window.
+"""Adding and removing servers.
 
 The player's list is saved in state.yaml (``save_state``); config.yaml's list is only where a new
 player starts. Removing a server only takes it off the list: its prices stay in

@@ -18,17 +18,6 @@ body:
       label: What you suggest
     validations:
       required: true
-  - type: dropdown
-    id: interface
-    attributes:
-      label: Interface
-      description: The window and the terminal behave alike, so a change usually belongs in both.
-      options:
-        - Both
-        - Terminal (main.py)
-        - Window (window.py)
-    validations:
-      required: true
   - type: textarea
     id: alternatives
     attributes:

@@ -1,4 +1,4 @@
-"""The money rules. Pure functions: no file I/O, no terminal formatting.
+"""The money rules. Pure functions: no file I/O, no formatting.
 
 * An unknown price is ``None``, never 0. A valuation that lacks any input is
   *incomplete*: it lists what is missing and has no craft cost, profit or ROI that

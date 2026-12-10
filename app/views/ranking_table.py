@@ -2,7 +2,7 @@
 in the resources tab, then the ingredients nobody crafts, with their buy prices.
 
 The window decides what to rank (``Profession.ranking``); this table shows it, each item's name in
-brackets as the terminal shows it. It keeps the selection while it is filled again, hides what the
+brackets. It keeps the selection while it is filled again, hides what the
 search leaves out, and says which items are selected, by their id: two items may have the same name.
 """
 
@@ -20,7 +20,7 @@ from ..models.names import normalize_name
 from ..models.numbers import format_decimal, format_kamas
 from ..models.profession import Bought, Ranking, Row
 from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
-from .render import bracketed, crafted_inputs, format_price, missing_inputs
+from .texts import bracketed, crafted_inputs, format_price, missing_inputs
 
 # After a craft cost that counts some ingredients as crafted, cheaper than buying them; pointing at the
 # cell names them
@@ -37,7 +37,14 @@ NUMBER_COLUMNS = (LEVEL, SELL, COST, PROFIT, ROI)
 # These sorts are chosen by clicking the column's header, the others in the window's box.
 # The first click shows the best on top; a second click on the same header turns it around.
 # Item and Sell price sort in the window only (COLUMN_ONLY_SORTS); Missing does not sort.
-SORT_COLUMNS = {NAME: 8, LEVEL: 2, SELL: 9, COST: 4, PROFIT: 1, ROI: 3}  # column -> the sort's number
+SORT_COLUMNS = {  # column -> the sort's id
+    NAME: "item",
+    LEVEL: "level",
+    SELL: "sell_price",
+    COST: "craft_cost",
+    PROFIT: "profit",
+    ROI: "roi",
+}
 
 
 class RankingTable(QTreeWidget):
@@ -81,9 +88,8 @@ class RankingTable(QTreeWidget):
 
     def fill(self, ranking: Ranking, *, turned: bool) -> None:
         """Show the ranked items, then the incomplete ones, then those of unknown level, each in its group."""
-        # The terminal puts the best item last, next to the prompt; a window shows it first, unless
-        # its header was clicked twice (``turned``)
-        ranked = ranking.ranked if turned else list(reversed(ranking.ranked))
+        # The best item first, unless its header was clicked twice (``turned``)
+        ranked = list(reversed(ranking.ranked)) if turned else ranking.ranked
         self._group(_("Ranking"), ranked)
         self._group(_("Incomplete calculation (not ranked)"), ranking.incomplete)
         self._group(_("Unknown level (not ranked, not filtered by level)"), ranking.unknown_level)
@@ -139,7 +145,7 @@ class RankingTable(QTreeWidget):
         level, valuation = row.level, row.valuation
         profit, roi = valuation.profit, valuation.roi
         cells = [""] * self.columnCount()
-        cells[NAME] = bracketed(row.name)  # as the terminal shows it
+        cells[NAME] = bracketed(row.name)
         cells[LEVEL] = _("unknown") if level is None else str(level)
         cells[SELL] = format_price(valuation.sell_price)
         cells[COST] = format_price(valuation.craft_cost)

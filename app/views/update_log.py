@@ -1,5 +1,5 @@
-"""A price update's steps as lines of the window's log, worded as the terminal prints them
-(``refresh_cli``). The update (``app/controllers/window_update.py``) posts each step here."""
+"""A price update's steps as lines of the window's log. The update
+(``app/controllers/window_update.py``) posts each step here."""
 
 from __future__ import annotations
 
@@ -13,24 +13,25 @@ from ..controllers.refresh import (
     PriceNotFound,
     PriceRead,
     ReadingSuspicious,
-    StepEnded,
     TypingNotice,
 )
 from ..models.dofus_types import market_label
 from ..models.i18n import _
 from ..models.numbers import format_kamas
-from .refresh_cli import SUSPICIOUS_TEXT, item_line
-from .render import format_price
+from .texts import SUSPICIOUS_TEXT, format_price, item_line
 
 
 class UpdateLog:
-    """Each name on one line of the log, as in the terminal: ``[3/12] Sell price of [Sword]: 1,500``.
+    """Each name on one line of the log: ``[3/12] Sell price of [Sword]: 1,500``.
     Runs in the window's thread."""
 
     def __init__(self, say: Callable[[str], None], progress: Callable[[int, int, str], None]) -> None:
         self._say = say
         self._progress = progress
-        self._line = ""  # the start of the log line of the name being handled
+
+    def _line(self, started: ItemStarted, outcome: str) -> None:
+        """The log line of one name: its place, the price it is and whose, and what came of it."""
+        self._say(f"[{started.count}/{started.total}] {item_line(started.label, started.name)}: {outcome}")
 
     def show(self, event: Event) -> None:
         """Add the line for one event of the reading loop."""
@@ -42,15 +43,12 @@ class UpdateLog:
                     _("Automatic price reading is off: type the {market} prices.").format(market=market_label(category))
                 )
             case ItemStarted(count, total, label, name):
-                self._line = f"[{count}/{total}] {item_line(label, name)}: "
                 self._progress(count, total, item_line(label, name))
-            case PriceKept(_, price):
-                self._say(self._line + format_price(price))
-            case PriceRead(_, price):
-                self._say(self._line + format_kamas(price))
-            case ReadingSuspicious():
-                self._say(self._line + _(SUSPICIOUS_TEXT))
-            case PriceNotFound(_, note):
-                self._say(self._line + (_("not found ({reason})").format(reason=note) if note else _("not found")))
-            case StepEnded():
-                self._line = ""
+            case PriceKept(started, price):
+                self._line(started, format_price(price))
+            case PriceRead(started, price):
+                self._line(started, format_kamas(price))
+            case ReadingSuspicious(started):
+                self._line(started, _(SUSPICIOUS_TEXT))
+            case PriceNotFound(started, note):
+                self._line(started, _("not found ({reason})").format(reason=note) if note else _("not found"))
