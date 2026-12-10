@@ -10,7 +10,8 @@ one of three explicit outcomes, so a failure is never confused with a price:
   offered for manual entry, and the item becomes incomplete.
 
 Resources and consumables are sold in lots of 1, 10, 100 and 1000. The price is
-the cheapest unit price across the lots. A unit price below 10 is accepted only
+the cheapest unit price across the lots, to the nearest kama; as a price to pay it is rounded
+up, so a craft never looks cheaper than it is. A unit price below 10 is accepted only
 when another lot's unit price is also below 10: OCR sometimes loses digits, and one
 reading alone cannot tell a real 7 from a misread 7.000. Above that, the cheapest lot is
 refused when it is far below the next one, or when a lot size was read twice. Equipment is
@@ -29,9 +30,10 @@ makes the reading ``NOT_FOUND``: nothing is stored and the old price stays.
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 from ..models.i18n import _
@@ -99,11 +101,16 @@ class Reading:
 
     outcome: Outcome
     price: int | None = None  # set only for Outcome.PRICE
+    buy_price: int | None = None  # the price rounded up, where that differs from ``price``
     note: str | None = None  # why nothing was read, for the user (e.g. which item opened)
 
     def __post_init__(self) -> None:
         if (self.outcome is Outcome.PRICE) != (self.price is not None and self.price > 0):
             raise ValueError(f"inconsistent reading: {self.outcome} with price {self.price!r}")
+
+    def for_buying(self) -> Reading:
+        """This reading as a price to pay: a fraction of a kama is rounded up."""
+        return self if self.buy_price is None else replace(self, price=self.buy_price, buy_price=None)
 
 
 NOT_FOUND = Reading(Outcome.NOT_FOUND)
@@ -133,7 +140,8 @@ def lots_reading(lots: Sequence[Lot]) -> Reading:
     if others and others[0] >= SINGLE_DIGIT_LIMIT and cheapest * LOT_GAP <= others[0]:
         return SUSPICIOUS
     # A unit price under 1 kama (a large lot sold very cheaply) still costs something
-    return price(max(1, round(cheapest)))
+    nearest, up = max(1, round(cheapest)), math.ceil(cheapest)
+    return Reading(Outcome.PRICE, nearest, buy_price=up if up != nearest else None)
 
 
 def checked_against_saved(reading: Reading, saved: int | None) -> Reading:

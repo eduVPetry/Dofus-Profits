@@ -34,7 +34,7 @@ from app.models.price_book import PriceBook
 from app.models.profession import Profession
 from app.services import auto, automation
 from app.services.automation import AutomationAborted, StopCause
-from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Reading, price
+from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Outcome, Reading, price
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
@@ -567,6 +567,21 @@ def test_an_item_another_professions_recipe_uses_is_priced_as_a_resource_too(tro
     update_items(trophies, [ARCO], blacklists=NO_BLACKLISTS, io=fake.io())
 
     assert trophies.resources.price(ARCO) == 2000  # the server's resource prices serve the tailor's recipes
+
+
+FRACTION = Reading(Outcome.PRICE, 1, buy_price=2)  # 1.4 kamas per unit
+
+
+def test_a_resource_price_is_rounded_up(data: Profession) -> None:
+    _reread(FakeUpdateIO({"Ferro": 110, "Madeira": FRACTION}), data)
+
+    assert data.resources.price(MADEIRA) == 2
+
+
+def test_an_item_price_is_rounded_up_only_as_an_ingredient(trophies: Profession) -> None:
+    update_items(trophies, [ESPADA], blacklists=NO_BLACKLISTS, io=FakeUpdateIO({"Espada": FRACTION}).io())
+
+    assert (trophies.items.price(ESPADA), trophies.resources.price(ESPADA)) == (1, 2)
 
 
 # ---------------------------------------------------------------- rereading items and resources

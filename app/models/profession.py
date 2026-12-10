@@ -314,6 +314,11 @@ class ItemBooks(PriceBook[ItemEntry]):
             raise ValueError(f"no profession crafts or prices item {item_id}")
         return book
 
+    @property
+    def holds_buy_prices(self) -> bool:
+        """False: these are sell prices, as in each profession's book."""
+        return False
+
     def ids(self) -> list[ItemId]:
         """Every item with a record in any of the books, in id order."""
         return sorted({item for book in self._books for item in book.ids()})

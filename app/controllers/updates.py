@@ -275,7 +275,7 @@ def _ingredients_anywhere(data: Profession) -> set[ItemId]:
 def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: RefreshReport) -> None:
     """The items' sell prices are also their buy prices as ingredients (the market's lowest price is
     both): copy them to the resource prices, unless those are more recent. A suspicious reading sets
-    the ingredient aside too."""
+    the ingredient aside too. As a price to pay, a price just read is rounded up."""
     suspicious = set(report.suspicious)
     for item in items:
         if item in suspicious:
@@ -286,7 +286,7 @@ def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: Refres
             continue
         held = data.resources.updated(item)
         if data.resources.price(item) is None or (seen is not None and (held is None or seen > held)):
-            data.resources.set_price(item, price, observed=seen)
+            data.resources.set_price(item, report.buy_prices.get(item, price), observed=seen)
 
 
 def _stopped(category: str, reason: str, saved: int) -> Notification:

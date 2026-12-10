@@ -149,6 +149,8 @@ class RefreshReport:
     suspicious: list[ItemId] = field(default_factory=list)  # read, but not trusted: now incomplete
     automated: list[ItemId] = field(default_factory=list)  # handled by the automatic step (none when it is off)
     automation_unavailable: bool = False
+    # What buying an item read costs, where rounding it up differs from the price saved
+    buy_prices: dict[ItemId, int] = field(default_factory=dict)
 
 
 def reading_order(items: Iterable[ItemId], catalogue: GameItems) -> list[ItemId]:
@@ -268,10 +270,15 @@ def refresh_prices(
                     at = started(count, len(others), item)
                     name = catalogue.name(item)
                     io.copy(name)
-                    reading = checked_against_saved(io.read_price(name), book.saved_price(item))
+                    found = io.read_price(name)
+                    if book.holds_buy_prices:
+                        found = found.for_buying()
+                    reading = checked_against_saved(found, book.saved_price(item))
                     if reading.outcome is Outcome.PRICE and reading.price is not None:
                         book.set_price(item, reading.price)  # saved at once: an abort keeps it
                         report.read.append(item)
+                        if reading.buy_price is not None:
+                            report.buy_prices[item] = reading.buy_price
                         io.progress(PriceRead(at, reading.price))
                         continue
                     if reading.outcome is Outcome.SUSPICIOUS:
