@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from app.models.dofus_types import GameItem
 from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
@@ -15,7 +17,8 @@ from app.models.path_utils import (
     get_item_prices_path,
     get_resource_prices_path,
 )
-from app.models.profession import Profession, Row
+from app.models.profession import AllProfessions, Profession, Row
+from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import Entry, sort_by_number
 
 SERVER = "dakal"
@@ -215,3 +218,61 @@ def test_items_of_equal_value_are_ranked_from_a_to_z_read_from_the_best() -> Non
     assert [row.name for row in reversed(ranking.ranked)] == ["Adaga", "Machado", "Martelo"]  # the best is last
     assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (level 30)"]  # no sell price yet
     assert [row.name for row in ranking.unknown_level] == ["Arco", "Faca"]
+
+
+# ---------------------------------------------------------------- every profession at once
+def _all() -> AllProfessions:
+    """The smith (Espada, Machado; a price for Faca, without a recipe) and the tailor (Arco), together."""
+    smith = _setup(
+        {ESPADA: {"recipe": {FERRO: 2}}, MACHADO: {"recipe": {FERRO: 3}}},
+        items={FACA: {"sell_price": 90, "time_updated": "2026-01-01T00:00:00"}},
+        resources={FERRO: {"price": 10, "time_updated": "2026-01-01T00:00:00"}},
+    )
+    _write(get_game_recipes_path("tailor"), {ARCO: {"recipe": {MADEIRA: 1}}})
+    _write(get_item_prices_path(SERVER, "tailor"), {ARCO: {"sell_price": 500, "time_updated": "2026-01-01T00:00:00"}})
+    return AllProfessions([smith, Profession.load(SERVER, "tailor", smith.catalogue)])
+
+
+def test_all_professions_hold_every_recipe_and_price() -> None:
+    data = _all()
+
+    assert data.name == ALL_PROFESSIONS
+    assert set(data.recipes) == {ESPADA, MACHADO, ARCO}
+    assert data.items.ids() == [FACA, ARCO]
+    assert data.items.price(ARCO) == 500 and data.items.price(FACA) == 90
+    assert data.items.price(MARTELO) is None  # no profession has it
+    assert not data.items.is_fresh(MARTELO, 24) and not data.items.is_suspicious(MARTELO)
+    assert data.ingredients([ESPADA, ARCO]) == {FERRO, MADEIRA}
+
+
+def test_all_professions_save_each_price_in_its_own_professions_file() -> None:
+    data = _all()
+
+    data.items.set_price(ESPADA, 1200)  # a smith's recipe
+    data.items.set_price(ARCO, 600)  # a tailor's
+    data.items.mark_suspicious(FACA)  # priced by the smith, without a recipe
+    data.items.ensure_record(MACHADO)
+
+    smith = json.loads(get_item_prices_path(SERVER, "smith").read_text(encoding="utf-8"))
+    tailor = json.loads(get_item_prices_path(SERVER, "tailor").read_text(encoding="utf-8"))
+    assert set(smith) == {str(ESPADA), str(MACHADO), str(FACA)} and set(tailor) == {str(ARCO)}
+    assert smith[str(ESPADA)]["sell_price"] == 1200 and tailor[str(ARCO)]["sell_price"] == 600
+    assert data.items.is_suspicious(FACA) and data.items.is_fresh(ARCO, 24)
+    with pytest.raises(ValueError, match="no profession"):
+        data.items.set_price(MARTELO, 10)
+
+
+def test_all_professions_save_a_recipe_with_its_own_profession() -> None:
+    data = _all()
+
+    data.add_recipe(FACA, {"recipe": {COURO: 1}})
+
+    assert data.recipe(FACA) == {COURO: 1}
+    assert str(FACA) in json.loads(get_game_recipes_path("smith").read_text(encoding="utf-8"))
+    with pytest.raises(ValueError, match="no profession"):
+        data.add_recipe(MARTELO, {"recipe": {COURO: 1}})
+
+
+def test_no_profession_cannot_be_combined() -> None:
+    with pytest.raises(ValueError, match="no profession"):
+        AllProfessions([])

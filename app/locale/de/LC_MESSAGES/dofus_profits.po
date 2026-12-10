@@ -1247,6 +1247,11 @@ msgstr "Klicken Sie dann auf das Dofus-Fenster: Das Lesen beginnt."
 
 #: app/views/window.py
 #, python-brace-format
+msgid "There are no items of level {0}-{1} in any profession."
+msgstr "Es gibt in keinem Beruf Gegenstände der Stufe {0}-{1}."
+
+#: app/views/window.py
+#, python-brace-format
 msgid "There are no {0} items of level {1}-{2}."
 msgstr "Es gibt keine Gegenstände für {0} der Stufe {1}-{2}."
 
@@ -1309,6 +1314,11 @@ msgstr "Auswahl aktualisieren"
 #, python-brace-format
 msgid "Update the buy prices of {0} listed resource(s)?"
 msgstr "Die Kaufpreise von {0} aufgelisteten Ressource(n) aktualisieren?"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
+msgstr "Die Preise von {0} Gegenständen aller Berufe der Stufe {1}-{2} und ihren Zutaten aktualisieren?"
 
 #: app/views/window.py
 #, python-brace-format
@@ -1455,6 +1465,10 @@ msgstr "eine ganze Zahl ab {low}"
 #: app/models/professions.py
 msgid "alchemist"
 msgstr "Alchemist"
+
+#: app/models/professions.py
+msgid "all professions"
+msgstr "alle Berufe"
 
 #: app/controllers/updates.py
 msgid "an unexpected error (see the message on the computer)"
@@ -1832,6 +1846,11 @@ msgstr "{0} ist bereits in der Serverliste."
 #, python-brace-format
 msgid "{0} market."
 msgstr "Verkaufsstand für {0}."
+
+#: app/views/window.py
+#, python-brace-format
+msgid "{0} recipe(s) without a known level are left out of the range."
+msgstr "{0} Rezept(e) ohne bekannte Stufe sind nicht im Bereich enthalten."
 
 #: app/views/window.py
 #, python-brace-format
