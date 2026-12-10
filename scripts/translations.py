@@ -31,7 +31,8 @@ from babel.messages.pofile import read_po, write_po
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))  # started from anywhere, the program's own code is found
 
-from app.models.i18n import DOMAIN, INTERFACE_LANGUAGES, LOCALE_DIR, SOURCE_LANGUAGE  # noqa: E402
+from app.models.i18n import DOMAIN, LOCALE_DIR, SOURCE_LANGUAGE  # noqa: E402
+from app.models.languages import LANGUAGES  # noqa: E402
 
 PROJECT = "Dofus Profits"
 BUGS = "https://github.com/eduVPetry/Dofus-Profits/issues"
@@ -50,7 +51,7 @@ SOURCES = (REPO_ROOT / "app", REPO_ROOT / "main.py", REPO_ROOT / "window.py", RE
 COMMENT_TAGS = ("TRANSLATORS:",)
 TEMPLATE = LOCALE_DIR / f"{DOMAIN}.pot"
 # The languages translated: every interface language but the one the texts are written in
-LANGUAGES = tuple(language for language in INTERFACE_LANGUAGES if language != SOURCE_LANGUAGE)
+TRANSLATED_LANGUAGES = tuple(language for language in LANGUAGES if language != SOURCE_LANGUAGE)
 
 
 def source_files() -> list[Path]:
@@ -149,7 +150,7 @@ def main() -> int:
     template = extract()
     TEMPLATE.parent.mkdir(parents=True, exist_ok=True)
     TEMPLATE.write_bytes(po_bytes(template))
-    for language in LANGUAGES:
+    for language in TRANSLATED_LANGUAGES:
         catalog = updated(language, template)
         po_path(language).parent.mkdir(parents=True, exist_ok=True)
         po_path(language).write_bytes(po_bytes(catalog))

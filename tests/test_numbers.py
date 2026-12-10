@@ -7,15 +7,14 @@ import pytest
 from flow_harness import TYPED_PRICES
 
 from app.models import i18n
-from app.models.i18n import INTERFACE_LANGUAGES
-from app.models.languages import GAME_LANGUAGES
+from app.models.languages import LANGUAGES
 from app.models.numbers import DECIMAL_MARKS, THOUSANDS_SEPARATORS, format_decimal, format_kamas, parse_price
 
 NBSP = " "
 
 
 def test_every_language_has_its_marks() -> None:
-    assert set(THOUSANDS_SEPARATORS) == set(DECIMAL_MARKS) == set(INTERFACE_LANGUAGES) == set(GAME_LANGUAGES)
+    assert set(THOUSANDS_SEPARATORS) == set(DECIMAL_MARKS) == set(LANGUAGES)
 
 
 @pytest.mark.parametrize(

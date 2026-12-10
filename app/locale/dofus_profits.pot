@@ -409,16 +409,7 @@ msgstr ""
 msgid "Enter {count} quantity(ies), one per resource, separated by spaces."
 msgstr ""
 
-#: main.py
-#, python-brace-format
-msgid ""
-"Error in a data file. The operation was stopped and the file below was not changed.\n"
-"File: {path}\n"
-"Problem: {problem}\n"
-"Fix the file or restore it from a backup (scripts/backup_data.py)."
-msgstr ""
-
-#: app/controllers/window_update.py
+#: app/models/io_utils.py
 #, python-brace-format
 msgid ""
 "Error in a data file. {0}, and the file below was not changed.\n"
@@ -969,11 +960,11 @@ msgstr ""
 msgid "Sort by"
 msgstr ""
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of craftable items."
 msgstr ""
 
-#: app/controllers/window_update.py app/views/terminal_update.py
+#: app/controllers/updates.py
 msgid "Starting to read the prices of resources for crafting."
 msgstr ""
 
@@ -1086,6 +1077,10 @@ msgstr ""
 msgid "The only server on the list cannot be removed."
 msgstr ""
 
+#: main.py
+msgid "The operation was stopped"
+msgstr ""
+
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid ""
@@ -1101,7 +1096,7 @@ msgid ""
 "corner of the screen, a click on another window, or the Stop button."
 msgstr ""
 
-#: app/controllers/window_update.py main.py
+#: app/controllers/updates.py
 msgid "The prices obtained so far were saved."
 msgstr ""
 

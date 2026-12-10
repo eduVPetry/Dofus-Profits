@@ -26,9 +26,9 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from .i18n import INTERFACE_LANGUAGE_DEFAULT, INTERFACE_LANGUAGES, _
+from .i18n import _
 from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, InvalidDataError, atomic_write_text
-from .languages import GAME_LANGUAGE_DEFAULT, GAME_LANGUAGES
+from .languages import DEFAULT_LANGUAGE, LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import PROFESSION_TO_ITEM_TYPE
 from .servers import ServerRefused, server_name
@@ -107,8 +107,8 @@ class Config:
     default_blacklists: dict[str, Blacklists] = field(default_factory=dict)  # config.yaml's
     notifications: NotificationSettings | None = None
     automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
-    game_language: str = GAME_LANGUAGE_DEFAULT  # the game's language (state.yaml): the names shown, typed and read
-    interface_language: str = INTERFACE_LANGUAGE_DEFAULT  # the language the program speaks (state.yaml)
+    game_language: str = DEFAULT_LANGUAGE  # the game's language (state.yaml): the names shown, typed and read
+    interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
 
     # Runtime only
     current_server: str = ""
@@ -224,17 +224,15 @@ def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklist
         return {}
     if not isinstance(section, dict):
         problems.append(
-            _("'blacklists' must be a mapping by game language ({languages})").format(
-                languages=", ".join(GAME_LANGUAGES)
-            )
+            _("'blacklists' must be a mapping by game language ({languages})").format(languages=", ".join(LANGUAGES))
         )
         return {}
     lists: dict[str, Blacklists] = {}
     for language, markets in section.items():
-        if not isinstance(language, str) or language not in GAME_LANGUAGES:
+        if not isinstance(language, str) or language not in LANGUAGES:
             problems.append(
                 _("'blacklists' has an unknown language: {language} (known: {known})").format(
-                    language=language, known=", ".join(GAME_LANGUAGES)
+                    language=language, known=", ".join(LANGUAGES)
                 )
             )
             continue
@@ -309,14 +307,14 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
 
 def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
     """A game language of state.yaml, English when unset; a wrong value is added to ``problems``."""
-    language = state.get(key, GAME_LANGUAGE_DEFAULT)
-    if not isinstance(language, str) or language not in GAME_LANGUAGES:
+    language = state.get(key, DEFAULT_LANGUAGE)
+    if not isinstance(language, str) or language not in LANGUAGES:
         problems.append(
             _("'{key}' must be one of these game languages: {languages}").format(
-                key=key, languages=", ".join(GAME_LANGUAGES)
+                key=key, languages=", ".join(LANGUAGES)
             )
         )
-        return GAME_LANGUAGE_DEFAULT
+        return DEFAULT_LANGUAGE
     return language
 
 
@@ -363,14 +361,12 @@ def load_config() -> Config:
         problems.append(_("'automation' must be true (read the prices from the game) or false (type them)"))
     game_language = _language(state, "game_language", problems)
     servers = _servers(state, problems)
-    interface_language = state.get("interface_language", INTERFACE_LANGUAGE_DEFAULT)
-    if interface_language not in INTERFACE_LANGUAGES:
+    interface_language = state.get("interface_language", DEFAULT_LANGUAGE)
+    if interface_language not in LANGUAGES:
         problems.append(
-            _("'interface_language' must be one of these languages: {languages}").format(
-                languages=", ".join(INTERFACE_LANGUAGES)
-            )
+            _("'interface_language' must be one of these languages: {languages}").format(languages=", ".join(LANGUAGES))
         )
-        interface_language = INTERFACE_LANGUAGE_DEFAULT
+        interface_language = DEFAULT_LANGUAGE
     _raise_if_problems(state_path, problems)
     config.last_api_update = last_api_update
     config.last_api_attempt = last_api_attempt
@@ -393,9 +389,9 @@ def saved_interface_language() -> str:
     try:
         state = _read_yaml_mapping(get_state_path(), required=False) or {}
     except DataFileError:
-        return INTERFACE_LANGUAGE_DEFAULT
+        return DEFAULT_LANGUAGE
     language = state.get("interface_language")
-    return language if isinstance(language, str) and language in INTERFACE_LANGUAGES else INTERFACE_LANGUAGE_DEFAULT
+    return language if isinstance(language, str) and language in LANGUAGES else DEFAULT_LANGUAGE
 
 
 # ---------------------------------------------------------------- writing (state only)

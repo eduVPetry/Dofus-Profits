@@ -35,12 +35,13 @@ from app.controllers import updates, window_update
 from app.controllers.refresh import PriceRequest
 from app.controllers.window_update import Bridge, Prompts
 from app.models.config import Blacklists
+from app.models.dofus_types import MARKETS
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_state_path
 from app.models.price_book import AnyPriceBook, PriceBook
 from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS
-from app.services import auto, clipboard
+from app.services import clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
 from app.views.price_dialogs import PriceListDialog, ResourcePriceDialog
 from app.views.resource_table import RESOURCE_PRICE
@@ -147,8 +148,8 @@ class FakePrompts:
 
 
 def _readers(app: App) -> dict[str, Callable[[str], Reading]]:
-    """The fake market's readers, one per category."""
-    return {c: partial(app.market._fetch, c) for c in ("equipment", "resources", "consumables")}
+    """The fake market's readers, one per category, to change before the window gets them."""
+    return {category: partial(app.market._fetch, category) for category in MARKETS}
 
 
 def _window(
@@ -160,12 +161,11 @@ def _window(
     levels: tuple[int, int] = (1, 30),
 ) -> RankingWindow:
     """A window on the test server's smith, its update run inline unless ``background``."""
-    chosen = readers if readers is not None else _readers(app)
     kwargs: dict[str, Any] = {} if background else {"start": lambda work: work()}  # inline: one thread
 
     def game_readers(language: str) -> dict[str, Callable[[str], Reading]]:
-        app.market.languages.add(language)
-        return chosen
+        market = app.market.readers(language)
+        return market if readers is None else readers
 
     window = RankingWindow(
         app.config, prompts=prompts.prompts(), backend=lambda: app.desktop, readers=game_readers, **kwargs
@@ -1059,15 +1059,6 @@ def test_the_bridge_returns_results_and_errors_across_threads(qt: QApplication) 
     thread.join()
 
     assert outcome == {"result": (5, threading.get_ident()), "error": True, "posted": threading.get_ident()}
-
-
-def test_the_game_is_read_with_the_market_readers_in_the_game_language() -> None:
-    readers = window_update.game_readers("fr")
-    assert {category: (reader.func, reader.keywords) for category, reader in readers.items()} == {  # type: ignore[attr-defined]
-        "equipment": (auto.fetch_equipment_price, {"language": "fr"}),
-        "resources": (auto.fetch_resource_price, {"language": "fr"}),
-        "consumables": (auto.fetch_consumable_price, {"language": "fr"}),
-    }
 
 
 # ---------------------------------------------------------------- the list form
