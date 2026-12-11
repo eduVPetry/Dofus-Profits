@@ -28,7 +28,8 @@ scripts/            backup_data.py (backs up your data), restore_data.py (puts a
 docs/               This file and the roadmap (what is still open)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
                     which puts the licences of all it bundles in the package; bundle_sources.py, which gathers
-                    the source code to publish with it
+                    the source code to publish with it; qt_licences.py, which takes from that source code the
+                    licences of the code by others inside Qt
 ```
 
 ## Layers

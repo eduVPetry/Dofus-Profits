@@ -47,6 +47,10 @@ _PACKAGES_WITHOUT_FILE = {
     "shiboken6": (ROOT / "licenses" / "LGPL-3.0.txt", ROOT / "LICENSE"),
 }
 
+# The ICU that PySide6's Linux wheel brings, which has no licence file. Its texts are in a folder for
+# each version, so that a new one stops the build until its own is there
+_QT_ICU = re.compile(r"libicu\w+\.so\.(\d+)")
+
 # The DLLs of Tesseract's Windows installer: the library each belongs to, a folder of
 # licence_texts/tesseract-windows/
 WINDOWS_LIBRARIES = {
@@ -186,6 +190,8 @@ def _trace(sources: Iterable[Path], work: Path, tesseract: Path) -> tuple[list[C
     for source in sources:
         if (distribution := packages.get(source)) is not None:
             distributions[distribution.metadata["Name"]] = distribution
+            if (icu := qt_icu(source)) is not None:
+                add(icu)
         elif _is_python(source) or source.suffix == ".zip" and source.parent == own[1]:
             continue
         elif source.is_relative_to(Path(sys.prefix).resolve()):
@@ -218,6 +224,18 @@ def _python_package(distribution: importlib.metadata.Distribution) -> Component:
         component.texts = texts
     else:
         component.add(*_PACKAGES_WITHOUT_FILE.get(name, ()))
+    return component
+
+
+def qt_icu(source: Path) -> Component | None:
+    """The ICU a file of PySide6 is from, if it is one of its libraries."""
+    match = _QT_ICU.match(source.name)
+    if match is None or "PySide6" not in source.parts:
+        return None
+    component = Component("qt-icu", match[1])
+    folder = TEXTS / "qt-icu" / match[1]
+    if folder.is_dir():
+        component.add(*sorted(folder.iterdir()))
     return component
 
 

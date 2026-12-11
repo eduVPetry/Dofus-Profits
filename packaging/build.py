@@ -5,7 +5,7 @@ PyInstaller does not cross-compile. Tesseract is copied from this computer into 
 (tesseract_files.py), with the data of every game language.
 
 The result is a folder, out/dist/DofusProfits, to give out whole. The licences of all it holds are
-put in it (bundle_licences.py), and next to it goes a file with the source code of the libraries
+put in it (bundle_licences.py, qt_licences.py), and next to it goes a file with the source code of the libraries
 under the GPL or LGPL, to publish in the same release (bundle_sources.py). Without those, there is no
 result.
 """
@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 from bundle_licences import MissingLicence, put_licences  # noqa: E402
 from bundle_sources import MissingSource, put_sources  # noqa: E402
+from qt_licences import put_qt_licences  # noqa: E402
 from tesseract_files import find_tesseract, pyinstaller_arguments  # noqa: E402
 
 from app.services.auto import OCR_LANGUAGES  # noqa: E402
@@ -38,8 +39,11 @@ DATA_FILES = ("app/icons/*.png", "app/locale/*/LC_MESSAGES/*.mo", "config/config
 _PYNPUT_SYSTEM = "win32" if sys.platform == "win32" else "xorg"
 HIDDEN_IMPORTS = (f"pynput.keyboard._{_PYNPUT_SYSTEM}", f"pynput.mouse._{_PYNPUT_SYSTEM}")
 
-# Under the GPL, and not needed: pyautogui imports it only to offer ``mouseInfo()``, and does without it
-EXCLUDED_MODULES = ("mouseinfo",)
+# - mouseinfo: under the GPL, and not needed: pyautogui imports it only to offer ``mouseInfo()``, and
+#   does without it
+# - setuptools, with its _distutils_hack: not used by the program, and it brings other packages inside
+# The packaging package, also for building, has to stay: pytesseract imports it
+EXCLUDED_MODULES = ("mouseinfo", "setuptools", "_distutils_hack")
 
 
 def main() -> None:
@@ -50,7 +54,7 @@ def main() -> None:
     parser.add_argument(
         "--test-only",
         action="store_true",
-        help="keep the result even if a licence is missing, without the sources (only to test: not to be given out)",
+        help="keep the result even if a licence is missing, without the sources or Qt's notices (only to test: not to be given out)",
     )
     args = parser.parse_args()
     out = args.out.resolve()
@@ -85,6 +89,7 @@ def main() -> None:
         put_licences(package, out / "build" / NAME, exe)
         if not args.test_only:
             print("Sources:", put_sources(package, out / "build" / NAME))
+            put_qt_licences(package, out / "build" / "sources")  # from the sources of Qt just gathered
     except (MissingLicence, MissingSource) as error:
         if not args.test_only:
             shutil.rmtree(package)  # so that it is not given out without its licences or sources
