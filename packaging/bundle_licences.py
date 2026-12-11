@@ -40,7 +40,10 @@ _BUNDLED_TYPES = {"BINARY", "DATA", "EXECUTABLE", "EXTENSION", "PYMODULE", "PYSO
 _LICENCE_NAME = re.compile(r"licen[cs]e|copying", re.IGNORECASE)
 _EXTRA_NAME = re.compile(r"notice|authors", re.IGNORECASE)  # copied too, but not a licence on their own
 
-# Python packages whose wheel has no licence file
+# In the wheels of PySide6 and Shiboken6 for Windows, for those who buy Qt: the program uses it under the LGPL
+_NOT_THE_LICENCE = {"LicenseRef-Qt-Commercial.txt"}
+
+# Python packages whose wheel has no licence file, or only one of _NOT_THE_LICENCE
 _PACKAGES_WITHOUT_FILE = {
     "pygetwindow": (TEXTS / "pygetwindow" / "LICENSE.txt",),
     "pyside6-essentials": (ROOT / "licenses" / "LGPL-3.0.txt", ROOT / "LICENSE"),
@@ -215,7 +218,7 @@ def _python_package(distribution: importlib.metadata.Distribution) -> Component:
     has_licence = False
     for file in distribution.files or ():
         parts = file.parts
-        if not parts[0].endswith(".dist-info") or len(parts) < 2:
+        if not parts[0].endswith(".dist-info") or len(parts) < 2 or file.name in _NOT_THE_LICENCE:
             continue
         is_licence = _LICENCE_NAME.search(file.name) is not None
         if is_licence or _EXTRA_NAME.search(file.name):
