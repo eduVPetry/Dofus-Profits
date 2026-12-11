@@ -24,7 +24,7 @@ Use [uv](https://docs.astral.sh/uv/), as CI does. `constraints.txt` pins every v
 A fresh checkout has the shared settings (`config/config.yaml`) but no prices, recipes or catalogue.
 
 - **The window** (`python window.py`) downloads the recipes and the catalogue from the API when it starts, with its tables empty until the download ends. Without a network connection it says so and carries on with what is on disk.
-- **Prices** come from the game, or are typed. With *Read prices from the game automatically* unticked, every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
+- **Prices** come from the game, or are typed. With *Read prices from the game automatically* unticked (the default), every price is typed, and nothing is sent to the game. You can try every feature this way without the game.
 
 The data goes to `data/` in the repository, which git ignores. To keep a separate set, set `DOFUS_PROFITS_DATA` to another folder, with a copy of `config/config.yaml` in its `config/` subfolder:
 

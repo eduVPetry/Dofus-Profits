@@ -247,19 +247,19 @@ def test_save_state_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
 
 # ---------------------------------------------------------------- reading prices from the game (the player's choice)
-def test_reading_from_the_game_is_on_until_the_player_turns_it_off(tmp_path: Path) -> None:
+def test_prices_are_typed_until_the_player_turns_reading_on(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
-    assert load_config().automation is True  # no state.yaml: the default (on until the first release)
+    assert load_config().automation is False  # no state.yaml: the default
 
     _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\n")
-    assert load_config().automation is True  # a state.yaml without the setting
+    assert load_config().automation is False  # a state.yaml without the setting
 
     cfg = load_config()
-    cfg.automation = False
+    cfg.automation = True
     save_state(cfg)
 
     reloaded = load_config()
-    assert reloaded.automation is False
+    assert reloaded.automation is True
     assert reloaded.last_api_update == datetime(2026, 1, 1)  # the rest of the state is kept
 
 
@@ -279,7 +279,7 @@ def test_a_new_player_plays_in_english(tmp_path: Path) -> None:
 
 def test_the_game_language_is_kept_until_the_player_changes_it(tmp_path: Path) -> None:
     _write(tmp_path, "config.yaml", SHARED)
-    _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\nautomation: false\n")
+    _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\nautomation: true\n")
     cfg = load_config()
     assert cfg.game_language == "en"  # unset: English
 
@@ -288,7 +288,7 @@ def test_the_game_language_is_kept_until_the_player_changes_it(tmp_path: Path) -
 
     reloaded = load_config()
     assert reloaded.game_language == "es"
-    assert reloaded.automation is False and reloaded.last_api_update == datetime(2026, 1, 1)  # the rest kept
+    assert reloaded.automation is True and reloaded.last_api_update == datetime(2026, 1, 1)  # the rest kept
 
 
 @pytest.mark.parametrize("value", ["it", "PT", "português", "null", "[pt]"])
