@@ -111,6 +111,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `colors.py` | The window's colours |
 | `update_log.py` | The window's log of an update, one line per name |
+| `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |
 | `texts.py` | How prices, names and what a calculation lacks are worded (`format_price`, `bracketed`, `missing_inputs`…) |
 
 ## Starting up

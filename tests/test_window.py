@@ -1595,7 +1595,7 @@ def test_an_unexpected_error_in_the_download_unlocks_the_window(
     window.update_recipes_if_old()
 
     log = window.log.toPlainText()
-    assert "an unexpected error" in log and "segredo" not in log  # the details go to the console's log only
+    assert "an unexpected error" in log and "segredo" not in log  # the details are only logged (see error_reports.py)
     assert "the recipe update failed" in caplog.text
     assert _cost(window, "A") == 400 and window.server.isEnabled()
     assert app.config.last_api_update is None
