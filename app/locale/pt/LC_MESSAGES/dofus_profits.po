@@ -1520,6 +1520,10 @@ msgid "the mouse in the top left corner of the screen"
 msgstr "mouse no canto superior esquerdo da tela"
 
 #: app/services/auto.py
+msgid "the mouse was moved during the reading"
+msgstr "o mouse foi movido durante a leitura"
+
+#: app/services/auto.py
 msgid "the search found no item"
 msgstr "a busca não encontrou nenhum item"
 

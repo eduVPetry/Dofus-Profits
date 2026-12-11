@@ -49,6 +49,7 @@ from .market_screen import (
     Box,
     Img,
     Target,
+    digit_count,
     find_price_rows,
     find_result_list,
     first_result,
@@ -75,6 +76,10 @@ NOTICE_READS = 2  # reads in a row before believing the notice while waiting: th
 # English is used (accents are ignored anyway when names are compared)
 OCR_LANGUAGES = {"pt": "por", "en": "eng", "fr": "fra", "es": "spa", "de": "deu"}
 OCR_FALLBACK = "eng"
+# A click is sent only with the cursor on its target, which the player's hand may have moved it off
+POINTER_MARGIN = 3  # how far outside the target's spread still counts, in pixels: the correction movement, and rounding
+POINTER_WAIT_SECONDS = 0.3  # how long to wait for the cursor to be reported there: KWin's report may come late
+CLICK_TRIES = 3  # how many times to move to a target, before the item is given up
 PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25
 SEARCH_WAIT_SECONDS = 3.0  # how long to wait for the search results, after the first check
@@ -230,11 +235,38 @@ def _on_screen(target: Target, img: Img) -> Target:
 
 
 # ---------------------------------------------------------------- input
-def click_mouse() -> None:
-    """Perform a left click with the mouse."""
-    automation.checkpoint()
+def click_on(target: Target, *, duration: tuple[float, float], wait: tuple[float, float] = (0.0, 0.0)) -> bool:
+    """Move to ``target``, wait and left-click; both times are drawn from a range, in seconds.
+
+    The player may move the mouse meanwhile, and the click would land wherever they left it, maybe in
+    another program. A cursor still on the target is clicked; one off it is moved back. False, with
+    nothing clicked, when it is off the target every time.
+    """
+    for _try in range(CLICK_TRIES):
+        move_mouse_with_randomness(target, duration=uniform(*duration))
+        pause(uniform(*wait))
+        if _click_if_on(target):
+            return True
+    return False
+
+
+def _click_if_on(target: Target) -> bool:
+    """Left-click if the cursor is on ``target``, or gets there in a moment."""
     gui = _get_gui()
-    gui.mouse.click(gui.button.left)
+    waited = 0.0
+    while True:
+        automation.checkpoint()
+        x, y = gui.mouse.position  # the last position set, where the system cannot tell it: always on the target
+        if (
+            abs(x - target.x) <= target.jitter_x + POINTER_MARGIN
+            and abs(y - target.y) <= target.jitter_y + POINTER_MARGIN
+        ):
+            gui.mouse.click(gui.button.left)
+            return True
+        if waited >= POINTER_WAIT_SECONDS:
+            return False
+        pause(automation.POLL_SECONDS)
+        waited += automation.POLL_SECONDS
 
 
 def press_ctrl_a() -> None:
@@ -301,6 +333,7 @@ UNREADABLE_PRICES = N_("unreadable prices")
 NO_OFFERS = N_("no offer in any lot")
 ONE_DIGIT_PRICE = N_("price unreadable or of one digit")
 OCR_TOO_SLOW = N_("reading the text took too long")
+MOUSE_MOVED = N_("the mouse was moved during the reading")
 
 
 def _open_item(language: str) -> tuple[Img, str | None]:
@@ -309,7 +342,7 @@ def _open_item(language: str) -> tuple[Img, str | None]:
 
     Returns the last screenshot taken and, when the price panel is not on it, the
     reason (for the user and the debug output). Nothing is clicked where nothing
-    was found.
+    was found, nor where the player moved the mouse to.
     """
     # Before the first capture: with the game in the background, the capture shows another window and the
     # item was reported as "market not found" instead of the automation stopping (Osso de Chafer, Windows run).
@@ -319,9 +352,8 @@ def _open_item(language: str) -> tuple[Img, str | None]:
     if result_list is None:
         return shot, MARKET_NOT_FOUND
 
-    move_mouse_with_randomness(_on_screen(search_box(result_list), shot), duration=uniform(0.4, 0.75))
-    pause(uniform(0.33, 0.5))
-    click_mouse()
+    if not click_on(_on_screen(search_box(result_list), shot), duration=(0.4, 0.75), wait=(0.33, 0.5)):
+        return shot, MOUSE_MOVED
     pause(uniform(0.5, 0.75))
     # The box keeps the previous search: without selecting it first, the paste was appended
     # to it (seen on Fedora: "MangualMartelo Martel") and the search found nothing.
@@ -342,8 +374,8 @@ def _open_item(language: str) -> tuple[Img, str | None]:
             return shot, NO_SEARCH_RESULT
         pause(SEARCH_POLL_SECONDS)
         waited += SEARCH_POLL_SECONDS
-    move_mouse_with_randomness(_on_screen(result, shot), duration=uniform(0.5, 0.75))
-    click_mouse()
+    if not click_on(_on_screen(result, shot), duration=(0.5, 0.75)):
+        return shot, MOUSE_MOVED
     pause(uniform(0.6, 0.75))
 
     waited = 0.0
@@ -427,8 +459,17 @@ def _not_for_sale(area: Img, language: str) -> bool:
 
 
 def _ocr(cell: Img) -> str:
-    """The digits of a price or lot cell."""
-    return _tesseract(prepare_for_ocr(cell), OCR_CONFIG).strip()
+    """The digits of a price or lot cell.
+
+    OCR can lose digits ("17.500" read as "17"), and the price would look valid. When the cell shows
+    another number of digits, both are told instead: not a number, so the cell counts as unreadable.
+    """
+    image = prepare_for_ocr(cell)
+    text = _tesseract(image, OCR_CONFIG).strip()
+    shown = digit_count(image)
+    if sum(char.isdigit() for char in text) != shown:
+        return f"{text} (of {shown} digits)"
+    return text
 
 
 def _ocr_cells(cells: Sequence[Img]) -> list[str]:
