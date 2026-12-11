@@ -26,8 +26,9 @@ tests/              pytest suite; fakes.py fakes the game, the desktop and the c
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
 docs/               This file and the roadmap (what is still open)
-packaging/          A proof that the window can be packaged with PyInstaller (its own environment), and
-                    bundle_licences.py, which puts the licences of all it bundles in the package
+packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
+                    which puts the licences of all it bundles in the package; bundle_sources.py, which gathers
+                    the source code to publish with it
 ```
 
 ## Layers
@@ -82,6 +83,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `desktop.py` | The platform adapter for `automation.py`: which window has the focus, the abort key, the pointer |
 | `kwin_focus.py` | The focused window on KDE Plasma under Wayland, asked of KDE's window manager over D-Bus |
 | `uinput_input.py` | Mouse and keyboard through Linux virtual devices, for Wayland |
+| `image.py` | The image operations of `market_screen.py`, instead of OpenCV (why: in the module) |
 | `keyboard_layout.py` | Where a letter is on the active keyboard layout (AZERTY, Dvorak…), for the virtual keyboard |
 | `display_server.py` | Whether the session is Wayland |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |

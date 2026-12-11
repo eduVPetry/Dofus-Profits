@@ -10,7 +10,7 @@ The window uses **Qt 6.12.1** and its Python bindings, **PySide6 and Shiboken6 6
 
 They are used under the **GNU Lesser General Public License v3** ([`LGPL-3.0.txt`](licenses/LGPL-3.0.txt)), which adds permissions to the [GPL v3](LICENSE). They come with no warranty.
 
-- **Source code:** [Qt 6.12.1](https://download.qt.io/official_releases/qt/6.12/6.12.1/) and [PySide6 and Shiboken6 6.12.1](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/).
+- **Source code:** [Qt 6.12.1](https://download.qt.io/official_releases/qt/6.12/6.12.1/) and [PySide6 and Shiboken6 6.12.1](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/). For a packaged version, it is also in the file named in its `SOURCES.txt`, in the same [release](https://github.com/eduVPetry/Dofus-Profits/releases).
 - **Using your own Qt:** you may change these libraries and run Dofus Profits with your version. From the source code, install your PySide6 in the program's Python environment. In a packaged version, replace the Qt and PySide6 files in the program's folder with compatible ones. You may reverse engineer the program to debug such changes.
 - **Code inside Qt:** Qt includes code by others, under the licences listed in [Licenses Used in Qt](https://doc.qt.io/qt-6/licenses-used-in-qt.html).
 
@@ -46,6 +46,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+Some of the libraries that come with Tesseract in a packaged version are under the GPL or the LGPL. Their source code, and that of pynput and python-xlib (below), is in the same [release](https://github.com/eduVPetry/Dofus-Profits/releases) as the package, in the file named in its `SOURCES.txt`.
+
 ## Python and its packages
 
 | Software | Licence |
@@ -56,9 +58,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | [evdev](https://github.com/gvalkov/python-evdev) (Linux) | BSD 3-Clause |
 | [idna](https://github.com/kjd/idna) | BSD 3-Clause |
 | [jeepney](https://gitlab.com/takluyver/jeepney) (Linux) | MIT |
-| [MouseInfo](https://github.com/asweigart/mouseinfo) | [GPL v3](LICENSE) or later |
 | [NumPy](https://numpy.org/) | BSD 3-Clause, with parts under other permissive licences |
-| [opencv-python](https://github.com/opencv/opencv-python) | MIT; OpenCV itself is under [Apache 2.0](licenses/Apache-2.0.txt). See below |
 | [Pillow](https://python-pillow.github.io/) | MIT-CMU |
 | [PyAutoGUI](https://github.com/asweigart/pyautogui) | BSD 3-Clause |
 | [PyGetWindow](https://github.com/asweigart/pygetwindow) (Windows) | BSD |
@@ -74,5 +74,3 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | [ruamel.yaml](https://sourceforge.net/projects/ruamel-yaml/) | MIT |
 | [six](https://github.com/benjaminp/six) (Linux) | MIT |
 | [urllib3](https://github.com/urllib3/urllib3) | MIT |
-
-opencv-python brings **[FFmpeg](https://ffmpeg.org/)**, under the [LGPL v2.1](licenses/LGPL-2.1.txt), and, on Linux, its own copy of **[Qt 5](https://download.qt.io/archive/qt/5.15/)**, under the [LGPL v3](licenses/LGPL-3.0.txt). Its `LICENSE-3RD-PARTY.txt` lists them and the other libraries it brings.

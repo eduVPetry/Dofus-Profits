@@ -9,9 +9,10 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## First release
 
-- Package the real program, the window, with the translations (`app/locale/`'s `.mo` files, and Qt's `qtbase_*.qm` for its buttons) and Tesseract's data for every game language. `packaging/proof/` shows that this works; its Windows test is still to be run on a computer without Python or Tesseract.
+- Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract: it has only been built on Linux.
 - Keep data and settings in a per-user folder, so that replacing the program to update it keeps the player's prices (and works where the program's folder is not writable, as on Windows).
-- Have that package's build call `put_licences` (`packaging/bundle_licences.py`), as the proof's does, and keep it a folder (`--onedir`): the licences of everything bundled then go in, and Qt's libraries can be replaced, as its LGPL asks. The libraries under the GPL or LGPL that come with Tesseract also ask for their source code to be offered; that is still to be done.
+- Attach the sources file the build makes (`packaging/README.md`) to the same release as each package: it is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
+- Offer the source code of the other software under the GPL or LGPL in the package too: the libraries inside NumPy.
 - Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
 
 ## Questions to answer before publishing

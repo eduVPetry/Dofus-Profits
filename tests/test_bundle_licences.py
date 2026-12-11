@@ -100,7 +100,7 @@ def test_every_package_the_program_uses_has_a_licence(licences: Any) -> None:
     requirements = (_ROOT / "requirements.txt").read_text(encoding="utf-8")
     names = re.findall(r"^[A-Za-z][\w.-]*", requirements, flags=re.MULTILINE)
     # What those packages bring along
-    names += ["certifi", "charset-normalizer", "idna", "mouseinfo", "pymsgbox", "pyscreeze", "pytweening", "shiboken6"]
+    names += ["certifi", "charset-normalizer", "idna", "pymsgbox", "pyscreeze", "pytweening", "shiboken6"]
     without = []
     for name in names:
         try:
@@ -141,8 +141,9 @@ def test_debians_copyright_files_name_the_full_licences(licences: Any) -> None:
     assert licences.common_licences(text) == {"LGPL-2.1", "GPL-3"}
 
 
-def test_the_build_is_a_folder() -> None:
+def test_the_build_is_a_folder_with_its_licences() -> None:
     # Qt's LGPL: a player must be able to replace its libraries, which a single file does not allow
-    build = (_ROOT / "packaging" / "proof" / "build.py").read_text(encoding="utf-8")
+    build = (_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
     assert '"--onedir"' in build
     assert "--onefile" not in build
+    assert re.search(r"^ +put_licences\(", build, flags=re.MULTILINE)

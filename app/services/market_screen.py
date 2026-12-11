@@ -15,9 +15,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
-import cv2
 import numpy as np
 from numpy.typing import NDArray
+
+from .image import areas, close_gaps, enlarge, otsu_threshold, to_gray
 
 Img: TypeAlias = NDArray[np.uint8]
 
@@ -79,10 +80,9 @@ def _row_candidates(img: Img) -> list[Box]:
     """Every band of the price rows' colour on the screenshot, unfiltered."""
     distance = np.abs(img.astype(np.int16) - np.array(ROW_BGR, dtype=np.int16)).max(axis=2)
     mask = (distance <= COLOR_TOLERANCE).astype(np.uint8)
-    closed = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))  # joins gaps in the band
-    count, _, stats, _ = cv2.connectedComponentsWithStats(closed)
+    closed = close_gaps(mask)  # joins gaps in the band
     boxes = []
-    for x, y, w, h, area in stats[1:count].tolist():
+    for x, y, w, h, area in areas(closed):
         if h >= ROW_MIN_HEIGHT and ROW_ASPECT[0] <= w / h <= ROW_ASPECT[1] and area >= ROW_MIN_FILL * w * h:
             boxes.append(Box(x, y, w, h))
     return boxes
@@ -155,11 +155,9 @@ def title_cells(first_row: Box) -> list[Box]:
 
 def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:
     """Light text on a dark background -> large dark text on white, with a margin."""
-    gray = cv2.cvtColor(cell, cv2.COLOR_BGR2GRAY)
-    gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    _, binary = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    margin = 10 * scale
-    return cv2.copyMakeBorder(binary, margin, margin, margin, margin, cv2.BORDER_CONSTANT, value=255).astype(np.uint8)
+    gray = enlarge(to_gray(cell), scale)
+    binary = np.where(gray > otsu_threshold(gray), 0, 255).astype(np.uint8)
+    return np.pad(binary, 10 * scale, constant_values=255)
 
 
 # ---------------------------------------------------------------- the market window
@@ -190,10 +188,9 @@ def find_result_list(img: Img) -> Box | None:
     """The market's result list (fixed outline, whatever it shows); None if the market is not open."""
     distance = np.abs(img.astype(np.int16) - np.array(LIST_BGR, dtype=np.int16)).max(axis=2)
     mask = (distance <= LIST_TOLERANCE).astype(np.uint8)
-    count, _, stats, _ = cv2.connectedComponentsWithStats(mask)
     found = [
         Box(x, y, w, h)
-        for x, y, w, h, _ in stats[1:count].tolist()
+        for x, y, w, h, _ in areas(mask)
         if h >= LIST_MIN_HEIGHT and LIST_ASPECT[0] <= w / h <= LIST_ASPECT[1]
     ]
     return max(found, key=lambda box: box.w * box.h) if found else None
