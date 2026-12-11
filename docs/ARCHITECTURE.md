@@ -169,7 +169,7 @@ Automated input only runs inside `automation.Session`, which enforces, on every 
 
 ## Data
 
-All paths go through `models/path_utils.py`, relative to a *data root*. That's the repository itself, or the folder named by the `DOFUS_PROFITS_DATA` environment variable.
+All paths go through `models/path_utils.py`, relative to a *data root*. Run from the source code, that's the repository itself. The package for players uses a per-user folder instead (`user_data_dir`: `%LOCALAPPDATA%\dofus-profits` on Windows, `~/.local/share/dofus-profits` on Linux), since an update replaces the package's own folder, and takes only `config/config.yaml` from that. The `DOFUS_PROFITS_DATA` environment variable names another data root for either, which then holds `config/config.yaml` too.
 
 | File | Holds | In git |
 |---|---|---|
@@ -231,7 +231,7 @@ The decisions that shape the code:
 
 - The 2 % sale tax is rounded up, so profit is never overstated.
 - A price of 0, or none, is unknown; it never counts as free.
-- Data is found from the code's location (`data/`, not inside `app/`); `DOFUS_PROFITS_DATA` overrides it.
+- Data is found from the code's location (`data/`, not inside `app/`) when run from the source code, and in a per-user folder in the package, so that an update keeps it; `DOFUS_PROFITS_DATA` overrides both.
 - A single-digit unit price needs another lot to back it up; otherwise the reading is suspicious and not saved. So is a price far below the next lot's or the saved one.
 - Items a sort cannot rank are listed apart, as incomplete.
 - Prices that could not be read are offered for typing after the whole market is read.

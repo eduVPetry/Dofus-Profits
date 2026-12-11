@@ -215,11 +215,18 @@ Without `local.yaml`, nothing is sent. Notifications pass through the ntfy serve
 
 ### Where the data is kept
 
-The data is in the repository's `data/` folder, whatever folder the program is started from:
+Run from the source code, the program keeps your data in the repository's `data/` folder, whatever folder it is started from:
 - `data/prices/<server>/`: prices, by the game's item id;
 - `data/game/`: the item catalogue (each item's name, market, level and type) in every game language, and the recipes, by item id.
 
-To use another folder (with the same layout, `config/` included), set `DOFUS_PROFITS_DATA`:
+The packaged program (see [`packaging/`](packaging/README.md)) keeps `data/`, `config/local.yaml` and `config/state.yaml` in a folder of your own instead, so replacing the program to update it keeps your prices and settings:
+
+- Windows: `%LOCALAPPDATA%\dofus-profits`
+- Linux: `~/.local/share/dofus-profits` (or in `$XDG_DATA_HOME`, if set)
+
+Its `config.yaml` stays with the program, and an update replaces it. Data from a copy run from the source code is not brought over: copy its `data/` folder, `config/local.yaml` and `config/state.yaml` there yourself.
+
+To use another folder (with the same layout, `config/` included, with a copy of `config.yaml`), set `DOFUS_PROFITS_DATA`:
 
 ```bash
 DOFUS_PROFITS_DATA=/path/to/data python window.py     # Linux

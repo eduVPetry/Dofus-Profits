@@ -14,9 +14,10 @@ import isolation  # noqa: E402, F401 (first: it keeps the program away from the 
 from fakes import TESTS_LANGUAGE  # noqa: E402
 
 from app.models import i18n  # noqa: E402 (needs the project root on the path)
+from app.models.path_utils import user_data_dir  # noqa: E402
 
 # Real runtime data locations. Tests must never touch them: they hold the player's own prices.
-_REAL_DATA_DIRS = [project_root / "data", project_root / "config"]
+_REAL_DATA_DIRS = [project_root / "data", project_root / "config", user_data_dir()]
 
 
 def _snapshot() -> dict[str, tuple[int, int]]:
