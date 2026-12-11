@@ -11,7 +11,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 - Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract: it has only been built on Linux.
 - Attach the sources file the build makes (`packaging/README.md`) to the same release as each package: it is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
-- Check whether NumPy's Windows wheel brings libraries under the GPL or LGPL, such as GCC's: if so, their source code has to be offered too. The Linux one brings none.
 - Build the packages from a tagged commit, and name that commit in their `SOURCES.txt`.
 - Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
 

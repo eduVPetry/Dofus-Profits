@@ -58,7 +58,7 @@ Some of the libraries that come with Tesseract in a packaged version are under t
 | [evdev](https://github.com/gvalkov/python-evdev) (Linux) | BSD 3-Clause |
 | [idna](https://github.com/kjd/idna) | BSD 3-Clause |
 | [jeepney](https://gitlab.com/takluyver/jeepney) (Linux) | MIT |
-| [NumPy](https://numpy.org/) | BSD 3-Clause, with parts under other permissive licences |
+| [NumPy](https://numpy.org/) | BSD 3-Clause, with parts under other permissive licences; on Windows, also GCC's `libgfortran`, under the GPL v3 or later with the GCC Runtime Library Exception |
 | [Pillow](https://python-pillow.github.io/) | MIT-CMU |
 | [PyAutoGUI](https://github.com/asweigart/pyautogui) | BSD 3-Clause |
 | [PyGetWindow](https://github.com/asweigart/pygetwindow) (Windows) | BSD |
