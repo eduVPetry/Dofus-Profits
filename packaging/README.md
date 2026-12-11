@@ -1,6 +1,6 @@
 # Packaging
 
-Builds the program as a folder that runs without Python or Tesseract installed. What is still missing before it is given to players is in [`docs/ROADMAP.md`](../docs/ROADMAP.md): above all, **the package still keeps the player's data in its own folder**, so replacing it to update loses their prices.
+Builds the program as a folder that runs without Python or Tesseract installed. What is still missing before it is given to players is in [`docs/ROADMAP.md`](../docs/ROADMAP.md). The player's data is kept out of the package's folder, so replacing the folder to update keeps their prices ([where it is](../README.md#where-the-data-is-kept)).
 
 The folder holds Tesseract with the data of every game language and, next to the program, the licences of everything in it (`bundle_licences.py`), with those of the code by others inside Qt (`qt_licences.py`, from Qt's source code). If something has no licence, the build **stops and names it**: add its text to `licence_texts/`.
 

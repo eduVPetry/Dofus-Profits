@@ -4,30 +4,58 @@ Everything lives under one *data root* with the repository layout:
 
     <root>/data/game/items.<language>.json, recipes/<profession>.json   (the catalogue and recipes, by item id)
     <root>/data/prices/<server>/<profession>.json, resources.json   (the prices, by item id)
-    <root>/config/config.yaml, local.yaml, state.yaml
+    <root>/config/local.yaml, state.yaml
 
-The root is the repository that contains this code, found from the code's own
-location, so the program behaves the same whichever directory it is started
-from. Setting the environment variable ``DOFUS_PROFITS_DATA`` to a directory
-with the same layout uses that directory instead. Nothing is moved or copied
+Run from the source code, the root is the repository that contains this code, found from the code's
+own location, so the program behaves the same whichever directory it is started from. The package
+given to players keeps it in a folder of the player's own instead (``user_data_dir``): an update
+replaces the package's folder, which may not be writable either. The shared settings,
+``config/config.yaml``, always come with the program, so that an update brings its own.
+
+Setting the environment variable ``DOFUS_PROFITS_DATA`` to a directory with the same layout,
+``config/config.yaml`` included, uses that directory instead. Nothing is moved or copied
 automatically.
 """
 
 import os
+import sys
 from pathlib import Path
 
 from .languages import LANGUAGES
 
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
-REPOSITORY_ROOT = Path(__file__).resolve().parents[2]  # app/models/path_utils.py -> the repository
+# app/models/path_utils.py -> the repository; in the package, the folder its files are bundled in
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # The program's icon: the window's, its dialogs' and the application menu's (part of the code, not the data)
 PROGRAM_ICON = REPOSITORY_ROOT / "app" / "icons" / "icon.png"
 
 
-def data_root() -> Path:
-    """The folder holding data/ and config/: ``DOFUS_PROFITS_DATA`` when set, else the repository."""
+# The player's folder for the package's data. Not the package's own name, DofusProfits: a player who
+# unpacks it beside this folder would lose the data when replacing the package
+USER_DATA_FOLDER = "dofus-profits"
+
+
+def user_data_dir() -> Path:
+    """The player's own folder for the package's data: in ``%LOCALAPPDATA%`` on Windows, elsewhere in
+    ``$XDG_DATA_HOME`` (by default ``~/.local/share``)."""
+    if sys.platform == "win32":
+        base, default = os.environ.get("LOCALAPPDATA") or "", Path("AppData", "Local")
+    else:
+        base, default = os.environ.get("XDG_DATA_HOME") or "", Path(".local", "share")
+    return (Path(base) if os.path.isabs(base) else Path.home() / default) / USER_DATA_FOLDER
+
+
+def _chosen_root() -> Path | None:
+    """The folder ``DOFUS_PROFITS_DATA`` names, or None when it is not set."""
     override = os.environ.get(DATA_ROOT_ENV)
-    return Path(override).expanduser().resolve() if override else REPOSITORY_ROOT
+    return Path(override).expanduser().resolve() if override else None
+
+
+def data_root() -> Path:
+    """The folder holding the player's data/ and config/: ``DOFUS_PROFITS_DATA`` when set, else the
+    player's own folder in the package, or the repository when run from the source code."""
+    packaged = getattr(sys, "frozen", False)  # set by PyInstaller
+    return _chosen_root() or (user_data_dir() if packaged else REPOSITORY_ROOT)
 
 
 DATA_DIR = Path("data")
@@ -78,8 +106,8 @@ def get_resource_prices_path(server: str) -> Path:
 
 
 def get_config_path() -> Path:
-    """Shared settings (tracked in git)."""
-    return get_absolute_path(Path("config/config.yaml"))
+    """Shared settings (tracked in git): the program's own, or those in ``DOFUS_PROFITS_DATA`` when set."""
+    return (_chosen_root() or REPOSITORY_ROOT) / "config" / "config.yaml"
 
 
 def get_local_config_path() -> Path:

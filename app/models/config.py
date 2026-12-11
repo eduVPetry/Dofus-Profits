@@ -1,6 +1,6 @@
 """The program's settings, read from three YAML files and checked when loaded.
 
-Three files under ``<data root>/config`` (see app/models/path_utils.py):
+Three files in ``config/`` (see app/models/path_utils.py), the first with the program and the others in the data root:
 
 * ``config.yaml`` — shared settings, tracked in git. **Never written by the program.**
 * ``local.yaml``  — per-user settings written by the user, git-ignored: the ntfy topic

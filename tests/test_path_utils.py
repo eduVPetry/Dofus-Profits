@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from app.models import path_utils
+from app.models import config, path_utils
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -24,6 +25,76 @@ def test_without_override_the_root_is_the_repository_whatever_the_cwd(
     assert path_utils.data_root() == REPO
     assert path_utils.get_game_recipes_path("smith") == REPO / "data" / "game" / "recipes" / "smith.json"
     assert path_utils.get_config_path() == REPO / "config" / "config.yaml"
+
+
+@pytest.fixture
+def packaged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The program as PyInstaller runs it, with no data folder chosen."""
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.delenv(path_utils.DATA_ROOT_ENV)
+
+
+_USER_FOLDERS = [("win32", "LOCALAPPDATA", "AppData/Local"), ("linux", "XDG_DATA_HOME", ".local/share")]
+
+
+@pytest.mark.parametrize("system, variable, _default", _USER_FOLDERS)
+def test_the_package_keeps_the_data_in_the_players_folder(
+    packaged: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, system: str, variable: str, _default: str
+) -> None:
+    monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setenv(variable, str(tmp_path))
+    root = tmp_path / "dofus-profits"
+
+    assert path_utils.get_resource_prices_path("draco") == root / "data" / "prices" / "draco" / "resources.json"
+    assert path_utils.get_game_items_path("en") == root / "data" / "game" / "items.en.json"
+    assert path_utils.get_local_config_path() == root / "config" / "local.yaml"
+    assert path_utils.get_state_path() == root / "config" / "state.yaml"
+
+
+@pytest.mark.parametrize("value", [None, "", "relative/folder"])
+@pytest.mark.parametrize("system, variable, default", _USER_FOLDERS)
+def test_the_players_folder_without_a_usable_variable_is_in_their_home(
+    packaged: None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    system: str,
+    variable: str,
+    default: str,
+    value: str | None,
+) -> None:
+    monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    if value is None:
+        monkeypatch.delenv(variable, raising=False)
+    else:
+        monkeypatch.setenv(variable, value)
+
+    assert path_utils.data_root() == tmp_path / default / "dofus-profits"
+
+
+def test_the_packages_shared_settings_come_with_it(packaged: None) -> None:
+    assert path_utils.get_config_path() == REPO / "config" / "config.yaml"
+
+
+def test_the_package_starts_and_saves_with_no_folder_yet(
+    packaged: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(path_utils, "user_data_dir", lambda: tmp_path / "new" / "dofus-profits")
+    cfg = config.load_config()
+    cfg.game_language = "fr"
+
+    config.save_state(cfg)
+
+    assert (tmp_path / "new" / "dofus-profits" / "config" / "state.yaml").is_file()
+    assert config.load_config().game_language == "fr"
+
+
+def test_a_chosen_folder_is_used_by_the_package_too(
+    packaged: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv(path_utils.DATA_ROOT_ENV, str(tmp_path))
+    assert path_utils.data_root() == tmp_path
+    assert path_utils.get_config_path() == tmp_path / "config" / "config.yaml"
 
 
 def test_override_points_every_path_at_the_data_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
