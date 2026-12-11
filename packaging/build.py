@@ -1,0 +1,92 @@
+"""Build the package given to players, with PyInstaller.
+
+Run it with an environment of its own (packaging/README.md), on the system the build is for:
+PyInstaller does not cross-compile. Tesseract is copied from this computer into the package
+(tesseract_files.py), with the data of every game language.
+
+The result is a folder, out/dist/DofusProfits, to give out whole. The licences of all it holds are
+put in it (bundle_licences.py), and next to it goes a file with the source code of the libraries
+under the GPL or LGPL, to publish in the same release (bundle_sources.py). Without those, there is no
+result.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT))
+
+from bundle_licences import MissingLicence, put_licences  # noqa: E402
+from bundle_sources import MissingSource, put_sources  # noqa: E402
+from tesseract_files import find_tesseract, pyinstaller_arguments  # noqa: E402
+
+from app.services.auto import OCR_LANGUAGES  # noqa: E402
+
+NAME = "DofusProfits"
+# Read by the program from where they are in the project: its modules are bundled by PyInstaller
+DATA_FILES = ("app/icons/*.png", "app/locale/*/LC_MESSAGES/*.mo", "config/config.yaml")
+
+# pynput picks these when it runs, so PyInstaller cannot see them; its hook finds them only where
+# there is a screen, which a container has not. Without them, no mouse, keyboard or F8
+_PYNPUT_SYSTEM = "win32" if sys.platform == "win32" else "xorg"
+HIDDEN_IMPORTS = (f"pynput.keyboard._{_PYNPUT_SYSTEM}", f"pynput.mouse._{_PYNPUT_SYSTEM}")
+
+
+def main() -> None:
+    """Build the package for this system, with the Tesseract found here."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--tesseract", type=Path, help="Tesseract's folder (Windows) or executable (Linux)")
+    parser.add_argument("--out", type=Path, default=HERE / "out", help="output folder (default: packaging/out)")
+    parser.add_argument(
+        "--test-only",
+        action="store_true",
+        help="keep the result even if a licence is missing, without the sources (only to test: not to be given out)",
+    )
+    args = parser.parse_args()
+    out = args.out.resolve()
+
+    languages = sorted(OCR_LANGUAGES.values())
+    exe, tessdata = find_tesseract(args.tesseract, languages)
+    command = [
+        sys.executable, "-m", "PyInstaller",
+        "--noconfirm", "--clean", "--windowed",
+        # A folder, not a single file: the LGPL asks that players can replace Qt's libraries
+        "--onedir",
+        "--name", NAME,
+        "--distpath", str(out / "dist"),
+        "--workpath", str(out / "build"),
+        "--specpath", str(out / "build"),
+        "--runtime-hook", str(HERE / "use_bundled_tesseract.py"),
+        *pyinstaller_arguments(exe, tessdata, languages),
+    ]  # fmt: skip
+    for pattern in DATA_FILES:
+        for file in sorted(ROOT.glob(pattern)):
+            command += ["--add-data", f"{file}{os.pathsep}{file.parent.relative_to(ROOT).as_posix()}"]
+    for module in HIDDEN_IMPORTS:
+        command += ["--hidden-import", module]
+    command.append(str(ROOT / "window.py"))
+
+    print("Tesseract:", exe, "| languages from", tessdata)
+    subprocess.run(command, check=True)
+    package = out / "dist" / NAME
+    try:
+        put_licences(package, out / "build" / NAME, exe)
+        if not args.test_only:
+            print("Sources:", put_sources(package, out / "build" / NAME))
+    except (MissingLicence, MissingSource) as error:
+        if not args.test_only:
+            shutil.rmtree(package)  # so that it is not given out without its licences or sources
+            sys.exit(str(error))
+        print(f"\nDO NOT GIVE OUT: {error}")
+    print("\nDone:", package)
+
+
+if __name__ == "__main__":
+    main()

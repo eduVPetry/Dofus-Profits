@@ -269,13 +269,18 @@ def _windows_libraries(sources: Iterable[Path], tesseract: Path, unknown: list[s
             component.add(ROOT / "licenses" / "Apache-2.0.txt")
             component.add(*(file for file in (folder / "doc" / "AUTHORS",) if file.is_file()))
         else:
-            library = next((of for dll, of in WINDOWS_LIBRARIES.items() if fnmatch.fnmatchcase(name, dll)), None)
+            library = library_of(name)
             if library is None:
                 unknown.append(str(source))
                 continue
             component = windows_library(library)
         components[component.name] = component
     return list(components.values())
+
+
+def library_of(dll: str) -> str | None:
+    """The library a DLL of Tesseract's Windows installer belongs to, as WINDOWS_LIBRARIES names it."""
+    return next((of for name, of in WINDOWS_LIBRARIES.items() if fnmatch.fnmatchcase(dll.lower(), name)), None)
 
 
 def windows_library(name: str) -> Component:

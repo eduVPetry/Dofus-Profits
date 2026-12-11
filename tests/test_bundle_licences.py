@@ -141,8 +141,10 @@ def test_debians_copyright_files_name_the_full_licences(licences: Any) -> None:
     assert licences.common_licences(text) == {"LGPL-2.1", "GPL-3"}
 
 
-def test_the_build_is_a_folder() -> None:
+@pytest.mark.parametrize("script", ["build.py", "proof/build.py"])
+def test_the_build_is_a_folder_with_its_licences(script: str) -> None:
     # Qt's LGPL: a player must be able to replace its libraries, which a single file does not allow
-    build = (_ROOT / "packaging" / "proof" / "build.py").read_text(encoding="utf-8")
+    build = (_ROOT / "packaging" / script).read_text(encoding="utf-8")
     assert '"--onedir"' in build
     assert "--onefile" not in build
+    assert re.search(r"^ +put_licences\(", build, flags=re.MULTILINE)

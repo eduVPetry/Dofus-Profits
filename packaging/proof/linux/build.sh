@@ -21,7 +21,7 @@ context="$(mktemp -d)"
 trap 'rm -rf "$context"' EXIT
 mkdir -p "$context/packaging/proof"
 cp -r "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$root/licenses" "$context/"
-cp -r "$root/packaging/bundle_licences.py" "$root/packaging/licence_texts" "$context/packaging/"
+cp -r "$root/packaging/bundle_licences.py" "$root/packaging/tesseract_files.py" "$root/packaging/licence_texts" "$context/packaging/"
 cp "$proof_dir/build.py" "$proof_dir/proof.py" "$proof_dir/requirements.txt" "$context/packaging/proof/"
 
 "$engine" build --tag "$image" --file "$proof_dir/linux/Dockerfile" "$context"

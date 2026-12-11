@@ -148,7 +148,8 @@ debug_images/
 # Game screenshots for OCR work. May show character names and chat: never committed
 screenshots/
 
-# Packaging proof build output
+# Package build output
+packaging/out/
 packaging/proof/out/
 
 # Claude
