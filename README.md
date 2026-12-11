@@ -262,7 +262,8 @@ Every file of the backup is checked before anything is changed, and your current
 | "not found (item opened: …)" | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
 | "the item is not for sale at the moment" or "no offer in any lot" | Nobody is selling the item now. Type a reference price, or read it again later with **Reread selected prices** |
 | A price read wrong, or "not found" with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |
-| No notification arrives | `config/local.yaml` is missing, or its `topic` differs from the one you subscribed to in the app. Start the window from a terminal to see its warnings |
+| No notification arrives | `config/local.yaml` is missing, or its `topic` differs from the one you subscribed to in the app. A notification that could not be sent is said in the window's log |
+| "An unexpected error happened" | An error the program does not know, probably a bug. Report it with the text under the message's details button, taking out anything private, such as your user name in a folder |
 
 ## ✅ Manual test (before using a new version)
 
@@ -355,6 +356,7 @@ Dofus-Profits/
 │       ├── settings_dialog.py # The window's settings: thresholds and blacklist
 │       ├── colors.py        # The window's colours
 │       ├── update_log.py    # The window's log of an update, line by line
+│       ├── error_reports.py # Unexpected errors and warnings, shown in the window
 │       └── texts.py         # How prices, names and missing values are worded
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)

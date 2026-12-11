@@ -32,7 +32,7 @@ At start, the recipes are downloaded again from the game's API when the last dow
 threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
 game language at the top downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
 are read. A data-file error is shown in the log with the file, the problem and how to restore a
-backup, and the file is left as it is.
+backup, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
 
 Items are known by their id (two may have the same name); the tables show each by its name in
 brackets, with its level when another item of the same market has that name too.
@@ -113,6 +113,7 @@ from ..services.desktop_entry import APP_ID
 from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
+from .error_reports import ErrorReports, tell_startup_error
 from .market_tab import RESOURCES, MarketTab
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
@@ -1091,7 +1092,8 @@ def program_icon() -> QIcon:
 
 
 def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
-    """Open the window. Returns the exit code; a bad config file stops it with a message."""
+    """Open the window. Returns the exit code; a bad config file, or any error
+    before the window is open, stops it with a message."""
     # The application menu's entry (scripts/install_desktop_entry.py): on Wayland, how the taskbar
     # knows the window as that entry, to show its name and icon and to pin it
     QApplication.setDesktopFileName(APP_ID)
@@ -1101,22 +1103,25 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     app = QApplication(sys.argv)
     app.setWindowIcon(program_icon())  # every window and dialog, as the application's own
-    language = saved_interface_language()  # first, so that even a problem with the files is told in it
-    set_language(language)
-    translate_qt(language)
-    lock = lock_single_window(window_lock_path())  # held until the window closes
-    if lock is None:
-        QMessageBox.information(None, "Dofus Profits", _("Dofus Profits is already open."))
-        return 1
     try:
-        config = load_config()
+        language = saved_interface_language()  # first, so that even a problem with the files is told in it
+        set_language(language)
+        translate_qt(language)
+        lock = lock_single_window(window_lock_path())  # held until the window closes
+        if lock is None:
+            QMessageBox.information(None, "Dofus Profits", _("Dofus Profits is already open."))
+            return 1
+        window = RankingWindow(load_config())
+        window.show()
     except DataFileError as error:
         QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, _("The window was not opened")))
         return 1
-    window = RankingWindow(config)
-    window.show()
-    window.update_recipes_if_old()
+    except Exception as error:
+        tell_startup_error(error)
+        return 1
     try:
-        return app.exec()
+        with ErrorReports(window, window.log.appendPlainText).installed():
+            window.update_recipes_if_old()
+            return app.exec()
     finally:
         wait_for_pending_notifications(NOTIFY_EXIT_TIMEOUT_SECONDS)

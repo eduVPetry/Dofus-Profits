@@ -183,6 +183,15 @@ msgstr "Liste aussi les objets avec une recette et les ingrédients du métier q
 msgid "Also lists the items with a recipe that have no price yet"
 msgstr "Liste aussi les objets avec recette qui n'ont pas encore de prix"
 
+#: app/views/error_reports.py
+msgid "An unexpected error happened."
+msgstr "Une erreur inattendue s'est produite."
+
+#: app/views/error_reports.py
+#, python-brace-format
+msgid "An unexpected error happened: {error}."
+msgstr "Une erreur inattendue s'est produite : {error}."
+
 #: app/controllers/window_update.py
 msgid "Automatic price reading is not available:"
 msgstr "La lecture automatique des prix n'est pas disponible :"
@@ -1606,6 +1615,17 @@ msgstr "{0} — {1}"
 #, python-brace-format
 msgid "{0}: {1} of {2} prices typed."
 msgstr "{0} : {1} prix saisis sur {2}."
+
+#: app/views/error_reports.py
+#, python-brace-format
+msgid ""
+"{error}\n"
+"\n"
+"If it happens again, report it with the text under the details button."
+msgstr ""
+"{error}\n"
+"\n"
+"Si elle se reproduit, signalez-la avec le texte affiché par le bouton des détails."
 
 #: app/controllers/recipes.py
 #, python-brace-format
