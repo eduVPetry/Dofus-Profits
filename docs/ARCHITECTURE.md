@@ -83,6 +83,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `desktop.py` | The platform adapter for `automation.py`: which window has the focus, the abort key, the pointer |
 | `kwin_focus.py` | The focused window on KDE Plasma under Wayland, asked of KDE's window manager over D-Bus |
 | `uinput_input.py` | Mouse and keyboard through Linux virtual devices, for Wayland |
+| `image.py` | The image operations of `market_screen.py`, instead of OpenCV (why: in the module) |
 | `keyboard_layout.py` | Where a letter is on the active keyboard layout (AZERTY, Dvorak…), for the virtual keyboard |
 | `display_server.py` | Whether the session is Wayland |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |

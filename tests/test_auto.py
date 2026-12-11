@@ -551,7 +551,7 @@ def test_runes_and_soul_stones_are_read_by_their_lots(
 
 # ---------------------------------------------------------------- debug output and helpers
 def test_debug_output_saves_the_capture_and_the_text(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    folder = tmp_path / "Área de depuração"  # accents: cv2.imwrite fails there on Windows
+    folder = tmp_path / "Área de depuração"  # accents
     monkeypatch.setenv(auto.DEBUG_DIR_ENV, str(folder))
     rig = Rig(monkeypatch)
     rig.show(EMPTY, RESULT, PANEL)

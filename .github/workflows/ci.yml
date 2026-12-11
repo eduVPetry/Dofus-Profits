@@ -45,7 +45,7 @@ jobs:
       - name: Install dependencies
         # The application's packages and the tests' (both are type-checked), with the type packages.
         # deptry reads the installed packages to map imports to packages
-        run: uv pip install --system -r requirements.txt babel deptry mypy pytest pytest-mock ruff types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
+        run: uv pip install --system -r requirements.txt babel deptry mypy opencv-python pytest pytest-mock ruff types-pyautogui types-pynput types-pyperclip types-python-xlib types-requests ${{ env.PINS }}
       # Each check runs even when one before it failed (!cancelled()), so one run reports them all
       - name: Ruff lint
         run: ruff check .
@@ -108,7 +108,7 @@ jobs:
         # mypy runs the stub check (scripts/check_stubs.py); Babel, the check of the translation files.
         # Not --compile-bytecode: it took 6.5 s and pytest started no sooner
         shell: bash
-        run: uv pip install -r requirements.txt babel pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
+        run: uv pip install -r requirements.txt babel opencv-python pytest pytest-cov pytest-mock pytest-xdist mypy ${{ env.PINS }}
       - name: Run Pytest
         # In parallel, one worker per CPU, work-stealing, as addopts in pyproject.toml asks.
         # --basetemp: each test's data folder in the runner's temporary folder, on the work drive.
