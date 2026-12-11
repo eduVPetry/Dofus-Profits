@@ -82,3 +82,29 @@ def test_comments_and_docstrings_give_the_reason_not_a_reference() -> None:
                 line = token.start[0] + token.string.count("\n", 0, match.start())
                 found.append(f"{name}:{line}: {match.group()}")
     assert not found, "say the reason instead:\n" + "\n".join(found)
+
+
+def test_notices_name_every_package_the_program_uses() -> None:
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    packages = re.findall(r"^[A-Za-z][\w.-]*", requirements, flags=re.MULTILINE)
+    assert "pyside6-essentials" in packages
+    # The wheel's name; the notices call it PySide6
+    names = ["PySide6" if package == "pyside6-essentials" else package for package in packages]
+    assert [name for name in names if name.lower() not in notices.lower()] == []
+
+
+def test_notices_give_the_pinned_qt() -> None:
+    # The LGPL asks for the source code of the Qt distributed: the links must be of that version
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    version = _pinned("pyside6-essentials")
+    assert _pinned("shiboken6") == version
+    assert f"qt/{version.rpartition('.')[0]}/{version}/" in notices
+    assert set(re.findall(r"\b6\.\d+\.\d+\b", notices)) == {version}
+
+
+def test_notices_link_to_files_that_exist() -> None:
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    links = [link for link in re.findall(r"\]\(([^)]+)\)", notices) if not link.startswith("http")]
+    assert links
+    assert [link for link in links if not (ROOT / link).exists()] == []

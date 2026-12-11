@@ -91,7 +91,7 @@ pytest_add_cli_args_test_selection = ["tests"]
 also_copy = [
   "window.py", "scripts", "config", "typings", "packaging", ".github",
   "requirements.txt", "dev-requirements.txt", "constraints.txt", "overrides.txt",
-  ".pre-commit-config.yaml", ".gitattributes", ".gitignore",
+  ".pre-commit-config.yaml", ".gitattributes", ".gitignore", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses",
 ]
 # The tests that read the code's text are left out: in mutants/ it is mutmut's rewrite, not the code.
 # --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply. -n0: mutmut
