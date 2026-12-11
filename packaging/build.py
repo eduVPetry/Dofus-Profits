@@ -23,10 +23,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
-from bundle_licences import MissingLicence, put_licences  # noqa: E402
+from bundle_licences import MissingLicence, bundled_sources, put_licences  # noqa: E402
 from bundle_sources import MissingSource, put_sources  # noqa: E402
 from qt_licences import put_qt_licences  # noqa: E402
-from tesseract_files import find_tesseract, pyinstaller_arguments  # noqa: E402
+from tesseract_files import (  # noqa: E402
+    copy_tesseract,
+    find_tesseract,
+    pyinstaller_arguments,
+    taken_from_tesseract,
+)
 
 from app.services.auto import OCR_LANGUAGES  # noqa: E402
 
@@ -85,10 +90,15 @@ def main() -> None:
     print("Tesseract:", exe, "| languages from", tessdata)
     subprocess.run(command, check=True)
     package = out / "dist" / NAME
+    work = out / "build" / NAME
+    if misplaced := taken_from_tesseract(bundled_sources(work), exe):
+        shutil.rmtree(package)  # it may not even start
+        sys.exit("PyInstaller bundled files of Tesseract:\n" + "\n".join(f"  {file}" for file in misplaced))
+    copied = copy_tesseract(package, exe, tessdata, languages)
     try:
-        put_licences(package, out / "build" / NAME, exe)
+        put_licences(package, work, exe, copied)
         if not args.test_only:
-            print("Sources:", put_sources(package, out / "build" / NAME))
+            print("Sources:", put_sources(package, work, copied))
             put_qt_licences(package, out / "build" / "sources")  # from the sources of Qt just gathered
     except (MissingLicence, MissingSource) as error:
         if not args.test_only:

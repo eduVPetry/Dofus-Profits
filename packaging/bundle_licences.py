@@ -119,13 +119,14 @@ class Component:
         self.texts += [(file, Path(file.name)) for file in files]
 
 
-def bundled_sources(work: Path) -> set[Path]:
-    """The files PyInstaller bundled, where it took them from; ``work``: its work folder."""
+def bundled_sources(work: Path, copied: Iterable[Path] = ()) -> set[Path]:
+    """The files bundled, where they were taken from: by PyInstaller, whose work folder is ``work``,
+    and ``copied`` by the build script itself."""
     tocs = [work / f"{name}-00.toc" for name in ("COLLECT", "PKG", "PYZ")]
     entries = (entry for toc in tocs for entry in _entries(ast.literal_eval(toc.read_text(encoding="utf-8"))))
     # "-": a namespace package, which has no file
     sources = {source for source, kind in entries if kind in _BUNDLED_TYPES and source not in ("", "-")}
-    return {Path(os.path.realpath(source)) for source in sources}
+    return {Path(os.path.realpath(source)) for source in (*sources, *copied)}
 
 
 def _entries(node: object) -> Iterator[tuple[str, str]]:
@@ -137,14 +138,15 @@ def _entries(node: object) -> Iterator[tuple[str, str]]:
             yield from _entries(part)
 
 
-def put_licences(package: Path, work: Path, tesseract: Path) -> None:
+def put_licences(package: Path, work: Path, tesseract: Path, copied: Iterable[Path] = ()) -> None:
     """Copy the project's licences and those of all the build bundles into ``package``.
 
     ``package``: the folder given to players. ``work``: PyInstaller's work folder for it.
-    ``tesseract``: the Tesseract executable the build copied. Raises ``MissingLicence``, after
-    copying those there are, when something has none.
+    ``tesseract``: the Tesseract executable the build copied. ``copied``: the files put in the package
+    without PyInstaller. Raises ``MissingLicence``, after copying those there are, when something
+    has none.
     """
-    components, unknown = _trace(bundled_sources(work), work, tesseract)
+    components, unknown = _trace(bundled_sources(work, copied), work, tesseract)
     for name in PROJECT_FILES:
         source = ROOT / name
         if source.is_dir():
