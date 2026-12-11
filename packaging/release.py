@@ -5,6 +5,7 @@ own two files to the same draft. It needs GitHub's ``gh``, and the tag already p
 
 The licences of the libraries under the GPL or LGPL ask for their source code to be where the package
 is (bundle_sources.py), so a package without its sources file is refused, and the sources go up first.
+So is one that was not built from the tag's commit: its SOURCES.txt names the one it was (built_commit.py).
 The draft is published by hand, and a release already published is not changed.
 """
 
@@ -41,6 +42,21 @@ def sources_file(package: Path) -> Path:
     return sources
 
 
+def check_commit(tag: str, package: Path) -> None:
+    """Refuse a package that was not built from the commit of ``tag``, as it is on GitHub."""
+    notice = (package / "SOURCES.txt").read_text(encoding="utf-8")
+    built = re.search(r"^ +([0-9a-f]{40})$", notice, re.MULTILINE)
+    if built is None:
+        raise CannotRelease(f"{package / 'SOURCES.txt'} names no commit: build it again, from the tag {tag}")
+    command = ["gh", "api", f"repos/{{owner}}/{{repo}}/commits/tags/{tag}", "--jq", ".sha"]
+    found = subprocess.run(command, capture_output=True, text=True)
+    if found.returncode != 0:
+        raise CannotRelease(f"GitHub does not give the commit of the tag {tag}: {found.stderr.strip()}")
+    tagged = found.stdout.strip()
+    if built[1] != tagged:
+        raise CannotRelease(f"{package} was built from {built[1]}, and {tag} is {tagged}: build it again, from the tag")
+
+
 def archive_package(package: Path, sources: Path) -> Path:
     """Make one file of the package's folder, next to it. Returns the file."""
     stem = sources.name.removesuffix("-sources.tar")
@@ -59,6 +75,7 @@ def archive_package(package: Path, sources: Path) -> Path:
 def put_in_release(tag: str, package: Path) -> None:
     """Put the package and its sources in the draft release of ``tag``, made if there is none."""
     sources = sources_file(package)
+    check_commit(tag, package)
     view = ["gh", "release", "view", tag, "--json", "isDraft", "--jq", ".isDraft"]
     found = subprocess.run(view, capture_output=True, text=True)
     if found.returncode == 0 and found.stdout.strip() != "true":

@@ -30,9 +30,11 @@ licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTI
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
                     which puts the licences of all it bundles in the package; bundle_sources.py, which gathers
                     the source code to publish with it; qt_licences.py, which takes from that source code the
-                    licences of the code by others inside Qt; tesseract_files.py, which finds the
-                    Tesseract to bundle; licence_texts/, the licences no package brings; linux/, the container
-                    that builds it for Linux
+                    licences of the code by others inside Qt; built_commit.py, which finds the commit the
+                    package is built from; tesseract_files.py, which finds the
+                    Tesseract to bundle, and on Windows copies it into the package; release.py, which puts the
+                    package and its source code in a draft release; licence_texts/, the licences no package
+                    brings; linux/, the container that builds it for Linux
 ```
 
 ## Layers

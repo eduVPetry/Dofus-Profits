@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
+from built_commit import built_commit  # noqa: E402
 from bundle_licences import MissingLicence, bundled_sources, put_licences  # noqa: E402
 from bundle_sources import MissingSource, put_sources  # noqa: E402
 from qt_licences import put_qt_licences  # noqa: E402
@@ -61,7 +62,9 @@ def main() -> None:
         action="store_true",
         help="keep the result even if a licence is missing, without the sources or Qt's notices (only to test: not to be given out)",
     )
+    parser.add_argument("--commit", help="the commit built from (default: the one checked out, if nothing was changed)")
     args = parser.parse_args()
+    commit = built_commit() if args.commit is None else args.commit
     out = args.out.resolve()
 
     languages = sorted(OCR_LANGUAGES.values())
@@ -98,13 +101,15 @@ def main() -> None:
     try:
         put_licences(package, work, exe, copied)
         if not args.test_only:
-            print("Sources:", put_sources(package, work, copied))
+            print("Sources:", put_sources(package, work, copied, commit))
             put_qt_licences(package, out / "build" / "sources")  # from the sources of Qt just gathered
     except (MissingLicence, MissingSource) as error:
         if not args.test_only:
             shutil.rmtree(package)  # so that it is not given out without its licences or sources
             sys.exit(str(error))
         print(f"\nDO NOT GIVE OUT: {error}")
+    if not commit:
+        print("\nDO NOT GIVE OUT: not built from a commit (release.py refuses it). Commit the changes, and build again")
     print("\nDone:", package)
 
 

@@ -1,4 +1,4 @@
-"""Putting a package in a release (packaging/release.py): never without the file with its source code."""
+"""Putting a package in a release (packaging/release.py): never without the file with its source code, or from another commit."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 _ROOT = Path(__file__).resolve().parent.parent
+_TAGGED = "a" * 40  # the commit of the tag v1
 
 
 @pytest.fixture
@@ -31,6 +32,10 @@ class _GitHub:
         self.changes: list[list[str]] = []
 
     def run(self, command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if command[:2] == ["gh", "api"]:
+            if "/commits/tags/v1" not in command[2]:
+                return subprocess.CompletedProcess(command, 1, "", "No commit found\n")
+            return subprocess.CompletedProcess(command, 0, f"{_TAGGED}\n", "")
         if command[:3] == ["gh", "release", "view"]:
             return {
                 "draft": subprocess.CompletedProcess(command, 0, "true\n", ""),
@@ -42,14 +47,14 @@ class _GitHub:
         return subprocess.CompletedProcess(command, 0, "", "")
 
 
-def _package(folder: Path, system: str = "linux") -> Path:
+def _package(folder: Path, system: str = "linux", commit: str = _TAGGED) -> Path:
     """A package as the build leaves it, with its sources file; its notice is the build's own."""
     notice = importlib.import_module("bundle_sources").sources_notice
     package = folder / "DofusProfits"
     package.mkdir()
     sources = folder / f"DofusProfits-{system}-sources.tar"
     sources.write_bytes(b"sources")
-    (package / "SOURCES.txt").write_text(notice(sources.name, ["Qt 6"]), encoding="utf-8")
+    (package / "SOURCES.txt").write_text(notice(sources.name, ["Qt 6"], commit), encoding="utf-8")
     return package
 
 
@@ -77,6 +82,17 @@ def test_a_package_without_its_sources_is_refused(
     (tmp_path / missing).unlink()
     with pytest.raises(release.CannotRelease):
         release.put_in_release("v1", package)
+    assert github.changes == []
+
+
+@pytest.mark.parametrize(("tag", "commit"), [("v1", "b" * 40), ("v1", ""), ("not-pushed", _TAGGED)])
+def test_a_package_not_built_from_the_tag_is_refused(
+    release: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tag: str, commit: str
+) -> None:
+    github = _GitHub("draft")
+    monkeypatch.setattr(subprocess, "run", github.run)
+    with pytest.raises(release.CannotRelease):
+        release.put_in_release(tag, _package(tmp_path, commit=commit))
     assert github.changes == []
 
 

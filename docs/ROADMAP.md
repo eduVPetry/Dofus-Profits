@@ -9,9 +9,9 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## First release
 
-- Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract: it has only been built on Linux.
-- Attach the sources file the build makes (`packaging/README.md`) to the same release as each package: it is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
-- Build the packages from a tagged commit, and name that commit in their `SOURCES.txt`.
+- Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract. It has been built on Windows (PR #123); no such try is recorded.
+- Put each package in the release with `packaging/release.py`, which adds the sources file the build makes: it is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
+- Build the packages from a tagged commit: `packaging/release.py` refuses any other.
 - Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
 
 ## Questions to answer before publishing

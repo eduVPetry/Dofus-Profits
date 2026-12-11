@@ -175,10 +175,16 @@ def test_gits_folder_cache_is_off_for_the_checkout(
 
 
 def test_the_notice_says_where_the_sources_are(sources: Any) -> None:
-    notice = sources.sources_notice("DofusProfits-linux-sources.tar", ["pango1.0 1.50", "cairo 1.16"])
+    notice = sources.sources_notice("DofusProfits-linux-sources.tar", ["pango1.0 1.50", "cairo 1.16"], "")
     assert "DofusProfits-linux-sources.tar" in notice
     assert sources.RELEASES in notice
     assert notice.index("- cairo 1.16\n") < notice.index("- pango1.0 1.50\n")
+
+
+def test_the_notice_names_the_commit(sources: Any) -> None:
+    commit = "0123456789" * 4
+    assert f"    {commit}\n" in sources.sources_notice("sources.tar", [], commit)
+    assert "only to test" in sources.sources_notice("sources.tar", [], "")
 
 
 def test_the_build_gathers_the_sources() -> None:

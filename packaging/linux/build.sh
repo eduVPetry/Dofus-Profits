@@ -19,15 +19,19 @@ context="$(mktemp -d)"
 trap 'rm -rf "$context"' EXIT
 mkdir -p "$context/packaging" "$context/config"
 cd "$root"
+commit="$(python3 packaging/built_commit.py)"  # empty if something is not committed
 cp -r app window.py licenses LICENSE THIRD_PARTY_NOTICES.md "$context/"
 cp requirements.txt constraints.txt overrides.txt "$context/"
 cp config/config.yaml "$context/config/"
 cp -r packaging/*.py packaging/requirements.txt packaging/licence_texts "$context/packaging/"
 
-"$engine" build --tag "$image" --file "$root/packaging/linux/Dockerfile" "$context"
+"$engine" build --tag "$image" --build-arg "COMMIT=$commit" --file "$root/packaging/linux/Dockerfile" "$context"
 
 # Copied out as a tar stream: the files belong to the user, whatever the engine's user mapping
 rm -rf "$out/DofusProfits" "$out/$sources"  # only the previous result of this script
 mkdir -p "$out"
 "$engine" run --rm "$image" tar -C /work/out/dist -c DofusProfits "$sources" | tar -x -C "$out"
+if [ -z "$commit" ]; then
+    echo "DO NOT GIVE OUT: not built from a commit (release.py refuses it). Commit the changes, and build again" >&2
+fi
 echo "Done: $out/DofusProfits"
