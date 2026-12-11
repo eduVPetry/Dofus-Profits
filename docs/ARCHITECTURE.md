@@ -6,7 +6,7 @@ How Dofus Profits is put together, for anyone reading or changing the code. It d
 
 Dofus Profits tells a *Dofus* player which items are worth crafting. For each item a profession can craft, it compares what the item sells for in the game's market with what its ingredients cost there. Then it ranks the items by profit, return on investment, level or experience.
 
-Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is the player's choice, switched in the window. It is on by default until the first public release; from then on, typing the prices will be the default.
+Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is the player's choice, switched in the window. It is off by default: the prices are typed.
 
 The program is a **desktop window** (`window.py`, built on Qt).
 
@@ -25,11 +25,14 @@ data/               The player's prices, recipes and the game's catalogue (git-i
 tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
-docs/               This file and the roadmap (what is still open)
+docs/               This file, the roadmap (what is still open) and the codebase audit (AUDIT.md)
+licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTICES.md)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
                     which puts the licences of all it bundles in the package; bundle_sources.py, which gathers
                     the source code to publish with it; qt_licences.py, which takes from that source code the
-                    licences of the code by others inside Qt
+                    licences of the code by others inside Qt; tesseract_files.py, which finds the
+                    Tesseract to bundle; licence_texts/, the licences no package brings; linux/, the container
+                    that builds it for Linux
 ```
 
 ## Layers
@@ -238,7 +241,7 @@ The decisions that shape the code:
 - A missing level is shown as unknown and never blocks a calculation.
 - Esc is pressed only when an item window opened.
 - Python 3.15 is the minimum.
-- Reading prices from the game is the player's choice; from the first release, typing the prices will be the default.
+- Reading prices from the game is the player's choice; typing them is the default.
 - Recipes come from an API; nothing is scraped.
 - The four packages and their import rule (see Layers).
 - Documents for contributors, and the README, are in English. Every text file uses LF line endings.
