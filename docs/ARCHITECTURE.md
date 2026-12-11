@@ -26,7 +26,8 @@ tests/              pytest suite; fakes.py fakes the game, the desktop and the c
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            backup_data.py (backs up your data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
 docs/               This file and the roadmap (what is still open)
-packaging/          A proof that the window can be packaged with PyInstaller (its own environment)
+packaging/          A proof that the window can be packaged with PyInstaller (its own environment), and
+                    bundle_licences.py, which puts the licences of all it bundles in the package
 ```
 
 ## Layers

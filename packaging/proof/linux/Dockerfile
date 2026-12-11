@@ -5,7 +5,7 @@
 # Linux wheels need glibc 2.34. Debian 12 also ships Tesseract 5 (5.3), the major version the
 # OCR settings were tuned with; Ubuntu 22.04 (glibc 2.35) ships Tesseract 4.
 #
-# Built by build.sh (next to this file), with packaging/proof/ as the context.
+# Built by build.sh (next to this file), with a copy of the files it needs as the context.
 FROM debian:12-slim
 
 # Tesseract and its models are copied into the build. The X, OpenGL and font libraries are the
@@ -24,10 +24,11 @@ COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy
 
 WORKDIR /work
-COPY requirements.txt .
-RUN uv venv --python 3.15 /opt/venv && uv pip install --python /opt/venv -r requirements.txt
+COPY packaging/proof/requirements.txt packaging/proof/
+RUN uv venv --python 3.15 /opt/venv && uv pip install --python /opt/venv -r packaging/proof/requirements.txt
 
-COPY proof.py build.py ./
-# Build, then run the checks without a window: the image only builds if they pass
-RUN /opt/venv/bin/python build.py --out /work/out \
+COPY . .
+# Build, then run the checks without a window: the image only builds if they pass, and if everything
+# bundled has its licence
+RUN /opt/venv/bin/python packaging/proof/build.py --out /work/out \
     && QT_QPA_PLATFORM=offscreen /work/out/dist/DofusProfitsProof/DofusProfitsProof --self-test

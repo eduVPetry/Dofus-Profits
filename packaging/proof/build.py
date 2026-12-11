@@ -8,7 +8,8 @@ build, with only the languages the application uses:
   PATH (as the README sets it up), else C:\\Program Files\\Tesseract-OCR (UB Mannheim installer).
 - Linux: the ``tesseract`` on the PATH; PyInstaller collects the libraries it links to.
 
-The result is a folder, out/dist/DofusProfitsProof, to copy as a whole.
+The result is a folder, out/dist/DofusProfitsProof, to copy as a whole. The licences of all it holds
+are put in it (packaging/bundle_licences.py).
 """
 
 from __future__ import annotations
@@ -22,6 +23,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))  # packaging/ is not a package
+
+from bundle_licences import MissingLicence, put_licences  # noqa: E402
+
 NAME = "DofusProfitsProof"
 LANGUAGES = ("eng", "por")
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Tesseract-OCR")
@@ -58,6 +63,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tesseract", type=Path, help="pasta do Tesseract (Windows) ou executável (Linux)")
     parser.add_argument("--out", type=Path, default=HERE / "out", help="pasta de saída (padrão: packaging/proof/out)")
+    parser.add_argument(
+        "--test-only",
+        action="store_true",
+        help="manter o resultado mesmo que falte alguma licença (só para testar: não pode ser distribuído)",
+    )
     args = parser.parse_args()
 
     exe, tessdata = find_tesseract(args.tesseract)
@@ -65,6 +75,8 @@ def main() -> None:
     command = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--windowed",
+        # A folder, not a single file: the LGPL asks that players can replace Qt's libraries
+        "--onedir",
         "--name", NAME,
         "--distpath", str(args.out / "dist"),
         "--workpath", str(args.out / "build"),
@@ -80,6 +92,14 @@ def main() -> None:
 
     print("Tesseract:", exe, "| idiomas de", tessdata)
     subprocess.run(command, check=True)
+    try:
+        put_licences(args.out / "dist" / NAME, args.out / "build" / NAME, exe)
+    except MissingLicence as error:
+        if not args.test_only:
+            # Removed, so that it is not handed out without its licences
+            shutil.rmtree(args.out / "dist" / NAME)
+            sys.exit(str(error))
+        print(f"\nNÃO DISTRIBUIR: {error}")
     print("\nPronto:", args.out / "dist" / NAME)
 
 
