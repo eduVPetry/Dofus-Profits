@@ -58,7 +58,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | [jeepney](https://gitlab.com/takluyver/jeepney) (Linux) | MIT |
 | [MouseInfo](https://github.com/asweigart/mouseinfo) | [GPL v3](LICENSE) or later |
 | [NumPy](https://numpy.org/) | BSD 3-Clause, with parts under other permissive licences |
-| [opencv-python](https://github.com/opencv/opencv-python) | MIT; OpenCV itself is under [Apache 2.0](licenses/Apache-2.0.txt). See below |
 | [Pillow](https://python-pillow.github.io/) | MIT-CMU |
 | [PyAutoGUI](https://github.com/asweigart/pyautogui) | BSD 3-Clause |
 | [PyGetWindow](https://github.com/asweigart/pygetwindow) (Windows) | BSD |
@@ -74,5 +73,3 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | [ruamel.yaml](https://sourceforge.net/projects/ruamel-yaml/) | MIT |
 | [six](https://github.com/benjaminp/six) (Linux) | MIT |
 | [urllib3](https://github.com/urllib3/urllib3) | MIT |
-
-opencv-python brings **[FFmpeg](https://ffmpeg.org/)**, under the [LGPL v2.1](licenses/LGPL-2.1.txt), and, on Linux, its own copy of **[Qt 5](https://download.qt.io/archive/qt/5.15/)**, under the [LGPL v3](licenses/LGPL-3.0.txt). Its `LICENSE-3RD-PARTY.txt` lists them and the other libraries it brings.

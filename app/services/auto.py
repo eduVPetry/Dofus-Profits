@@ -27,7 +27,6 @@ from threading import Thread
 from time import sleep
 from typing import TYPE_CHECKING, Any, Protocol
 
-import cv2
 import numpy as np
 from pytesseract import TesseractError, get_languages, image_to_string
 
@@ -35,6 +34,7 @@ from ..models.i18n import N_, _
 from . import automation, kwin_focus, uinput_input
 from .automation import pause
 from .display_server import wayland_session
+from .image import png, to_gray
 from .market_reading import (
     Outcome,
     Reading,
@@ -211,7 +211,7 @@ def refresh_screen_size() -> None:
 
 
 def capture_screen() -> Img:
-    """The whole screen, in OpenCV's BGR order."""
+    """The whole screen, in BGR order."""
     shot = np.array(_get_gui().screenshot())
     return np.ascontiguousarray(shot[:, :, 2::-1]).astype(np.uint8)
 
@@ -406,8 +406,7 @@ def _tesseract(img: Img, config: str, lang: str | None = None) -> str:
 
 def _ocr_page(img: Img, language: str) -> str:
     """The text of an area read as a page, in the game's language."""
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    return _tesseract(gray.astype(np.uint8), PAGE_CONFIG, _ocr_language(language))
+    return _tesseract(to_gray(img), PAGE_CONFIG, _ocr_language(language))
 
 
 def _left_of_market(result_list: Box) -> int:
@@ -491,9 +490,8 @@ def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Rea
     folder = Path(directory)
     folder.mkdir(parents=True, exist_ok=True)
     stem = f"{datetime.now():%Y%m%d-%H%M%S}_{safe_filename(name)}"
-    # Always: the capture shows why nothing was found. Not cv2.imwrite: on Windows it silently
-    # writes nothing when the path has accents.
-    (folder / f"{stem}.png").write_bytes(cv2.imencode(".png", shot)[1].tobytes())
+    # Always: the capture shows why nothing was found
+    (folder / f"{stem}.png").write_bytes(png(shot))
     lines = [f"{lot!r} {price!r}" for lot, price in texts] + [repr(reading)]
     (folder / f"{stem}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

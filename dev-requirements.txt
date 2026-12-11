@@ -2,6 +2,7 @@ babel  # scripts/translations.py: extracts and compiles the interface's texts
 deptry
 mutmut
 mypy
+opencv-python  # tests/test_image.py: what app/services/image.py is checked against. Never in the package: see there
 pre-commit
 pytest
 pytest-cov

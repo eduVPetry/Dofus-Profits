@@ -96,7 +96,7 @@ Reader = Callable[[str], Reading]  # reads one name's price in the open market (
 
 def game_readers(language: str) -> dict[str, Reader]:
     """Reading prices from the game, by market, the game in ``language``. The window's updates
-    read with these. Imported when an update starts: it needs OpenCV."""
+    read with these. Imported when an update starts: it loads NumPy."""
     from ..services.auto import (
         fetch_consumable_price,
         fetch_equipment_price,
