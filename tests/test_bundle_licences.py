@@ -87,6 +87,19 @@ def test_a_file_that_belongs_to_nothing_known_is_named(licences: Any, tmp_path: 
         licences.put_licences(package, work, tmp_path / "elsewhere" / "tesseract")
 
 
+def test_the_icu_inside_pyside6_has_its_text(licences: Any) -> None:
+    folder = Path("/opt/venv/lib/python3.15/site-packages/PySide6/Qt/lib")
+    component = licences.qt_icu(folder / "libicuuc.so.73")
+    assert (component.name, component.version) == ("qt-icu", "73")
+    assert component.texts
+    assert licences.qt_icu(folder / "libQt6Core.so.6") is None
+    assert licences.qt_icu(Path("/usr/lib/libicuuc.so.72")) is None  # Debian's, with Debian's copyright file
+
+
+def test_a_new_icu_inside_pyside6_has_no_text(licences: Any) -> None:
+    assert not licences.qt_icu(Path("/site-packages/PySide6/Qt/lib/libicuuc.so.999")).texts  # stops the build
+
+
 def test_a_package_without_a_licence_is_named(licences: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(licences, "_PACKAGES_WITHOUT_FILE", {})
     package = tmp_path / "package"

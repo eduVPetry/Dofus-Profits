@@ -12,7 +12,7 @@ They are used under the **GNU Lesser General Public License v3** ([`LGPL-3.0.txt
 
 - **Source code:** [Qt 6.12.1](https://download.qt.io/official_releases/qt/6.12/6.12.1/) and [PySide6 and Shiboken6 6.12.1](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/). For a packaged version, it is also in the file named in its `SOURCES.txt`, in the same [release](https://github.com/eduVPetry/Dofus-Profits/releases).
 - **Using your own Qt:** you may change these libraries and run Dofus Profits with your version. From the source code, install your PySide6 in the program's Python environment. In a packaged version, replace the Qt and PySide6 files in the program's folder with compatible ones. You may reverse engineer the program to debug such changes.
-- **Code inside Qt:** Qt includes code by others, under the licences listed in [Licenses Used in Qt](https://doc.qt.io/qt-6/licenses-used-in-qt.html).
+- **Code inside Qt:** Qt includes code by others, under the licences listed in [Licenses Used in Qt](https://doc.qt.io/qt-6/licenses-used-in-qt.html). A packaged version brings their texts and copyright notices, in `licenses/bundled/qt/`.
 
 ## Tesseract
 

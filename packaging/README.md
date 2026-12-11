@@ -2,7 +2,7 @@
 
 Builds the program as a folder that runs without Python or Tesseract installed. What is still missing before it is given to players is in [`docs/ROADMAP.md`](../docs/ROADMAP.md): above all, **the package still keeps the player's data in its own folder**, so replacing it to update loses their prices.
 
-The folder holds Tesseract with the data of every game language and, next to the program, the licences of everything in it (`bundle_licences.py`). If something has no licence, the build **stops and names it**: add its text to `licence_texts/`.
+The folder holds Tesseract with the data of every game language and, next to the program, the licences of everything in it (`bundle_licences.py`), with those of the code by others inside Qt (`qt_licences.py`, from Qt's source code). If something has no licence, the build **stops and names it**: add its text to `licence_texts/`.
 
 The build also makes `DofusProfits-linux-sources.tar` (or `-windows-`): the source code of Qt, PySide6, pynput, python-xlib (Linux) and the libraries under the GPL or LGPL that come with Tesseract (`bundle_sources.py`). **Attach it to the same GitHub release as the package**, and keep it there for as long as the package is: their licences ask for it, and the package's `SOURCES.txt` sends the player there. If a library's source cannot be had, the build stops.
 
