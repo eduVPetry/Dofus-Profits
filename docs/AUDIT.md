@@ -1,6 +1,6 @@
 # Dofus Profits: codebase audit
 
-Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026-12-10, last checked at commit `49a66f6` plus the fixes for TST-02 and DEP-02; the others keep their IDs (such as PRC-01), so the numbers have gaps.
+Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026-12-10, last checked on 2026-12-11 at commit `53e8357`; the others keep their IDs (such as PRC-01), so the numbers have gaps.
 
 ## A. Executive summary
 
@@ -8,11 +8,11 @@ Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026
 |---|---|
 | Overall health | **Good**: no Critical findings, 1 High |
 | Architecture | Mature for its size; layers are clean and enforced by a test |
-| Reliability | Good, though a misplaced item window can abort a whole update (OCR-01) |
+| Reliability | Good; the one crash found in reading prices is gone (OCR-01, now Low) |
 | Security | Good for a local program; no remotely exploitable flaw found |
-| Data integrity | Strong per file; weak on data location |
+| Data integrity | Strong: safe files, and the package keeps the player's data out of its own folder |
 | Test quality | Strong; weakest on real desktops and OCR errors |
-| Production readiness | Fine for personal use; **not ready to distribute** |
+| Production readiness | Fine for personal use; **not ready to distribute**: the package is built for Linux only so far, and never tried on Windows |
 
 The one High finding is **CI-01:** CI is blocked by GitHub billing, so current `main` has never run on Windows.
 
@@ -25,7 +25,7 @@ views (PySide6) → controllers → services (OCR, input, API, ntfy) → models 
 
 - The structure fits the project, so I recommend no rewrite. All price writes during an update happen in one worker thread, and the window is locked meanwhile.
 - **Brief vs. code:** the terminal interface was removed in PRs #99–101. "Options 1, 4, 5" are now **Update prices…** and **Reread selected prices**.
-- **Weak spots:** `AllProfessions` and `ItemBooks` inherit file-backed classes without being file-backed. The default data folder is the source folder.
+- **Weak spots:** `AllProfessions` and `ItemBooks` inherit file-backed classes without being file-backed.
 
 ## C. Findings by severity
 
@@ -35,7 +35,7 @@ views (PySide6) → controllers → services (OCR, input, API, ntfy) → models 
 
 **CI-01: CI isn't running, and merges don't wait for it**
 - **Confidence / category:** High (reproduced) · CI
-- **Where:** GitHub run 48674821273; `.claude/skills/deploy/SKILL.md` §5
+- **Where:** GitHub runs 48674821273 and 48707638511 (`main` at `53e8357`); `.claude/skills/deploy/SKILL.md` §5
 - **Problem:** GitHub refuses to start jobs ("account payments have failed or your spending limit needs to be increased"). Every run since PR #98 has failed. The deploy skill merges without waiting, which contradicts CONTRIBUTING.
 - **Scenario and consequence:** PRs #99–101 removed the CLI and changed the update loop, and were merged with no Windows test run, and so was every PR since. A Windows-only break would reach players unseen.
 - **Fix:** resolve billing, rerun CI on `main`, and make the skill wait for checks. Branch protection isn't available on your current plan.
@@ -51,14 +51,6 @@ views (PySide6) → controllers → services (OCR, input, API, ntfy) → models 
 - **Fix:** have the player confirm a first price that nothing backs up, or read it twice.
 - **Regression test:** equipment read as 17, with no saved price, isn't saved without confirmation.
 
-**OCR-01: an item window near the top of the screen aborts the update**
-- **Confidence / category:** High for the crash (reproduced); Medium for how often · OCR
-- **Where:** `market_screen.py:130-158`
-- **Problem:** alternative title positions can have a negative `y`. The crop is empty and OpenCV raises an error.
-- **Scenario and consequence:** the first price row is about 180 px from the top and the plain title doesn't match. The whole update ends instead of one item failing.
-- **Fix:** skip title cells outside the image.
-- **Regression test:** rows at y=160–180 give `NOT_FOUND`.
-
 **AUT-02: clicks don't check the pointer is still on target**
 - **Confidence / category:** High (reproduced) · automation safety
 - **Where:** `auto.py`, `click_mouse()` and `_open_item()`
@@ -73,6 +65,7 @@ Confidence is High unless noted.
 | ID | Where | Problem and consequence | Fix | Regression test |
 |---|---|---|---|---|
 | AUT-01 | `desktop.py`, `_x_tells_the_focus()` | The focus check on GNOME under Wayland has never run on GNOME; it refuses to send input if X names a window at the start (Medium) | Try it on GNOME: focus the game, then a native Wayland window, and compare `xprop -root _NET_ACTIVE_WINDOW` | Manual |
+| OCR-01 | `market_screen.py`, `title_cells()`; `image.py`, `otsu_threshold()` | Some of the places the title may be can fall above the screen. This crashed OpenCV and ended the update; without OpenCV it only divides by zero (a warning) or reads another part of the screen, and the exact title check refuses the result | Skip title cells outside the image | Cells above the screen are not read |
 | DEP-02 | `constraints.txt`, `ci.yml` | Nothing proposes updates when a pinned version turns out vulnerable or old; Dependabot's update runs need GitHub Actions (CI-01) | Dependabot, once CI-01 is solved | n/a |
 
 **Informational:** an image on the clipboard is lost when automation restores it (`automation.py`, `Session.start()` and `close()`).
@@ -87,25 +80,26 @@ Confidence is High unless noted.
 | Automation / OCR | AUT-01, AUT-02, OCR-01 |
 | Security | DEP-02 |
 | Dependencies | DEP-02 |
-| Packaging / CI | CI-01; only a packaging proof exists |
+| Packaging / CI | CI-01; the Windows package has never been built |
 
 ## E. Tests and static analysis
 
-As run for the audit, at commit `0070202`.
+Run on 2026-12-11 at commit `53e8357`, except `mutmut`, from the audit at `0070202`: it does not cover the code added since, such as `app/services/image.py`.
 
 | Check | Result | Details |
 |---|---|---|
-| `pytest` | ✅ Pass | 1053 passed, 1 skipped, 99.08% coverage (`desktop.py` is excluded) |
+| `pytest` | ✅ Pass | 1282 passed, 1 skipped, 99.27% coverage (`desktop.py` is excluded) |
 | `ruff check` | ✅ Pass | |
-| `ruff format --check` | ✅ Pass | 107 files |
-| `mypy --platform linux` | ✅ Pass | 97 files |
-| `mypy --platform win32` | ✅ Pass | 97 files, run on Linux |
-| `deptry` | ✅ Pass | 54 files |
+| `ruff format --check` | ✅ Pass | 138 files |
+| `mypy --platform linux` | ✅ Pass | 113 files |
+| `mypy --platform win32` | ✅ Pass | 113 files, run on Linux |
+| `deptry` | ✅ Pass | 60 files |
 | `scripts/check_stubs.py` | ✅ Pass | 31 modules, Linux half only |
 | `mutmut` (scratch copy) | ✅ Ran | 992 deliberate bugs in the critical code: 943 caught (95%), 49 missed |
 | `pip-audit` | ❌ Not run | Blocked by this session's permission rules |
 | Windows tests | ❌ Not run | No Windows machine; CI blocked |
-| Real game session, GNOME, PyInstaller | ❌ Not run | Would send real input, not available, and not attempted |
+| Real game session, GNOME | ❌ Not run | Would send real input, and not available |
+| The Linux package | ❌ Not started | Built on 2026-12-11, before the per-user data folder (`fd97de6`); not run for this update |
 
 I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 
@@ -117,7 +111,7 @@ I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 | Financial correctness | Medium | Sound arithmetic, but PRC-01 can feed it a wrong first price |
 | Automation safety | Low on KDE and Windows; untested on GNOME | AUT-02, AUT-01; other Wayland desktops send no input |
 | Cross-platform | **Medium–High** | Windows currently untested |
-| User experience | Low–Medium | Some errors give no cause |
+| User experience | Low | Unexpected errors and warnings now show in the window |
 | Maintainability | Low | Clean, typed, documented |
 
 ## G. Roadmap
@@ -126,7 +120,6 @@ I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 |---|---|---|---|---|---|
 | **P0** | CI-01 | Windows tested again | S | Billing | None |
 | **P1** | AUT-02 | No stray clicks | S | – | False aborts if too strict |
-| **P1** | OCR-01 | One item can't end an update | S | – | Low |
 | **P2** | PRC-01 | Trustworthy first prices | S | – | More prices to confirm |
 | **P3** | Everything else | Polish | S–M | – | Low |
 
@@ -147,8 +140,8 @@ I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 5. **Automation safe enough?** On KDE and Windows, yes with AUT-02 fixed. GNOME still needs a real test (AUT-01); other Wayland desktops send no input.
 6. **Cross-platform reliable?** Not proven while CI is down.
 7. **Tests meaningful?** Yes, though they can't show that real desktops or OCR behave.
-8. **Distribution blockers?** CI-01, plus a real package and a per-user data folder.
-9. **Top improvements?** CI-01, AUT-02, OCR-01, PRC-01.
+8. **Distribution blockers?** CI-01, and a package tried on Windows. The per-user data folder is done.
+9. **Top improvements?** CI-01, AUT-02, PRC-01.
 10. **Don't change:** the layers, JSON storage, exact title matching, "unknown is not zero", and the single worker thread. Don't add a database or plugin system.
 
 **Overall:** a well-built, carefully tested personal tool. Its main risks are where it meets the outside world (OCR, desktops and CI), and the one P0 fix, CI-01, is small.
