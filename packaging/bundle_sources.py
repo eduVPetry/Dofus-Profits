@@ -205,17 +205,17 @@ WINDOWS_SOURCES = {
 }
 
 
-def put_sources(package: Path, work: Path) -> Path:
+def put_sources(package: Path, work: Path, copied: Iterable[Path] = ()) -> Path:
     """Make the sources file next to ``package``, and write SOURCES.txt in it. Returns the file.
 
     ``package``: the folder given to players, with its licences. ``work``: PyInstaller's work folder.
+    ``copied``: the files put in the package without PyInstaller.
     Raises ``MissingSource`` when a library's source cannot be had.
     """
     system = "windows" if sys.platform == "win32" else "linux"
     folder = work.parent / "sources"
-    shutil.rmtree(folder, ignore_errors=True)  # only the previous result of this function
-    folder.mkdir(parents=True)
-    files = bundled_sources(work)
+    _empty(folder)  # only the previous result of this function
+    files = bundled_sources(work, copied)
     if sys.platform == "win32":
         libraries = _windows_sources(files, folder)
     else:
@@ -314,6 +314,8 @@ def download_windows_source(source: WindowsSource, target: Path) -> None:
         for arguments in (
             ["init", "--quiet"],
             ["config", "core.autocrlf", "false"],
+            # Git for Windows' cache of folders: the checkout would not see the files it has just downloaded
+            ["config", "core.fscache", "false"],
             ["remote", "add", "origin", MSYS2_RECIPES],
             ["fetch", "--quiet", "--depth=1", "--filter=blob:none", "origin", source.commit],
             ["checkout", "--quiet", source.commit, "--", source.recipe],
@@ -323,6 +325,13 @@ def download_windows_source(source: WindowsSource, target: Path) -> None:
         shutil.rmtree(clone, onexc=_remove_read_only)
     except (OSError, subprocess.CalledProcessError) as error:
         raise MissingSource(f"the source of {source.url} could not be downloaded: {error}") from error
+
+
+def _empty(folder: Path) -> None:
+    """Make a folder, without what it held: a build that stopped leaves a clone there."""
+    if folder.exists():
+        shutil.rmtree(folder, onexc=_remove_read_only)
+    folder.mkdir(parents=True)
 
 
 def _remove_read_only(remove: object, path: str, _error: BaseException) -> None:

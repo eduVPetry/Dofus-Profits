@@ -4,6 +4,8 @@ Used by the build script (build.py):
 
 - Windows: the folder given, else the one holding the ``tesseract.exe`` on the PATH, else
   C:\\Program Files\\Tesseract-OCR (UB Mannheim installer).
+  Its files are copied into the package once PyInstaller is done: PyInstaller would also put its
+  DLLs next to Python's, over those of the same name. That of OpenSSL breaks every download.
 - Linux: the ``tesseract`` given, else the one on the PATH; PyInstaller collects the libraries it
   links to.
 """
@@ -48,15 +50,40 @@ def find_tesseract(given: Path | None, languages: Iterable[str]) -> tuple[Path, 
 
 
 def pyinstaller_arguments(exe: Path, tessdata: Path, languages: Iterable[str]) -> list[str]:
-    """What makes PyInstaller put Tesseract in the package's ``tesseract`` folder, with these languages only."""
-    binaries = [exe]
+    """What makes PyInstaller put Tesseract in the package's ``tesseract`` folder, with these languages
+    only. Nothing on Windows: see ``copy_tesseract``."""
     if sys.platform == "win32":
-        # The installer's DLLs sit next to tesseract.exe, where Windows looks for them
-        binaries += needed_dlls(exe)
-    arguments = [arg for file in binaries for arg in ("--add-binary", f"{file}{os.pathsep}tesseract")]
+        return []
+    arguments = ["--add-binary", f"{exe}{os.pathsep}tesseract"]
     for language in languages:
         arguments += ["--add-data", f"{tessdata / f'{language}.traineddata'}{os.pathsep}tesseract/tessdata"]
     return arguments
+
+
+def copy_tesseract(package: Path, exe: Path, tessdata: Path, languages: Iterable[str]) -> list[Path]:
+    """Put Tesseract in the package's ``tesseract`` folder, with these languages only, where PyInstaller
+    does not (Windows). Returns the files copied, where they were taken from."""
+    if sys.platform != "win32":
+        return []
+    folder = package / "_internal" / "tesseract"
+    # The installer's DLLs sit next to tesseract.exe, where Windows looks for them
+    copies = {file: folder / file.name for file in (exe, *needed_dlls(exe))}
+    for language in languages:
+        file = tessdata / f"{language}.traineddata"
+        copies[file] = folder / "tessdata" / file.name
+    for file, target in copies.items():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, target)
+    return list(copies)
+
+
+def taken_from_tesseract(bundled: Iterable[Path], exe: Path) -> list[Path]:
+    """The files PyInstaller bundled from Tesseract's folder, where on Windows it must take none: its
+    DLLs would be used instead of Python's."""
+    if sys.platform != "win32":
+        return []
+    folder = exe.resolve().parent
+    return sorted(file for file in bundled if file.is_relative_to(folder))
 
 
 def needed_dlls(exe: Path) -> list[Path]:

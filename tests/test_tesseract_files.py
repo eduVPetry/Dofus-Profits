@@ -1,0 +1,70 @@
+"""Tesseract in the package (packaging/tesseract_files.py): on Windows its DLLs stay in its own folder."""
+
+from __future__ import annotations
+
+import importlib
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+_ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def files(monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
+    monkeypatch.delitem(sys.modules, "tesseract_files", raising=False)
+    return importlib.import_module("tesseract_files")
+
+
+@pytest.fixture
+def exe(tmp_path: Path) -> Path:
+    """Tesseract's installer's folder, with a DLL that has the name of one of Python's."""
+    folder = tmp_path / "Tesseract-OCR"
+    (folder / "tessdata").mkdir(parents=True)
+    for name in ("tesseract.exe", "libcrypto-3-x64.dll", "tessdata/eng.traineddata", "tessdata/osd.traineddata"):
+        (folder / name).write_bytes(name.encode())
+    return folder / "tesseract.exe"
+
+
+def test_on_windows_pyinstaller_is_not_told_of_tesseract(
+    files: Any, exe: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert files.pyinstaller_arguments(exe, exe.parent / "tessdata", ["eng"]) == []
+
+
+def test_on_windows_tesseract_is_copied_to_its_own_folder(
+    files: Any, exe: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+    dll = exe.parent / "libcrypto-3-x64.dll"
+    monkeypatch.setattr(files, "needed_dlls", lambda _exe: [dll])
+    package = tmp_path / "DofusProfits"
+    pythons = package / "_internal" / dll.name
+    pythons.parent.mkdir(parents=True)
+    pythons.write_bytes(b"Python's")
+    copied = files.copy_tesseract(package, exe, exe.parent / "tessdata", ["eng"])
+    assert copied == [exe, dll, exe.parent / "tessdata" / "eng.traineddata"]
+    assert pythons.read_bytes() == b"Python's"
+    folder = pythons.parent / "tesseract"
+    inside = {file.relative_to(folder).as_posix() for file in folder.rglob("*") if file.is_file()}
+    assert inside == {"tesseract.exe", dll.name, "tessdata/eng.traineddata"}
+
+
+def test_on_linux_pyinstaller_takes_tesseract(files: Any, exe: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    arguments = files.pyinstaller_arguments(exe, exe.parent / "tessdata", ["eng"])
+    assert arguments[::2] == ["--add-binary", "--add-data"]
+    assert files.copy_tesseract(exe.parent, exe, exe.parent / "tessdata", ["eng"]) == []
+    assert files.taken_from_tesseract([exe], exe) == []
+
+
+def test_a_dll_of_tesseract_that_pyinstaller_bundled_is_found(
+    files: Any, exe: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+    dll = exe.resolve().parent / "libcrypto-3-x64.dll"
+    assert files.taken_from_tesseract([tmp_path / "Python" / dll.name, dll], exe) == [dll]

@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import importlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -144,6 +145,33 @@ def test_a_download_that_is_not_the_file_expected_stops_the_build(sources: Any, 
     assert (target / file.name).read_bytes() == b"source"
     with pytest.raises(sources.MissingSource, match="not the file expected"):
         sources._download(file.as_uri(), set(), target)
+
+
+def test_a_folder_with_a_clone_left_by_a_failed_build_is_emptied(sources: Any, tmp_path: Path) -> None:
+    folder = tmp_path / "sources"
+    sources._empty(folder)  # not there yet
+    left = folder / "gcc-libs" / "clone" / "pack.idx"
+    left.parent.mkdir(parents=True)
+    left.touch()
+    left.chmod(0o400)  # as Git's files are, which Windows refuses to delete
+    sources._empty(folder)
+    assert list(folder.iterdir()) == []
+
+
+def test_gits_folder_cache_is_off_for_the_checkout(
+    sources: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[list[str]] = []
+
+    def run(command: list[str], cwd: Path, check: bool) -> None:
+        ran.append(command[1:])
+        (cwd / "recipe").mkdir(exist_ok=True)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(sources, "_download", lambda *_: None)
+    sources.download_windows_source(sources.WindowsSource("1", {}, "url", "sha256", "recipe", "commit"), tmp_path)
+    checkout = next(i for i, command in enumerate(ran) if command[0] == "checkout")
+    assert ["config", "core.fscache", "false"] in ran[:checkout]
 
 
 def test_the_notice_says_where_the_sources_are(sources: Any) -> None:
