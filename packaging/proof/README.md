@@ -6,6 +6,12 @@ When it opens, the program draws an item title (`Machado Vôr'Om`) and a price (
 
 Tesseract and its English and Portuguese models go **inside** the folder that is built.
 
+## Licences
+
+The build also puts in the folder, next to the program, the project's `LICENSE`, `THIRD_PARTY_NOTICES.md` and `licenses/`, and in `licenses/bundled/` the licence files of everything it holds: Python, each Python package, and Tesseract's and the system's libraries. `../bundle_licences.py` finds them from PyInstaller's own list of the files it bundled. If something has no licence, the build **stops and names it**: add its text to `../licence_texts/`.
+
+The build is a folder, not a single file, so that a player can replace Qt's libraries with their own (in `_internal/PySide6/`), as Qt's licence asks. Give it out whole.
+
 ## Windows
 
 ### 1. Build it (on the computer with Python)
@@ -61,7 +67,7 @@ The script uses Podman if it is installed, else Docker (`CONTAINER_ENGINE=docker
 ```bash
 uv venv --python 3.15 packaging/proof/.venv
 uv pip install --python packaging/proof/.venv -r packaging/proof/requirements.txt
-packaging/proof/.venv/bin/python packaging/proof/build.py
+packaging/proof/.venv/bin/python packaging/proof/build.py --test-only    # some Fedora packages have no licence file
 packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof              # the window
 packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof --self-test  # the text only, no window
 ```
@@ -71,6 +77,6 @@ packaging/proof/out/dist/DofusProfitsProof/DofusProfitsProof --self-test  # the 
 The project's `mypy` and `deptry` leave out `packaging/`: PySide6 and PyInstaller are not dependencies of the application. To check the types with the proof's environment:
 
 ```bash
-MYPYPATH=typings .venv/bin/mypy --strict --python-version 3.15 --config-file /dev/null \
-  --python-executable packaging/proof/.venv/bin/python packaging/proof/
+MYPYPATH=typings:packaging .venv/bin/mypy --strict --python-version 3.15 --config-file /dev/null \
+  --python-executable packaging/proof/.venv/bin/python packaging/bundle_licences.py packaging/proof/
 ```

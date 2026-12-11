@@ -362,7 +362,7 @@ Dofus-Profits/
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
-├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
+├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller; and the licences a package must hold (bundle_licences.py)
 ├── scripts/             # backup_data.py (backs up the data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py

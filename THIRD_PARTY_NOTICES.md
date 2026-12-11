@@ -2,7 +2,7 @@
 
 Dofus Profits is distributed under the [GNU GPL v3](LICENSE). It uses the software below, which belongs to its authors and keeps its own licence. None of it is modified.
 
-The licence texts are in this folder ([`LICENSE`](LICENSE) is the GPL v3) and in [`licenses/`](licenses/).
+The licence texts are in this folder ([`LICENSE`](LICENSE) is the GPL v3) and in [`licenses/`](licenses/). A packaged version also brings, in `licenses/bundled/`, the licence files of everything in it, with their versions in `INDEX.txt`.
 
 ## Qt and PySide6
 
