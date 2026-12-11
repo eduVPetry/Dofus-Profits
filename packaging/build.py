@@ -38,6 +38,9 @@ DATA_FILES = ("app/icons/*.png", "app/locale/*/LC_MESSAGES/*.mo", "config/config
 _PYNPUT_SYSTEM = "win32" if sys.platform == "win32" else "xorg"
 HIDDEN_IMPORTS = (f"pynput.keyboard._{_PYNPUT_SYSTEM}", f"pynput.mouse._{_PYNPUT_SYSTEM}")
 
+# Under the GPL, and not needed: pyautogui imports it only to offer ``mouseInfo()``, and does without it
+EXCLUDED_MODULES = ("mouseinfo",)
+
 
 def main() -> None:
     """Build the package for this system, with the Tesseract found here."""
@@ -71,6 +74,8 @@ def main() -> None:
             command += ["--add-data", f"{file}{os.pathsep}{file.parent.relative_to(ROOT).as_posix()}"]
     for module in HIDDEN_IMPORTS:
         command += ["--hidden-import", module]
+    for module in EXCLUDED_MODULES:
+        command += ["--exclude-module", module]
     command.append(str(ROOT / "window.py"))
 
     print("Tesseract:", exe, "| languages from", tessdata)

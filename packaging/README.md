@@ -22,13 +22,9 @@ Tesseract is looked for on the `PATH`; if it is not there, pass `--tesseract "C:
 
 ## Linux
 
-Built in a Debian 12 container, with Podman or Docker, so that it runs on systems with glibc 2.36 or newer (see [the proof's README](proof/README.md#linux)):
+Built in a Debian 12 container, with Podman or Docker, so that it runs on systems with glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37; not Ubuntu 22.04):
 
 ```bash
 packaging/linux/build.sh
 packaging/out/dist-linux/DofusProfits/DofusProfits
 ```
-
-## The proof
-
-[`proof/`](proof/README.md) is a smaller program that checks whether a packaged window with Tesseract runs on a given computer.

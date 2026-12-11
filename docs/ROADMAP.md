@@ -9,10 +9,10 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## First release
 
-- Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract: it has only been built on Linux. The packaging proof's Windows test (`packaging/proof/`) is still to be run too.
+- Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract: it has only been built on Linux.
 - Keep data and settings in a per-user folder, so that replacing the program to update it keeps the player's prices (and works where the program's folder is not writable, as on Windows).
 - Attach the sources file the build makes (`packaging/README.md`) to the same release as each package: it is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
-- Offer the source code of the other software under the GPL or LGPL in the package too: MouseInfo, and the libraries inside NumPy.
+- Offer the source code of the other software under the GPL or LGPL in the package too: the libraries inside NumPy.
 - Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
 
 ## Questions to answer before publishing

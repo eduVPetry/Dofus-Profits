@@ -150,7 +150,6 @@ screenshots/
 
 # Package build output
 packaging/out/
-packaging/proof/out/
 
 # Claude
 .claude

@@ -42,7 +42,6 @@ _EXTRA_NAME = re.compile(r"notice|authors", re.IGNORECASE)  # copied too, but no
 
 # Python packages whose wheel has no licence file
 _PACKAGES_WITHOUT_FILE = {
-    "mouseinfo": (ROOT / "LICENSE",),
     "pygetwindow": (TEXTS / "pygetwindow" / "LICENSE.txt",),
     "pyside6-essentials": (ROOT / "licenses" / "LGPL-3.0.txt", ROOT / "LICENSE"),
     "shiboken6": (ROOT / "licenses" / "LGPL-3.0.txt", ROOT / "LICENSE"),

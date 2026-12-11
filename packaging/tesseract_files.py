@@ -1,6 +1,6 @@
 """The Tesseract of the computer that builds a package, to bundle with the program.
 
-Used by the build scripts (build.py here and the proof's):
+Used by the build script (build.py):
 
 - Windows: the folder given, else the one holding the ``tesseract.exe`` on the PATH, else
   C:\\Program Files\\Tesseract-OCR (UB Mannheim installer).

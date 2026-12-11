@@ -1,5 +1,4 @@
-# The package for Linux, built on Debian 12 so that it runs wherever glibc is 2.36 or newer (see
-# packaging/proof/linux/Dockerfile, which this follows).
+# The package for Linux, built on Debian 12 so that it runs wherever glibc is 2.36 or newer.
 #
 # Built by build.sh (next to this file), with a copy of the files it needs as the context.
 FROM debian:12-slim
