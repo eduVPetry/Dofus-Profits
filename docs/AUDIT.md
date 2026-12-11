@@ -1,6 +1,6 @@
 # Dofus Profits: codebase audit
 
-Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026-12-10, last checked on 2026-12-11 at commit `189db9d`; the others keep their IDs (such as PRC-01), so the numbers have gaps.
+Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026-12-10, last checked on 2026-12-11 at commit `189db9d` (PRC-01 and AUT-02, later that day); the others keep their IDs (such as AUT-01), so the numbers have gaps.
 
 ## A. Executive summary
 
@@ -41,23 +41,6 @@ views (PySide6) → controllers → services (OCR, input, API, ntfy) → models 
 - **Fix:** resolve billing, rerun CI on `main`, and make the skill wait for checks. Branch protection isn't available on your current plan.
 - **Regression test:** a green Windows run on `main`.
 
-### Medium
-
-**PRC-01: a wrong first price can be saved as valid**
-- **Confidence / category:** High that the rules accept it (reproduced); frequency in practice unknown · financial correctness
-- **Where:** `app/services/market_reading.py`, `checked_against_saved()`
-- **Problem:** a price with no other lot to check it against is compared only with the saved price. The first time an item is read, there is none.
-- **Scenario and consequence:** equipment at 17.500, or the only lot read of a resource, is read as 17 and saved. Craft costs and profit rankings are then wrong with no warning.
-- **Fix:** have the player confirm a first price that nothing backs up, or read it twice.
-- **Regression test:** equipment read as 17, with no saved price, isn't saved without confirmation.
-
-**AUT-02: clicks don't check the pointer is still on target**
-- **Confidence / category:** High (reproduced) · automation safety
-- **Where:** `auto.py`, `click_mouse()` and `_open_item()`
-- **Scenario and consequence:** you move the mouse during the 0.33–0.5 s pause, and the click lands where you moved it. In the probe it landed at (1595, 5) instead of near (649, 222). On a second monitor it clicks another program.
-- **Fix:** abort if the pointer has moved away from the target.
-- **Regression test:** move the fake mouse during the pause and expect no click.
-
 ### Low
 
 Confidence is High unless noted.
@@ -76,8 +59,7 @@ Confidence is High unless noted.
 
 | Subsystem | Findings |
 |---|---|
-| Domain logic | PRC-01 |
-| Automation / OCR | AUT-01, AUT-02, OCR-01 |
+| Automation / OCR | AUT-01, OCR-01 |
 | Security | DEP-02 |
 | Dependencies | DEP-02 |
 | Packaging / CI | CI-01 |
@@ -109,8 +91,8 @@ I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 | Risk | Level | Why |
 |---|---|---|
 | Data integrity | Low | Atomic, validated writes; verified restore |
-| Financial correctness | Medium | Sound arithmetic, but PRC-01 can feed it a wrong first price |
-| Automation safety | Low on KDE and Windows; untested on GNOME | AUT-02, AUT-01; other Wayland desktops send no input |
+| Financial correctness | Low | Sound arithmetic, and prices that lost digits are refused; a wrong digit in a first price can still pass |
+| Automation safety | Low on KDE and Windows; untested on GNOME | AUT-01; other Wayland desktops send no input |
 | Cross-platform | **Medium–High** | The tests don't run on Windows; only the package's build has been tried there (PR #123) |
 | User experience | Low | Unexpected errors and warnings now show in the window |
 | Maintainability | Low | Clean, typed, documented |
@@ -120,9 +102,7 @@ I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 | Priority | Findings | Benefit | Size | Depends on | Regression risk |
 |---|---|---|---|---|---|
 | **P0** | CI-01 | The tests run on Windows again | S | Billing | None |
-| **P1** | AUT-02 | No stray clicks | S | – | False aborts if too strict |
-| **P2** | PRC-01 | Trustworthy first prices | S | – | More prices to confirm |
-| **P3** | Everything else | Polish | S–M | – | Low |
+| **P1** | Everything else | Polish | S–M | – | Low |
 
 ## H. What's good
 - **Honest prices:** an unknown price is never treated as zero, and tax is integer arithmetic rounded up.
@@ -136,13 +116,13 @@ I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 
 1. **Well-architected?** Yes.
 2. **Separation of concerns?** Yes, and it's enforced.
-3. **Pricing trustworthy?** Yes, except the first price read for an item nothing can be checked against (PRC-01).
+3. **Pricing trustworthy?** Yes, though a digit read as another one can pass in the first price of an item nothing can be checked against.
 4. **Persistence safe enough?** Yes.
-5. **Automation safe enough?** On KDE and Windows, yes with AUT-02 fixed. GNOME still needs a real test (AUT-01); other Wayland desktops send no input.
+5. **Automation safe enough?** On KDE and Windows, yes. GNOME still needs a real test (AUT-01); other Wayland desktops send no input.
 6. **Cross-platform reliable?** Not proven while CI is down.
 7. **Tests meaningful?** Yes, though they can't show that real desktops or OCR behave.
 8. **Distribution blockers?** CI-01, and packages built from a tag and tried on a computer without Python, on both systems (`ROADMAP.md`).
-9. **Top improvements?** CI-01, AUT-02, PRC-01.
+9. **Top improvements?** CI-01.
 10. **Don't change:** the layers, JSON storage, exact title matching, "unknown is not zero", and the single worker thread. Don't add a database or plugin system.
 
 **Overall:** a well-built, carefully tested personal tool. Its main risks are where it meets the outside world (OCR, desktops and CI), and the one P0 fix, CI-01, is small.

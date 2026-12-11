@@ -135,6 +135,24 @@ def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
     assert out[0, 0] == 255 and out[20 + 20, 20 + 40] == 0  # white margin, dark text
 
 
+def _price_cell(text: str, height: int) -> ms.Img:
+    """A price cell showing ``text``, its digits and dots as blocks sized as on the real captures."""
+    cell = np.zeros((height, height * 4, 3), np.uint8)
+    cell[:] = ms.ROW_BGR
+    digit, dot, bottom, x = round(height * 0.31), round(height * 0.08), round(height * 0.65), height
+    for char in text:
+        width, tall = (dot, dot) if char == "." else (round(height * 0.2), digit)
+        cell[bottom - tall : bottom, x : x + width] = (230, 230, 230)
+        x += width + 2
+    return cell
+
+
+@pytest.mark.parametrize("height", [36, 45], ids=["fedora", "windows"])
+@pytest.mark.parametrize(("text", "digits"), [("7", 1), ("17", 2), ("17.500", 5), ("1.234.567", 7)])
+def test_the_digits_of_a_cell_are_counted_without_the_dots(text: str, digits: int, height: int) -> None:
+    assert ms.digit_count(ms.prepare_for_ocr(_price_cell(text, height))) == digits
+
+
 # ---------------------------------------------------------------- the market window
 def _market(img: ms.Img, with_result: bool) -> ms.Box:
     """Paint the market's result list, with one result or empty, and return where it is."""

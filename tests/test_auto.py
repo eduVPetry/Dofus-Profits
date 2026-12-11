@@ -15,6 +15,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -29,7 +30,7 @@ from app.models.i18n import _
 from app.services import auto, automation
 from app.services import market_screen as ms
 from app.services.automation import AutomationAborted, Session, Window
-from app.services.market_reading import Outcome, Reading, price
+from app.services.market_reading import Outcome, Reading, parse_amount, price
 
 PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
 RESULT_BGR = (90, 60, 55)  # a result row in the market list
@@ -636,9 +637,154 @@ def test_price_ocr_reads_digits_only(monkeypatch: pytest.MonkeyPatch) -> None:
         return "1.199\n"
 
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
+    monkeypatch.setattr(auto, "digit_count", lambda prepared: 4)
 
     assert auto._ocr(np.zeros((36, 152, 3), np.uint8)) == "1.199"
     assert configs == [auto.OCR_CONFIG]
+
+
+# The audit's PRC-01: with no saved price to compare with, "17.500" read as "17" was saved
+@pytest.mark.parametrize("read", ["17", "17.50", "117.500", ""])
+def test_a_cell_read_with_the_wrong_number_of_digits_is_unreadable(monkeypatch: pytest.MonkeyPatch, read: str) -> None:
+    monkeypatch.setattr(auto, "image_to_string", lambda *args, **kwargs: read)
+    monkeypatch.setattr(auto, "digit_count", lambda prepared: 5)
+
+    assert parse_amount(auto._ocr(np.zeros((36, 152, 3), np.uint8))) is None
+
+
+def _five_digits_read_as(rig: Rig, monkeypatch: pytest.MonkeyPatch, ocr: Callable[[ms.Img], str]) -> None:
+    """Open an item whose every cell shows five digits, read by the real ``ocr`` from Tesseract's ``rig.cells``."""
+    monkeypatch.setattr(auto, "_ocr", ocr)
+    monkeypatch.setattr(auto, "image_to_string", lambda *args, **kwargs: rig.cells.pop(0))
+    monkeypatch.setattr(auto, "digit_count", lambda prepared: 5)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles = ["Urtiga"]
+
+
+def test_equipment_that_lost_digits_is_not_a_price(monkeypatch: pytest.MonkeyPatch) -> None:
+    ocr = auto._ocr
+    rig = Rig(monkeypatch)
+    _five_digits_read_as(rig, monkeypatch, ocr)
+    rig.cells = ["17"]
+
+    assert auto.fetch_equipment_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.ONE_DIGIT_PRICE))
+
+
+def test_a_lot_that_lost_digits_is_left_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    ocr = auto._ocr
+    rig = Rig(monkeypatch)
+    _five_digits_read_as(rig, monkeypatch, ocr)
+    rig.cells = ["1", "17.500"]  # the lot's size lost digits
+
+    assert auto.fetch_resource_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.UNREADABLE_PRICES))
+
+
+# ---------------------------------------------------------------- the player moves the mouse
+class HandOnMouse(FakeMouse):
+    """The player's hand moves the cursor away right after the program puts it somewhere."""
+
+    def __init__(self, log: list[Any], away: tuple[int, int], times: int) -> None:
+        super().__init__(log)
+        self.away = away
+        self.left = times  # how many more times the hand takes the cursor away
+
+    def pull(self) -> None:
+        """The hand takes the cursor."""
+        if self.left > 0:
+            self.left -= 1
+            self.position = self.away
+
+
+def _hand(rig: Rig, monkeypatch: pytest.MonkeyPatch, away: tuple[int, int], times: int, spare: int = 0) -> None:
+    """The hand pulls the cursor ``away`` after each of ``times`` moves to a target, but the first ``spare``."""
+    assert auto._gui is not None
+    mouse = HandOnMouse(rig.log, away, times)
+    monkeypatch.setattr(auto, "_gui", replace(auto._gui, mouse=cast(Any, mouse)))
+    move, moves = auto.move_mouse_with_randomness, 0
+
+    def moved(target: ms.Target, duration: float) -> None:
+        nonlocal moves
+        move(target, duration)
+        moves += 1
+        if moves > spare:
+            mouse.pull()
+
+    monkeypatch.setattr(auto, "move_mouse_with_randomness", moved)
+
+
+FAR = (1595, 5)  # where the audit's click landed
+
+
+def test_a_cursor_moved_away_is_put_back_before_the_click(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    _hand(rig, monkeypatch, FAR, times=auto.CLICK_TRIES - 1)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles, rig.cells = ["Urtiga"], ["990"]
+
+    assert auto.fetch_equipment_price("Urtiga", "pt") == price(990)  # the item is still read
+    search, result = rig.clicks()
+    assert _inside(search, SEARCH_BOX) and _inside(result, FIRST_RESULT)
+
+
+@pytest.mark.parametrize(("spare", "sent"), [(0, []), (1, ["click", "ctrl+a", "ctrl+v"])], ids=["search-box", "result"])
+def test_nothing_is_clicked_while_the_player_holds_the_mouse(
+    monkeypatch: pytest.MonkeyPatch, spare: int, sent: list[str]
+) -> None:
+    rig = Rig(monkeypatch)
+    _hand(rig, monkeypatch, FAR, times=99, spare=spare)
+    rig.show(EMPTY, RESULT, PANEL)
+
+    # The item alone is given up, to be typed: the update goes on
+    assert auto.fetch_equipment_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.MOUSE_MOVED))
+    assert rig.actions() == sent and FAR not in rig.clicks()
+
+
+def test_a_nudge_within_the_target_changes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    edge = (
+        SEARCH_BOX.x + SEARCH_BOX.jitter_x + auto.POINTER_MARGIN,
+        SEARCH_BOX.y - SEARCH_BOX.jitter_y - auto.POINTER_MARGIN,
+    )
+    _hand(rig, monkeypatch, edge, times=1)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles, rig.cells = ["Urtiga"], ["990"]
+
+    assert auto.fetch_equipment_price("Urtiga", "pt") == price(990)
+    assert rig.clicks()[0] == edge  # clicked where it is, not moved back
+
+
+def test_a_position_reported_late_is_waited_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    # KWin reports the cursor a moment after the program moved it
+    rig = Rig(monkeypatch)
+    assert auto._gui is not None
+    log, time = rig.log, rig.time
+
+    class Late(FakeMouse):
+        """Tells where the cursor was 0.1 s ago, as long as it stays there."""
+
+        def __init__(self) -> None:
+            self.log = log
+            self.real = self.told = (10, 10)
+            self.since = 0.0
+
+        @property
+        def position(self) -> tuple[int, int]:
+            """The cursor as last reported."""
+            if time.now - self.since >= 0.1:
+                self.told = self.real
+            return self.told
+
+        @position.setter
+        def position(self, xy: tuple[int, int]) -> None:
+            self.real, self.since = xy, time.now
+
+    monkeypatch.setattr(auto, "_gui", replace(auto._gui, mouse=cast(Any, Late())))
+
+    target = ms.Target(600, 400, 20, 10)
+    assert auto.click_on(target, duration=(0.4, 0.4))
+    (clicked,) = rig.clicks()
+    assert _inside(clicked, target)
+    assert time.now < 0.4 + 2 * auto.POINTER_WAIT_SECONDS  # not moved a second time
 
 
 def _too_slow(*args: object, **kwargs: object) -> str:

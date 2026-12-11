@@ -159,6 +159,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 - **A craftable ingredient costs the cheaper of buying and crafting it** (`Profession.valuation`), worked out down every level of the recipes; a tie buys it. Either alone counts when the other is unknown. A recipe that leads back to the item being valued buys it there. `Valuation.crafted_ingredients` names those counted as crafted. So that the comparison can be made, `Profession.ingredients` also gives the ingredients of the ingredients the profession crafts.
 - **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
 - **Resources, consumables, runes and soul stones are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read, rounded up as a buy price and to the nearest kama as a sell price.
+- **Lost digits.** OCR sometimes drops digits ("17.500" read as "17"). The digits a price or lot cell shows are counted by their shapes, and a reading with another number of them counts as unreadable: equipment can be typed at the end, and a lot is left out.
 - **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. A price is also refused when the cheapest lot is at least 5 times below the next one, when a lot size is read twice, or when it is at least 10 times below the saved price (only a fall: a rise is how a wrong saved price gets corrected). Such a reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
 - **A failed reading is never saved** and never replaces a saved price.
 - **Blacklisted names** (`config/config.yaml`), and names shared by two items of one market, are always typed, because searching for them can open the wrong item.
@@ -171,6 +172,8 @@ Automated input only runs inside `automation.Session`, which enforces, on every 
 - no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On any other Wayland desktop nothing is sent and the prices are typed; elsewhere (macOS) it asks the player to confirm;
 - a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
 - the clipboard put back as it was at the end.
+
+Before each click, `auto.click_on()` also checks that the cursor is still on its target, with a few pixels to spare. If the player moved it off, it is moved back; after three tries nothing is clicked and that item alone is left to be typed. Where the system cannot tell the position (GNOME under Wayland), this check always passes.
 
 ## Data
 

@@ -33,6 +33,10 @@ ALIGN_TOLERANCE = 3
 
 LOT_CELL = (0.11, 0.27)  # horizontal span within the row
 PRICE_CELL = (0.30, 0.68)  # right-aligned digits, before the kama icon
+# The shapes in a cell at least this tall, as a fraction of its height, are digits. On the captures of
+# both systems the digits are 0.31 of it and the dots 0.08
+DIGIT_MIN_HEIGHT = 0.25
+OCR_MARGIN = 10  # white around a cell prepared for OCR, in pixels before it is enlarged
 # The item window's title, above the first price row: horizontal span as fractions
 # of the row width, vertical span in row heights from the row's top. The title
 # reads exactly from -4.65..-3.55 to -4.55..-3.65 on both systems; the middle is used.
@@ -157,7 +161,15 @@ def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:
     """Light text on a dark background -> large dark text on white, with a margin."""
     gray = enlarge(to_gray(cell), scale)
     binary = np.where(gray > otsu_threshold(gray), 0, 255).astype(np.uint8)
-    return np.pad(binary, 10 * scale, constant_values=255)
+    return np.pad(binary, OCR_MARGIN * scale, constant_values=255)
+
+
+def digit_count(prepared: Img, scale: int = 3) -> int:
+    """How many digits a lot or price cell shows, counted by their shapes in the image that
+    ``prepare_for_ocr`` made of it at ``scale``: what OCR read can be checked against it."""
+    tallest = prepared.shape[0] - 2 * OCR_MARGIN * scale  # the cell's height, without the margin
+    ink = (prepared == 0).astype(np.uint8)
+    return sum(height >= DIGIT_MIN_HEIGHT * tallest for _, _, _, height, _ in areas(ink))
 
 
 # ---------------------------------------------------------------- the market window
