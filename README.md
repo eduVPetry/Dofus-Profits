@@ -359,19 +359,21 @@ Dofus-Profits/
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
+├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
 ├── packaging/           # A packaging test: a PySide6 window with Tesseract, bundled with PyInstaller
 ├── scripts/             # backup_data.py (backs up the data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template
 ├── CONTRIBUTING.md      # How to contribute
-└── SECURITY.md          # How to report a vulnerability
+├── SECURITY.md          # How to report a vulnerability
+└── THIRD_PARTY_NOTICES.md # The licences of the software the program uses
 ```
 
 ---
 
 ## 📜 License
-Distributed under the [GNU GPL v3](./LICENSE).
+Distributed under the [GNU GPL v3](./LICENSE). The software it uses, such as Qt and Tesseract, keeps its own licences: see [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
 
 ## 💡 Credits
 Developed by **Eduardo Petry**, BSc in Computer Science (UFSC).
