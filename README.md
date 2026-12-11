@@ -6,7 +6,7 @@
 
 **Dofus Profits** calculates **crafting profit** in *Dofus*: what an item costs to craft at the current resource prices, and what it earns when sold at the market, in a desktop window.
 
-Prices are read from the game's market by automation (mouse, keyboard and OCR) or typed by hand. Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
+Prices are typed by hand or, if you turn it on, read from the game's market by automation (mouse, keyboard and OCR). Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
 The program speaks English, Portuguese, French, Spanish and German (**Program language**, below; the translations are new, and corrections are welcome). The game may be played in any of the five languages (**Game language**). This README quotes the program's labels and messages as they appear in English.
 
@@ -19,7 +19,7 @@ The program speaks English, Portuguese, French, Spanish and German (**Program la
 - **Python 3.15.** CI tests only 3.15, on Linux and Windows; older versions are not supported.
   - Fedora: the system Python is already 3.15. Also run `sudo dnf install python3-devel gcc`: `evdev` (the keyboard on Linux, used by `pynput`) is compiled when it is installed.
   - Windows: the [python.org](https://www.python.org/downloads/) installer (3.15). If other versions are installed, create the environment with `py -3.15` (below).
-- **Tesseract OCR**, to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa`, for German `deu` (English comes with Tesseract):
+- **Tesseract OCR**, only to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa`, for German `deu` (English comes with Tesseract):
   - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
   - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese** (or French, Spanish, German). Add the installation folder to `PATH`.
@@ -87,10 +87,10 @@ Each tab ranks its kind of item. Choose the profession, the sort and the level r
 
 When the dialog closes, the ranking and the resources update.
 
-**Update prices…** reads the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices are kept. In the Resources tab, the ingredients nobody crafts listed there have their buy prices read too, in the same visit to each market.
+**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices are kept. In the Resources tab, the ingredients nobody crafts listed there have their buy prices updated too, in the same visit to each market.
 
 - The window says which market to open in the game; click **Ready** when it is open, or **Stop**.
-- With **Read prices from the game automatically** ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). Unticked, no click or key is sent and you type the prices. The choice is saved for next time.
+- With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
 - The prices to type come in **one list per market**, with a field per item: the blacklisted names and the [names two items share](#-blacklist) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
 - The progress appears below the table, one line per name.
 - **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
@@ -143,7 +143,7 @@ Use **Reread selected prices** when a saved price is wrong. It reads the price o
 
 ## 🤖 Automation
 
-Automatic price reading is **turned on or off with Read prices from the game automatically** in the window; the choice is saved in `config/state.yaml`. For now it starts **on**; in the first version for players it will start off. When it is off, the program sends no click or key to the game: it says which market to open, copies each name to the clipboard (for the market's search) and asks for the price. Recent prices are still kept by **Update prices…**.
+Automatic price reading is **turned on or off with Read prices from the game automatically** in the window; the choice is saved in `config/state.yaml`. It starts **off**, and prices are read from the game only once you turn it on. When it is off, the program sends no click or key to the game: it says which market to open, copies each name to the clipboard (for the market's search) and asks for the price. Recent prices are still kept by **Update prices…**.
 
 With reading on, before sending any click or key, the program:
 1. **Checks** that the mouse, keyboard, screen capture, Tesseract and clipboard are available. If something is missing, it lists the problem, **sends nothing** and asks for the prices by hand.
@@ -267,7 +267,7 @@ Every file of the backup is checked before anything is changed, and your current
 ## ✅ Manual test (before using a new version)
 
 1. Make a backup (`python scripts/backup_data.py`).
-2. Start the window and choose the server. Check that the rankings appear.
+2. Start the window, choose the server and tick **Read prices from the game automatically**. Check that the rankings appear.
 3. In the Resources tab, select an ingredient you know and click **Reread selected prices**, with the resources market open:
    - click the game when asked;
    - compare the price read with the game.

@@ -88,10 +88,9 @@ class Blacklists:
     souls: list[str] = field(default_factory=list)
 
 
-# Reading prices from the game is the player's choice, since automating the game client may
-# break the game's terms of service. It stays on by default until the first public release,
-# when the default becomes typing the prices.
-AUTOMATION_DEFAULT = True
+# Prices are typed unless the player turns on reading them from the game: automating the game
+# client may break the game's terms of service.
+AUTOMATION_DEFAULT = False
 
 
 @dataclass(slots=True)

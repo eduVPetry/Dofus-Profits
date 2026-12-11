@@ -292,6 +292,7 @@ class App:
             professions=["smith", "tailor"],
             thresholds=Thresholds(item_update_hours=12, resource_update_hours=2, api_update_hours=24),
             interface_language=TESTS_LANGUAGE,
+            automation=True,  # off for a new player; most tests of the updates read from the fake market
             game_language="pt",  # the catalogue the tests write names the items in Portuguese
         )
         self.config.notifications = NotificationSettings(topic="dofus-profits-teste")
