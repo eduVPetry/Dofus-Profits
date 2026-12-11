@@ -37,4 +37,4 @@ With the tag pushed and the package built, on each system, with [`gh`](https://c
 python packaging/release.py v1.0.0
 ```
 
-It puts the package and its sources file in a draft release of that tag, and refuses a package without its sources. Publish the draft on GitHub when it has both files of every system.
+It puts the package and its sources file in a draft release of that tag. It refuses a package without its sources, or not built from the tag's commit. The build writes the commit in `SOURCES.txt`, unless a file the package is built from has changes not committed: so check out the tag, with nothing changed, before building. Publish the draft on GitHub when it has both files of every system.

@@ -28,6 +28,7 @@ RUN uv venv --python 3.15 /opt/venv \
 COPY . .
 # The image only builds if everything bundled has its licence, and the libraries under the GPL or LGPL
 # their source code, which the build downloads from Debian (deb-src)
+ARG COMMIT=
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources \
     && apt-get update \
-    && /opt/venv/bin/python packaging/build.py --out /work/out
+    && /opt/venv/bin/python packaging/build.py --out /work/out --commit "$COMMIT"

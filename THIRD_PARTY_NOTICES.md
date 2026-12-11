@@ -46,7 +46,9 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-Some of the libraries that come with Tesseract in a packaged version are under the GPL or the LGPL. Their source code, and that of pynput and python-xlib (below), is in the same [release](https://github.com/eduVPetry/Dofus-Profits/releases) as the package, in the file named in its `SOURCES.txt`.
+## Other libraries in a packaged version
+
+A packaged version also brings libraries that Qt, Tesseract or Python need. Some of them are under the GPL or the LGPL. Their source code, and that of pynput and python-xlib (below), is in the same [release](https://github.com/eduVPetry/Dofus-Profits/releases) as the package, in the file named in its `SOURCES.txt`.
 
 ## Python and its packages
 
@@ -59,18 +61,21 @@ Some of the libraries that come with Tesseract in a packaged version are under t
 | [idna](https://github.com/kjd/idna) | BSD 3-Clause |
 | [jeepney](https://gitlab.com/takluyver/jeepney) (Linux) | MIT |
 | [NumPy](https://numpy.org/) | BSD 3-Clause, with parts under other permissive licences; on Windows, also GCC's `libgfortran`, under the GPL v3 or later with the GCC Runtime Library Exception |
+| [packaging](https://github.com/pypa/packaging) | [Apache 2.0](licenses/Apache-2.0.txt) or BSD 2-Clause |
 | [Pillow](https://python-pillow.github.io/) | MIT-CMU |
 | [PyAutoGUI](https://github.com/asweigart/pyautogui) | BSD 3-Clause |
-| [PyGetWindow](https://github.com/asweigart/pygetwindow) (Windows) | BSD |
+| [PyGetWindow](https://github.com/asweigart/pygetwindow) | BSD |
+| [PyInstaller](https://pyinstaller.org/) (packaged versions: the program that starts Dofus Profits) | GPL v2 or later, with an exception that allows its use in any program |
 | [PyMsgBox](https://github.com/asweigart/pymsgbox) | BSD 3-Clause |
 | [pynput](https://github.com/moses-palmer/pynput) | [LGPL v3](licenses/LGPL-3.0.txt) |
 | [Pyperclip](https://github.com/asweigart/pyperclip) | BSD |
-| [PyRect](https://github.com/asweigart/pyrect) (Windows) | BSD |
+| [PyRect](https://github.com/asweigart/pyrect) | BSD |
 | [PyScreeze](https://github.com/asweigart/pyscreeze) | MIT |
 | [pytesseract](https://github.com/madmaze/pytesseract) | [Apache 2.0](licenses/Apache-2.0.txt) |
 | [python-xlib](https://github.com/python-xlib/python-xlib) (Linux) | [LGPL v2.1](licenses/LGPL-2.1.txt) or later |
 | [PyTweening](https://github.com/asweigart/pytweening) | MIT |
 | [requests](https://github.com/psf/requests) | [Apache 2.0](licenses/Apache-2.0.txt) |
 | [ruamel.yaml](https://sourceforge.net/projects/ruamel-yaml/) | MIT |
-| [six](https://github.com/benjaminp/six) (Linux) | MIT |
+| [six](https://github.com/benjaminp/six) | MIT |
+| [Tcl/Tk](https://www.tcl-lang.org/) (packaged versions) | Tcl/Tk License |
 | [urllib3](https://github.com/urllib3/urllib3) | MIT |

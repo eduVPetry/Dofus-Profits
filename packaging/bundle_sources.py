@@ -33,7 +33,8 @@ from pathlib import Path
 
 from bundle_licences import ROOT, bundled_sources, library_of
 
-RELEASES = "https://github.com/eduVPetry/Dofus-Profits/releases"
+REPOSITORY = "https://github.com/eduVPetry/Dofus-Profits"
+RELEASES = f"{REPOSITORY}/releases"
 MSYS2_RECIPES = "https://github.com/msys2/MINGW-packages.git"
 
 # A Debian copyright file that names one of these licences
@@ -205,11 +206,12 @@ WINDOWS_SOURCES = {
 }
 
 
-def put_sources(package: Path, work: Path, copied: Iterable[Path] = ()) -> Path:
+def put_sources(package: Path, work: Path, copied: Iterable[Path] = (), commit: str = "") -> Path:
     """Make the sources file next to ``package``, and write SOURCES.txt in it. Returns the file.
 
     ``package``: the folder given to players, with its licences. ``work``: PyInstaller's work folder.
-    ``copied``: the files put in the package without PyInstaller.
+    ``copied``: the files put in the package without PyInstaller. ``commit``: the one it is built from,
+    or "" if it is not of a commit.
     Raises ``MissingSource`` when a library's source cannot be had.
     """
     system = "windows" if sys.platform == "win32" else "linux"
@@ -224,17 +226,25 @@ def put_sources(package: Path, work: Path, copied: Iterable[Path] = ()) -> Path:
     target = package.parent / f"{package.name}-{system}-sources.tar"
     with tarfile.open(target, "w") as archive:  # what it holds is compressed already
         archive.add(folder, arcname=target.stem)
-    notice = sources_notice(target.name, libraries)
+    notice = sources_notice(target.name, libraries, commit)
     (package / "SOURCES.txt").write_text(notice, encoding="utf-8", newline="\n")
     return target
 
 
-def sources_notice(file: str, libraries: Iterable[str]) -> str:
-    """SOURCES.txt: where the source code of each library under the GPL or LGPL is."""
+def sources_notice(file: str, libraries: Iterable[str], commit: str) -> str:
+    """SOURCES.txt: the commit of the program, and where the source code of the libraries under the GPL or LGPL is.
+
+    release.py reads the file's name and the commit from it.
+    """
+    if commit:
+        built_from = f"Dofus Profits was built from this commit:\n\n    {commit}\n\n    {REPOSITORY}/tree/{commit}\n\n"
+    else:
+        built_from = "This build of Dofus Profits is only to test: it is not of any commit.\n\n"
     return (
         "Source code\n"
         "===========\n\n"
-        "Some of the libraries in this folder are under the GNU GPL or LGPL, whose licences give\n"
+        + built_from
+        + "Some of the libraries in this folder are under the GNU GPL or LGPL, whose licences give\n"
         "you the right to their source code. It is in this file:\n\n"
         f"    {file}\n\n"
         "in the release of Dofus Profits that this folder is from, free of charge:\n\n"
