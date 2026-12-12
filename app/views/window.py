@@ -134,7 +134,7 @@ from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
-from .settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, THRESHOLDS_TAB, SettingsDialog
+from .settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB, THRESHOLDS_TAB, SettingsDialog
 from .switch import Switch
 from .texts import theme_label
 from .update_log import UpdateLog
@@ -265,10 +265,12 @@ class RankingWindow(QMainWindow):
         self.thresholds_action = QAction(self)
         self.blacklist_action = QAction(self)
         self.notifications_action = QAction(self)
+        self.sale_tax_action = QAction(self)
         self.recipes_action = QAction(self)
         self.settings_menu.addAction(self.thresholds_action)
         self.settings_menu.addAction(self.blacklist_action)
         self.settings_menu.addAction(self.notifications_action)
+        self.settings_menu.addAction(self.sale_tax_action)
         self.settings_menu.addSeparator()
         self.settings_menu.addAction(self.recipes_action)
         # How the window looks: light (Ivory), dark (Ebony), or as the system is
@@ -316,6 +318,7 @@ class RankingWindow(QMainWindow):
         self.thresholds_action.setText(_("Freshness thresholds…"))
         self.blacklist_action.setText(_("Blacklist…"))
         self.notifications_action.setText(_("Notifications…"))
+        self.sale_tax_action.setText(_("Sale tax…"))
         self.view_menu.setTitle(_("&View"))
         self.theme_menu.setTitle(_("Theme"))
         for choice, action in self.theme_actions.items():
@@ -378,6 +381,7 @@ class RankingWindow(QMainWindow):
         self.thresholds_action.triggered.connect(lambda: self.open_settings(THRESHOLDS_TAB))
         self.blacklist_action.triggered.connect(lambda: self.open_settings(BLACKLIST_TAB))
         self.notifications_action.triggered.connect(lambda: self.open_settings(NOTIFICATIONS_TAB))
+        self.sale_tax_action.triggered.connect(lambda: self.open_settings(SALE_TAX_TAB))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
@@ -449,6 +453,7 @@ class RankingWindow(QMainWindow):
                     data.resources = shared
                 # Offered where it lists more than one profession would (``_offer_professions``)
                 self._every = AllProfessions(list(self._loaded.values()))
+                self._use_sale_tax()
                 for data in self._loaded.values():
                     data.everyone = self._every
         self._crafted = {item for data in self._loaded.values() for item in data.recipes}
@@ -456,6 +461,12 @@ class RankingWindow(QMainWindow):
         self.show_prices()
         if self._load_error:  # said last: the tables' counts do not hide it
             self.statusBar().showMessage(self._load_error)
+
+    def _use_sale_tax(self) -> None:
+        """Compute the loaded professions' profits with the player's sale tax."""
+        for data in [*self._loaded.values(), self._every]:
+            if data is not None:
+                data.tax_percent = self._config.sale_tax_percent
 
     def _offer_professions(self) -> None:
         """In each tab, the professions that list items of its kind, and All professions when it
@@ -752,17 +763,18 @@ class RankingWindow(QMainWindow):
             self.close()
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """Settings: the freshness thresholds, the game language's blacklist and where notifications
-        go, saved together when the dialog is accepted; nothing changes when it is cancelled."""
+        """Settings: the freshness thresholds, the game language's blacklist, where notifications go
+        and the sale tax, saved together when the dialog is accepted; nothing changes when it is cancelled."""
         chosen = self.ask_settings(tab)
         if chosen is None:
             return
-        thresholds, blacklist, notifications = chosen
+        thresholds, blacklist, notifications, tax = chosen
         config = self._config
-        if (thresholds, blacklist, notifications) == (config.thresholds, config.blacklist, config.window_notifications):
+        saved = (config.thresholds, config.blacklist, config.window_notifications, config.sale_tax_percent)
+        if (thresholds, blacklist, notifications, tax) == saved:
             return
         try:
-            change_settings(config, thresholds, blacklist, notifications)
+            change_settings(config, thresholds, blacklist, notifications, sale_tax_percent=tax)
         except SettingRefused as refused:
             self.statusBar().showMessage(str(refused))
             return
@@ -770,11 +782,14 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(_("The settings were not saved: {0}").format(error))
             return
         self._show_recipes_wait()
+        if tax != saved[3]:
+            self._use_sale_tax()
+            self.show_prices()
         self.statusBar().showMessage(_("Settings saved."))
 
-    def ask_settings(self, tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None] | None:
-        """The settings dialog, opened on ``tab``: the thresholds, the blacklist and the notifications
-        chosen, or None when cancelled."""
+    def ask_settings(self, tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None, int] | None:
+        """The settings dialog, opened on ``tab``: the thresholds, the blacklist, the notifications and
+        the sale tax chosen, or None when cancelled."""
         try:
             catalogue = GameItems.load(self._config.game_language)
         except DataFileError:
@@ -782,7 +797,7 @@ class RankingWindow(QMainWindow):
         dialog = SettingsDialog(self._config, catalogue, tab=tab, start=self._start, parent=self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
-        return dialog.thresholds, dialog.blacklist, dialog.notifications
+        return dialog.thresholds, dialog.blacklist, dialog.notifications, dialog.sale_tax_percent
 
     def show_prices(self) -> None:
         """Show every tab's ranking again: prices were read, saved or typed."""
@@ -1097,6 +1112,7 @@ class RankingWindow(QMainWindow):
             self.thresholds_action,
             self.blacklist_action,
             self.notifications_action,
+            self.sale_tax_action,
             self.preferences_action,
         ):
             action.setEnabled(not locked)

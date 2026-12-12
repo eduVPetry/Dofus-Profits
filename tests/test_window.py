@@ -2073,9 +2073,7 @@ def _menu_texts(window: RankingWindow) -> list[str]:
     return [action.text() for action in window.settings_menu.actions() if not action.isSeparator()]
 
 
-def test_the_settings_menu_offers_thresholds_blacklist_notifications_and_recipe_update(
-    qt: QApplication, app: App
-) -> None:
+def test_the_settings_menu_offers_its_tabs_and_the_recipe_update(qt: QApplication, app: App) -> None:
     window = _window(app)
 
     assert window.settings_menu.title() == "&Settings"
@@ -2083,6 +2081,7 @@ def test_the_settings_menu_offers_thresholds_blacklist_notifications_and_recipe_
         "Freshness thresholds…",
         "Blacklist…",
         "Notifications…",
+        "Sale tax…",
         "Update the recipes from the API now",
     ]
 
@@ -2154,9 +2153,9 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
     window = _window(app)
     tabs: list[int] = []
 
-    def chosen(tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None]:
+    def chosen(tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None, int]:
         tabs.append(tab)
-        return Thresholds(6, 1, 48), Blacklists(resources=["Ferro"]), None
+        return Thresholds(6, 1, 48), Blacklists(resources=["Ferro"]), None, 2
 
     monkeypatch.setattr(window, "ask_settings", chosen)
     window.blacklist_action.trigger()
@@ -2183,7 +2182,7 @@ def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monk
 
     monkeypatch.setattr(settings_controller, "save_state", full_disk)
     window = _window(app)
-    monkeypatch.setattr(window, "ask_settings", lambda tab: (Thresholds(6, 1, 48), Blacklists(), None))
+    monkeypatch.setattr(window, "ask_settings", lambda tab: (Thresholds(6, 1, 48), Blacklists(), None, 2))
 
     window.open_settings()
 
@@ -2643,7 +2642,7 @@ def test_the_settings_saved_include_the_notifications(
     app.write_config()
     window = _window(app)
     chosen = NotificationSettings("abc")
-    monkeypatch.setattr(window, "ask_settings", lambda tab: (app.config.thresholds, app.config.blacklist, chosen))
+    monkeypatch.setattr(window, "ask_settings", lambda tab: (app.config.thresholds, app.config.blacklist, chosen, 2))
 
     window.notifications_action.trigger()
 
@@ -2673,3 +2672,18 @@ def test_update_prices_is_the_main_action_and_the_band_holds_the_server(qt: QApp
     band = window.header
     for widget in (window.server, window.add_server_button, window.remove_server_button):
         assert widget.parentWidget() is band
+
+
+def test_a_new_sale_tax_changes_the_profits_shown_at_once(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    before = [data.tax_percent for data in window._loaded.values()]
+    monkeypatch.setattr(window, "ask_settings", lambda tab: (app.config.thresholds, app.config.blacklist, None, 10))
+
+    window.sale_tax_action.trigger()
+
+    assert before and set(before) == {2}
+    assert {data.tax_percent for data in window._loaded.values()} == {10}
+    assert load_config().sale_tax_percent == 10

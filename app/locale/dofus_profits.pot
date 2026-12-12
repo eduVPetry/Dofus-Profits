@@ -16,7 +16,8 @@ msgid " (reversed)"
 msgstr ""
 
 #. what follows the number in the font size's box; French puts a space before it
-#: app/views/preferences_dialog.py
+#. what follows the number in the sale tax's box; French puts a space before it
+#: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "%"
 msgstr ""
 
@@ -81,6 +82,11 @@ msgstr ""
 
 #: app/models/config.py
 msgid "'notifications.topic' must be the name of an ntfy topic: letters, digits, '-' and '_', up to 64"
+msgstr ""
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'sale_tax_percent' must be a whole number from {low} to {high}"
 msgstr ""
 
 #: app/models/config.py
@@ -362,6 +368,11 @@ msgstr ""
 #: app/controllers/settings.py
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
+msgstr ""
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole percentage from {low} to {high}."
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -724,6 +735,14 @@ msgstr ""
 msgid "Return on investment (ROI)"
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "Sale tax"
+msgstr ""
+
+#: app/views/window.py
+msgid "Sale tax…"
+msgstr ""
+
 #: app/views/texts.py
 msgid "Same as the system"
 msgstr ""
@@ -817,6 +836,17 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Stopping the update…"
+msgstr ""
+
+#: app/views/settings_dialog.py
+#, python-brace-format
+msgid ""
+"Taken off the sell price, rounded up to a whole kama, when profit and ROI are worked out. The game's tax is "
+"{percent}%."
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Tax on the sell price"
 msgstr ""
 
 #: app/services/desktop.py
@@ -1025,7 +1055,7 @@ msgid "The theme and the font size; the languages stay"
 msgstr ""
 
 #: app/views/settings_dialog.py
-msgid "The thresholds and this game language's blacklist of config/config.yaml"
+msgid "The thresholds and this game language's blacklist of config/config.yaml, and the game's sale tax"
 msgstr ""
 
 #: app/views/window.py

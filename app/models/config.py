@@ -8,7 +8,7 @@ Three files in ``config/`` (see app/models/path_utils.py), the first with the pr
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh and of the last attempt, whether prices are read from the game, the
   game's language and the interface's, the window's theme and text size, the ntfy topic set in Settings, what the
-  window remembers (its size and place, and each tab's profession, sort and levels), and the player's own servers,
+  window remembers (its size and place, and each tab's profession, sort and levels), the sale tax, and the player's own servers,
   thresholds and blacklists once they changed config.yaml's. Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
@@ -33,6 +33,7 @@ from .i18n import _
 from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, InvalidDataError, atomic_write_text
 from .languages import DEFAULT_LANGUAGE, LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
+from .pricing import SALE_TAX_PERCENT
 from .professions import PROFESSION_TO_ITEM_TYPE
 from .ranking import SORTS
 from .servers import ServerRefused, server_name
@@ -122,6 +123,9 @@ class Blacklists:
     souls: list[str] = field(default_factory=list)
 
 
+# The sale tax the player may set, in percent; the game's is SALE_TAX_PERCENT
+SALE_TAX_MIN, SALE_TAX_MAX = 0, 100
+
 # Prices are typed unless the player turns on reading them from the game: automating the game
 # client may break the game's terms of service.
 AUTOMATION_DEFAULT = False
@@ -156,6 +160,7 @@ class Config:
     interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
     theme: str = THEME_DEFAULT  # light, dark or as the system is (state.yaml): one of THEMES
     font_size: int = FONT_SIZE_DEFAULT  # the text's size, in percent (state.yaml)
+    sale_tax_percent: int = SALE_TAX_PERCENT  # the market's tax on a sale (state.yaml)
 
     @property
     def notifications(self) -> NotificationSettings | None:
@@ -479,6 +484,14 @@ def load_config() -> Config:
             _("'font_size' must be a whole number from {low} to {high}").format(low=FONT_SIZE_MIN, high=FONT_SIZE_MAX)
         )
         font_size = FONT_SIZE_DEFAULT
+    tax = state.get("sale_tax_percent", SALE_TAX_PERCENT)
+    if not isinstance(tax, int) or isinstance(tax, bool) or not SALE_TAX_MIN <= tax <= SALE_TAX_MAX:
+        problems.append(
+            _("'sale_tax_percent' must be a whole number from {low} to {high}").format(
+                low=SALE_TAX_MIN, high=SALE_TAX_MAX
+            )
+        )
+        tax = SALE_TAX_PERCENT
     window_geometry = _window_geometry(state, problems)
     tabs = _tabs(state, problems)
     _raise_if_problems(state_path, problems)
@@ -495,6 +508,7 @@ def load_config() -> Config:
     config.interface_language = interface_language
     config.theme = theme
     config.font_size = font_size
+    config.sale_tax_percent = tax
     if servers is not None:
         config.servers = servers
 
@@ -532,6 +546,8 @@ def save_state(config: Config) -> None:
         "theme": config.theme,  # switched in the View menu, or in View > Preferences
         "font_size": config.font_size,  # set in View > Preferences
     }
+    if config.sale_tax_percent != SALE_TAX_PERCENT:
+        state["sale_tax_percent"] = config.sale_tax_percent
     if config.window_notifications is not None:
         notifications = {"topic": config.window_notifications.topic}
         if config.window_notifications.server != DEFAULT_NTFY_SERVER:

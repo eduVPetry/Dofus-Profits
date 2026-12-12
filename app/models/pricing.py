@@ -6,8 +6,8 @@
 * Only a positive integer is a price. A 0, a negative OCR sentinel or a wrong type are all "unknown".
 * A craftable ingredient costs the cheaper of its price and its own craft cost (worked out by
   ``Profession``); the valuation names the ingredients counted at their craft cost.
-* Profit is computed on net revenue: the sale price minus the market's 2 % sale tax,
-  rounded *up* to a whole kama, so profit is never overstated. The tax does not apply
+* Profit is computed on net revenue: the sale price minus the market's sale tax (2 %
+  unless the player sets another), rounded *up* to a whole kama, so profit is never overstated. The tax does not apply
   to the ingredients' purchase cost.
 """
 
@@ -17,19 +17,19 @@ from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-SALE_TAX_PERCENT = 2
+SALE_TAX_PERCENT = 2  # the game's; the player can set another (Settings)
 
 
-def sale_tax(sell_price: int) -> int:
-    """2 % of ``sell_price``, rounded up to a whole kama, so profit is never overstated."""
+def sale_tax(sell_price: int, percent: int = SALE_TAX_PERCENT) -> int:
+    """``percent`` % of ``sell_price``, rounded up to a whole kama, so profit is never overstated."""
     if sell_price < 0:
         raise ValueError(f"sale price cannot be negative: {sell_price}")
-    return -(-sell_price * SALE_TAX_PERCENT // 100)
+    return -(-sell_price * percent // 100)
 
 
-def net_revenue(sell_price: int) -> int:
+def net_revenue(sell_price: int, percent: int = SALE_TAX_PERCENT) -> int:
     """What the seller receives: the sell price minus the sale tax."""
-    return sell_price - sale_tax(sell_price)
+    return sell_price - sale_tax(sell_price, percent)
 
 
 def known_price(value: object) -> int | None:
@@ -65,6 +65,7 @@ class Valuation:
     missing_ingredients: tuple[str, ...] = ()
     recipe_unknown: bool = False
     crafted_ingredients: tuple[str, ...] = ()  # counted at their own craft cost, cheaper than buying them
+    tax_percent: int = SALE_TAX_PERCENT  # the sale tax the profit is computed with
 
     @property
     def complete(self) -> bool:
@@ -74,14 +75,14 @@ class Valuation:
     @property
     def sale_tax(self) -> int | None:
         """The market's tax on the sell price, or None while the price is unknown."""
-        return None if self.sell_price is None else sale_tax(self.sell_price)
+        return None if self.sell_price is None else sale_tax(self.sell_price, self.tax_percent)
 
     @property
     def profit(self) -> int | None:
         """Net revenue minus craft cost, or None while either is unknown."""
         if self.sell_price is None or self.craft_cost is None:
             return None
-        return net_revenue(self.sell_price) - self.craft_cost
+        return net_revenue(self.sell_price, self.tax_percent) - self.craft_cost
 
     @property
     def roi(self) -> float | None:
@@ -99,6 +100,7 @@ def value_item[K](
     *,
     name: Callable[[K], str] = str,
     crafted: Collection[K] = (),
+    tax_percent: int = SALE_TAX_PERCENT,
 ) -> Valuation:
     """Value one item from its recipe (ingredient -> quantity), ingredient prices and sale price.
     ``name`` is how an ingredient is shown (an item id, by its name). ``crafted`` are the
@@ -107,13 +109,13 @@ def value_item[K](
     An absent or empty recipe means the craft cost is unknown.
     """
     if not recipe:
-        return Valuation(sell_price=sell_price, craft_cost=None, recipe_unknown=True)
+        return Valuation(sell_price=sell_price, craft_cost=None, recipe_unknown=True, tax_percent=tax_percent)
 
     prices = {ingredient: ingredient_price(ingredient) for ingredient in recipe}
     missing = tuple(sorted(name(ingredient) for ingredient, price in prices.items() if price is None))
     if missing:
-        return Valuation(sell_price=sell_price, craft_cost=None, missing_ingredients=missing)
+        return Valuation(sell_price=sell_price, craft_cost=None, missing_ingredients=missing, tax_percent=tax_percent)
 
     craft_cost = sum(qty * price for ingredient, qty in recipe.items() if (price := prices[ingredient]) is not None)
     made = tuple(sorted(name(ingredient) for ingredient in recipe if ingredient in crafted))
-    return Valuation(sell_price=sell_price, craft_cost=craft_cost, crafted_ingredients=made)
+    return Valuation(sell_price=sell_price, craft_cost=craft_cost, crafted_ingredients=made, tax_percent=tax_percent)

@@ -167,3 +167,26 @@ def test_restoring_the_defaults_brings_back_config_yamls_and_empties_the_state_f
     assert app.config.thresholds == Thresholds(12, 2, 24) and app.config.blacklist == Blacklists(resources=["Ferro"])
     state = get_state_path().read_text(encoding="utf-8")
     assert "thresholds" not in state and "blacklists" not in state
+
+
+# ---------------------------------------------------------------- sale tax
+def test_the_sale_tax_is_saved_for_next_time_only_when_not_the_games(app: App) -> None:
+    change_settings(app.config, app.config.thresholds, app.config.blacklist, None, sale_tax_percent=3)
+    assert load_config().sale_tax_percent == 3
+
+    change_settings(app.config, app.config.thresholds, app.config.blacklist, None, sale_tax_percent=2)
+    assert "sale_tax_percent" not in get_state_path().read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("percent", [-1, 101])
+def test_a_sale_tax_out_of_range_is_refused(app: App, percent: int) -> None:
+    with pytest.raises(SettingRefused):
+        change_settings(app.config, app.config.thresholds, app.config.blacklist, None, sale_tax_percent=percent)
+    assert app.config.sale_tax_percent == 2
+
+
+@pytest.mark.parametrize("value", ["-1", "101", "2.5", "true"])
+def test_a_wrong_sale_tax_in_the_state_file_is_reported(app: App, value: str) -> None:
+    get_state_path().write_text(f"sale_tax_percent: {value}\n", encoding="utf-8")
+    with pytest.raises(InvalidDataError, match="sale_tax_percent"):
+        load_config()
