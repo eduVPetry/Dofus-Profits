@@ -33,7 +33,6 @@ blacklists:
       - Âmbar
       - Aveia
       - Beladona
-      - Cevada
       - Concentrado de floresta
       - Ferro
       - Floco de neve
@@ -41,31 +40,22 @@ blacklists:
       - Kralamor
       - Lã de Papamute
       - Limão
-      - Linho
-      - Lúpulo
       - Ouro
       - Pedra do Smagador
       - Pepita
       - Rubi
       - Safira
-      - Trigo
 
     equipment:
-      - Amuleto
-      - Amuleto Ementar
-      - Arakapacete
       - Asas de madeira
       - Astuto
-      - Corvocapa
-      - Dragolira
-      - Entravador
       - Fugitivo
       - Jogador
       - Koloss
       - Observador
+      - O Kim
       - Pá do Professor Xa
       - Sortudo
-      - Tanganiglu
       - Viajante
 
     consumables:
