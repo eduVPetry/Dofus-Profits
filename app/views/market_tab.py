@@ -97,7 +97,6 @@ class MarketTab(QWidget):
         self.edit_prices = QPushButton()
         self.edit_prices.setEnabled(False)
         self.update_selected = QPushButton()
-        self.reread_items = QPushButton()
         self.table = RankingTable(buying=self.buying)
         self.set_fonts()
 
@@ -134,7 +133,6 @@ class MarketTab(QWidget):
         choosing.addStretch()
         choosing.addWidget(self.edit_prices)
         choosing.addWidget(self.update_selected)
-        choosing.addWidget(self.reread_items)
         layout = QVBoxLayout(self)
         layout.addLayout(filters)
         layout.addLayout(choosing)
@@ -168,7 +166,6 @@ class MarketTab(QWidget):
         self.only_craftable.setText(_("Show only craftable"))
         self.only_craftable.setToolTip(_("Hides the ingredients nobody crafts, which are bought"))
         self.update_selected.setText(_("Update selected"))
-        self.reread_items.setText(_("Reread selected prices"))
         if self.buying:
             self.edit_prices.setToolTip(
                 _(
@@ -185,12 +182,6 @@ class MarketTab(QWidget):
                     "buy price of the selected ingredients; recent ones are kept"
                 )
             )
-            self.reread_items.setToolTip(
-                _(
-                    "Reads the sell price of the selected items and the buy price of the selected "
-                    "ingredients again, even recent ones"
-                )
-            )
         else:
             self.edit_prices.setToolTip(
                 _("The item's sell price and its ingredients' prices (or double-click the item)")
@@ -201,7 +192,6 @@ class MarketTab(QWidget):
                     "Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept"
                 )
             )
-            self.reread_items.setToolTip(_("Reads the sell price of the selected items again, even recent ones"))
         self.table.retranslate()
         self.show_sort_arrow()  # the box's entries, one of them maybe marked as turned around
 

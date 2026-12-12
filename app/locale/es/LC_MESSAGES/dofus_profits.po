@@ -696,16 +696,6 @@ msgstr "Clasificación"
 msgid "Read prices from the game automatically"
 msgstr "Leer los precios del juego automáticamente"
 
-#: app/views/window.py
-#, python-brace-format
-msgid "Read the buy price of {0} selected resource(s) again, even recent ones?"
-msgstr "¿Volver a leer el precio de compra de {0} recurso(s) seleccionado(s), incluso los recientes?"
-
-#: app/views/window.py
-#, python-brace-format
-msgid "Read the sell price of {0} selected item(s) again, even recent ones?"
-msgstr "¿Volver a leer el precio de venta de {0} objeto(s) seleccionado(s), incluso los recientes?"
-
 #: app/controllers/updates.py
 #, python-brace-format
 msgid ""
@@ -716,16 +706,6 @@ msgstr ""
 "La lectura del mercadillo de {market} se detuvo: {reason}.\n"
 "Precios leídos y guardados antes de la parada: {saved}.\n"
 "Vuelve al ordenador para continuar."
-
-#: app/views/market_tab.py
-msgid "Reads the sell price of the selected items again, even recent ones"
-msgstr "Vuelve a leer el precio de venta de los objetos seleccionados, incluso los recientes"
-
-#: app/views/market_tab.py
-msgid "Reads the sell price of the selected items and the buy price of the selected ingredients again, even recent ones"
-msgstr ""
-"Vuelve a leer el precio de venta de los objetos seleccionados y el precio de compra de los ingredientes "
-"seleccionados, incluso los recientes"
 
 #: app/views/window.py
 msgid "Ready"
@@ -759,10 +739,6 @@ msgstr "¿Quitar {0} de la lista? Sus precios no se borran: siguen en {1}, y vue
 #: scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr "Quitado del menú de aplicaciones."
-
-#: app/views/market_tab.py
-msgid "Reread selected prices"
-msgstr "Volver a leer los precios seleccionados"
 
 #: app/views/window.py
 msgid "Resources"

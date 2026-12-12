@@ -1,11 +1,9 @@
-"""The price-reading loop for one market, shared by the three price updates.
+"""The price-reading loop for one market, shared by the price updates.
 
-What differs between them is ``max_age_hours``:
-
-* the price update: reuse prices younger than the configured threshold; OCR failures
-  are collected and offered for manual entry after the batch;
-* rereading item prices (to fix a wrong one) and rereading resource prices: always read;
-  failures are collected the same way.
+Prices read from the game younger than ``max_age_hours`` are kept; the others are read, and OCR
+failures are collected and offered for manual entry after the batch. A price the player types is
+always asked, even a recent one: the player is there anyway, and a price that needs fixing can be
+typed at once (or with Edit prices).
 
 OCR failures are never asked for during the batch, so the player can leave the program
 reading on its own and type the missing prices at the end (``enter_manually``).
@@ -23,7 +21,7 @@ Rules common to all of them:
 * automated input only runs inside a checked automation session; when automation is
   unavailable, nothing is sent and the names go to manual entry;
 * when the player has turned automatic reading off (``RefreshIO.automated``), no
-  session is opened: every price of the market that is not recent is typed, the
+  session is opened: every price of the market is typed, recent or not, the
   blacklisted names among the others.
 
 Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the blacklisted
@@ -105,7 +103,7 @@ class PriceNotFound:
 
 @dataclass(frozen=True)
 class TypingNotice:
-    """Automatic reading is off: the prices of this market that are not recent are typed."""
+    """Automatic reading is off: every price of this market is typed."""
 
     category: str
 
@@ -205,12 +203,12 @@ def refresh_prices(
     catalogue: GameItems,
     label: str,
     category: str,
-    max_age_hours: int | None,
+    max_age_hours: int,
     io: RefreshIO,
     report: RefreshReport | None = None,
 ) -> RefreshReport:
-    """Bring the prices of ``items`` in one market up to date: prices younger than ``max_age_hours``
-    are kept, and with None every price is read again, even a recent one.
+    """Bring the prices of ``items`` in one market up to date: prices read from the game younger
+    than ``max_age_hours`` are kept; typed prices are always asked, even recent ones.
 
     The items ``typed_by_hand`` (the blacklisted names, and the names the market's search cannot
     tell apart) are typed; the others are read from the game (or typed, with reading off). Each
@@ -226,7 +224,7 @@ def refresh_prices(
     report.automated = others if io.automated else []
 
     def fresh(item: ItemId) -> bool:
-        return max_age_hours is not None and book.is_fresh(item, max_age_hours)
+        return book.is_fresh(item, max_age_hours)
 
     def started(count: int, total: int, item: ItemId) -> ItemStarted:
         event = ItemStarted(count, total, label, catalogue.label(item))
@@ -238,19 +236,14 @@ def refresh_prices(
         report.cached.append(item)
 
     def typed(items: list[ItemId], notice: Event) -> None:
-        """The user types these prices, asked as one list; recent ones are kept."""
+        """The user types these prices, asked as one list, recent ones too."""
         if not items:
             return
         io.progress(notice)
-        # Decided once: the user may take long enough to type that a price would turn old in between
-        recent = {item for item in items if fresh(item)}
-        answers = _ask(book, [item for item in items if item not in recent], label, io, catalogue)
+        answers = _ask(book, items, label, io, catalogue)
         for count, item in enumerate(items, start=1):
-            if item in recent:
-                kept(count, len(items), item)
-            else:
-                started(count, len(items), item)
-                _store_answer(book, item, answers[item], report)
+            started(count, len(items), item)
+            _store_answer(book, item, answers[item], report)
 
     if not io.automated:  # nothing is sent to the game; the whole market is one list to type
         typed(wanted, TypingNotice(category))

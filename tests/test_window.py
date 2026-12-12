@@ -971,7 +971,7 @@ def test_hidden_rows_are_not_acted_on(qt: QApplication, app: App) -> None:
     window.tab.item_search.setText("b")  # A is hidden, still selected underneath
 
     assert window.tab.table.selected_items() == [] and window.tab.table.selected_item() is None
-    assert not window.tab.reread_items.isEnabled() and not window.tab.edit_prices.isEnabled()
+    assert not window.tab.update_selected.isEnabled() and not window.tab.edit_prices.isEnabled()
 
 
 # ---------------------------------------------------------------- typing prices

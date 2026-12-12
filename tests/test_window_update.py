@@ -394,18 +394,20 @@ def test_a_notification_is_sent_after_many_readings(
     assert "(Notification not sent: no ntfy topic set in Settings > Notifications.)" in _log(window)
 
 
-def test_with_reading_off_a_market_of_recent_prices_opens_no_form(app: App, qt: QApplication) -> None:
+def test_with_reading_off_recent_prices_are_asked_too(app: App, qt: QApplication) -> None:
     app.config.automation = False
     app.write_items("smith", {n: {"sell_price": 900, "time_updated": ts(1)} for n in ("Espada", "Machado")})
-    prompts = FakePrompts(typed={"Ferro": 90, "Madeira": 40})
+    prompts = FakePrompts(typed={"Espada": 950, "Ferro": 90, "Madeira": 40})
     window = _window(app, prompts)
 
     window.update_prices.click()
 
     assert [q for q in prompts.asked if q[0] == "list"] == [
-        ("list", "Buy price", "resources", [("Ferro", None), ("Madeira", None)])
+        ("list", "Sell price", "equipment", [("Espada", 900), ("Machado", 900)]),
+        ("list", "Buy price", "resources", [("Ferro", None), ("Madeira", None)]),
     ]
-    assert "[1/2] Sell price of [Espada]: 900" in _log(window)
+    assert app.items("smith")["Espada"]["sell_price"] == 950
+    assert app.items("smith")["Machado"]["sell_price"] == 900  # left empty: kept
 
 
 def test_a_suspicious_reading_is_said_and_not_stored(app: App, qt: QApplication) -> None:
@@ -658,7 +660,7 @@ def test_the_question_mentions_reading_off_and_recipes_without_a_level(app: App,
     assert questions[0].endswith("1 Smith recipe(s) without a known level are left out of the range.")
 
 
-# ---------------------------------------------------------------- rereading what is selected
+# ---------------------------------------------------------------- updating what is selected
 def _select(tree: QTreeWidget, names: set[str]) -> None:
     """Select the rows of ``names`` in a table."""
     rows = [tree.topLevelItem(i) for i in range(tree.topLevelItemCount())]
@@ -684,75 +686,6 @@ def _recent_prices(app: App) -> None:
     """Store recent prices for every item and resource of the fixture."""
     app.write_items("smith", {n: {"sell_price": 900, "time_updated": ts(1)} for n in ("Espada", "Machado", "Arco")})
     app.write_resources({n: {"price": 10, "time_updated": ts(1)} for n in ("Ferro", "Madeira", "Couro")})
-
-
-def test_rereading_the_selected_items_reads_them_even_when_recent(app: App, qt: QApplication) -> None:
-    _recent_prices(app)
-    app.market.prices = {"Espada": 1000, "Arco": 3000}
-    questions: list[str] = []
-    prompts = FakePrompts(confirm=_noting(questions))
-    window = _window(app, prompts, levels=(1, 200))
-    assert not window.tab.reread_items.isEnabled()  # nothing selected
-
-    _select(window.tab.table, {"Espada", "Arco"})
-    assert set(window.tab.table.selected_items()) == {app.id("Arco"), app.id("Espada")}
-    window.tab.reread_items.click()
-
-    assert questions[0].startswith("Read the sell price of 2 selected item(s) again, even recent ones?")
-    assert app.market.calls == [("equipment", "Arco"), ("equipment", "Espada")]  # no ingredients
-    assert prompts.asked == [("market", "equipment")]
-    assert (app.items("smith")["Espada"]["sell_price"], app.items("smith")["Machado"]["sell_price"]) == (
-        1000,
-        900,
-    )
-    assert _log(window)[-1] == DONE
-    assert window.tab.reread_items.isEnabled()  # the selection is kept after the update
-
-
-def test_rereading_the_selected_resources_reads_them_even_when_recent(app: App, qt: QApplication) -> None:
-    _recent_prices(app)
-    app.market.prices = {"Ferro": 120}
-    prompts = FakePrompts(typed={"Couro": 15})
-    window = _window(app, prompts)
-    window.tabs.setCurrentIndex(2)
-    page = _resources(window)
-    assert not page.reread_items.isEnabled()
-
-    _select(page.table, {"Ferro", "Couro"})
-    page.reread_items.click()
-
-    assert app.market.calls == [("resources", "Couro"), ("resources", "Ferro")]
-    assert prompts.asked == [
-        ("market", "resources"),
-        ("offer", "resources"),
-        ("list", "Buy price", "resources", [("Couro", 10)]),  # not read: typed at the end
-    ]
-    assert _bought(window) == [("Couro", "15"), ("Ferro", "120"), ("Madeira", "10")]
-    assert _log(window)[-1] == DONE
-
-
-def test_in_the_resources_tab_the_crafted_and_the_bought_are_reread_together(app: App, qt: QApplication) -> None:
-    app.write_recipes("lumberjack", {"Tábua": {"level": 10, "recipe": {"Madeira": 10}}})
-    app.write_catalogue([], ["Tábua"])
-    app.write_items("lumberjack", {"Tábua": {"sell_price": 500, "time_updated": ts(1)}})
-    _recent_prices(app)
-    app.config.professions = ["smith", "lumberjack"]
-    app.market.prices = {"Tábua": 700, "Couro": 20}
-    questions: list[str] = []
-    window = _window(app, FakePrompts(confirm=_noting(questions)))
-    page = _resources(window)
-    page.profession.setCurrentIndex(page.profession.findData(ALL_PROFESSIONS))
-
-    _select(page.table, {"Tábua", "Couro"})
-    page.reread_items.click()
-
-    assert questions[0].startswith(
-        "Read the sell price of 1 selected item(s) again, even recent ones?\n"
-        "Read the buy price of 1 selected resource(s) again, even recent ones?"
-    )
-    assert app.market.calls == [("resources", "Tábua"), ("resources", "Couro")]  # the item first, its sell price
-    assert app.items("lumberjack")["Tábua"]["sell_price"] == 700
-    assert app.resources()["Couro"]["price"] == 20
 
 
 def test_on_the_resources_tab_the_update_reads_the_crafted_resources_with_the_ingredients_listed(
@@ -904,22 +837,22 @@ def test_editing_an_ingredient_bought_asks_its_buy_price(
     assert opened == ["Buy price of [Couro]"]
 
 
-def test_blacklisted_resources_are_typed_when_reread(app: App, qt: QApplication) -> None:
+def test_blacklisted_resources_are_typed_even_when_recent(app: App, qt: QApplication) -> None:
     _recent_prices(app)
     app.config.blacklists = {"pt": Blacklists(resources=["Madeira"])}
     prompts = FakePrompts(typed={"Madeira": 12})
     window = _window(app, prompts)
     page = _resources(window)
 
-    _select(page.table, {"Madeira"})
-    page.reread_items.click()
+    _select(page.table, {"Madeira", "Ferro"})
+    page.update_selected.click()
 
-    assert app.market.calls == []
+    assert app.market.calls == []  # Ferro is recent: kept
     assert ("list", "Buy price", "resources", [("Madeira", 10)]) in prompts.asked
     assert app.resources()["Madeira"]["price"] == 12
 
 
-def test_with_reading_off_the_selected_items_come_as_one_list(app: App, qt: QApplication) -> None:
+def test_with_reading_off_the_selected_items_come_as_one_list_even_recent_ones(app: App, qt: QApplication) -> None:
     _recent_prices(app)
     app.config.automation = False
     questions: list[str] = []
@@ -927,10 +860,12 @@ def test_with_reading_off_the_selected_items_come_as_one_list(app: App, qt: QApp
     window = _window(app, prompts, levels=(1, 200))
 
     _select(window.tab.table, {"Espada", "Machado"})
-    window.tab.reread_items.click()
+    window.tab.update_selected.click()
 
+    assert "Recent prices are kept." not in questions[0]  # only prices read are kept
     assert "Automatic reading is off: you type the prices." in questions[0]
     assert prompts.asked[1] == ("list", "Sell price", "equipment", [("Espada", 900), ("Machado", 900)])
+    assert ("list", "Buy price", "resources", [("Ferro", 10), ("Madeira", 10)]) in prompts.asked
     assert app.items("smith")["Espada"]["sell_price"] == 1100
 
 
@@ -951,22 +886,21 @@ def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QAppl
     assert _resources(window).table.selected_items() == [app.id("Couro")]
 
 
-def test_declining_a_reread_reads_nothing(app: App, qt: QApplication) -> None:
+def test_declining_an_update_of_the_selection_reads_nothing(app: App, qt: QApplication) -> None:
     _recent_prices(app)
     prompts = FakePrompts(confirm=lambda text: False)
     window = _window(app, prompts)
-    window.start_items_reread(window.tab)  # nothing selected: not even asked
-    window.start_selected_update(window.tab)
+    window.start_selected_update(window.tab)  # nothing selected: not even asked
 
     _select(_resources(window).table, {"Ferro"})
-    _resources(window).reread_items.click()
+    _resources(window).update_selected.click()
     _select(window.tab.table, {"Espada"})
-    window.tab.reread_items.click()
+    window.tab.update_selected.click()
 
     assert prompts.asked == [] and window.running is None
 
 
-def test_the_reread_buttons_are_locked_during_an_update(
+def test_the_selection_buttons_are_locked_during_an_update(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _recent_prices(app)
@@ -984,7 +918,7 @@ def test_the_reread_buttons_are_locked_during_an_update(
         assert window is not None
         page = _resources(window)
         states.append(
-            (window.tab.reread_items.isEnabled(), page.reread_items.isEnabled(), page.edit_prices.isEnabled())
+            (window.tab.update_selected.isEnabled(), page.update_selected.isEnabled(), page.edit_prices.isEnabled())
         )
         window.open_price_dialog(page)  # a double-click: does nothing while the update writes the prices
 
@@ -992,13 +926,13 @@ def test_the_reread_buttons_are_locked_during_an_update(
     page = _resources(window)
     _select(window.tab.table, {"Espada"})
     _select(page.table, {"Ferro"})
-    assert window.tab.reread_items.isEnabled() and page.reread_items.isEnabled() and page.edit_prices.isEnabled()
+    assert window.tab.update_selected.isEnabled() and page.update_selected.isEnabled() and page.edit_prices.isEnabled()
 
-    window.tab.reread_items.click()
+    window.tab.update_selected.click()
 
     assert states and all(state == (False, False, False) for state in states)
     assert opened == []  # the update's error handling would hide a failure raised in the dialog
-    assert window.tab.reread_items.isEnabled() and page.reread_items.isEnabled() and page.edit_prices.isEnabled()
+    assert window.tab.update_selected.isEnabled() and page.update_selected.isEnabled() and page.edit_prices.isEnabled()
 
 
 # ---------------------------------------------------------------- every item of the profession (step c)
@@ -1086,14 +1020,14 @@ def test_with_all_professions_the_level_update_covers_every_profession(app: App,
     )
 
 
-def test_an_item_reread_without_a_price_stays_listed(app: App, qt: QApplication) -> None:
+def test_an_item_updated_without_a_price_stays_listed(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts(type_unread=False), levels=(1, 200))
     window.tab.every_item.setChecked(True)
 
     _select(window.tab.table, {"Arco"})
-    window.tab.reread_items.click()
+    window.tab.update_selected.click()
 
-    assert app.market.calls == [("equipment", "Arco")]  # not found
+    assert app.market.calls[0] == ("equipment", "Arco")  # not found
     window.tab.every_item.setChecked(False)
     assert window.tab.table.shown() == {INCOMPLETE: ["Arco"]}  # kept listed
 
@@ -1111,7 +1045,6 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
     monkeypatch.setattr(PriceBook, "ensure_records", full_disk)
 
     window.tab.update_selected.click()
-    window.tab.reread_items.click()
 
     assert window.statusBar().currentMessage().startswith("Error in a data file")
     assert prompts.asked == [] and window.running is None
