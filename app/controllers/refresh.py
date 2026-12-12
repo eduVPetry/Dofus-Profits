@@ -151,6 +151,8 @@ class RefreshReport:
     automation_unavailable: bool = False
     # What buying an item read costs, where rounding it up differs from the price saved
     buy_prices: dict[ItemId, int] = field(default_factory=dict)
+    # What an ingredient read sells for, where that differs from the price saved, rounded up to be paid
+    sell_prices: dict[ItemId, int] = field(default_factory=dict)
 
 
 def reading_order(items: Iterable[ItemId], catalogue: GameItems) -> list[ItemId]:
@@ -274,6 +276,8 @@ def refresh_prices(
                     io.copy(name)
                     found = io.read_price(name)
                     if book.holds_buy_prices:
+                        if found.buy_price is not None and found.price is not None:
+                            report.sell_prices[item] = found.price
                         found = found.for_buying()
                     reading = checked_against_saved(found, book.saved_price(item))
                     if reading.outcome is Outcome.PRICE and reading.price is not None:

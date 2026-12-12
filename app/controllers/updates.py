@@ -21,7 +21,9 @@ What differs between the updates:
   kept (thresholds in ``config.yaml``); each item in the market that sells it. Each market is
   opened once (``visit_market``): an ingredient sold where the items are (a trophy's lesser
   trophy) is read while that market is open, and an ingredient that is one of the items is read
-  once, its price copied to the resource prices; so is any item some profession's recipe uses;
+  once, its price copied to the resource prices; so is any item some profession's recipe uses. The
+  price of an ingredient some profession crafts is copied to that profession's item prices: it sells
+  at that price;
 * rereading item prices (``update_items``): the items only, read again even when recent; each
   item in the market that sells it; an item that is an ingredient of any profession's recipe gets
   the same price as a resource;
@@ -276,21 +278,51 @@ def _ingredients_anywhere(data: Profession) -> set[ItemId]:
     return data.used_as_ingredients() | every_ingredient()
 
 
-def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: RefreshReport) -> None:
-    """The items' sell prices are also their buy prices as ingredients (the market's lowest price is
-    both): copy them to the resource prices, unless those are more recent. A suspicious reading sets
-    the ingredient aside too. As a price to pay, a price just read is rounded up."""
-    suspicious = set(report.suspicious)
+def _copy_prices(
+    source: AnyPriceBook,
+    target: AnyPriceBook,
+    items: Iterable[ItemId],
+    suspicious: Iterable[ItemId],
+    rounded: Mapping[ItemId, int],
+) -> None:
+    """Copy the prices of ``items`` from ``source`` to ``target``, unless ``target``'s are more recent.
+    A ``suspicious`` reading sets the price aside there too. ``rounded`` holds the prices that
+    ``target`` rounds otherwise than ``source``."""
+    suspicious = set(suspicious)
     for item in items:
         if item in suspicious:
-            data.resources.mark_suspicious(item)
+            target.mark_suspicious(item)
             continue
-        price, seen = data.items.price(item), data.items.updated(item)
+        price, seen = source.price(item), source.updated(item)
         if price is None:
             continue
-        held = data.resources.updated(item)
-        if data.resources.price(item) is None or (seen is not None and (held is None or seen > held)):
-            data.resources.set_price(item, report.buy_prices.get(item, price), observed=seen)
+        held = target.updated(item)
+        if target.price(item) is None or (seen is not None and (held is None or seen > held)):
+            target.set_price(item, rounded.get(item, price), observed=seen)
+
+
+def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: RefreshReport) -> None:
+    """The items' sell prices are also their buy prices as ingredients (the market's lowest price is
+    both): copy them to the resource prices. As a price to pay, a price just read is rounded up."""
+    _copy_prices(data.items, data.resources, items, report.suspicious, report.buy_prices)
+
+
+def _copy_to_items(data: Profession, ingredients: Iterable[ItemId], report: RefreshReport) -> None:
+    """The other way round, for the ingredients some profession crafts: their buy prices are their
+    sell prices, copied to the item prices of the profession that crafts each. As a price earned, a
+    price just read is not rounded up."""
+    _copy_prices(data.resources, data.crafters().items, ingredients, report.suspicious, report.sell_prices)
+
+
+def copy_typed_price(data: Profession, book: AnyPriceBook, item: ItemId) -> None:
+    """A price typed outside an update (the window's Edit prices) in ``book``, one of ``data``'s two,
+    is the item's price in the other too: a sell price when some recipe uses the item, a buy price
+    when some profession crafts it."""
+    if book is data.resources:
+        if item in data.crafters().recipes:
+            _copy_to_items(data, [item], RefreshReport())
+    elif item in _ingredients_anywhere(data):
+        _copy_to_resources(data, [item], RefreshReport())
 
 
 @contextmanager
@@ -301,6 +333,16 @@ def _copying_to_resources(data: Profession, items: Iterable[ItemId], report: Ref
         yield
     finally:
         _copy_to_resources(data, items, report)
+
+
+@contextmanager
+def _copying_to_items(data: Profession, ingredients: Iterable[ItemId], report: RefreshReport) -> Iterator[None]:
+    """Copy the crafted ingredients' prices to the item prices at the end, even when the reading
+    stops early."""
+    try:
+        yield
+    finally:
+        _copy_to_items(data, ingredients, report)
 
 
 def _stopped(category: str, reason: str, saved: int) -> Notification:
@@ -427,7 +469,9 @@ def update_profits(
 
     Each market is opened once: the ingredients sold in a market of the items (a trophy's lesser
     trophy) are read while it is open, after the items. An ingredient that is one of the items is
-    read once, as an item, and its price copied to the resource prices."""
+    read once, as an item, and its price copied to the resource prices; one that some profession
+    crafts but that was not chosen is read as an ingredient, and its price copied to the item prices
+    of that profession."""
     items = list(item_ids)
     chosen = set(items)
     catalogue = data.catalogue
@@ -461,7 +505,9 @@ def update_profits(
         else:
             what = N_("craftable {market}")
         copied = [item for item in sold.get(category, []) if item in used]
-        with _copying_to_resources(data, copied, steps[0].report):
+        crafted = [item for item in bought.get(category, []) if item in data.crafters().recipes]
+        # The items' step is the market's first, the ingredients' its last
+        with _copying_to_resources(data, copied, steps[0].report), _copying_to_items(data, crafted, steps[-1].report):
             visit_market(
                 category,
                 steps,

@@ -31,7 +31,7 @@ from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
 from app.models.path_utils import get_game_recipes_path
 from app.models.price_book import PriceBook
-from app.models.profession import Profession
+from app.models.profession import AllProfessions, Profession
 from app.services import auto, automation
 from app.services.automation import AutomationAborted, StopCause
 from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Outcome, Reading, price
@@ -478,7 +478,10 @@ def test_ingredients_sold_in_the_items_market_are_read_while_it_is_open(trophies
         ("read", "resources", "Madeira"),
     ]
     assert (trophies.resources.price(ESPADA), trophies.resources.price(MACHADO)) == (300, 900)
-    assert trophies.items.price(ESPADA) is None  # a buy price only: Espada was not chosen
+    # Though not chosen, they are crafted: they sell at these prices, crafting being cheaper or not
+    assert (trophies.items.price(ESPADA), trophies.items.price(MACHADO)) == (300, 900)
+    assert trophies.items.updated(ESPADA) == NOW
+    assert trophies.items.price(FERRO) is None  # nobody crafts it
 
 
 def test_one_offer_types_the_items_and_ingredients_a_market_could_not_read(trophies: Profession) -> None:
@@ -568,6 +571,72 @@ def test_an_item_another_professions_recipe_uses_is_priced_as_a_resource_too(tro
 
 
 FRACTION = Reading(Outcome.PRICE, 1, buy_price=2)  # 1.4 kamas per unit
+
+
+def test_a_crafted_ingredients_price_is_not_rounded_up_as_a_sell_price(trophies: Profession) -> None:
+    fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": FRACTION})
+
+    update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert (trophies.items.price(ESPADA), trophies.resources.price(ESPADA)) == (1, 2)
+
+
+def test_an_ingredient_another_profession_crafts_is_saved_in_that_professions_prices(
+    trophies: Profession, tmp_path: Path
+) -> None:
+    tailor = Profession(
+        name="tailor",
+        items=PriceBook.items(tmp_path / "tailor.json"),
+        recipes={ARCO: {"recipe": {MADEIRA: 1}}},
+        resources=trophies.resources,
+        catalogue=CATALOGUE,
+    )
+    smith = replace(
+        tailor, name="smith", items=PriceBook.items(tmp_path / "smith.json"), recipes={PAO: {"recipe": {ARCO: 1}}}
+    )
+    smith.everyone = AllProfessions([smith, tailor])
+
+    update_profits(
+        smith,
+        [PAO],
+        thresholds=THRESHOLDS,
+        blacklists=NO_BLACKLISTS,
+        io=FakeUpdateIO({**TROPHY_MARKET, "Pão": 5000}).io(),
+    )
+
+    assert tailor.items.price(ARCO) == 2000
+    assert smith.items.price(ARCO) is None  # the smith does not craft it
+    assert smith.resources.price(ARCO) == 2000
+
+
+def test_a_suspicious_crafted_ingredient_sets_its_sell_price_aside(trophies: Profession) -> None:
+    trophies.items.set_price(ESPADA, 250, observed=NOW - timedelta(hours=5))
+    fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": SUSPICIOUS})
+
+    update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert trophies.items.is_suspicious(ESPADA) and trophies.items.price(ESPADA) is None
+
+
+def test_a_kept_ingredient_price_is_saved_as_its_sell_price_too(tmp_path: Path) -> None:
+    save_by_id({ESPADA: {"price": 250, "time_updated": _ago(1)}}, tmp_path / "resources.json")  # recent: kept
+    data = _trophies(tmp_path)
+
+    update_profits(
+        data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=FakeUpdateIO(TROPHY_MARKET).io()
+    )
+
+    assert data.items.price(ESPADA) == 250 and data.items.updated(ESPADA) == NOW - timedelta(hours=1)
+
+
+def test_a_stopped_reading_still_copies_the_crafted_ingredients_read(trophies: Profession) -> None:
+    stop = AutomationAborted("F8 key pressed", StopCause.ABORT_KEY)
+    fake = FakeUpdateIO({**TROPHY_MARKET, "Machado": stop})
+
+    with pytest.raises(AutomationAborted):
+        update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+
+    assert trophies.items.price(ESPADA) == 300
 
 
 def test_a_resource_price_is_rounded_up(data: Profession) -> None:

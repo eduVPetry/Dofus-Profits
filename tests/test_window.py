@@ -1047,6 +1047,48 @@ def test_each_price_is_saved_as_soon_as_it_is_confirmed(qt: QApplication, app: A
     assert dialog.saved == ["E", "Ferro"]
 
 
+def test_a_sell_price_typed_for_an_ingredient_is_its_buy_price_too(qt: QApplication, app: App) -> None:
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"E": 2}}})  # E is crafted and used
+    dialog = _dialog(qt, app)
+
+    _type(qt, dialog.fields[0], "1500")
+
+    assert _resources()["E"] == {"price": 1500, "time_updated": ts(0)}
+
+
+def test_a_price_typed_for_a_crafted_ingredient_is_its_sell_price_too(qt: QApplication, app: App) -> None:
+    app.write_recipes("smith", {"E": {"level": 15, "recipe": {"Ferro": 100}}, "G": {"level": 20, "recipe": {"E": 2}}})
+    dialog = _dialog(qt, app, "G")
+    _sell, ingredient = dialog.fields
+
+    _type(qt, ingredient, "1500")
+
+    assert _items()["E"] == {"sell_price": 1500, "time_updated": ts(0)}
+
+
+def test_a_price_typed_for_another_professions_item_is_its_sell_price_there(qt: QApplication, app: App) -> None:
+    app.write_recipes("tailor", {"Chapéu": {"level": 5, "recipe": {"E": 2}}})  # the smith crafts E
+    window = _window(app)
+    window.tab.profession.setCurrentIndex(1)  # tailor
+    assert window.tab.data is not None
+    dialog = PriceDialog(window.tab.data, app.id("Chapéu"), game_language="pt")
+    dialog.show()
+    qt.processEvents()
+
+    _type(qt, dialog.fields[1], "1500")
+
+    assert _items()["E"] == {"sell_price": 1500, "time_updated": ts(0)}  # the smith's file
+    assert "E" not in app.items("tailor")
+
+
+def test_a_sell_price_typed_for_an_item_no_recipe_uses_is_not_a_buy_price(qt: QApplication, app: App) -> None:
+    dialog = _dialog(qt, app)
+
+    _type(qt, dialog.fields[0], "1500")
+
+    assert list(_resources()) == ["Ferro"]
+
+
 def test_confirming_the_same_text_again_saves_nothing_new(qt: QApplication, app: App) -> None:
     dialog = _dialog(qt, app)
     sell = dialog.fields[0]
