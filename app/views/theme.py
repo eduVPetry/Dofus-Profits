@@ -1,5 +1,5 @@
 """The window's look: the Ivory (light) and Ebony (dark) palettes, the stylesheet made from them,
-the program's fonts, and the player's choice between them (``Config.theme``).
+the program's fonts, and the player's choice between them (``Config.theme``) and of the text's size (``Config.font_size``).
 
 Ebony is the Ebony Dofus, "as dark as darkness can be and as solid as a rock", the egg the black
 dragon Grougalorasalar made to keep him company. Ivory is the Ivory Dofus it clashed with. The
@@ -33,7 +33,7 @@ CHEVRON_COLOUR = "#8A8296"
 
 TITLE_FAMILY = "Grenze"
 TEXT_FAMILY = "Alegreya Sans"
-# The type scale, in points: text, the table's group rows, tab titles, the wordmark
+# The type scale at 100 %, in points: text, the table's group rows, tab titles, the wordmark
 TEXT_PT, GROUP_PT, TAB_PT, WORDMARK_PT = 10.5, 11.5, 13, 21
 
 
@@ -116,6 +116,7 @@ IVORY = Palette(
 PALETTES = {"light": IVORY, "dark": EBONY}
 
 _current = IVORY
+_scale = 1.0  # the text's size, as the player chose it: 1 is the type scale above
 
 
 def current() -> Palette:
@@ -147,10 +148,12 @@ def system_is_dark() -> bool:
     return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
 
-def apply(app: QApplication, choice: str) -> Palette:
-    """Dress the whole application in the palette ``choice`` stands for, its dialogs included.
-    Returns the palette, which ``current`` gives from now on."""
-    global _current
+def apply(app: QApplication, choice: str, font_size: int) -> Palette:
+    """Dress the whole application in the palette ``choice`` stands for, its dialogs included, with
+    its text at ``font_size`` percent. Returns the palette, which ``current`` gives from now on.
+    Fonts a widget set for itself are its own to set again."""
+    global _current, _scale
+    _scale = font_size / 100
     hints = app.styleHints()
     schemes = {"light": Qt.ColorScheme.Light, "dark": Qt.ColorScheme.Dark}
     # The parts the system draws (title bars on some desktops) follow too; "system" lets it decide
@@ -159,6 +162,7 @@ def apply(app: QApplication, choice: str) -> Palette:
     _current = palette
     app.setStyle("Fusion")  # draws the same everywhere, from the palette below (which it would reset)
     app.setPalette(qt_palette(palette))
+    app.setFont(text_font())  # before the stylesheet, which hands it to the widgets
     app.setStyleSheet(stylesheet(palette))
     return palette
 
@@ -284,7 +288,7 @@ QHeaderView::section:hover {{ color: {ink}; }}
 
 QProgressBar {{
     background: {surface}; color: {ink}; border: 1px solid {edge}; border-radius: 4px;
-    text-align: center; min-height: 18px; max-height: 18px;
+    text-align: center; min-height: {bar_px}px; max-height: {bar_px}px;
 }}
 QProgressBar::chunk {{ background: {progress}; border-radius: 3px; }}
 
@@ -324,7 +328,8 @@ def stylesheet(p: Palette) -> str:
         title_family=TITLE_FAMILY,
         chevron_down=CHEVRONS["down"].as_posix(),  # forward slashes, as the stylesheet's url() wants on Windows too
         chevron_up=CHEVRONS["up"].as_posix(),
-        tab_pt=TAB_PT,
+        tab_pt=TAB_PT * _scale,
+        bar_px=round(18 * _scale),
     )
 
 
@@ -351,7 +356,7 @@ def load_fonts(app: QApplication) -> None:
 def text_font(point_size: float = TEXT_PT) -> QFont:
     """Alegreya Sans, the interface's text."""
     font = QFont(TEXT_FAMILY)
-    font.setPointSizeF(point_size)
+    font.setPointSizeF(point_size * _scale)
     return font
 
 
@@ -366,7 +371,7 @@ def table_font() -> QFont:
 def title_font(point_size: float, weight: int = 600) -> QFont:
     """Grenze at ``weight`` (100–900: the font is variable), for the wordmark and the group rows."""
     font = QFont(TITLE_FAMILY)
-    font.setPointSizeF(point_size)
+    font.setPointSizeF(point_size * _scale)
     font.setVariableAxis(QFont.Tag("wght"), weight)
     font.setWeight(QFont.Weight(weight))
     return font

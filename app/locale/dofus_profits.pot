@@ -15,6 +15,11 @@ msgstr ""
 msgid " (reversed)"
 msgstr ""
 
+#. what follows the number in the font size's box; French puts a space before it
+#: app/views/preferences_dialog.py
+msgid "%"
+msgstr ""
+
 #: app/services/notifier.py
 #, python-format
 msgid "%d notification(s) still being sent were dropped on closing."
@@ -54,6 +59,11 @@ msgstr ""
 #: app/models/config.py
 #, python-brace-format
 msgid "'blacklists.{language}' must be a mapping with {keys}"
+msgstr ""
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'font_size' must be a whole number from {low} to {high}"
 msgstr ""
 
 #: app/models/config.py
@@ -264,7 +274,7 @@ msgstr ""
 msgid "Buy prices of {0} resources"
 msgstr ""
 
-#: app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "Cancel"
 msgstr ""
 
@@ -366,6 +376,16 @@ msgstr ""
 #. the word that stands for the folder typed after --dest, in capitals
 #: scripts/backup_data.py scripts/restore_data.py
 msgid "FOLDER"
+msgstr ""
+
+#: app/views/preferences_dialog.py
+msgid "Font size"
+msgstr ""
+
+#. a percentage; French puts a space before the sign
+#: app/views/window.py
+#, python-brace-format
+msgid "Font size: {size}%."
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -547,6 +567,14 @@ msgstr ""
 msgid "Other orders; to sort by a column, click its title"
 msgstr ""
 
+#: app/views/preferences_dialog.py
+msgid "Preferences"
+msgstr ""
+
+#: app/views/window.py
+msgid "Preferences…"
+msgstr ""
+
 #: app/views/ranking_table.py
 msgid "Price"
 msgstr ""
@@ -672,7 +700,7 @@ msgstr ""
 msgid "Resources"
 msgstr ""
 
-#: app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "Restore defaults"
 msgstr ""
 
@@ -684,7 +712,7 @@ msgstr ""
 msgid "Same as the system"
 msgstr ""
 
-#: app/views/price_dialogs.py app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/price_dialogs.py app/views/settings_dialog.py
 msgid "Save"
 msgstr ""
 

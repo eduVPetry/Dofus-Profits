@@ -28,7 +28,7 @@ class HeaderBand(QWidget):
         self.setObjectName("band")  # the stylesheet's #band rules
         self.wordmark = QLabel("Dofus Profits")
         self.wordmark.setObjectName("wordmark")
-        self.wordmark.setFont(theme.title_font(theme.WORDMARK_PT, 640))
+        self.set_fonts()
         layout = QHBoxLayout(self)
         layout.setContentsMargins(18, 10, 14, 10)
         layout.setSpacing(6)
@@ -39,6 +39,10 @@ class HeaderBand(QWidget):
                 layout.addSpacing(choice)
             else:
                 layout.addWidget(choice)
+
+    def set_fonts(self) -> None:
+        """The name's font, at the text's size: at start, and when the size is changed."""
+        self.wordmark.setFont(theme.title_font(theme.WORDMARK_PT, 640))
 
     def paintEvent(self, event: QPaintEvent) -> None:
         """The band's ebony, its scales, and the fade that keeps the name clear."""

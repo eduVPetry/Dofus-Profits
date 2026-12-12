@@ -96,6 +96,9 @@ AUTOMATION_DEFAULT = False
 THEMES = ("system", "light", "dark")
 THEME_DEFAULT = "system"
 
+# The size of the window's text, in percent of its own (View > Preferences, app/views/theme.py)
+FONT_SIZE_MIN, FONT_SIZE_MAX, FONT_SIZE_DEFAULT = 80, 160, 100
+
 
 @dataclass(slots=True)
 class Config:
@@ -115,6 +118,7 @@ class Config:
     game_language: str = DEFAULT_LANGUAGE  # the game's language (state.yaml): the names shown, typed and read
     interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
     theme: str = THEME_DEFAULT  # light, dark or as the system is (state.yaml): one of THEMES
+    font_size: int = FONT_SIZE_DEFAULT  # the text's size, in percent (state.yaml)
 
     @property
     def blacklist(self) -> Blacklists:
@@ -381,6 +385,12 @@ def load_config() -> Config:
     if not isinstance(theme, str) or theme not in THEMES:
         problems.append(_("'theme' must be one of: {themes}").format(themes=", ".join(THEMES)))
         theme = THEME_DEFAULT
+    font_size = state.get("font_size", FONT_SIZE_DEFAULT)
+    if not isinstance(font_size, int) or isinstance(font_size, bool) or not FONT_SIZE_MIN <= font_size <= FONT_SIZE_MAX:
+        problems.append(
+            _("'font_size' must be a whole number from {low} to {high}").format(low=FONT_SIZE_MIN, high=FONT_SIZE_MAX)
+        )
+        font_size = FONT_SIZE_DEFAULT
     _raise_if_problems(state_path, problems)
     config.last_api_update = last_api_update
     config.last_api_attempt = last_api_attempt
@@ -391,6 +401,7 @@ def load_config() -> Config:
     config.game_language = game_language
     config.interface_language = interface_language
     config.theme = theme
+    config.font_size = font_size
     if servers is not None:
         config.servers = servers
 
@@ -426,6 +437,7 @@ def save_state(config: Config) -> None:
         "game_language": config.game_language,  # switched in the menu
         "interface_language": config.interface_language,  # switched in the menu
         "theme": config.theme,  # switched in the View menu
+        "font_size": config.font_size,  # set in View > Preferences
     }
     # Only once the player added or removed one: until then, config.yaml's list is followed
     if config.servers != config.default_servers:
