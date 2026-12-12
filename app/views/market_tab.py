@@ -32,8 +32,8 @@ from ..models.i18n import _
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_named
-from .colors import LOSS_COLOR
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
+from .theme import set_tone
 
 MIN_LEVEL, MAX_LEVEL = 1, 200
 RESOURCES = "resources"  # the kind whose tab also lists the ingredients bought
@@ -322,7 +322,7 @@ class MarketTab(QWidget):
             widget.setVisible(uses_xp)
         backwards = self.chosen_levels() is None and not uses_xp
         for box in (self.first_level, self.last_level):
-            box.setStyleSheet(f"color: {LOSS_COLOR}" if backwards else "")
+            set_tone(box, "loss" if backwards else None)
 
     # ---- the levels
     def chosen_levels(self) -> tuple[int, int] | None:

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Dofus Profits' icon: an ebony egg, a profit line rising through its shell in amber, and a kama
+       at its foot. The source of icon.png (exported at 256 px). -->
+  <defs>
+    <path id="egg" d="M128 30 C177 30 206 102 206 148 C206 194 172 226 128 226 C84 226 50 194 50 148 C50 102 79 30 128 30 Z"/>
+    <radialGradient id="sheen" cx="0.36" cy="0.30" r="0.75">
+      <stop offset="0" stop-color="#6A5394"/>
+      <stop offset="0.28" stop-color="#2A2138"/>
+      <stop offset="0.7" stop-color="#110D16"/>
+      <stop offset="1" stop-color="#07060A"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2C46A"/>
+      <stop offset="1" stop-color="#D08F24"/>
+    </linearGradient>
+    <pattern id="scales" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 12 A12 12 0 0 0 24 12" fill="none" stroke="#8C6FC0" stroke-width="1.2"/>
+      <path d="M-12 24 A12 12 0 0 0 12 24 M12 24 A12 12 0 0 0 36 24 M-12 0 A12 12 0 0 0 12 0 M12 0 A12 12 0 0 0 36 0"
+            fill="none" stroke="#8C6FC0" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="#16121B"/>
+  <rect x="8" y="8" width="240" height="240" rx="44" fill="url(#scales)" opacity="0.16"/>
+
+  <!-- the egg, its violet sheen, and the line of profit that runs through its shell (drawn inside
+       it: no clipping, which some renderers ignore) -->
+  <use href="#egg" fill="url(#sheen)"/>
+  <ellipse cx="102" cy="86" rx="22" ry="34" fill="#B9A5DD" opacity="0.10" transform="rotate(-24 102 86)"/>
+  <polyline points="72,182 98,160 116,172 142,124 160,136 184,98" fill="none" stroke="#5A3F0F" stroke-width="12"
+            stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+  <polyline points="72,182 98,160 116,172 142,124 160,136 184,98" fill="none" stroke="#E3A63B" stroke-width="7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#egg" fill="none" stroke="#3D3348" stroke-width="2"/>
+
+  <!-- a kama at the egg's foot -->
+  <ellipse cx="188" cy="214" rx="31" ry="11" fill="#8F5E0E"/>
+  <rect x="157" y="205" width="62" height="9" fill="#8F5E0E"/>
+  <ellipse cx="188" cy="205" rx="31" ry="11" fill="url(#gold)"/>
+  <ellipse cx="188" cy="205" rx="21" ry="7" fill="none" stroke="#A86F12" stroke-width="2.5"/>
+</svg>

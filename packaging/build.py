@@ -38,7 +38,13 @@ from app.services.auto import OCR_LANGUAGES  # noqa: E402
 
 NAME = "DofusProfits"
 # Read by the program from where they are in the project: its modules are bundled by PyInstaller
-DATA_FILES = ("app/icons/*.png", "app/locale/*/LC_MESSAGES/*.mo", "config/config.yaml")
+DATA_FILES = (
+    "app/icons/*.png",
+    "app/icons/*.svg",
+    "app/fonts/*.ttf",
+    "app/locale/*/LC_MESSAGES/*.mo",
+    "config/config.yaml",
+)
 
 # pynput picks these when it runs, so PyInstaller cannot see them; its hook finds them only where
 # there is a screen, which a container has not. Without them, no mouse, keyboard or F8

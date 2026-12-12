@@ -138,6 +138,8 @@ NOT_TRANSLATED = {
     ("app/services/desktop_entry.py", "[Desktop Entry]"),  # the entry file's group, as the desktops read it
     ("app/views/window.py", "Dofus Profits"),  # the program's name, the dialogs' title
     ("app/views/error_reports.py", "Dofus Profits"),  # the error message's title
+    ("app/views/header_band.py", "Dofus Profits"),  # the program's name, on the band
+    ("app/views/theme.py", None),  # font names, the stylesheet and a developer's log line
 }
 # Calls whose texts are for developers: logs and errors the program never shows
 FOR_DEVELOPERS = {"debug", "info", "exception", "error", "getLogger", "ValueError", "TypeError", "RuntimeError"}

@@ -28,6 +28,10 @@ msgstr ""
 msgid "&Settings"
 msgstr ""
 
+#: app/views/window.py
+msgid "&View"
+msgstr ""
+
 #: app/models/config.py
 msgid "'automation' must be true (read the prices from the game) or false (type them)"
 msgstr ""
@@ -71,6 +75,11 @@ msgstr ""
 
 #: app/models/config.py
 msgid "'servers' must be a non-empty list of different server names"
+msgstr ""
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'theme' must be one of: {themes}"
 msgstr ""
 
 #: app/models/config.py
@@ -290,6 +299,10 @@ msgstr ""
 msgid "Crafting, not buying: {ingredients}"
 msgstr ""
 
+#: app/views/window.py
+msgid "Dark"
+msgstr ""
+
 #: scripts/restore_data.py
 #, python-brace-format
 msgid "Data not restored: {error}"
@@ -456,6 +469,14 @@ msgstr ""
 
 #: app/views/market_tab.py
 msgid "Levels"
+msgstr ""
+
+#: app/views/window.py
+msgid "Light"
+msgstr ""
+
+#: app/views/window.py
+msgid "Log"
 msgstr ""
 
 #: app/views/ranking_table.py
@@ -659,6 +680,10 @@ msgstr ""
 msgid "Return on investment (ROI)"
 msgstr ""
 
+#: app/views/window.py
+msgid "Same as the system"
+msgstr ""
+
 #: app/views/price_dialogs.py app/views/settings_dialog.py
 msgid "Save"
 msgstr ""
@@ -708,6 +733,10 @@ msgstr ""
 
 #: app/views/market_tab.py
 msgid "Show only craftable"
+msgstr ""
+
+#: app/views/window.py
+msgid "Shows or hides the progress of price updates and the errors"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -945,6 +974,15 @@ msgstr ""
 
 #: app/views/window.py
 msgid "The window was not opened"
+msgstr ""
+
+#: app/views/window.py
+msgid "Theme"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Theme: {theme}."
 msgstr ""
 
 #: app/views/window.py

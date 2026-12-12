@@ -19,6 +19,8 @@ app/
   services/         The outside world: the game's screen, mouse and keyboard, the API, notifications
   controllers/      The flows behind the window: price updates, the recipe update, settings and servers
   views/            What the player sees: the window
+  fonts/            The window's fonts (Grenze, Alegreya Sans; SIL Open Font Licence)
+  icons/            The program's icon (icon.svg, exported to icon.png) and the boxes' arrows
   locale/           The translations of the interface's texts (gettext .po files, compiled to .mo)
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
@@ -112,13 +114,15 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings, the choices at the top, a tab for each kind of item, and the price updates with their questions |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`), the choices on the header band, the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open and `scripts/restore_data.py` does not change the data under it |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds and the game language's blacklist, saved together with Save |
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
-| `colors.py` | The window's colours |
+| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); `set_tone`, a text in the profit or loss colour. `tests/test_theme.py` checks every text colour's contrast |
+| `header_band.py` | `HeaderBand`: the ebony band on top, with the program's name, the server and the languages, and faint dragon scales drawn across it |
+| `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |
 | `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |
 | `texts.py` | How prices, names and what a calculation lacks are worded (`format_price`, `bracketed`, `missing_inputs`…) |

@@ -218,6 +218,25 @@ def test_a_wrong_interface_language_is_refused(tmp_path: Path, value: str) -> No
         load_config()
 
 
+def test_the_theme_chosen_is_kept_for_next_time(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    cfg = load_config()
+    assert cfg.theme == "system"  # a new player: as their desktop is
+
+    cfg.theme = "dark"
+    save_state(cfg)
+
+    assert load_config().theme == "dark"
+
+
+@pytest.mark.parametrize("value", ["sepia", "[dark]", "null", "1"])
+def test_a_wrong_theme_is_refused(tmp_path: Path, value: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"theme: {value}\n")
+    with pytest.raises(InvalidDataError, match="'theme' must be one of: system, light, dark"):
+        load_config()
+
+
 def test_save_state_never_touches_the_shared_config(tmp_path: Path) -> None:
     shared = _write(tmp_path, "config.yaml", SHARED)
     before = shared.read_bytes()
