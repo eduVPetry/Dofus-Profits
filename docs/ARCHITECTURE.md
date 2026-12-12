@@ -114,13 +114,14 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`), the choices on the header band, the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; the font size, `open_preferences`), the choices on the header band, the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open and `scripts/restore_data.py` does not change the data under it |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds and the game language's blacklist, saved together with Save |
+| `preferences_dialog.py` | `PreferencesDialog`: the font size, saved with Save |
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
-| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); `set_tone`, a text in the profit or loss colour. `tests/test_theme.py` checks every text colour's contrast |
+| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast |
 | `header_band.py` | `HeaderBand`: the ebony band on top, with the program's name, the server and the languages, and faint dragon scales drawn across it |
 | `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |

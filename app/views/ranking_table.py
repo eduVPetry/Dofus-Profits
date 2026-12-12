@@ -63,8 +63,12 @@ class RankingTable(QTreeWidget):
         self.header().setSortIndicatorShown(True)
         self.setUniformRowHeights(True)
         self.setAlternatingRowColors(True)
-        self.setFont(theme.table_font())  # tabular figures: the kamas of a column line up
+        self.set_fonts()
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
+
+    def set_fonts(self) -> None:
+        """The table's font, at the text's size; the rows' own are set once it is filled again."""
+        self.setFont(theme.table_font())  # tabular figures: the kamas of a column line up
 
     def retranslate(self) -> None:
         """The headers in the interface's language; the rows are, once the table is filled again."""

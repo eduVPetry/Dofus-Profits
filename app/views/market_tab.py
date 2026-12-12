@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QStandardItemModel
+from PySide6.QtGui import QFontMetrics, QStandardItemModel
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -32,6 +32,7 @@ from ..models.i18n import _
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_named
+from . import theme
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .theme import set_tone
 
@@ -86,8 +87,6 @@ class MarketTab(QWidget):
         # Case, accents and punctuation do not count
         self.item_search = QLineEdit()
         self.item_search.setClearButtonEnabled(True)
-        # The same in every tab, about 30 letters
-        self.item_search.setFixedWidth(self.item_search.fontMetrics().averageCharWidth() * 32)
         # Every item, priced or not, unless the player hides them
         self.every_item = QCheckBox()
         self.every_item.setChecked(True)
@@ -98,6 +97,14 @@ class MarketTab(QWidget):
         self.update_selected = QPushButton()
         self.reread_items = QPushButton()
         self.table = RankingTable(buying=self.buying)
+        self.set_fonts()
+
+    def set_fonts(self) -> None:
+        """What follows the text's size: the table's font and the search field's width."""
+        self.table.set_fonts()
+        # The same in every tab, about 30 letters; measured with the text's font, which the field
+        # itself may not have been handed yet
+        self.item_search.setFixedWidth(QFontMetrics(theme.text_font()).averageCharWidth() * 32)
 
     def _lay_out(self) -> None:
         """The choices, then what to do with what is listed, then the table."""

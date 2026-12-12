@@ -19,6 +19,11 @@ msgstr ""
 msgid " (reversed)"
 msgstr " (inversé)"
 
+#. what follows the number in the font size's box; French puts a space before it
+#: app/views/preferences_dialog.py
+msgid "%"
+msgstr " %"
+
 #: app/services/notifier.py
 #, python-format
 msgid "%d notification(s) still being sent were dropped on closing."
@@ -59,6 +64,11 @@ msgstr "'blacklists.{language}' contient des clés inconnues : {keys}"
 #, python-brace-format
 msgid "'blacklists.{language}' must be a mapping with {keys}"
 msgstr "'blacklists.{language}' doit être un dictionnaire avec {keys}"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'font_size' must be a whole number from {low} to {high}"
+msgstr "'font_size' doit être un nombre entier de {low} à {high}"
 
 #: app/models/config.py
 #, python-brace-format
@@ -275,7 +285,7 @@ msgstr "Prix d'achat à l'unité"
 msgid "Buy prices of {0} resources"
 msgstr "Prix d'achat de {0} ressources"
 
-#: app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -385,6 +395,16 @@ msgstr "FICHIER"
 #: scripts/backup_data.py scripts/restore_data.py
 msgid "FOLDER"
 msgstr "DOSSIER"
+
+#: app/views/preferences_dialog.py
+msgid "Font size"
+msgstr "Taille de la police"
+
+#. a percentage; French puts a space before the sign
+#: app/views/window.py
+#, python-brace-format
+msgid "Font size: {size}%."
+msgstr "Taille de la police : {size} %."
 
 #: app/views/settings_dialog.py
 msgid "Freshness thresholds"
@@ -572,6 +592,14 @@ msgstr "Ouvrez l'hôtel de vente des {0} dans le jeu et cliquez sur Prêt."
 msgid "Other orders; to sort by a column, click its title"
 msgstr "Autres tris ; pour trier selon une colonne, cliquez sur son titre"
 
+#: app/views/preferences_dialog.py
+msgid "Preferences"
+msgstr "Préférences"
+
+#: app/views/window.py
+msgid "Preferences…"
+msgstr "Préférences…"
+
 #: app/views/ranking_table.py
 msgid "Price"
 msgstr "Prix"
@@ -704,7 +732,7 @@ msgstr "Relire les prix sélectionnés"
 msgid "Resources"
 msgstr "Ressources"
 
-#: app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "Restore defaults"
 msgstr "Rétablir les valeurs par défaut"
 
@@ -716,7 +744,7 @@ msgstr "Retour sur investissement (ROI)"
 msgid "Same as the system"
 msgstr "Comme le système"
 
-#: app/views/price_dialogs.py app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/price_dialogs.py app/views/settings_dialog.py
 msgid "Save"
 msgstr "Enregistrer"
 

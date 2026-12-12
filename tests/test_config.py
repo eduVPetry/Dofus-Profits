@@ -400,3 +400,22 @@ def test_the_topic_is_never_written_by_the_program(tmp_path: Path) -> None:
 
     assert "segredo-3f9a1c" not in shared.read_text(encoding="utf-8")
     assert "segredo-3f9a1c" not in (tmp_path / "config" / "state.yaml").read_text(encoding="utf-8")
+
+
+def test_the_font_size_chosen_is_kept_for_next_time(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    cfg = load_config()
+    assert cfg.font_size == 100
+
+    cfg.font_size = 130
+    save_state(cfg)
+
+    assert load_config().font_size == 130
+
+
+@pytest.mark.parametrize("value", ["79", "161", "110.5", "big", "true"])
+def test_a_wrong_font_size_is_refused(tmp_path: Path, value: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"font_size: {value}\n")
+    with pytest.raises(InvalidDataError, match="'font_size' must be a whole number from 80 to 160"):
+        load_config()

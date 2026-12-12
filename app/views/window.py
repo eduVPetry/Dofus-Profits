@@ -25,7 +25,8 @@ has only its buy price read. Prices to type come as one form per list (``PriceLi
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
 The menu bar's View chooses how the window looks: light (Ivory), dark (Ebony) or as the system
-is (``theme.py``), saved for the next runs. Its Settings opens the freshness thresholds and the game language's blacklist
+is (``theme.py``), and its Preferences the text's size (``PreferencesDialog``), both saved for the
+next runs. Its Settings opens the freshness thresholds and the game language's blacklist
 (``SettingsDialog``), and asks for a recipe update now; a
 request is refused while the last download is recent (``recipes_update_wait``).
 
@@ -125,6 +126,7 @@ from . import theme
 from .error_reports import ErrorReports, tell_startup_error
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
+from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
 from .switch import Switch
@@ -281,6 +283,11 @@ class RankingWindow(QMainWindow):
             themes.addAction(action)
             self.theme_menu.addAction(action)
             self.theme_actions[choice] = action
+        self.preferences_action = QAction(self)
+        # Stays in View on macOS too, which would else move it for its name
+        self.preferences_action.setMenuRole(QAction.MenuRole.NoRole)
+        self.view_menu.addSeparator()
+        self.view_menu.addAction(self.preferences_action)
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -313,6 +320,7 @@ class RankingWindow(QMainWindow):
         self.theme_menu.setTitle(_("Theme"))
         for choice, action in self.theme_actions.items():
             action.setText(self._theme_label(choice))
+        self.preferences_action.setText(_("Preferences…"))
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
@@ -381,6 +389,7 @@ class RankingWindow(QMainWindow):
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
+        self.preferences_action.triggered.connect(self.open_preferences)
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
         self.log_toggle.toggled.connect(self._fold_log)
         self.log.textChanged.connect(self._reveal_log)
@@ -592,13 +601,38 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(_("Theme: {theme}.").format(theme=self._theme_label(choice)))
 
     def dress(self) -> None:
-        """Dress the application in the theme chosen; the tables' colours are set again."""
+        """Dress the application in the theme and text size chosen; the tables' colours and
+        fonts are set again."""
         app = QApplication.instance()
         if isinstance(app, QApplication):
-            theme.apply(app, self._config.theme)
+            theme.apply(app, self._config.theme, self._config.font_size)
+        self.header.set_fonts()
+        for page in self.pages.values():
+            page.set_fonts()
         self.show_prices()  # the profit column's colours are the rows' own
         self.header.update()
         self.reading.update()
+
+    def open_preferences(self) -> None:
+        """View > Preferences: the text's size, at once once saved, and kept for the next runs
+        (state.yaml)."""
+        dialog = PreferencesDialog(self._config.font_size, parent=self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.choose_font_size(dialog.font_size)
+
+    def choose_font_size(self, font_size: int) -> None:
+        """The window's text at ``font_size`` percent, saved for the next runs (state.yaml)."""
+        if font_size == self._config.font_size:
+            return
+        self._config.font_size = font_size
+        self.dress()
+        try:
+            save_state(self._config)
+        except DataFileError as error:
+            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
+            return
+        # TRANSLATORS: a percentage; French puts a space before the sign
+        self.statusBar().showMessage(_("Font size: {size}%.").format(size=font_size))
 
     def _system_scheme_changed(self) -> None:
         """The desktop turned light or dark: the window follows when its theme is the system's."""
@@ -1211,7 +1245,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
             QMessageBox.information(None, "Dofus Profits", _("Dofus Profits is already open."))
             return 1
         config = load_config()
-        theme.apply(app, config.theme)  # before the window shows, so it opens dressed
+        theme.apply(app, config.theme, config.font_size)  # before the window shows, so it opens dressed
         window = RankingWindow(config)
         window.show()
     except DataFileError as error:

@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QDialogButtonBox,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -69,6 +70,7 @@ from app.services.game_api import ApiError
 from app.views import theme
 from app.views import window as window_module
 from app.views.market_tab import MarketTab
+from app.views.preferences_dialog import PreferencesDialog
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
@@ -2221,7 +2223,10 @@ def _table_rows(table: RankingTable) -> list[QTreeWidgetItem]:
 def dressed(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
     """The application undressed again once the test is over, as the other tests know it."""
     monkeypatch.setattr(theme, "_current", theme.IVORY)
+    monkeypatch.setattr(theme, "_scale", 1.0)
+    font = qt.font()
     yield qt
+    qt.setFont(font)
     qt.setStyleSheet("")
     qt.setPalette(QPalette())
     qt.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
@@ -2293,6 +2298,69 @@ def test_the_window_follows_the_system_while_its_theme_is_the_systems(
     window._system_scheme_changed()
 
     assert theme.current() is theme.EBONY  # unchanged: nothing was dressed again
+
+
+def test_the_font_size_saved_in_preferences_is_shown_at_once_and_next_time(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    search_width = window.tab.item_search.width()
+
+    def save_150(dialog: PreferencesDialog) -> QDialog.DialogCode:
+        assert dialog.font_size == 100
+        dialog.size_box.setValue(150)
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(PreferencesDialog, "exec", save_150)
+
+    window.preferences_action.trigger()
+
+    large = theme.TEXT_PT * 1.5
+    assert window.tab.table.font().pointSizeF() == large
+    assert window.header.wordmark.font().pointSizeF() == theme.WORDMARK_PT * 1.5
+    assert window.tab.item_search.maximumWidth() > search_width
+    group = window.tab.table.topLevelItem(0)
+    assert group is not None and group.font(0).pointSizeF() == theme.GROUP_PT * 1.5
+    assert window.statusBar().currentMessage() == "Font size: 150%."
+    assert load_config().font_size == 150
+
+    window.statusBar().showMessage("before")
+    window.choose_font_size(150)  # the same again: nothing changes
+
+    assert window.statusBar().currentMessage() == "before"
+
+
+def test_preferences_cancelled_change_nothing(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    monkeypatch.setattr(PreferencesDialog, "exec", lambda dialog: QDialog.DialogCode.Rejected)
+
+    window.preferences_action.trigger()
+
+    assert app.config.font_size == 100
+
+
+def test_preferences_restore_the_default_size(qt: QApplication) -> None:
+    dialog = PreferencesDialog(130)
+
+    dialog.buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).click()
+
+    assert dialog.font_size == 100
+
+
+def test_a_font_size_that_cannot_be_saved_is_still_shown_but_said(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disk full")
+
+    monkeypatch.setattr(window_module, "save_state", full_disk)
+    window = _window(app)
+
+    window.choose_font_size(120)
+
+    assert window.tab.table.font().pointSizeF() == theme.TEXT_PT * 1.2
+    assert window.statusBar().currentMessage().startswith("The choice was not saved for next time")
 
 
 def test_the_log_is_folded_away_until_something_is_written_in_it(qt: QApplication, app: App) -> None:

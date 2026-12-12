@@ -38,7 +38,10 @@ def plain(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplic
     """The application as the other tests know it once the test is over: no stylesheet, Qt's own
     palette, Ivory current."""
     monkeypatch.setattr(theme, "_current", IVORY)
+    monkeypatch.setattr(theme, "_scale", 1.0)
+    font = qt.font()
     yield qt
+    qt.setFont(font)
     qt.setStyleSheet("")
     qt.setPalette(QPalette())
     qt.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
@@ -107,7 +110,7 @@ def test_the_choice_picks_the_palette() -> None:
 
 # ---------------------------------------------------------------- applying it
 def test_apply_dresses_the_application(plain: QApplication) -> None:
-    assert theme.apply(plain, "dark") is EBONY
+    assert theme.apply(plain, "dark", 100) is EBONY
 
     assert theme.current() is EBONY
     assert EBONY.page in plain.styleSheet()
@@ -115,9 +118,19 @@ def test_apply_dresses_the_application(plain: QApplication) -> None:
     disabled = plain.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
     assert disabled.name().upper() == EBONY.ink_muted
 
-    theme.apply(plain, "light")
+    theme.apply(plain, "light", 100)
 
     assert theme.current() is IVORY and IVORY.page in plain.styleSheet()
+
+
+def test_the_texts_size_scales_every_font(plain: QApplication) -> None:
+    theme.apply(plain, "light", 150)
+
+    assert plain.font().pointSizeF() == theme.TEXT_PT * 1.5
+    assert theme.table_font().pointSizeF() == theme.TEXT_PT * 1.5
+    assert theme.title_font(theme.WORDMARK_PT).pointSizeF() == theme.WORDMARK_PT * 1.5
+    assert f"font-size: {theme.TAB_PT * 1.5}pt" in plain.styleSheet()
+    assert "max-height: 27px" in plain.styleSheet()  # the progress bar holds its text
 
 
 def test_a_tone_colours_a_text_and_is_taken_away(plain: QApplication) -> None:

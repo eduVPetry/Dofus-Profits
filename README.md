@@ -106,6 +106,8 @@ At start, the window updates the recipes from the API (at most once every `api_u
 
 The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) and **Blacklist…** (the names of the game's language whose price is always typed: see [Blacklist](#-blacklist)) open one dialog (as the field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s values back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
 
+The menu bar's **View**: **Theme** (light, dark or as the system is) and **Preferences…**, where **Font size** sets the size of the window's text, from 80% to 160% (**Restore defaults** puts 100% back; nothing changes before **Save**). Both are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen.
+
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
 A damaged data file is explained below the table: the file, the problem and how to restore it from a backup ([Backup](#backup)). The file is not changed, and the window stays open: the other professions are still shown, and you can choose another server.
@@ -361,6 +363,7 @@ Dofus-Profits/
 │       ├── ranking_table.py # The window's ranking table
 │       ├── price_dialogs.py # Dialogs for typing prices
 │       ├── settings_dialog.py # The window's settings: thresholds and blacklist
+│       ├── preferences_dialog.py # The window's preferences: the font size
 │       ├── colors.py        # The window's colours
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
