@@ -28,7 +28,7 @@ from fakes import (
 )
 from pyperclip import PyperclipException
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
-from PySide6.QtGui import QFocusEvent, QPalette, QStandardItemModel
+from PySide6.QtGui import QFocusEvent, QKeySequence, QPalette, QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -50,9 +50,18 @@ from app.controllers import servers as server_controller
 from app.controllers import settings as settings_controller
 from app.controllers.refresh import PriceRequest
 from app.models import i18n, price_book
-from app.models.config import API_COOLDOWN_HOURS, Blacklists, Thresholds, load_config, saved_interface_language
+from app.models.config import (
+    API_COOLDOWN_HOURS,
+    Blacklists,
+    NotificationSettings,
+    TabChoices,
+    Thresholds,
+    load_config,
+    saved_interface_language,
+)
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id
+from app.models.languages import LANGUAGES
 from app.models.numbers import format_decimal, format_kamas
 from app.models.path_utils import (
     get_game_items_path,
@@ -67,13 +76,14 @@ from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS, sort_named
 from app.services import clipboard
 from app.services.game_api import ApiError
+from app.views import settings_dialog as settings_dialog_module
 from app.views import theme
 from app.views import window as window_module
 from app.views.market_tab import MarketTab
 from app.views.preferences_dialog import PreferencesDialog
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
-from app.views.settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
+from app.views.settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.texts import missing_inputs
 from app.views.window import RankingWindow, program_icon
 from app.views.window_lock import lock_single_window
@@ -1639,17 +1649,19 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
 
 # ---- the game's language
 def _choose_language(window: RankingWindow, name: str) -> None:
-    """Choose a language in the box at the top, as the player does."""
-    index = window.game_language.findText(name)
-    window.game_language.setCurrentIndex(index)
-    window.game_language.activated.emit(index)
+    """Choose a game language by its name, as Preferences' Save does."""
+    window.choose_game_language(_code(name))
+
+
+def _code(name: str) -> str:
+    """A language's code, by its name."""
+    return next(code for code, own in LANGUAGES.items() if own == name)
 
 
 def test_choosing_another_game_language_shows_its_names_and_keeps_the_prices(qt: QApplication, app: App) -> None:
     app.write_config()
     app.name_in("en", {"A": "A in English"})  # as the last download brought it
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
-    assert window.game_language.currentText() == "Português"
     before = _window_rows(window)
 
     _choose_language(window, "English")
@@ -1657,7 +1669,7 @@ def test_choosing_another_game_language_shows_its_names_and_keeps_the_prices(qt:
     assert window.log.toPlainText() == (
         "Game language: English. The item names are in that language; the prices were kept."
     )
-    assert window.game_language.currentText() == "English" and window.server.isEnabled()
+    assert app.config.game_language == "en" and window.server.isEnabled()
     renamed = {
         group: [("[A in English]", *row[1:]) if row[0] == "[A]" else row for row in rows]
         for group, rows in before.items()
@@ -1688,7 +1700,7 @@ def test_a_game_language_never_downloaded_is_not_chosen_in_the_window(qt: QAppli
         "The names in Español have not been downloaded yet: they come with the next recipe update, "
         "when starting with internet. The language stays Português."
     )
-    assert window.game_language.currentText() == "Português" and _cost(window, "A") == 400
+    assert app.config.game_language == "pt" and _cost(window, "A") == 400
 
 
 def test_a_game_language_that_cannot_be_saved_is_not_shown_as_chosen(
@@ -1702,7 +1714,7 @@ def test_a_game_language_that_cannot_be_saved_is_not_shown_as_chosen(
 
     _choose_language(window, "Français")
 
-    assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
+    assert app.config.game_language == "pt"
     assert window.log.toPlainText().splitlines()[0] == (
         "Error in a data file. The language change was interrupted, and the file below was not changed."
     )
@@ -1714,17 +1726,15 @@ def test_the_game_language_cannot_change_while_prices_are_updated(qt: QApplicati
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
 
     window._lock(True)
-    assert not window.game_language.isEnabled() and not window.interface_language.isEnabled()
+    assert not window.preferences_action.isEnabled()  # where the game's language is chosen
     window._lock(False)
-    assert window.game_language.isEnabled() and window.interface_language.isEnabled()
+    assert window.preferences_action.isEnabled()
 
 
 # ---- the interface's language
 def _choose_interface_language(window: RankingWindow, name: str) -> None:
-    """Choose the program's language in the box at the top, as the player does."""
-    index = window.interface_language.findText(name)
-    window.interface_language.setCurrentIndex(index)
-    window.interface_language.activated.emit(index)
+    """Choose the program's language by its name, as Preferences' Save does."""
+    window.choose_interface_language(_code(name))
 
 
 def test_choosing_the_interface_language_changes_every_text_at_once_and_next_time(
@@ -1739,7 +1749,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 
     assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
     assert window.tabs.tabText(0) == "Equipamentos"
-    assert window.interface_language_label.text() == "Idioma do programa"
+    assert window.preferences_action.text() == "Preferências…"
     assert (
         window.tab.table.headerItem().text(LEVEL) == "Nível"
         and _resource_tab(window).table.headerItem().text(1) == "Nível"
@@ -1753,7 +1763,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
     assert window.statusBar().currentMessage() == "Idioma do programa: Português."
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == "&Sim"  # Qt's own buttons too
     assert window.tab.item_search.text() == "a"  # what the player chose stays
-    assert window.game_language.currentText() == "Português" and app.config.game_language == "pt"
+    assert app.config.game_language == "pt"
     assert saved_interface_language() == "pt" and load_config().interface_language == "pt"
 
     _choose_interface_language(window, "English")  # and back
@@ -1771,7 +1781,7 @@ def test_a_window_opened_in_another_language_shows_it(
 
     window = _window(app)
 
-    assert window.interface_language.currentText() == "English" and window.tabs.tabText(0) == "Equipment"
+    assert window.tabs.tabText(0) == "Equipment"
     assert _resource_tab(window).table.bought_shown()[0][1] == "unknown"
 
 
@@ -1940,11 +1950,13 @@ def _untranslated_widgets(root: QWidget) -> list[str]:
     languages hold names, as the program's name on the band, and the price fields hold prices: none is
     translated."""
     # The program's name on the band is a name too
-    names = (
-        (root.server, root.game_language, root.interface_language, root.header.wordmark)
-        if isinstance(root, RankingWindow)
-        else ()
-    )
+    names: tuple[QWidget, ...] = ()
+    if isinstance(root, RankingWindow):
+        names = (root.server, root.header.wordmark)
+    elif isinstance(root, PreferencesDialog):
+        names = (root.interface_language_box, root.game_language_box)
+    elif isinstance(root, SettingsDialog):
+        names = (root.server,)  # its placeholder is an address
     texts: list[str] = [root.windowTitle()] if root.windowTitle() != "Dofus Profits" else []
     for widget in [root, *root.findChildren(QWidget)]:
         if widget in names or widget.objectName().startswith("qt_"):
@@ -1990,6 +2002,7 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         ResourcePriceDialog(window.tab.data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
         PriceListDialog("Sell price", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
         SettingsDialog(app.config, GameItems.load("pt")),
+        PreferencesDialog("system", 100, "en", "pt"),
     ]
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog
@@ -2001,13 +2014,16 @@ def _menu_texts(window: RankingWindow) -> list[str]:
     return [action.text() for action in window.settings_menu.actions() if not action.isSeparator()]
 
 
-def test_the_settings_menu_offers_thresholds_blacklist_and_recipe_update(qt: QApplication, app: App) -> None:
+def test_the_settings_menu_offers_thresholds_blacklist_notifications_and_recipe_update(
+    qt: QApplication, app: App
+) -> None:
     window = _window(app)
 
     assert window.settings_menu.title() == "&Settings"
     assert _menu_texts(window) == [
         "Freshness thresholds…",
         "Blacklist…",
+        "Notifications…",
         "Update the recipes from the API now",
     ]
 
@@ -2079,9 +2095,9 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
     window = _window(app)
     tabs: list[int] = []
 
-    def chosen(tab: int) -> tuple[Thresholds, Blacklists]:
+    def chosen(tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None]:
         tabs.append(tab)
-        return Thresholds(6, 1, 48), Blacklists(resources=["Ferro"])
+        return Thresholds(6, 1, 48), Blacklists(resources=["Ferro"]), None
 
     monkeypatch.setattr(window, "ask_settings", chosen)
     window.blacklist_action.trigger()
@@ -2108,7 +2124,7 @@ def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monk
 
     monkeypatch.setattr(settings_controller, "save_state", full_disk)
     window = _window(app)
-    monkeypatch.setattr(window, "ask_settings", lambda tab: (Thresholds(6, 1, 48), Blacklists()))
+    monkeypatch.setattr(window, "ask_settings", lambda tab: (Thresholds(6, 1, 48), Blacklists(), None))
 
     window.open_settings()
 
@@ -2341,11 +2357,12 @@ def test_preferences_cancelled_change_nothing(app: App, monkeypatch: pytest.Monk
 
 
 def test_preferences_restore_the_default_size(qt: QApplication) -> None:
-    dialog = PreferencesDialog(130)
+    dialog = PreferencesDialog("dark", 130, "fr", "pt")
 
     dialog.buttons.button(QDialogButtonBox.StandardButton.RestoreDefaults).click()
 
-    assert dialog.font_size == 100
+    assert dialog.font_size == 100 and dialog.theme == "system"
+    assert dialog.interface_language == "fr" and dialog.game_language == "pt"  # who plays, not the look
 
 
 def test_a_font_size_that_cannot_be_saved_is_still_shown_but_said(
@@ -2361,6 +2378,217 @@ def test_a_font_size_that_cannot_be_saved_is_still_shown_but_said(
 
     assert window.tab.table.font().pointSizeF() == theme.TEXT_PT * 1.2
     assert window.statusBar().currentMessage().startswith("The choice was not saved for next time")
+
+
+def test_the_theme_is_previewed_and_put_back_when_preferences_are_cancelled(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    seen: list[str] = []
+
+    def cancel(dialog: PreferencesDialog) -> QDialog.DialogCode:
+        dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
+        seen.append(theme.current().name)
+        window._system_scheme_changed()  # the preview is kept while the dialog is open
+        seen.append(theme.current().name)
+        return QDialog.DialogCode.Rejected
+
+    monkeypatch.setattr(PreferencesDialog, "exec", cancel)
+
+    window.preferences_action.trigger()
+
+    assert seen == ["dark", "dark"] and theme.current() is theme.IVORY
+    assert app.config.theme == "system" and window.theme_actions["system"].isChecked()
+    assert not get_state_path().exists() or "theme: dark" not in get_state_path().read_text(encoding="utf-8")
+
+
+def test_preferences_save_the_theme_and_both_languages(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    app.name_in("en", {"A": "A in English"})
+    window = _window(app)
+
+    def save(dialog: PreferencesDialog) -> QDialog.DialogCode:
+        assert (dialog.theme, dialog.interface_language, dialog.game_language) == ("system", "en", "pt")
+        dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
+        dialog.interface_language_box.setCurrentIndex(dialog.interface_language_box.findData("pt"))
+        dialog.game_language_box.setCurrentIndex(dialog.game_language_box.findData("en"))
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(PreferencesDialog, "exec", save)
+
+    window.preferences_action.trigger()
+
+    assert theme.current() is theme.EBONY and window.theme_actions["dark"].isChecked()
+    assert window.tabs.tabText(0) == "Equipamentos"
+    assert "[A in English]" in [row[0] for rows in _window_rows_translated(window) for row in rows]
+    loaded = load_config()
+    assert (loaded.theme, loaded.interface_language, loaded.game_language) == ("dark", "pt", "en")
+
+
+def _window_rows_translated(window: RankingWindow) -> list[list[tuple[str]]]:
+    """The names in each group of the tab shown, whatever the language of the values."""
+    table = window.tab.table
+    groups = [table.topLevelItem(i) for i in range(table.topLevelItemCount())]
+    return [
+        [(child.text(NAME),) for j in range(group.childCount()) if (child := group.child(j)) is not None]
+        for group in groups
+        if group is not None
+    ]
+
+
+def test_ctrl_comma_opens_preferences_and_no_longer_the_thresholds(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    assert QKeySequence("Ctrl+,") in window.preferences_action.shortcuts()
+    assert window.thresholds_action.shortcuts() == []
+
+
+# ---- what is remembered for the next run
+def test_the_window_remembers_its_size_and_each_tabs_choices(qt: QApplication, app: App) -> None:
+    app.write_config()
+    window = _window(app)
+    window.resize(780, 550)
+    window.tab.profession.setCurrentIndex(window.tab.profession.findData("tailor"))
+    window.tab.first_level.setValue(3)
+    window.tab.last_level.setValue(40)
+    _choose_sort(window, "level")
+    resources = _resource_tab(window)
+    resources.sort.setCurrentIndex(resources.sort.findData("min_sell_or_cost"))
+    resources.user_level.setValue(70)
+
+    window.close()
+    app.config = load_config()
+    again = _window(app)
+
+    assert (again.width(), again.height()) == (780, 550)
+    assert again.tab.profession.currentData() == "tailor"
+    assert (again.tab.first_level.value(), again.tab.last_level.value()) == (3, 40)
+    assert again.tab.chosen_sort().id == "level" and not again.tab.turned_around()
+    assert _resource_tab(again).chosen_sort().id == "min_sell_or_cost"
+    assert _resource_tab(again).user_level.value() == 70
+
+
+def test_a_remembered_profession_not_offered_yet_is_chosen_once_it_is(qt: QApplication, app: App) -> None:
+    app.config.tabs = {"equipment": TabChoices(profession="tailor", sort="roi", turned=True)}
+    window = _window(app)
+    assert window.tab.profession.currentData() == "tailor" and window.tab.turned_around()
+
+    page = window.tab
+    page.offer_professions(["smith"], every=False)  # its recipes are not there for now
+    assert page.profession.currentData() == "smith" and page.choices().profession == "tailor"
+    page.offer_professions(["smith", "tailor"], every=False)
+
+    assert page.profession.currentData() == "tailor"
+
+
+def test_closing_with_nothing_changed_writes_nothing(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    window.close()
+    monkeypatch.setattr(window_module, "save_state", lambda config: pytest.fail("nothing changed"))
+
+    window.close()
+
+
+def test_choices_that_cannot_be_saved_do_not_keep_the_window_open(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disk full")
+
+    monkeypatch.setattr(window_module, "save_state", full_disk)
+    window = _window(app)
+    window.show()
+
+    assert window.close()
+
+    assert "were not saved for next time" in caplog.text
+
+
+# ---- the notifications tab
+def test_the_notifications_tab_saves_a_topic_made_up(qt: QApplication, app: App) -> None:
+    app.config.local_notifications = None
+    app.write_config()
+    dialog = SettingsDialog(app.config, GameItems.load("pt"), tab=NOTIFICATIONS_TAB)
+    assert dialog.tabs.currentIndex() == NOTIFICATIONS_TAB and dialog.topic.text() == ""
+
+    dialog.generate_button.click()
+
+    settings = dialog.notifications
+    assert settings is not None and settings.server == "https://ntfy.sh"
+    assert re.fullmatch(r"dofus-profits-[0-9a-f]{16}", settings.topic)
+
+
+@pytest.mark.parametrize(
+    "topic, server, refusal",
+    [("meu tópico", "", "A topic is made of"), ("ok", "http://ntfy.sh", "The server must be")],
+)
+def test_wrong_notification_fields_keep_the_dialog_open(
+    qt: QApplication, app: App, topic: str, server: str, refusal: str
+) -> None:
+    app.config.local_notifications = None
+    dialog = SettingsDialog(app.config, GameItems.load("pt"))
+    dialog.topic.setText(topic)
+    dialog.server.setText(server)
+
+    dialog.save.click()
+
+    assert dialog.result() == QDialog.DialogCode.Rejected and dialog.tabs.currentIndex() == NOTIFICATIONS_TAB
+    assert dialog.outcome.text().startswith(refusal)
+    dialog.test_button.click()  # nor is anything sent to them
+    assert dialog.outcome.text().startswith(refusal)
+
+
+@pytest.mark.parametrize("sent, said", [(True, "Sent."), (False, "It could not be sent")])
+def test_a_test_notification_goes_to_the_topic_typed_before_it_is_saved(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, sent: bool, said: str
+) -> None:
+    app.config.local_notifications = None
+    sends: list[NotificationSettings] = []
+
+    def send(*, settings: NotificationSettings, title: str, message: str) -> bool:
+        sends.append(settings)
+        return sent
+
+    monkeypatch.setattr(settings_dialog_module, "send_notification", send)
+    dialog = SettingsDialog(app.config, GameItems.load("pt"), start=lambda work: work())
+    dialog.test_button.click()
+    assert dialog.outcome.text() == "Enter or generate a topic first." and not sends
+
+    dialog.topic.setText("abc")
+    dialog.server.setText("https://ntfy.example.com/")
+    dialog.test_button.click()
+
+    assert sends == [NotificationSettings("abc", "https://ntfy.example.com")]
+    assert dialog.outcome.text().startswith(said) and dialog.test_button.isEnabled()
+    assert app.config.window_notifications is None
+
+
+def test_local_yamls_topic_is_shown_and_not_changed_in_the_window(qt: QApplication, app: App) -> None:
+    app.config.window_notifications = NotificationSettings("saved-before")
+    dialog = SettingsDialog(app.config, GameItems.load("pt"))
+
+    assert dialog.topic.text() == "dofus-profits-teste" and dialog.topic.isReadOnly()
+    assert not dialog.generate_button.isEnabled()
+    assert dialog.notifications == NotificationSettings("saved-before")
+
+
+def test_the_settings_saved_include_the_notifications(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    chosen = NotificationSettings("abc")
+    monkeypatch.setattr(window, "ask_settings", lambda tab: (app.config.thresholds, app.config.blacklist, chosen))
+
+    window.notifications_action.trigger()
+
+    assert load_config().window_notifications == chosen
 
 
 def test_the_log_is_folded_away_until_something_is_written_in_it(qt: QApplication, app: App) -> None:
@@ -2379,10 +2607,10 @@ def test_the_log_is_folded_away_until_something_is_written_in_it(qt: QApplicatio
     assert window.log.toPlainText() == "Reading the Equipment market…"  # still there
 
 
-def test_update_prices_is_the_main_action_and_the_band_holds_the_choices(qt: QApplication, app: App) -> None:
+def test_update_prices_is_the_main_action_and_the_band_holds_the_server(qt: QApplication, app: App) -> None:
     window = _window(app)
 
     assert window.update_prices.property("role") == "primary"
     band = window.header
-    for widget in (window.server, window.game_language, window.interface_language, window.add_server_button):
+    for widget in (window.server, window.add_server_button, window.remove_server_button):
         assert widget.parentWidget() is band

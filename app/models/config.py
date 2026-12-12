@@ -4,11 +4,12 @@ Three files in ``config/`` (see app/models/path_utils.py), the first with the pr
 
 * ``config.yaml`` — shared settings, tracked in git. **Never written by the program.**
 * ``local.yaml``  — per-user settings written by the user, git-ignored: the ntfy topic
-  that notifications go to. Optional.
+  that notifications go to, which wins over the one set in the window. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh and of the last attempt, whether prices are read from the game, the
-  game's language and the interface's, the window's theme, and the player's own servers, thresholds and blacklists
-  once they changed config.yaml's (the player's choices, made in the menu). Optional.
+  game's language and the interface's, the window's theme and text size, the ntfy topic set in Settings, what the
+  window remembers (its size and place, and each tab's profession, sort and levels), and the player's own servers,
+  thresholds and blacklists once they changed config.yaml's. Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
 with the file it is in.
@@ -16,8 +17,9 @@ with the file it is in.
 
 from __future__ import annotations
 
+import base64
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
@@ -26,11 +28,13 @@ from typing import Any
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
+from .dofus_types import KIND_MARKETS
 from .i18n import _
 from .io_utils import CorruptDataFileError, DataFileError, DataFileReadError, InvalidDataError, atomic_write_text
 from .languages import DEFAULT_LANGUAGE, LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .professions import PROFESSION_TO_ITEM_TYPE
+from .ranking import SORTS
 from .servers import ServerRefused, server_name
 
 # Notifications go to ntfy's public server unless the player names their own
@@ -64,12 +68,42 @@ THRESHOLD_MIN_HOURS = {"item_update_hours": 1, "resource_update_hours": 1, "api_
 class NotificationSettings:
     """Where notifications go: an ntfy topic, on ntfy's server or the player's own.
 
-    Read only from the per-user, git-ignored file: whoever knows the topic can read the
-    notifications, so it is never committed.
+    Kept only in the per-user, git-ignored files (local.yaml, or state.yaml when set in the window):
+    whoever knows the topic can read the notifications, so it is never committed.
     """
 
     topic: str
     server: str = DEFAULT_NTFY_SERVER
+
+
+def is_ntfy_topic(topic: object) -> bool:
+    """True for a name ntfy accepts as a topic."""
+    return isinstance(topic, str) and NTFY_TOPIC.fullmatch(topic) is not None
+
+
+def is_ntfy_server(server: object) -> bool:
+    """True for an https:// address: only an encrypted connection, as the topic travels with every
+    notification, and it is the only secret."""
+    return isinstance(server, str) and re.fullmatch(r"https://[^\s/]+(/[^\s]*)?", server) is not None
+
+
+# The levels a tab's fields take: the game's
+LEVEL_MIN, LEVEL_MAX = 1, 200
+# The tabs of the window, as state.yaml names them (KIND_MARKETS)
+TAB_KINDS = tuple(KIND_MARKETS)
+
+
+@dataclass(frozen=True, slots=True)
+class TabChoices:
+    """What a tab of the window was showing: the profession (None: none was offered), the sort and
+    whether it was turned around, the level range and the player's level (for the XP sorts)."""
+
+    profession: str | None = None
+    sort: str = "profit"
+    turned: bool = False
+    first_level: int = LEVEL_MIN
+    last_level: int = LEVEL_MAX
+    user_level: int = LEVEL_MAX
 
 
 # The markets whose names a blacklist holds, as config.yaml names them
@@ -113,12 +147,20 @@ class Config:
     last_api_attempt: datetime | None = None  # the last download started, whether it ended well or not
     blacklists: dict[str, Blacklists] = field(default_factory=dict)  # per game language; none: nothing always typed
     default_blacklists: dict[str, Blacklists] = field(default_factory=dict)  # config.yaml's
-    notifications: NotificationSettings | None = None
+    local_notifications: NotificationSettings | None = None  # local.yaml's, which wins
+    window_notifications: NotificationSettings | None = None  # set in Settings (state.yaml)
+    window_geometry: str = ""  # the window's size and place (state.yaml): Qt's, in base64
+    tabs: dict[str, TabChoices] = field(default_factory=dict)  # what each tab showed (state.yaml)
     automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
     game_language: str = DEFAULT_LANGUAGE  # the game's language (state.yaml): the names shown, typed and read
     interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
     theme: str = THEME_DEFAULT  # light, dark or as the system is (state.yaml): one of THEMES
     font_size: int = FONT_SIZE_DEFAULT  # the text's size, in percent (state.yaml)
+
+    @property
+    def notifications(self) -> NotificationSettings | None:
+        """Where notifications go: local.yaml's topic, else the one set in Settings; None: nothing is sent."""
+        return self.local_notifications or self.window_notifications
 
     @property
     def blacklist(self) -> Blacklists:
@@ -311,21 +353,20 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
 
 
 def _notifications(section: object, path: Path) -> NotificationSettings | None:
-    """The ``notifications`` section of local.yaml, or None when there is none (nothing is sent)."""
+    """The ``notifications`` section of local.yaml or state.yaml, or None when there is none."""
     if section is None:
         return None
     if not isinstance(section, dict):
         raise InvalidDataError(path, _("'notifications' must be a mapping with 'topic'"))
     topic = section.get("topic")
-    if not isinstance(topic, str) or NTFY_TOPIC.fullmatch(topic) is None:
+    if not is_ntfy_topic(topic):
         raise InvalidDataError(
             path, _("'notifications.topic' must be the name of an ntfy topic: letters, digits, '-' and '_', up to 64")
         )
     server = section.get("server", DEFAULT_NTFY_SERVER)
-    # Only an encrypted connection: the topic travels with every notification, and it is the only secret
-    if not isinstance(server, str) or re.fullmatch(r"https://[^\s/]+(/[^\s]*)?", server) is None:
+    if not is_ntfy_server(server):
         raise InvalidDataError(path, _("'notifications.server' must be an https:// address, such as https://ntfy.sh"))
-    return NotificationSettings(topic=topic, server=server.rstrip("/"))
+    return NotificationSettings(topic=str(topic), server=str(server).rstrip("/"))
 
 
 def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
@@ -350,6 +391,53 @@ def _servers(state: dict[str, Any], problems: list[str]) -> list[str] | None:
     return _server_names(value, problems)
 
 
+def _window_geometry(state: dict[str, Any], problems: list[str]) -> str:
+    """The window's size and place in state.yaml, empty when unset; a wrong value is added to ``problems``."""
+    value = state.get("window_geometry", "")
+    try:
+        if isinstance(value, str):
+            base64.b64decode(value, validate=True)
+            return value
+    except ValueError:  # binascii.Error too
+        pass
+    problems.append(_("'window_geometry' must be text in base64; delete the line to open at the default size"))
+    return ""
+
+
+def _tab_choices(value: object) -> TabChoices | None:
+    """One tab's entry of state.yaml, or None when a value in it is wrong."""
+    if not isinstance(value, dict):
+        return None
+    default = TabChoices()
+    profession = value.get("profession")
+    sort = value.get("sort", default.sort)
+    turned = value.get("turned", default.turned)
+    levels = [value.get(key, getattr(default, key)) for key in ("first_level", "last_level", "user_level")]
+    if not (profession is None or isinstance(profession, str)) or not isinstance(turned, bool):
+        return None
+    if not isinstance(sort, str) or sort not in {s.id for s in SORTS}:
+        return None
+    if not all(isinstance(v, int) and not isinstance(v, bool) and LEVEL_MIN <= v <= LEVEL_MAX for v in levels):
+        return None
+    return TabChoices(profession, sort, turned, *levels)
+
+
+def _tabs(state: dict[str, Any], problems: list[str]) -> dict[str, TabChoices]:
+    """The ``tabs`` section of state.yaml: what each tab showed; a wrong value is added to ``problems``."""
+    section = state.get("tabs", {})
+    tabs: dict[str, TabChoices] = {}
+    if isinstance(section, dict) and set(section) <= set(TAB_KINDS):
+        for kind, value in section.items():
+            choices = _tab_choices(value)
+            if choices is None:
+                break
+            tabs[kind] = choices
+        else:
+            return tabs
+    problems.append(_("'tabs' holds a wrong value; delete the section to open the tabs as at first"))
+    return {}
+
+
 def load_config() -> Config:
     """Read and check the three files. A missing config.yaml or any invalid value raises
     ``InvalidDataError`` naming the file; local.yaml and state.yaml are optional.
@@ -361,7 +449,7 @@ def load_config() -> Config:
 
     local_path = get_local_config_path()
     local = _read_yaml_mapping(local_path, required=False) or {}
-    config.notifications = _notifications(local.get("notifications"), local_path)
+    config.local_notifications = _notifications(local.get("notifications"), local_path)
     state_path = get_state_path()
     state = _read_yaml_mapping(state_path, required=False) or {}
     problems: list[str] = []
@@ -391,7 +479,12 @@ def load_config() -> Config:
             _("'font_size' must be a whole number from {low} to {high}").format(low=FONT_SIZE_MIN, high=FONT_SIZE_MAX)
         )
         font_size = FONT_SIZE_DEFAULT
+    window_geometry = _window_geometry(state, problems)
+    tabs = _tabs(state, problems)
     _raise_if_problems(state_path, problems)
+    config.window_notifications = _notifications(state.get("notifications"), state_path)
+    config.window_geometry = window_geometry
+    config.tabs = tabs
     config.last_api_update = last_api_update
     config.last_api_attempt = last_api_attempt
     if thresholds is not None:
@@ -436,9 +529,18 @@ def save_state(config: Config) -> None:
         "automation": config.automation,  # read prices from the game; switched in the menu
         "game_language": config.game_language,  # switched in the menu
         "interface_language": config.interface_language,  # switched in the menu
-        "theme": config.theme,  # switched in the View menu
+        "theme": config.theme,  # switched in the View menu, or in View > Preferences
         "font_size": config.font_size,  # set in View > Preferences
     }
+    if config.window_notifications is not None:
+        notifications = {"topic": config.window_notifications.topic}
+        if config.window_notifications.server != DEFAULT_NTFY_SERVER:
+            notifications["server"] = config.window_notifications.server
+        state["notifications"] = notifications
+    if config.window_geometry:
+        state["window_geometry"] = config.window_geometry
+    if config.tabs:
+        state["tabs"] = {kind: asdict(choices) for kind, choices in config.tabs.items()}
     # Only once the player added or removed one: until then, config.yaml's list is followed
     if config.servers != config.default_servers:
         state["servers"] = list(config.servers)

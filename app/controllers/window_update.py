@@ -241,7 +241,7 @@ class PriceUpdate:
         """Send the notification in the background, or log why none is sent."""
         settings = self.config.notifications
         if settings is None:
-            self._say(_("(Notification not sent: no ntfy topic set in config/local.yaml.)"))
+            self._say(_("(Notification not sent: no ntfy topic set in Settings > Notifications.)"))
             return
         send_notification_in_background(
             settings=settings, title=notification.subject, message=notification.text, urgent=notification.waiting

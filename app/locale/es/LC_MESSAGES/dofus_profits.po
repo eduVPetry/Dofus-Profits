@@ -92,6 +92,10 @@ msgid "'servers' must be a non-empty list of different server names"
 msgstr "'servers' debe ser una lista no vacía de nombres de servidor distintos"
 
 #: app/models/config.py
+msgid "'tabs' holds a wrong value; delete the section to open the tabs as at first"
+msgstr "'tabs' tiene un valor incorrecto; borra la sección para abrir las pestañas como al principio"
+
+#: app/models/config.py
 #, python-brace-format
 msgid "'theme' must be one of: {themes}"
 msgstr "'theme' debe ser uno de estos: {themes}"
@@ -110,6 +114,10 @@ msgstr "'thresholds' debe ser un mapeo con {keys}"
 #, python-brace-format
 msgid "'thresholds.{key}' must be a whole number of hours from {low} to {high}"
 msgstr "'thresholds.{key}' debe ser un número entero de horas de {low} a {high}"
+
+#: app/models/config.py
+msgid "'window_geometry' must be text in base64; delete the line to open at the default size"
+msgstr "'window_geometry' debe ser un texto en base64; borra la línea para abrir con el tamaño predeterminado"
 
 #: app/models/config.py
 #, python-brace-format
@@ -132,8 +140,8 @@ msgid "'{key}' must be one of these game languages: {languages}"
 msgstr "'{key}' debe ser uno de estos idiomas del juego: {languages}"
 
 #: app/controllers/window_update.py
-msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
-msgstr "(Notificación no enviada: ningún tema de ntfy configurado en config/local.yaml.)"
+msgid "(Notification not sent: no ntfy topic set in Settings > Notifications.)"
+msgstr "(Notificación no enviada: no hay ningún tema de ntfy configurado en Ajustes > Notificaciones.)"
 
 #: app/views/window.py
 #, python-brace-format
@@ -165,6 +173,14 @@ msgid "A file of the backup is damaged: {path}"
 msgstr "Un archivo de la copia de seguridad está dañado: {path}"
 
 #: app/views/settings_dialog.py
+msgid ""
+"A long update notifies your phone through the ntfy app: subscribe there to the topic below. Whoever knows the topic "
+"can read the notifications, so it should be hard to guess. With an empty topic, nothing is sent."
+msgstr ""
+"Una actualización larga avisa a tu teléfono con la app ntfy: suscríbete en ella al tema de abajo. Quien conozca el "
+"tema puede leer las notificaciones, así que debe ser difícil de adivinar. Con el tema vacío, no se envía nada."
+
+#: app/views/settings_dialog.py
 #, python-brace-format
 msgid ""
 "A price older than its threshold is read again in the next update. The recipes come from a free API shared by every "
@@ -172,6 +188,10 @@ msgid ""
 msgstr ""
 "Un precio más antiguo que su umbral se vuelve a leer en la próxima actualización. Las recetas vienen de una API "
 "gratuita compartida por todos los jugadores: nunca se descargan más de una vez cada {hours} horas."
+
+#: app/controllers/settings.py
+msgid "A topic is made of letters, digits, '-' and '_', up to 64."
+msgstr "Un tema se compone de letras, números, '-' y '_', hasta 64."
 
 #: app/views/settings_dialog.py
 msgid "Add"
@@ -320,7 +340,7 @@ msgstr "Coste de fabricación/XP"
 msgid "Crafting, not buying: {ingredients}"
 msgstr "Fabricado, no comprado: {ingredients}"
 
-#: app/views/window.py
+#: app/views/texts.py
 msgid "Dark"
 msgstr "Oscuro"
 
@@ -357,6 +377,10 @@ msgstr "Intro (o pasar a otro campo) guarda el precio. Vacío conserva el precio
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
 msgstr "Escribe un número entero de horas de {low} a {high}."
+
+#: app/views/settings_dialog.py
+msgid "Enter or generate a topic first."
+msgstr "Primero escribe o genera un tema."
 
 #: app/views/window.py
 msgid "Equipment"
@@ -412,7 +436,7 @@ msgstr "Umbrales de vigencia"
 msgid "Freshness thresholds…"
 msgstr "Umbrales de vigencia…"
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "Game language"
 msgstr "Idioma del juego"
 
@@ -420,6 +444,10 @@ msgstr "Idioma del juego"
 #, python-brace-format
 msgid "Game language: {0}. The item names are in that language; the prices were kept."
 msgstr "Idioma del juego: {0}. Los nombres de los objetos están en ese idioma; los precios se conservaron."
+
+#: app/views/settings_dialog.py
+msgid "Generate topic"
+msgstr "Generar tema"
 
 #: app/views/market_tab.py
 msgid "Hides the ingredients nobody crafts, which are bought"
@@ -482,6 +510,10 @@ msgstr "Precio no válido para {0}: escribe un entero positivo (p. ej.: {1}) o d
 msgid "Invalid server name: use letters and digits, with one space or hyphen between words, up to {max} characters."
 msgstr "Nombre de servidor no válido: usa letras y números, con un espacio o guion entre las palabras, hasta {max} caracteres."
 
+#: app/views/settings_dialog.py
+msgid "It could not be sent; check the server and the internet connection."
+msgstr "No se pudo enviar; comprueba el servidor y la conexión a internet."
+
 #: scripts/install_desktop_entry.py
 msgid "It was not in the application menu."
 msgstr "No estaba en el menú de aplicaciones."
@@ -507,7 +539,7 @@ msgstr "Nivel"
 msgid "Levels"
 msgstr "Niveles"
 
-#: app/views/window.py
+#: app/views/texts.py
 msgid "Light"
 msgstr "Claro"
 
@@ -556,6 +588,14 @@ msgstr "Ningún oficio de config/config.yaml tiene objetos de este tipo."
 #, python-format
 msgid "Notification not sent: %s: %s"
 msgstr "Notificación no enviada: %s: %s"
+
+#: app/views/settings_dialog.py
+msgid "Notifications"
+msgstr "Notificaciones"
+
+#: app/views/window.py
+msgid "Notifications…"
+msgstr "Notificaciones…"
 
 #: app/views/window.py
 msgid "Off: no click or key is sent to the game; you type the prices"
@@ -621,7 +661,7 @@ msgstr "Beneficio"
 msgid "Profit/XP"
 msgstr "Beneficio/XP"
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "Program language"
 msgstr "Idioma del programa"
 
@@ -736,7 +776,7 @@ msgstr "Restablecer valores predeterminados"
 msgid "Return on investment (ROI)"
 msgstr "Retorno de la inversión (ROI)"
 
-#: app/views/window.py
+#: app/views/texts.py
 msgid "Same as the system"
 msgstr "Igual que el sistema"
 
@@ -761,9 +801,25 @@ msgstr "Precio de venta de lo que se fabrica, precio de compra de lo que se comp
 msgid "Sell price of {0}"
 msgstr "Precio de venta de {0}"
 
+#: app/views/settings_dialog.py
+msgid "Send test notification"
+msgstr "Enviar notificación de prueba"
+
+#: app/views/settings_dialog.py
+msgid "Sending…"
+msgstr "Enviando…"
+
+#: app/views/settings_dialog.py
+msgid "Sent. It should arrive on your phone."
+msgstr "Enviada. Debería llegar a tu teléfono."
+
 #: app/views/window.py
 msgid "Server"
 msgstr "Servidor"
+
+#: app/views/settings_dialog.py
+msgid "Server (optional)"
+msgstr "Servidor (opcional)"
 
 #: app/views/window.py
 msgid "Server name:"
@@ -912,11 +968,11 @@ msgstr ""
 msgid "The language change was interrupted"
 msgstr "El cambio de idioma se interrumpió"
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "The language of the program's texts; the game's does not change"
 msgstr "El idioma de los textos del programa; el del juego no cambia"
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "The language you play in: the item names are downloaded in it. The prices are kept"
 msgstr "El idioma en el que juegas: los nombres de los objetos se descargan en él. Los precios se conservan"
 
@@ -1021,10 +1077,18 @@ msgstr "No se pudieron actualizar las recetas: error inesperado. Los datos local
 msgid "The server list was not saved: {0}"
 msgstr "La lista de servidores no se guardó: {0}"
 
+#: app/controllers/settings.py
+msgid "The server must be an https:// address, such as https://ntfy.sh."
+msgstr "El servidor debe ser una dirección https://, como https://ntfy.sh."
+
 #: app/views/window.py
 #, python-brace-format
 msgid "The settings were not saved: {0}"
 msgstr "Los ajustes no se guardaron: {0}"
+
+#: app/views/preferences_dialog.py
+msgid "The theme and the font size; the languages stay"
+msgstr "El tema y el tamaño de letra; los idiomas se mantienen"
 
 #: app/views/settings_dialog.py
 msgid "The thresholds and this game language's blacklist of config/config.yaml"
@@ -1047,6 +1111,11 @@ msgid "The window was not opened"
 msgstr "La ventana no se abrió"
 
 #: app/views/window.py
+#, python-format
+msgid "The window's size and choices were not saved for next time: %s"
+msgstr "El tamaño y las opciones de la ventana no se guardaron para la próxima vez: %s"
+
+#: app/views/preferences_dialog.py app/views/window.py
 msgid "Theme"
 msgstr "Tema"
 
@@ -1076,6 +1145,10 @@ msgid ""
 "again."
 msgstr "Este Python no puede abrir la ventana (falta PySide6): {python}. Activa el entorno del programa y ejecútalo de nuevo."
 
+#: app/views/settings_dialog.py
+msgid "This is a test: the program's notifications arrive like this one."
+msgstr "Esto es una prueba: las notificaciones del programa llegan como esta."
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key"
@@ -1085,6 +1158,10 @@ msgstr "Para detener: tecla {key}"
 #, python-brace-format
 msgid "To stop: the {key} key, the mouse in the top left corner of the screen"
 msgstr "Para detener: tecla {key}, el ratón en la esquina superior izquierda de la pantalla"
+
+#: app/views/settings_dialog.py
+msgid "Topic"
+msgstr "Tema"
 
 #: app/views/price_dialogs.py
 msgid "Type the prices. Empty keeps the current price. Each field copies the name for the market's search."
@@ -1284,6 +1361,10 @@ msgid ""
 msgstr ""
 "portapapeles: en Wayland el juego (XWayland) solo pega texto del portapapeles de X. Instala xclip (Fedora: sudo dnf "
 "install xclip)"
+
+#: app/views/settings_dialog.py
+msgid "config/local.yaml names a topic: it is the one used, and it is changed there."
+msgstr "config/local.yaml indica un tema: es el que se usa, y se cambia allí."
 
 #: app/models/config.py
 msgid "configuration file not found"

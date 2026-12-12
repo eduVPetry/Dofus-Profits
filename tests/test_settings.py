@@ -34,7 +34,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
 
 def change_thresholds(config: Config, thresholds: Thresholds) -> None:
     """New thresholds, the blacklist as it is."""
-    change_settings(config, thresholds, config.blacklist)
+    change_settings(config, thresholds, config.blacklist, None)
 
 
 def add_to_blacklist(config: Config, market: str, typed: str, catalogue: GameItems) -> str:
@@ -42,7 +42,7 @@ def add_to_blacklist(config: Config, market: str, typed: str, catalogue: GameIte
     Settings do; returns the name kept."""
     names = list(getattr(config.blacklist, market))
     name = blacklisted_name(catalogue, market, typed, names)
-    change_settings(config, config.thresholds, replace(config.blacklist, **{market: [*names, name]}))
+    change_settings(config, config.thresholds, replace(config.blacklist, **{market: [*names, name]}), None)
     return name
 
 
@@ -108,7 +108,7 @@ def test_settings_that_cannot_be_saved_are_undone(app: App, monkeypatch: pytest.
     monkeypatch.setattr(settings, "save_state", full_disk)
 
     with pytest.raises(DataFileWriteError):
-        change_settings(app.config, Thresholds(6, 1, 48), Blacklists(equipment=["Espada"]))
+        change_settings(app.config, Thresholds(6, 1, 48), Blacklists(equipment=["Espada"]), None)
     assert app.config.thresholds == Thresholds(12, 2, 24)
     assert app.config.blacklist == Blacklists(resources=["Ferro"])
 
@@ -139,7 +139,7 @@ def test_a_name_no_item_of_the_market_has_or_one_already_listed_is_refused(app: 
 
 
 def test_a_blacklist_changes_only_in_the_game_language(app: App) -> None:
-    change_settings(app.config, app.config.thresholds, Blacklists())
+    change_settings(app.config, app.config.thresholds, Blacklists(), None)
     add_to_blacklist(app.config, "equipment", "Espada", _catalogue())
 
     loaded = load_config()
@@ -160,9 +160,9 @@ def test_a_language_config_yaml_lists_nothing_for_gets_the_players_list(app: App
 
 
 def test_restoring_the_defaults_brings_back_config_yamls_and_empties_the_state_file(app: App) -> None:
-    change_settings(app.config, Thresholds(6, 1, 48), Blacklists(consumables=["Poção"]))
+    change_settings(app.config, Thresholds(6, 1, 48), Blacklists(consumables=["Poção"]), None)
 
-    change_settings(app.config, app.config.default_thresholds, default_blacklist(app.config))
+    change_settings(app.config, app.config.default_thresholds, default_blacklist(app.config), None)
 
     assert app.config.thresholds == Thresholds(12, 2, 24) and app.config.blacklist == Blacklists(resources=["Ferro"])
     state = get_state_path().read_text(encoding="utf-8")

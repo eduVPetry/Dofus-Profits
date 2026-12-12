@@ -419,3 +419,56 @@ def test_a_wrong_font_size_is_refused(tmp_path: Path, value: str) -> None:
     _write(tmp_path, "state.yaml", f"font_size: {value}\n")
     with pytest.raises(InvalidDataError, match="'font_size' must be a whole number from 80 to 160"):
         load_config()
+
+
+def test_notifications_set_in_the_window_are_saved_and_read_back(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    cfg = load_config()
+    cfg.window_notifications = NotificationSettings(topic="abc", server="https://ntfy.example.com")
+    save_state(cfg)
+
+    assert load_config().notifications == cfg.window_notifications
+
+    cfg.window_notifications = NotificationSettings(topic="abc")  # ntfy's server is not written
+    save_state(cfg)
+
+    assert "server" not in (tmp_path / "config" / "state.yaml").read_text(encoding="utf-8")
+    assert load_config().notifications == NotificationSettings(topic="abc")
+
+    cfg.window_notifications = None
+    save_state(cfg)
+
+    assert load_config().notifications is None
+
+
+def test_local_yaml_naming_a_topic_wins_over_the_windows(tmp_path: Path) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "local.yaml", "notifications:\n  topic: from-local\n")
+    _write(tmp_path, "state.yaml", "notifications:\n  topic: from-window\n")
+
+    cfg = load_config()
+
+    assert cfg.notifications == NotificationSettings(topic="from-local")
+    assert cfg.window_notifications == NotificationSettings(topic="from-window")  # kept
+
+
+@pytest.mark.parametrize(
+    "state, message",
+    [
+        ("notifications:\n  topic: meu tópico\n", "'notifications.topic'"),
+        ("notifications:\n  topic: t\n  server: http://ntfy.sh\n", "'notifications.server'"),
+        ("window_geometry: 5\n", "'window_geometry'"),
+        ("window_geometry: '***'\n", "'window_geometry'"),
+        ("tabs: []\n", "'tabs'"),
+        ("tabs:\n  runes: {}\n", "'tabs'"),
+        ("tabs:\n  equipment: 1\n", "'tabs'"),
+        ("tabs:\n  equipment:\n    sort: price\n", "'tabs'"),
+        ("tabs:\n  equipment:\n    profession: 3\n", "'tabs'"),
+        ("tabs:\n  equipment:\n    first_level: 0\n", "'tabs'"),
+    ],
+)
+def test_wrong_window_state_is_refused(tmp_path: Path, state: str, message: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", state)
+    with pytest.raises(InvalidDataError, match=message):
+        load_config()

@@ -1,7 +1,8 @@
 """Notifications on the player's phone, through ntfy (https://ntfy.sh).
 
 A long price update tells the player when it has finished, so they can leave the program reading.
-The player subscribes to a topic in the ntfy app and writes its name in ``config/local.yaml``;
+The player subscribes to a topic in the ntfy app and gives its name in Settings > Notifications
+(or in ``config/local.yaml``, which wins);
 nothing else is needed: no account and no password. Whoever knows the topic can read what is sent
 to it, so the topic should be hard to guess.
 
