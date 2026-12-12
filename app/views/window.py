@@ -450,6 +450,8 @@ class RankingWindow(QMainWindow):
                     data.resources = shared
                 # Offered where it lists more than one profession would (``_offer_professions``)
                 self._every = AllProfessions(list(self._loaded.values()))
+                for data in self._loaded.values():
+                    data.everyone = self._every
         self._crafted = {item for data in self._loaded.values() for item in data.recipes}
         self._offer_professions()
         self.show_prices()

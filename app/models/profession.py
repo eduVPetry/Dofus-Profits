@@ -78,6 +78,8 @@ class Profession:
     recipes: dict[ItemId, IdRecipeEntry]
     resources: PriceBook[ResourceEntry]  # the server's resource prices, shared by every profession
     catalogue: GameItems
+    # Every profession loaded with this one, as one (``AllProfessions``); None: this one alone is known
+    everyone: Profession | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def load(cls, server: str, name: str, catalogue: GameItems) -> Profession:
@@ -90,6 +92,10 @@ class Profession:
             resources=PriceBook.resources(get_resource_prices_path(server)),
             catalogue=catalogue,
         )
+
+    def crafters(self) -> Profession:
+        """Every profession known, as one: what any of them crafts, and where its sell price is saved."""
+        return self.everyone if self.everyone is not None else self
 
     def label(self, item: ItemId) -> str:
         """The item's name as the player sees it."""

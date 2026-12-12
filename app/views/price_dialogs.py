@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..controllers.refresh import PriceRequest
+from ..controllers.updates import copy_typed_price
 from ..models.dofus_types import ItemId, market_label
 from ..models.i18n import _
 from ..models.io_utils import DataFileError
@@ -232,6 +233,7 @@ class _PriceForm(QDialog):
             return False
         try:
             field.book.set_price(field.item, price)
+            copy_typed_price(self._data, field.book, field.item)
         except DataFileError as error:
             field.unsaved = True
             self._say(field, _("not saved"), "loss")
@@ -294,7 +296,9 @@ class _PriceForm(QDialog):
 
 
 class PriceDialog(_PriceForm):
-    """Type an item's sell price and its ingredients' prices (a tab's Edit prices, on an item)."""
+    """Type an item's sell price and its ingredients' prices (a tab's Edit prices, on an item). The
+    sell price of an item some recipe uses is its buy price too, and the price of an ingredient some
+    profession crafts is its sell price too."""
 
     def __init__(self, data: Profession, item: ItemId, *, game_language: str, parent: QWidget | None = None) -> None:
         super().__init__(data, game_language, parent)
