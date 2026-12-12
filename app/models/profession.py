@@ -30,7 +30,7 @@ from .game_items import GameItems
 from .io_utils import load_game_recipes
 from .path_utils import get_game_recipes_path, get_item_prices_path, get_resource_prices_path
 from .price_book import PriceBook
-from .pricing import Valuation, value_item
+from .pricing import SALE_TAX_PERCENT, Valuation, value_item
 from .professions import ALL_PROFESSIONS
 from .ranking import Entry, Sort, rank, sort_named
 
@@ -80,6 +80,7 @@ class Profession:
     catalogue: GameItems
     # Every profession loaded with this one, as one (``AllProfessions``); None: this one alone is known
     everyone: Profession | None = field(default=None, repr=False, compare=False)
+    tax_percent: int = SALE_TAX_PERCENT  # the player's sale tax, which the profits are computed with
 
     @classmethod
     def load(cls, server: str, name: str, catalogue: GameItems) -> Profession:
@@ -168,6 +169,7 @@ class Profession:
             self.items.price(item),
             name=self.label,
             crafted={ingredient for ingredient, (_cost, crafted) in costs.items() if crafted},
+            tax_percent=self.tax_percent,
         )
 
     def _unit_cost(self, item: ItemId, path: frozenset[ItemId]) -> tuple[int | None, bool]:
@@ -381,3 +383,4 @@ class AllProfessions(Profession):
             resources=first.resources,
             catalogue=first.catalogue,
         )
+        self.tax_percent = first.tax_percent

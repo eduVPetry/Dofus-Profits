@@ -1,8 +1,9 @@
-"""The window's settings: the freshness thresholds, the game language's blacklist and where
-notifications go, in one dialog.
+"""The window's settings: the freshness thresholds, the game language's blacklist, where
+notifications go and the sale tax, in one dialog.
 
 The rules are in ``app/controllers/settings.py``. Nothing is saved until Save; Restore defaults puts
-config.yaml's thresholds and blacklist in the fields, also saved only with Save. A test
+config.yaml's thresholds and blacklist, and the game's
+sale tax, in the fields, also saved only with Save. A test
 notification can be sent before saving, to the topic typed.
 """
 
@@ -42,6 +43,8 @@ from ..models.config import (
     API_COOLDOWN_HOURS,
     BLACKLIST_MARKETS,
     DEFAULT_NTFY_SERVER,
+    SALE_TAX_MAX,
+    SALE_TAX_MIN,
     THRESHOLD_MAX_HOURS,
     THRESHOLD_MIN_HOURS,
     Blacklists,
@@ -54,10 +57,11 @@ from ..models.game_items import GameItems
 from ..models.i18n import _
 from ..models.languages import LANGUAGES
 from ..models.names import name_order
+from ..models.pricing import SALE_TAX_PERCENT
 from ..services.notifier import send_notification
 
 # The dialog's tabs, for the menu entry that opens it on one
-THRESHOLDS_TAB, BLACKLIST_TAB, NOTIFICATIONS_TAB = 0, 1, 2
+THRESHOLDS_TAB, BLACKLIST_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB = 0, 1, 2, 3
 
 Starter = Callable[[Callable[[], None]], None]  # runs the test notification's sending
 
@@ -68,9 +72,9 @@ def _in_background(work: Callable[[], None]) -> None:
 
 
 class SettingsDialog(QDialog):
-    """The freshness thresholds, the blacklist and the notifications. ``thresholds``, ``blacklist`` and
-    ``notifications`` are what the player chose, read once the dialog is accepted; it is not accepted
-    while the topic or the server is refused."""
+    """The freshness thresholds, the blacklist, the notifications and the sale tax. ``thresholds``,
+    ``blacklist``, ``notifications`` and ``sale_tax_percent`` are what the player chose, read once the
+    dialog is accepted; it is not accepted while the topic or the server is refused."""
 
     def __init__(
         self,
@@ -92,12 +96,15 @@ class SettingsDialog(QDialog):
         self.tabs.addTab(self._thresholds_tab(config.thresholds), _("Freshness thresholds"))
         self.tabs.addTab(self._blacklist_tab(), _("Blacklist"))
         self.tabs.addTab(self._notifications_tab(), _("Notifications"))
+        self.tabs.addTab(self._sale_tax_tab(config.sale_tax_percent), _("Sale tax"))
         self.tabs.setCurrentIndex(tab)
         self.buttons = QDialogButtonBox()
         self.save = self.buttons.addButton(_("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
         self.buttons.addButton(_("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         restore = self.buttons.addButton(_("Restore defaults"), QDialogButtonBox.ButtonRole.ResetRole)
-        restore.setToolTip(_("The thresholds and this game language's blacklist of config/config.yaml"))
+        restore.setToolTip(
+            _("The thresholds and this game language's blacklist of config/config.yaml, and the game's sale tax")
+        )
         restore.clicked.connect(self.restore_defaults)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
@@ -312,6 +319,32 @@ class SettingsDialog(QDialog):
         else:
             self.outcome.setText(_("It could not be sent; check the server and the internet connection."))
 
+    # ---- the sale tax
+    def _sale_tax_tab(self, percent: int) -> QWidget:
+        """The market's tax on a sale, which the profits are computed with."""
+        tab = QWidget()
+        form = QFormLayout(tab)
+        self.tax_box = QSpinBox()
+        self.tax_box.setRange(SALE_TAX_MIN, SALE_TAX_MAX)
+        # TRANSLATORS: what follows the number in the sale tax's box; French puts a space before it
+        self.tax_box.setSuffix(_("%"))
+        self.tax_box.setValue(percent)
+        form.addRow(_("Tax on the sell price"), self.tax_box)
+        note = QLabel(
+            _(
+                "Taken off the sell price, rounded up to a whole kama, when profit and ROI are worked out. "
+                "The game's tax is {percent}%."
+            ).format(percent=SALE_TAX_PERCENT)
+        )
+        note.setWordWrap(True)
+        form.addRow(note)
+        return tab
+
+    @property
+    def sale_tax_percent(self) -> int:
+        """The sale tax in the field."""
+        return self.tax_box.value()
+
     # ---- every tab
     def accept(self) -> None:
         """Save: refused, with the reason shown in its tab, while the notifications' fields are wrong."""
@@ -324,7 +357,9 @@ class SettingsDialog(QDialog):
         super().accept()
 
     def restore_defaults(self) -> None:
-        """Put config.yaml's thresholds and this game language's blacklist in the fields; saved only with Save."""
+        """Put config.yaml's thresholds, this game language's blacklist and the game's sale tax in the
+        fields; saved only with Save."""
+        self.tax_box.setValue(SALE_TAX_PERCENT)
         for key, box in self.hours.items():
             box.setValue(getattr(self._config.default_thresholds, key))
         defaults = default_blacklist(self._config)

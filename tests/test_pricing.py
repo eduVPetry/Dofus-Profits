@@ -156,3 +156,8 @@ def test_ingredients_counted_at_their_craft_cost_are_named() -> None:
 def test_an_incomplete_valuation_names_no_crafted_ingredient() -> None:
     v = value_item({"Ferro": 1, "Prata": 1}, PRICES.get, sell_price=1000, crafted={"Ferro"})
     assert v.craft_cost is None and v.crafted_ingredients == ()
+
+
+def test_the_profit_uses_the_tax_given() -> None:
+    v = value_item({"Ferro": 1}, PRICES.get, sell_price=1000, tax_percent=5)
+    assert v.sale_tax == 50 and v.profit == 950 - PRICES["Ferro"]

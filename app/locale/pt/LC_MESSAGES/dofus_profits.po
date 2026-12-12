@@ -20,7 +20,8 @@ msgid " (reversed)"
 msgstr " (invertida)"
 
 #. what follows the number in the font size's box; French puts a space before it
-#: app/views/preferences_dialog.py
+#. what follows the number in the sale tax's box; French puts a space before it
+#: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "%"
 msgstr "%"
 
@@ -86,6 +87,11 @@ msgstr "'notifications.server' deve ser um endereço https://, como https://ntfy
 #: app/models/config.py
 msgid "'notifications.topic' must be the name of an ntfy topic: letters, digits, '-' and '_', up to 64"
 msgstr "'notifications.topic' deve ser o nome de um tópico do ntfy: letras, números, '-' e '_', até 64"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'sale_tax_percent' must be a whole number from {low} to {high}"
+msgstr "'sale_tax_percent' deve ser um número inteiro de {low} a {high}"
 
 #: app/models/config.py
 msgid "'servers' must be a non-empty list of different server names"
@@ -377,6 +383,11 @@ msgstr "Enter (ou passar a outro campo) salva o preço. Vazio mantém o preço a
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
 msgstr "Digite um número inteiro de horas de {low} a {high}."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole percentage from {low} to {high}."
+msgstr "Digite uma porcentagem inteira de {low} a {high}."
 
 #: app/views/settings_dialog.py
 msgid "Enter or generate a topic first."
@@ -752,6 +763,14 @@ msgstr "Restaurar padrões"
 msgid "Return on investment (ROI)"
 msgstr "Retorno sobre investimento (ROI)"
 
+#: app/views/settings_dialog.py
+msgid "Sale tax"
+msgstr "Taxa de venda"
+
+#: app/views/window.py
+msgid "Sale tax…"
+msgstr "Taxa de venda…"
+
 #: app/views/texts.py
 msgid "Same as the system"
 msgstr "Igual ao sistema"
@@ -846,6 +865,19 @@ msgstr "Parar"
 #: app/views/window.py
 msgid "Stopping the update…"
 msgstr "Parando a atualização…"
+
+#: app/views/settings_dialog.py
+#, python-brace-format
+msgid ""
+"Taken off the sell price, rounded up to a whole kama, when profit and ROI are worked out. The game's tax is "
+"{percent}%."
+msgstr ""
+"Descontada do preço de venda, arredondada para cima até um kama inteiro, no cálculo do lucro e do ROI. A taxa do jogo"
+" é de {percent}%."
+
+#: app/views/settings_dialog.py
+msgid "Tax on the sell price"
+msgstr "Taxa sobre o preço de venda"
 
 #: app/services/desktop.py
 msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
@@ -1067,8 +1099,8 @@ msgid "The theme and the font size; the languages stay"
 msgstr "O tema e o tamanho da fonte; os idiomas ficam"
 
 #: app/views/settings_dialog.py
-msgid "The thresholds and this game language's blacklist of config/config.yaml"
-msgstr "Os limites e a blacklist deste idioma do jogo de config/config.yaml"
+msgid "The thresholds and this game language's blacklist of config/config.yaml, and the game's sale tax"
+msgstr "Os limites de validade e a lista negra deste idioma do jogo em config/config.yaml, e a taxa de venda do jogo"
 
 #: app/views/window.py
 msgid "The update did not start"

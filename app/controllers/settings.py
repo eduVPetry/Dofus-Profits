@@ -1,4 +1,4 @@
-"""The thresholds, the blacklists and the notifications the player sets in the window's Settings.
+"""The thresholds, the blacklists, the notifications and the sale tax the player sets in the window's Settings.
 
 config.yaml holds everyone's, and is never written: the player's own are saved in state.yaml
 (``save_state``) once they differ from it, and restoring config.yaml's removes them from there. A
@@ -13,6 +13,8 @@ import secrets
 from ..models.config import (
     BLACKLIST_MARKETS,
     DEFAULT_NTFY_SERVER,
+    SALE_TAX_MAX,
+    SALE_TAX_MIN,
     THRESHOLD_MAX_HOURS,
     THRESHOLD_MIN_HOURS,
     Blacklists,
@@ -68,22 +70,33 @@ def new_topic() -> str:
 
 
 def change_settings(
-    config: Config, thresholds: Thresholds, blacklist: Blacklists, notifications: NotificationSettings | None
+    config: Config,
+    thresholds: Thresholds,
+    blacklist: Blacklists,
+    notifications: NotificationSettings | None,
+    *,
+    sale_tax_percent: int | None = None,
 ) -> None:
     """Use ``thresholds``, ``blacklist`` as the game language's, and ``notifications`` as the
-    window's, from now on, and save them at once. Raises ``SettingRefused`` for an hour count out of
-    its range, and nothing changes."""
+    window's, and ``sale_tax_percent`` (None: the tax stays), from now on, and save them at once.
+    Raises ``SettingRefused`` for an hour count or a tax out of its range, and nothing changes."""
     _check_thresholds(thresholds)
+    tax = config.sale_tax_percent if sale_tax_percent is None else sale_tax_percent
+    if not SALE_TAX_MIN <= tax <= SALE_TAX_MAX:
+        raise SettingRefused(
+            _("Enter a whole percentage from {low} to {high}.").format(low=SALE_TAX_MIN, high=SALE_TAX_MAX)
+        )
     kept = Blacklists(*(list(dict.fromkeys(getattr(blacklist, market))) for market in BLACKLIST_MARKETS))
     language = config.game_language
-    previous = config.thresholds, dict(config.blacklists), config.window_notifications
+    previous = config.thresholds, dict(config.blacklists), config.window_notifications, config.sale_tax_percent
+    config.sale_tax_percent = tax
     config.window_notifications = notifications
     config.thresholds = thresholds
     config.blacklists[language] = kept
     try:
         save_state(config)
     except Exception:
-        config.thresholds, config.blacklists, config.window_notifications = previous
+        config.thresholds, config.blacklists, config.window_notifications, config.sale_tax_percent = previous
         raise
 
 
