@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from ..models.config import LEVEL_MAX, LEVEL_MIN, TabChoices
 from ..models.i18n import _
+from ..models.names import name_order
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_named
@@ -152,7 +153,8 @@ class MarketTab(QWidget):
     def retranslate(self) -> None:
         """Every text of the tab in the interface's language."""
         self.profession_label.setText(_("Profession"))
-        self._name_professions()
+        # Another language names them differently, so their order changes too
+        self._fill_professions(_in_order(self._offered()), self.profession.currentData())
         self.sort_label.setText(_("Sort by"))
         self._box_labels = [_(sort_named(self.sort.itemData(i)).label) for i in range(self.sort.count())]
         self.sort.setToolTip(_("Other orders; to sort by a column, click its title"))
@@ -209,31 +211,34 @@ class MarketTab(QWidget):
 
     # ---- the professions
     def offer_professions(self, professions: Sequence[str], *, every: bool) -> None:
-        """Offer ``professions`` (those listing items of the tab's kind), and All professions with
-        ``every``. The profession chosen stays chosen when it is still offered; else the first is."""
+        """Offer ``professions`` (those listing items of the tab's kind) in alphabetical order, and
+        All professions with ``every``. The profession chosen stays chosen when it is still offered;
+        else the first is."""
         chosen = self.profession.currentData()
-        offered = [*professions, *([ALL_PROFESSIONS] if every else [])]
+        offered = _in_order([*professions, *([ALL_PROFESSIONS] if every else [])])
         if self._preferred in offered:
             chosen = self._preferred
         unchanged = chosen == self.profession.currentData()
-        if unchanged and offered == [self.profession.itemData(i) for i in range(self.profession.count())]:
+        if unchanged and offered == self._offered():
             return
+        self._fill_professions(offered, chosen)
+        self.offer_xp_sorts()
+
+    def _offered(self) -> list[str]:
+        """The professions in the box, as they are listed."""
+        return [self.profession.itemData(i) for i in range(self.profession.count())]
+
+    def _fill_professions(self, offered: Sequence[str], chosen: str | None) -> None:
+        """List ``offered`` under their names in the interface's language, with ``chosen`` chosen."""
         self.profession.blockSignals(True)  # the window gives the data once the box is filled
         self.profession.clear()
         for profession in offered:
-            self.profession.addItem("", profession)
-        self._name_professions()
+            label = profession_label(profession)
+            # The first letter only: capitalize() would lower German nouns ("alle Berufe")
+            self.profession.addItem(label[:1].upper() + label[1:], profession)
         index = self.profession.findData(chosen) if chosen is not None else -1
         self.profession.setCurrentIndex(max(index, 0) if offered else -1)
         self.profession.blockSignals(False)
-        self.offer_xp_sorts()
-
-    def _name_professions(self) -> None:
-        """The professions' names in the interface's language."""
-        for i in range(self.profession.count()):
-            label = profession_label(self.profession.itemData(i))
-            # The first letter only: capitalize() would lower German nouns ("alle Berufe")
-            self.profession.setItemText(i, label[:1].upper() + label[1:])
 
     def _profession_chosen(self) -> None:
         """Another profession: the XP sorts follow, and the window gives the tab its data."""
@@ -377,6 +382,12 @@ class MarketTab(QWidget):
     def lists_bought(self) -> bool:
         """True when the tab lists the ingredients bought: the Resources tab, unless Show only craftable is ticked."""
         return self.buying and not self.only_craftable.isChecked()
+
+
+def _in_order(professions: Sequence[str]) -> list[str]:
+    """``professions`` in alphabetical order of their names in the interface's language, All
+    professions last."""
+    return sorted(professions, key=lambda p: (p == ALL_PROFESSIONS, name_order(profession_label(p))))
 
 
 def _level_box(value: int) -> QSpinBox:
