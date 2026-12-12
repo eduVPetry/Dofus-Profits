@@ -1,4 +1,4 @@
-"""The three price updates.
+"""The price updates.
 
 Each update reads its prices market by market. For one market (``update_market``):
 
@@ -24,11 +24,11 @@ What differs between the updates:
   once, its price copied to the resource prices; so is any item some profession's recipe uses. The
   price of an ingredient some profession crafts is copied to that profession's item prices: it sells
   at that price;
-* rereading item prices (``update_items``): the items only, read again even when recent; each
-  item in the market that sells it; an item that is an ingredient of any profession's recipe gets
-  the same price as a resource;
-* rereading resource prices (``update_resources``): the resources chosen, read again even when
-  recent; each in the market that sells it.
+* the resources' update (``update_resources``): the buy prices of the resources chosen, recent
+  ones kept; each in the market that sells it.
+
+In every update a price the player types (a blacklisted name, or every price with reading off) is
+asked even when recent: a wrong price is fixed by typing it, here or with Edit prices.
 
 Items are known by their id; the catalogue says which market sells each, and its name in the
 game. A name the market's search cannot tell apart from another item's is always typed, as the
@@ -160,14 +160,14 @@ def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iter
 @dataclass(frozen=True)
 class Step:
     """One price list read in an open market: ``items``' prices in ``book``. ``label`` says what the
-    prices are (``SELL_PRICE`` or ``BUY_PRICE``); prices younger than ``max_age_hours`` are kept (None:
-    every price is read again); ``stage``, when set, is announced before it. ``report`` fills as the step
+    prices are (``SELL_PRICE`` or ``BUY_PRICE``); prices read younger than ``max_age_hours`` are kept;
+    ``stage``, when set, is announced before it. ``report`` fills as the step
     goes, so what was done before a stop is known."""
 
     book: AnyPriceBook
     items: list[ItemId]
     label: str
-    max_age_hours: int | None
+    max_age_hours: int
     stage: Stage | None = None
     report: RefreshReport = field(default_factory=RefreshReport)
 
@@ -179,7 +179,7 @@ def update_market(
     *,
     catalogue: GameItems,
     label: str,
-    max_age_hours: int | None,
+    max_age_hours: int,
     blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
@@ -525,18 +525,6 @@ def update_profits(
             )
 
 
-def update_items(
-    data: Profession, item_ids: Iterable[ItemId], *, blacklists: Mapping[str, Iterable[str]], io: UpdateIO
-) -> None:
-    """Rereading item prices: the items' sell prices, read again even when recent; each item in its
-    market. An item that is an ingredient of any profession's recipe gets the same price as a resource."""
-    used = _ingredients_anywhere(data)
-    for category, items in data.catalogue.by_market(item_ids).items():
-        step = Step(data.items, items, SELL_PRICE, None)
-        with _copying_to_resources(data, [item for item in items if item in used], step.report):
-            visit_market(category, [step], catalogue=data.catalogue, blacklist=blacklists[category], io=io)
-
-
 def update_resources(
     book: PriceBook[ResourceEntry],
     items: Iterable[ItemId],
@@ -544,10 +532,10 @@ def update_resources(
     catalogue: GameItems,
     blacklists: Mapping[str, Iterable[str]],
     io: UpdateIO,
-    max_age_hours: int | None = None,
+    max_age_hours: int,
 ) -> None:
-    """The resources' buy prices: read again even when recent (rereading), or, with ``max_age_hours``,
-    those older than that only (the window's price update on the resources tab). Each is read in the
+    """The resources' buy prices older than ``max_age_hours`` (the window's price update on the
+    resources it lists or has selected): recent ones are kept, unless typed. Each is read in the
     market that sells it: a rune in the runes market, a soul stone in the souls market."""
     for category, in_market in catalogue.by_market(items).items():
         update_market(

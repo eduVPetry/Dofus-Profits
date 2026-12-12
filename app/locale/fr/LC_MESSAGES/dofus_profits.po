@@ -701,16 +701,6 @@ msgstr "Classement"
 msgid "Read prices from the game automatically"
 msgstr "Lire les prix dans le jeu automatiquement"
 
-#: app/views/window.py
-#, python-brace-format
-msgid "Read the buy price of {0} selected resource(s) again, even recent ones?"
-msgstr "Relire le prix d'achat de {0} ressource(s) sélectionnée(s), même les récents ?"
-
-#: app/views/window.py
-#, python-brace-format
-msgid "Read the sell price of {0} selected item(s) again, even recent ones?"
-msgstr "Relire le prix de vente de {0} objet(s) sélectionné(s), même les récents ?"
-
 #: app/controllers/updates.py
 #, python-brace-format
 msgid ""
@@ -721,14 +711,6 @@ msgstr ""
 "La lecture de l'hôtel de vente des {market} s'est arrêtée : {reason}.\n"
 "Prix lus et enregistrés avant l'arrêt : {saved}.\n"
 "Revenez à l'ordinateur pour continuer."
-
-#: app/views/market_tab.py
-msgid "Reads the sell price of the selected items again, even recent ones"
-msgstr "Relit le prix de vente des objets sélectionnés, même les récents"
-
-#: app/views/market_tab.py
-msgid "Reads the sell price of the selected items and the buy price of the selected ingredients again, even recent ones"
-msgstr "Relit le prix de vente des objets sélectionnés et le prix d'achat des ingrédients sélectionnés, même les récents"
 
 #: app/views/window.py
 msgid "Ready"
@@ -764,10 +746,6 @@ msgstr ""
 #: scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr "Retiré du menu des applications."
-
-#: app/views/market_tab.py
-msgid "Reread selected prices"
-msgstr "Relire les prix sélectionnés"
 
 #: app/views/window.py
 msgid "Resources"

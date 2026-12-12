@@ -89,7 +89,7 @@ Each tab ranks its kind of item. Choose the profession, the sort and the level r
 
 When the dialog closes, the ranking and the resources update.
 
-**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices are kept. In the Resources tab, the ingredients nobody crafts listed there have their buy prices updated too, in the same visit to each market.
+**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices read from the game are kept. A price you type (a blacklisted name, or every price with reading off) is always asked, even a recent one: an empty field keeps it. In the Resources tab, the ingredients nobody crafts listed there have their buy prices updated too, in the same visit to each market.
 
 - The window says which market to open in the game; click **Ready** when it is open, or **Stop**.
 - With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
@@ -100,9 +100,9 @@ When the dialog closes, the ranking and the resources update.
 
 **Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("wand" finds "Iron Wand"). It also finds items by their set: the name of a set, or part of it, shows the set's items ("gobball" finds every item of the Gobball Set), and pointing at an item names its set. The sets come with the recipe download, so they show up after the next one (once a day). The search only changes what is shown: **Update prices…** still uses the level range (and, in the Resources tab, every ingredient listed), and an item hidden by the search is neither read again nor edited.
 
-**Reread selected prices** is the **manual correction**, for what is selected (Ctrl or Shift selects several). It reads the items' sell prices again, and the buy prices of the ingredients bought selected in the Resources tab; **Update selected** reads those ingredients' buy prices too, keeping the recent ones. It reads even recent prices again, without the ingredients. The rest works as in **Update prices…**: the market to open, the list of names not read, **Stop**. The selection is kept after the update.
+**Update selected** does the same for what is selected (Ctrl or Shift selects several): the items' sell prices, then their ingredients' buy prices, with those of the ingredients bought selected in the Resources tab. The rest works as in **Update prices…**: recent prices read from the game kept, the market to open, the list of names not read, **Stop**. The selection is kept after the update.
 
-**Every item of the profession** also lists the items that have a recipe but no price yet, and in the Resources tab the profession's ingredients without a price; to update an item by name. Search for the item, select it and click **Update selected** (its sell price and its ingredients' prices, keeping recent ones) or **Reread selected prices**. An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
+**Every item of the profession** also lists the items that have a recipe but no price yet, and in the Resources tab the profession's ingredients without a price; to update an item by name. Search for the item, select it and click **Update selected** (its sell price and its ingredients' prices, keeping recent ones). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
 At start, the window updates the recipes from the API (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
 
@@ -139,7 +139,9 @@ Some names cannot be searched for safely at the market. For example, searching f
 
 ## ✏️ Manual correction
 
-Use **Reread selected prices** when a saved price is wrong. It reads the price of each selected item again, even a recent one, and sends no notifications. The program asks you to open the market for each kind of item (equipment, resources, consumables, runes or souls), as the catalogue says: Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes, are sold in the rune market; soul stones in the soul market. If a reading fails, the program says so and **keeps the previous price**. As in every update, the prices that could not be read are only asked for **after every item of the market has been read**, in one list you may fill in or close:
+When a saved price is wrong, type the right one with **Edit prices…** (or double-click the row). To type many prices again, turn **Read prices from the game automatically** off and run **Update prices…** or **Update selected**: every price you type is asked, even a recent one, and an empty field keeps it.
+
+During an update, the program asks you to open the market for each kind of item (equipment, resources, consumables, runes or souls), as the catalogue says: Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes, are sold in the rune market; soul stones in the soul market. If a reading fails, the program says so and **keeps the previous price**. The prices that could not be read are only asked for **after every item of the market has been read**, in one list you may fill in or close:
 - a positive integer is saved;
 - an empty field keeps the previous price (or leaves the price unknown, if there was none).
 
@@ -147,7 +149,7 @@ Use **Reread selected prices** when a saved price is wrong. It reads the price o
 
 ## 🤖 Automation
 
-Automatic price reading is **turned on or off with Read prices from the game automatically** in the window; the choice is saved in `config/state.yaml`. It starts **off**, and prices are read from the game only once you turn it on. When it is off, the program sends no click or key to the game: it says which market to open, copies each name to the clipboard (for the market's search) and asks for the price. Recent prices are still kept by **Update prices…**.
+Automatic price reading is **turned on or off with Read prices from the game automatically** in the window; the choice is saved in `config/state.yaml`. It starts **off**, and prices are read from the game only once you turn it on. When it is off, the program sends no click or key to the game: it says which market to open, copies each name to the clipboard (for the market's search) and asks for the price. Every price is asked then, even a recent one: an empty field keeps it.
 
 With reading on, before sending any click or key, the program:
 1. **Checks** that the mouse, keyboard, screen capture, Tesseract and clipboard are available. If something is missing, it lists the problem, **sends nothing** and asks for the prices by hand.
@@ -268,10 +270,10 @@ Every file of the backup is checked before anything is changed, and your current
 | "the recipes could not be updated from the API" | No internet, or the API is down. The local data is used; the program tries again at the next start |
 | "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
 | "the Dofus window did not get the focus" | You did not click the game within 30 s |
-| An item with "incomplete calculation" | A price or the recipe is missing. The **Missing** column says which; use **Update prices…**, **Reread selected prices** or **Edit prices…** |
+| An item with "incomplete calculation" | A price or the recipe is missing. The **Missing** column says which; use **Update prices…**, **Update selected** or **Edit prices…** |
 | "suspicious reading" | The price is too low or inconsistent to trust: a one-digit price that no other lot confirms, lots that disagree, or a price at least 10 times below the saved one. Check it in the game, and if it is right, type it with **Edit prices…**. If it keeps happening because the item has only one lot, put it on the blacklist |
 | "not found (item opened: …)" | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
-| "the item is not for sale at the moment" or "no offer in any lot" | Nobody is selling the item now. Type a reference price, or read it again later with **Reread selected prices** |
+| "the item is not for sale at the moment" or "no offer in any lot" | Nobody is selling the item now. Type a reference price, or read it again later with **Update selected** |
 | A price read wrong, or "not found" with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |
 | No notification arrives | No topic is set in **Settings > Notifications…** (or `config/local.yaml`), or it differs from the one you subscribed to in the app; **Send test notification** checks it. A notification that could not be sent is said in the window's log |
 | "An unexpected error happened" | An error the program does not know, probably a bug. Report it with the text under the message's details button, taking out anything private, such as your user name in a folder |
@@ -280,14 +282,14 @@ Every file of the backup is checked before anything is changed, and your current
 
 1. Make a backup (`python scripts/backup_data.py`).
 2. Start the window, choose the server and tick **Read prices from the game automatically**. Check that the rankings appear.
-3. In the Resources tab, select an ingredient you know and click **Reread selected prices**, with the resources market open:
+3. In the Resources tab, select an ingredient you know whose price is not recent and click **Update selected**, with the resources market open:
    - click the game when asked;
    - compare the price read with the game.
 4. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
    - "Automation stopped" should appear;
    - the prices already read stay saved.
 5. Do it again with **F8**, and by clicking the program's window during the reading.
-6. **Reread selected prices** with an item whose price cannot be read and one that can: the program reads both, and only then asks for the missing price.
+6. **Update selected** with an item whose price cannot be read and one that can (neither recent): the program reads both, and only then asks for the missing price.
 7. In the Equipment tab, sort by **Profit**: incomplete items appear in the separate group.
 
 ---

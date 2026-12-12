@@ -671,30 +671,12 @@ msgstr ""
 msgid "Read prices from the game automatically"
 msgstr ""
 
-#: app/views/window.py
-#, python-brace-format
-msgid "Read the buy price of {0} selected resource(s) again, even recent ones?"
-msgstr ""
-
-#: app/views/window.py
-#, python-brace-format
-msgid "Read the sell price of {0} selected item(s) again, even recent ones?"
-msgstr ""
-
 #: app/controllers/updates.py
 #, python-brace-format
 msgid ""
 "Reading the {market} market stopped: {reason}.\n"
 "Prices read and saved before the stop: {saved}.\n"
 "Come back to the computer to continue."
-msgstr ""
-
-#: app/views/market_tab.py
-msgid "Reads the sell price of the selected items again, even recent ones"
-msgstr ""
-
-#: app/views/market_tab.py
-msgid "Reads the sell price of the selected items and the buy price of the selected ingredients again, even recent ones"
 msgstr ""
 
 #: app/views/window.py
@@ -728,10 +710,6 @@ msgstr ""
 
 #: scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
-msgstr ""
-
-#: app/views/market_tab.py
-msgid "Reread selected prices"
 msgstr ""
 
 #: app/views/window.py

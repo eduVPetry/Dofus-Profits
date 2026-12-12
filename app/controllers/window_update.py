@@ -1,6 +1,6 @@
 """The price updates run from the window, with the steps of ``app/controllers/updates.py``:
-the price update on the profession and level range the window shows, and rereading the prices of
-the items or resources selected.
+the price update on the profession and level range the window shows, or on the items or
+resources selected.
 
 The update runs in a background thread, so the window keeps answering while prices are read.
 Each question (open a market, type a list of prices, type the ones that could not be read) is

@@ -21,9 +21,10 @@ recipe and, in the Resources tab, every ingredient of the profession's recipes.
 
 Update prices runs the price update for the profession and level range shown in the
 tab (``app/controllers/window_update.py``), with the ingredients the Resources tab lists, and
-Reread selected prices rereads the prices of what is selected: the items, then their ingredients,
-market by market, read from the game in a background thread or typed, as the switch Read prices
-from the game automatically says. An ingredient nobody crafts
+Update selected on what is selected: the items, then their ingredients, market by market, read
+from the game in a background thread or typed, as the switch Read prices from the game
+automatically says. Recent prices read from the game are kept; typed prices are always asked, so
+with reading off every price can be typed again (or one at a time with Edit prices). An ingredient nobody crafts
 has only its buy price read. Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
@@ -93,7 +94,6 @@ from ..controllers.updates import (
     UpdateIO,
     blacklists,
     game_readers,
-    update_items,
     update_profits,
     update_resources,
 )
@@ -404,7 +404,6 @@ class RankingWindow(QMainWindow):
         page.table.itemSelectionChanged.connect(self._enable_for_selection)
         page.table.itemDoubleClicked.connect(lambda *_args: self.open_price_dialog(page))
         page.item_search.textChanged.connect(lambda: self._search_items(page))
-        page.reread_items.clicked.connect(lambda: self.start_items_reread(page))
         page.update_selected.clicked.connect(lambda: self.start_selected_update(page))
 
     @property
@@ -859,7 +858,6 @@ class RankingWindow(QMainWindow):
         for page in self.pages.values():
             selected = bool(page.table.selected_items())
             page.edit_prices.setEnabled(idle and (page.table.selected_item() is not None or selected))
-            page.reread_items.setEnabled(idle and selected)
             page.update_selected.setEnabled(idle and selected)
 
     def open_price_dialog(self, page: MarketTab) -> None:
@@ -955,7 +953,7 @@ class RankingWindow(QMainWindow):
             question += "\n\n" + _("The buy prices of {0} listed ingredient(s) nobody crafts are updated too.").format(
                 len(bought)
             )
-        question += "\n\n" + _("Recent prices are kept.") + " " + self._how_prices_come()
+        question += "\n\n" + self._how_prices_come()
         if unknown and items:
             if every:
                 left_out = _("{0} recipe(s) without a known level are left out of the range.").format(unknown)
@@ -1012,7 +1010,7 @@ class RankingWindow(QMainWindow):
                 )
         else:
             question = _("Update the buy prices of {0} selected resource(s)?").format(len(bought))
-        question += "\n\n" + _("Recent prices are kept.") + " " + self._how_prices_come()
+        question += "\n\n" + self._how_prices_come()
         if not self._prompts.confirm_update(question) or not self._keep_listed(data, items):
             return
         if not items:
@@ -1024,36 +1022,6 @@ class RankingWindow(QMainWindow):
                 data, items, thresholds=config.thresholds, blacklists=blacklists(config), io=io, also_bought=bought
             )
         )
-
-    def start_items_reread(self, page: MarketTab) -> None:
-        """Reread what is selected: the items' sell prices and the ingredients' buy prices, read
-        again even when recent."""
-        items, bought = self._selected(page)
-        data = page.data
-        if data is None or not (items or bought) or self.running is not None:
-            return
-        questions = []
-        if items:
-            questions.append(
-                _("Read the sell price of {0} selected item(s) again, even recent ones?").format(len(items))
-            )
-        if bought:
-            questions.append(
-                _("Read the buy price of {0} selected resource(s) again, even recent ones?").format(len(bought))
-            )
-        if not self._prompts.confirm_update("\n".join(questions) + "\n\n" + self._how_prices_come()):
-            return
-        if not self._keep_listed(data, items):
-            return
-        lists = blacklists(self._config)
-
-        def reread(io: UpdateIO) -> None:
-            if items:
-                update_items(data, items, blacklists=lists, io=io)
-            if bought:
-                update_resources(data.resources, bought, catalogue=data.catalogue, blacklists=lists, io=io)
-
-        self._run(reread)
 
     def _keep_listed(self, data: Profession, items: list[ItemId]) -> bool:
         """Every item updated stays listed, even while its price is unknown.
@@ -1067,8 +1035,11 @@ class RankingWindow(QMainWindow):
         return True
 
     def _how_prices_come(self) -> str:
-        """What the update confirmation says about how the prices are obtained (read or typed)."""
+        """What the update confirmation says about how the prices are obtained (read or typed).
+        Recent prices are kept only when read: typed prices are always asked."""
         text = _("The program says which market to open in the game.")
+        if self._config.automation:
+            text = _("Recent prices are kept.") + " " + text
         if self._config.automation and gnome_wayland_session():  # the cursor's position is unknown there
             return (
                 text
