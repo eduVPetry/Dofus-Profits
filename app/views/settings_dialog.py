@@ -1,10 +1,15 @@
-"""The window's settings: the freshness thresholds and the game language's blacklist, in one dialog.
+"""The window's settings: the freshness thresholds, the game language's blacklist and where
+notifications go, in one dialog.
 
 The rules are in ``app/controllers/settings.py``. Nothing is saved until Save; Restore defaults puts
-config.yaml's values in the fields, also saved only with Save.
+config.yaml's thresholds and blacklist in the fields, also saved only with Save. A test
+notification can be sent before saving, to the topic typed.
 """
 
 from __future__ import annotations
+
+import threading
+from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -24,14 +29,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..controllers.settings import THRESHOLD_LABELS, SettingRefused, blacklisted_name, default_blacklist
+from ..controllers.settings import (
+    THRESHOLD_LABELS,
+    SettingRefused,
+    blacklisted_name,
+    default_blacklist,
+    new_topic,
+    notification_settings,
+)
+from ..controllers.window_update import Bridge
 from ..models.config import (
     API_COOLDOWN_HOURS,
     BLACKLIST_MARKETS,
+    DEFAULT_NTFY_SERVER,
     THRESHOLD_MAX_HOURS,
     THRESHOLD_MIN_HOURS,
     Blacklists,
     Config,
+    NotificationSettings,
     Thresholds,
 )
 from ..models.dofus_types import market_label
@@ -39,19 +54,36 @@ from ..models.game_items import GameItems
 from ..models.i18n import _
 from ..models.languages import LANGUAGES
 from ..models.names import name_order
+from ..services.notifier import send_notification
 
 # The dialog's tabs, for the menu entry that opens it on one
-THRESHOLDS_TAB, BLACKLIST_TAB = 0, 1
+THRESHOLDS_TAB, BLACKLIST_TAB, NOTIFICATIONS_TAB = 0, 1, 2
+
+Starter = Callable[[Callable[[], None]], None]  # runs the test notification's sending
+
+
+def _in_background(work: Callable[[], None]) -> None:
+    """Send in a background thread, so a slow server does not freeze the dialog."""
+    threading.Thread(target=work, name="test-notification", daemon=True).start()
 
 
 class SettingsDialog(QDialog):
-    """The freshness thresholds and the blacklist. ``thresholds`` and ``blacklist`` are what the player
-    chose, read once the dialog is accepted."""
+    """The freshness thresholds, the blacklist and the notifications. ``thresholds``, ``blacklist`` and
+    ``notifications`` are what the player chose, read once the dialog is accepted; it is not accepted
+    while the topic or the server is refused."""
 
     def __init__(
-        self, config: Config, catalogue: GameItems, *, tab: int = THRESHOLDS_TAB, parent: QWidget | None = None
+        self,
+        config: Config,
+        catalogue: GameItems,
+        *,
+        tab: int = THRESHOLDS_TAB,
+        start: Starter = _in_background,
+        parent: QWidget | None = None,
     ):
         super().__init__(parent)
+        self._start = start
+        self._bridge = Bridge()
         self._config = config
         self._catalogue = catalogue
         self._names = {market: list(getattr(config.blacklist, market)) for market in BLACKLIST_MARKETS}
@@ -59,6 +91,7 @@ class SettingsDialog(QDialog):
         self.tabs = QTabWidget()
         self.tabs.addTab(self._thresholds_tab(config.thresholds), _("Freshness thresholds"))
         self.tabs.addTab(self._blacklist_tab(), _("Blacklist"))
+        self.tabs.addTab(self._notifications_tab(), _("Notifications"))
         self.tabs.setCurrentIndex(tab)
         self.buttons = QDialogButtonBox()
         self.save = self.buttons.addButton(_("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
@@ -194,7 +227,102 @@ class SettingsDialog(QDialog):
         """The names in the lists, every market's."""
         return Blacklists(*(list(self._names[market]) for market in BLACKLIST_MARKETS))
 
-    # ---- both
+    # ---- the notifications
+    def _notifications_tab(self) -> QWidget:
+        """The ntfy topic and server, a topic made up, and a test notification. When local.yaml
+        names a topic it wins: its values are shown, and changed there only."""
+        tab = QWidget()
+        local = self._config.local_notifications
+        shown = self._config.notifications
+        about = QLabel(
+            _(
+                "A long update notifies your phone through the ntfy app: subscribe there to the topic below. "
+                "Whoever knows the topic can read the notifications, so it should be hard to guess. "
+                "With an empty topic, nothing is sent."
+            )
+        )
+        about.setWordWrap(True)
+        self.topic = QLineEdit(shown.topic if shown else "")
+        self.server = QLineEdit(shown.server if shown and shown.server != DEFAULT_NTFY_SERVER else "")
+        self.server.setPlaceholderText(DEFAULT_NTFY_SERVER)
+        self.generate_button = QPushButton(_("Generate topic"))
+        self.generate_button.clicked.connect(lambda: self.topic.setText(new_topic()))
+        self.test_button = QPushButton(_("Send test notification"))
+        self.test_button.clicked.connect(self.send_test)
+        self.outcome = QLabel()
+        self.outcome.setWordWrap(True)
+        form = QFormLayout()
+        form.addRow(_("Topic"), self.topic)
+        form.addRow(_("Server (optional)"), self.server)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.generate_button)
+        buttons.addWidget(self.test_button)
+        buttons.addStretch()
+        layout = QVBoxLayout(tab)
+        layout.addWidget(about)
+        layout.addLayout(form)
+        layout.addLayout(buttons)
+        layout.addWidget(self.outcome)
+        layout.addStretch()
+        if local is not None:
+            self.topic.setReadOnly(True)
+            self.server.setReadOnly(True)
+            self.generate_button.setEnabled(False)
+            note = QLabel(_("config/local.yaml names a topic: it is the one used, and it is changed there."))
+            note.setWordWrap(True)
+            layout.insertWidget(1, note)
+        return tab
+
+    def _typed_notifications(self) -> NotificationSettings | None:
+        """Where the fields say notifications go; raises ``SettingRefused`` for what ntfy cannot take."""
+        return notification_settings(self.topic.text(), self.server.text())
+
+    @property
+    def notifications(self) -> NotificationSettings | None:
+        """The window's own settings in the fields; with local.yaml's shown, the ones saved before."""
+        if self._config.local_notifications is not None:
+            return self._config.window_notifications
+        return self._typed_notifications()
+
+    def send_test(self) -> None:
+        """Send one notification to the topic in the fields, saved or not, and say how it went."""
+        try:
+            settings = self._config.local_notifications or self._typed_notifications()
+        except SettingRefused as refused:
+            self.outcome.setText(str(refused))
+            return
+        if settings is None:
+            self.outcome.setText(_("Enter or generate a topic first."))
+            return
+        self.test_button.setEnabled(False)
+        self.outcome.setText(_("Sending…"))
+        message = _("This is a test: the program's notifications arrive like this one.")
+
+        def send() -> None:
+            sent = send_notification(settings=settings, title="Dofus Profits", message=message)
+            self._bridge.post(self._test_sent, sent)
+
+        self._start(send)
+
+    def _test_sent(self, sent: bool) -> None:
+        """Say whether the server took the test notification."""
+        self.test_button.setEnabled(True)
+        if sent:
+            self.outcome.setText(_("Sent. It should arrive on your phone."))
+        else:
+            self.outcome.setText(_("It could not be sent; check the server and the internet connection."))
+
+    # ---- every tab
+    def accept(self) -> None:
+        """Save: refused, with the reason shown in its tab, while the notifications' fields are wrong."""
+        try:
+            self.notifications  # noqa: B018 (read to check it)
+        except SettingRefused as refused:
+            self.tabs.setCurrentIndex(NOTIFICATIONS_TAB)
+            self.outcome.setText(str(refused))
+            return
+        super().accept()
+
     def restore_defaults(self) -> None:
         """Put config.yaml's thresholds and this game language's blacklist in the fields; saved only with Save."""
         for key, box in self.hours.items():

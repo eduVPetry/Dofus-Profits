@@ -1,4 +1,4 @@
-"""The thresholds and the blacklists the player sets in the window's Settings.
+"""The thresholds, the blacklists and the notifications the player sets in the window's Settings.
 
 config.yaml holds everyone's, and is never written: the player's own are saved in state.yaml
 (``save_state``) once they differ from it, and restoring config.yaml's removes them from there. A
@@ -8,13 +8,19 @@ saved is undone, so what is shown is always what is saved, and the error goes on
 
 from __future__ import annotations
 
+import secrets
+
 from ..models.config import (
     BLACKLIST_MARKETS,
+    DEFAULT_NTFY_SERVER,
     THRESHOLD_MAX_HOURS,
     THRESHOLD_MIN_HOURS,
     Blacklists,
     Config,
+    NotificationSettings,
     Thresholds,
+    is_ntfy_server,
+    is_ntfy_topic,
     save_state,
 )
 from ..models.dofus_types import market_label
@@ -43,19 +49,41 @@ def _check_thresholds(thresholds: Thresholds) -> None:
             )
 
 
-def change_settings(config: Config, thresholds: Thresholds, blacklist: Blacklists) -> None:
-    """Use ``thresholds``, and ``blacklist`` as the game language's, from now on, and save them at
-    once. Raises ``SettingRefused`` for an hour count out of its range, and nothing changes."""
+def notification_settings(topic: str, server: str) -> NotificationSettings | None:
+    """Where the notifications typed go, or None with an empty topic (nothing is sent). An empty
+    server means ntfy's own. Raises ``SettingRefused`` for a topic or server ntfy cannot take."""
+    topic, server = topic.strip(), server.strip() or DEFAULT_NTFY_SERVER
+    if not topic:
+        return None
+    if not is_ntfy_topic(topic):
+        raise SettingRefused(_("A topic is made of letters, digits, '-' and '_', up to 64."))
+    if not is_ntfy_server(server):
+        raise SettingRefused(_("The server must be an https:// address, such as https://ntfy.sh."))
+    return NotificationSettings(topic=topic, server=server.rstrip("/"))
+
+
+def new_topic() -> str:
+    """A topic name nobody could guess: whoever knows it can read the notifications."""
+    return "dofus-profits-" + secrets.token_hex(8)
+
+
+def change_settings(
+    config: Config, thresholds: Thresholds, blacklist: Blacklists, notifications: NotificationSettings | None
+) -> None:
+    """Use ``thresholds``, ``blacklist`` as the game language's, and ``notifications`` as the
+    window's, from now on, and save them at once. Raises ``SettingRefused`` for an hour count out of
+    its range, and nothing changes."""
     _check_thresholds(thresholds)
     kept = Blacklists(*(list(dict.fromkeys(getattr(blacklist, market))) for market in BLACKLIST_MARKETS))
     language = config.game_language
-    previous = config.thresholds, dict(config.blacklists)
+    previous = config.thresholds, dict(config.blacklists), config.window_notifications
+    config.window_notifications = notifications
     config.thresholds = thresholds
     config.blacklists[language] = kept
     try:
         save_state(config)
     except Exception:
-        config.thresholds, config.blacklists = previous
+        config.thresholds, config.blacklists, config.window_notifications = previous
         raise
 
 

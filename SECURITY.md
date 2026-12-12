@@ -14,7 +14,7 @@ Please include:
 - the steps to reproduce it, and the commit you ran (`git log --oneline -1`);
 - your system and desktop (Windows; Linux with X11, KDE on Wayland or another Wayland desktop).
 
-Never include your ntfy topic, your `config/local.yaml`, or a game capture you have not cropped.
+Never include your ntfy topic, your `config/local.yaml` or `config/state.yaml`, or a game capture you have not cropped.
 
 Dofus Profits is maintained by one person in their spare time, so replies are best effort. Once a fix is merged, the report can be published, with credit if you want it.
 
@@ -23,7 +23,7 @@ Dofus Profits is maintained by one person in their spare time, so replies are be
 The program runs on your own computer, as your user. It reads and writes files in its data folder, downloads recipes, can send notifications through ntfy, and can send clicks and keys to the game. These are vulnerabilities:
 
 - **Input sent outside the game.** Automated clicks and keys are only sent while the game has the focus, and F8, the mouse in the top-left corner, or the game losing the focus stops them. A way to make the program send input to another window, or keep sending it after one of those stops, is a vulnerability.
-- **Leaking the ntfy topic.** Whoever knows it can read your notifications and send you false ones, so it is kept only in `config/local.yaml`, which Git ignores. A way for it to end up in another file, a log, a notification or the repository is a vulnerability.
+- **Leaking the ntfy topic.** Whoever knows it can read your notifications and send you false ones, so it is kept only in `config/local.yaml` and, when set in the window, `config/state.yaml`, both of which Git ignores. A way for it to end up in another file, a log, a notification or the repository is a vulnerability.
 - **Leaking personal data.** That means the screen captures saved when `DOFUS_PROFITS_OCR_DEBUG` is set, which show the whole screen. A way for these to be sent anywhere, or committed by following the documented steps, is a vulnerability.
 - **Files and downloads that do more than give data.** The configuration is read with a safe YAML loader, and data files and the API's answers are read as plain data. A crafted file or API answer that runs code, or writes outside the data folder, is a vulnerability.
 - **Weaker connections.** The API and the ntfy server are reached over HTTPS only; a `server` that does not start with `https://` is refused, and so is a redirect to an unencrypted address. A way to make either fall back to an unencrypted connection is a vulnerability.

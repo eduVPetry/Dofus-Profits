@@ -387,11 +387,11 @@ def test_a_notification_is_sent_after_many_readings(
     assert notifications[0]["settings"].topic == "dofus-profits-teste"
     assert "levels 1-30" in notifications[0]["message"]
 
-    app.config.notifications = None
+    app.config.local_notifications = None
     app.clock.advance(hours=13)  # every price old again
     window.update_prices.click()
     assert len(notifications) == 2
-    assert "(Notification not sent: no ntfy topic set in config/local.yaml.)" in _log(window)
+    assert "(Notification not sent: no ntfy topic set in Settings > Notifications.)" in _log(window)
 
 
 def test_with_reading_off_a_market_of_recent_prices_opens_no_form(app: App, qt: QApplication) -> None:

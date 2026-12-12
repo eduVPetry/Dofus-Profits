@@ -88,6 +88,10 @@ msgid "'servers' must be a non-empty list of different server names"
 msgstr ""
 
 #: app/models/config.py
+msgid "'tabs' holds a wrong value; delete the section to open the tabs as at first"
+msgstr ""
+
+#: app/models/config.py
 #, python-brace-format
 msgid "'theme' must be one of: {themes}"
 msgstr ""
@@ -105,6 +109,10 @@ msgstr ""
 #: app/models/config.py
 #, python-brace-format
 msgid "'thresholds.{key}' must be a whole number of hours from {low} to {high}"
+msgstr ""
+
+#: app/models/config.py
+msgid "'window_geometry' must be text in base64; delete the line to open at the default size"
 msgstr ""
 
 #: app/models/config.py
@@ -128,7 +136,7 @@ msgid "'{key}' must be one of these game languages: {languages}"
 msgstr ""
 
 #: app/controllers/window_update.py
-msgid "(Notification not sent: no ntfy topic set in config/local.yaml.)"
+msgid "(Notification not sent: no ntfy topic set in Settings > Notifications.)"
 msgstr ""
 
 #: app/views/window.py
@@ -161,10 +169,20 @@ msgid "A file of the backup is damaged: {path}"
 msgstr ""
 
 #: app/views/settings_dialog.py
+msgid ""
+"A long update notifies your phone through the ntfy app: subscribe there to the topic below. Whoever knows the topic "
+"can read the notifications, so it should be hard to guess. With an empty topic, nothing is sent."
+msgstr ""
+
+#: app/views/settings_dialog.py
 #, python-brace-format
 msgid ""
 "A price older than its threshold is read again in the next update. The recipes come from a free API shared by every "
 "player: they are never downloaded more often than every {hours} hours."
+msgstr ""
+
+#: app/controllers/settings.py
+msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -309,7 +327,7 @@ msgstr ""
 msgid "Crafting, not buying: {ingredients}"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/texts.py
 msgid "Dark"
 msgstr ""
 
@@ -344,6 +362,10 @@ msgstr ""
 #: app/controllers/settings.py
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Enter or generate a topic first."
 msgstr ""
 
 #: app/views/window.py
@@ -396,13 +418,17 @@ msgstr ""
 msgid "Freshness thresholds…"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "Game language"
 msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
 msgid "Game language: {0}. The item names are in that language; the prices were kept."
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Generate topic"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -466,6 +492,10 @@ msgstr ""
 msgid "Invalid server name: use letters and digits, with one space or hyphen between words, up to {max} characters."
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "It could not be sent; check the server and the internet connection."
+msgstr ""
+
 #: scripts/install_desktop_entry.py
 msgid "It was not in the application menu."
 msgstr ""
@@ -491,7 +521,7 @@ msgstr ""
 msgid "Levels"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/texts.py
 msgid "Light"
 msgstr ""
 
@@ -539,6 +569,14 @@ msgstr ""
 #: app/services/notifier.py
 #, python-format
 msgid "Notification not sent: %s: %s"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Notifications"
+msgstr ""
+
+#: app/views/window.py
+msgid "Notifications…"
 msgstr ""
 
 #: app/views/window.py
@@ -600,7 +638,7 @@ msgstr ""
 msgid "Profit/XP"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "Program language"
 msgstr ""
 
@@ -708,7 +746,7 @@ msgstr ""
 msgid "Return on investment (ROI)"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/texts.py
 msgid "Same as the system"
 msgstr ""
 
@@ -733,8 +771,24 @@ msgstr ""
 msgid "Sell price of {0}"
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "Send test notification"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Sending…"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Sent. It should arrive on your phone."
+msgstr ""
+
 #: app/views/window.py
 msgid "Server"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Server (optional)"
 msgstr ""
 
 #: app/views/window.py
@@ -882,11 +936,11 @@ msgstr ""
 msgid "The language change was interrupted"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "The language of the program's texts; the game's does not change"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/preferences_dialog.py
 msgid "The language you play in: the item names are downloaded in it. The prices are kept"
 msgstr ""
 
@@ -979,9 +1033,17 @@ msgstr ""
 msgid "The server list was not saved: {0}"
 msgstr ""
 
+#: app/controllers/settings.py
+msgid "The server must be an https:// address, such as https://ntfy.sh."
+msgstr ""
+
 #: app/views/window.py
 #, python-brace-format
 msgid "The settings were not saved: {0}"
+msgstr ""
+
+#: app/views/preferences_dialog.py
+msgid "The theme and the font size; the languages stay"
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -1005,6 +1067,11 @@ msgid "The window was not opened"
 msgstr ""
 
 #: app/views/window.py
+#, python-format
+msgid "The window's size and choices were not saved for next time: %s"
+msgstr ""
+
+#: app/views/preferences_dialog.py app/views/window.py
 msgid "Theme"
 msgstr ""
 
@@ -1034,6 +1101,10 @@ msgid ""
 "again."
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "This is a test: the program's notifications arrive like this one."
+msgstr ""
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key"
@@ -1042,6 +1113,10 @@ msgstr ""
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key, the mouse in the top left corner of the screen"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Topic"
 msgstr ""
 
 #: app/views/price_dialogs.py
@@ -1230,6 +1305,10 @@ msgstr ""
 msgid ""
 "clipboard: on Wayland the game (XWayland) pastes text only from the X clipboard. Install xclip (Fedora: sudo dnf "
 "install xclip)"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "config/local.yaml names a topic: it is the one used, and it is changed there."
 msgstr ""
 
 #: app/models/config.py

@@ -1,4 +1,4 @@
-"""The band across the top of the window: the program's name, and the server and languages chosen.
+"""The band across the top of the window: the program's name, and the server chosen.
 
 It is ebony in both modes, the Ebony Dofus set on the page, with faint overlapping scales, the
 black dragon's, drawn across it. They fade out behind the name. The band is the window's one bold
@@ -20,7 +20,7 @@ SCALE_OPACITY = 0.22  # of the scales' lines, which the band's colour then fades
 
 
 class HeaderBand(QWidget):
-    """The name on the left, then ``choices`` (the window's server and language widgets) on the right."""
+    """The name on the left, then ``choices`` (the window's server widgets) on the right."""
 
     def __init__(self, choices: Sequence[QWidget | int]) -> None:
         """``choices`` in order; an int is a space of that many pixels between two groups."""

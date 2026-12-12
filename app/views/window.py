@@ -11,6 +11,9 @@ groups. The results come from ``Profession.ranking``.
 The Resources tab also lists the ingredients nobody crafts, with their buy prices, unless Show only
 craftable is ticked: the profession's ingredients, or with All professions every resource.
 
+The window remembers its size and place, and each tab's profession, sort and level range, for the
+next run (state.yaml), with no setting to change.
+
 Prices can be typed here: an item's sell price and its ingredients' prices (``PriceDialog``), or
 the buy prices of the ingredients selected (``ResourcePriceDialog``), each saved as soon as it is
 confirmed. Each tab can also list what has no price yet: every item with a
@@ -25,14 +28,16 @@ has only its buy price read. Prices to type come as one form per list (``PriceLi
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
 The menu bar's View chooses how the window looks: light (Ivory), dark (Ebony) or as the system
-is (``theme.py``), and its Preferences the text's size (``PreferencesDialog``), both saved for the
-next runs. Its Settings opens the freshness thresholds and the game language's blacklist
-(``SettingsDialog``), and asks for a recipe update now; a
+is (``theme.py``). View > Preferences (Ctrl+,) holds how the program looks and speaks: the theme,
+the text's size, the program's language and the game's (``PreferencesDialog``). All are saved for
+the next runs. The window itself keeps what changes from one use to the next: the server, the tabs
+and the switch. Settings opens the freshness thresholds, the game language's blacklist and where
+notifications go (``SettingsDialog``), and asks for a recipe update now; a
 request is refused while the last download is recent (``recipes_update_wait``).
 
 At start, the recipes are downloaded again from the game's API when the last download is older than the
 threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
-game language at the top downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
+game language in Preferences downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
 are read. A data-file error is shown in the log with the file, the problem and how to restore a
 backup, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
 
@@ -40,7 +45,7 @@ Items are known by their id (two may have the same name); the tables show each b
 brackets, with its level when another item of the same market has that name too.
 
 Texts go through ``_`` (``app/models/i18n.py``): the window is in the language
-chosen in Program language, and changing it there sets every text again at once.
+chosen in Preferences' Program language, and changing it there sets every text again at once.
 """
 
 from __future__ import annotations
@@ -51,7 +56,7 @@ import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
+from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -103,6 +108,7 @@ from ..models.config import (
     THEMES,
     Blacklists,
     Config,
+    NotificationSettings,
     Thresholds,
     load_config,
     save_state,
@@ -128,8 +134,9 @@ from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
-from .settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
+from .settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, THRESHOLDS_TAB, SettingsDialog
 from .switch import Switch
+from .texts import theme_label
 from .update_log import UpdateLog
 from .window_lock import lock_single_window, window_lock_path
 
@@ -210,12 +217,14 @@ class RankingWindow(QMainWindow):
         self.updating_recipes = False  # the recipes being downloaded, at start or on request
         self._recipes_requested = False  # the download running is the player's request
         self._close_when_done = False
+        self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
         self.setWindowTitle("Dofus Profits")
 
         self._make_widgets()
         self._lay_out()
         self.retranslate()
         self._connect()
+        self._restore_layout()
         self.load_data()
         self._enable_for_selection()
 
@@ -231,17 +240,7 @@ class RankingWindow(QMainWindow):
         self.add_server_button.setText("+")
         self.remove_server_button = QToolButton()
         self.remove_server_button.setText("−")
-        self.game_language = QComboBox()
-        for language, name in LANGUAGES.items():
-            self.game_language.addItem(name, language)
-        self.game_language.setCurrentIndex(self.game_language.findData(config.game_language))
-        self.interface_language = QComboBox()
-        for language, name in LANGUAGES.items():
-            self.interface_language.addItem(name, language)
-        self.interface_language.setCurrentIndex(self.interface_language.findData(config.interface_language))
         self.server_label = QLabel()
-        self.game_language_label = QLabel()
-        self.interface_language_label = QLabel()
         self.update_prices = QPushButton()
         self.update_prices.setProperty("role", "primary")  # the window's main action, in amber or ebony
         self.stop = QPushButton()
@@ -264,11 +263,12 @@ class RankingWindow(QMainWindow):
         # The menu bar: settings, apart from the choices made at every use
         self.settings_menu = self.menuBar().addMenu("")
         self.thresholds_action = QAction(self)
-        self.thresholds_action.setShortcut(QKeySequence.StandardKey.Preferences)
         self.blacklist_action = QAction(self)
+        self.notifications_action = QAction(self)
         self.recipes_action = QAction(self)
         self.settings_menu.addAction(self.thresholds_action)
         self.settings_menu.addAction(self.blacklist_action)
+        self.settings_menu.addAction(self.notifications_action)
         self.settings_menu.addSeparator()
         self.settings_menu.addAction(self.recipes_action)
         # How the window looks: light (Ivory), dark (Ebony), or as the system is
@@ -286,6 +286,11 @@ class RankingWindow(QMainWindow):
         self.preferences_action = QAction(self)
         # Stays in View on macOS too, which would else move it for its name
         self.preferences_action.setMenuRole(QAction.MenuRole.NoRole)
+        # The system's own key for preferences, where it has one (Cmd+, on macOS), and Ctrl+, too:
+        # Linux and Windows have none
+        keys = QKeySequence.keyBindings(QKeySequence.StandardKey.Preferences)
+        comma = QKeySequence("Ctrl+,")  # Qt's Ctrl is Cmd on macOS
+        self.preferences_action.setShortcuts(keys if comma in keys else [*keys, comma])
         self.view_menu.addSeparator()
         self.view_menu.addAction(self.preferences_action)
 
@@ -295,12 +300,6 @@ class RankingWindow(QMainWindow):
         self.server_label.setText(_("Server"))
         self.add_server_button.setToolTip(_("Add server"))
         self.remove_server_button.setToolTip(_("Remove the chosen server from the list; its prices are not deleted"))
-        self.game_language_label.setText(_("Game language"))
-        self.game_language.setToolTip(
-            _("The language you play in: the item names are downloaded in it. The prices are kept")
-        )
-        self.interface_language_label.setText(_("Program language"))
-        self.interface_language.setToolTip(_("The language of the program's texts; the game's does not change"))
         self.update_prices.setText(_("Update prices…"))
         self._explain_update()
         self.stop.setText(_("Stop"))
@@ -316,17 +315,18 @@ class RankingWindow(QMainWindow):
         self.settings_menu.setTitle(_("&Settings"))
         self.thresholds_action.setText(_("Freshness thresholds…"))
         self.blacklist_action.setText(_("Blacklist…"))
+        self.notifications_action.setText(_("Notifications…"))
         self.view_menu.setTitle(_("&View"))
         self.theme_menu.setTitle(_("Theme"))
         for choice, action in self.theme_actions.items():
-            action.setText(self._theme_label(choice))
+            action.setText(theme_label(choice))
         self.preferences_action.setText(_("Preferences…"))
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
 
     def _lay_out(self) -> None:
-        """Place the widgets: the band with the server and the languages on top, a tab for each
+        """Place the widgets: the band with the server on top, a tab for each
         kind of item, then the update buttons and the log, folded away."""
         self.header = HeaderBand(
             (
@@ -334,12 +334,6 @@ class RankingWindow(QMainWindow):
                 self.server,
                 self.add_server_button,
                 self.remove_server_button,
-                18,
-                self.game_language_label,
-                self.game_language,
-                18,
-                self.interface_language_label,
-                self.interface_language,
             )
         )
 
@@ -381,10 +375,9 @@ class RankingWindow(QMainWindow):
         self.tabs.currentChanged.connect(self._tab_shown)
         self.stop.clicked.connect(self.stop_update)
         self.reading.toggled.connect(self.switch_reading)
-        self.game_language.activated.connect(self.choose_game_language)  # chosen by the player only
-        self.interface_language.activated.connect(self.choose_interface_language)
         self.thresholds_action.triggered.connect(lambda: self.open_settings(THRESHOLDS_TAB))
         self.blacklist_action.triggered.connect(lambda: self.open_settings(BLACKLIST_TAB))
+        self.notifications_action.triggered.connect(lambda: self.open_settings(NOTIFICATIONS_TAB))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
@@ -400,8 +393,6 @@ class RankingWindow(QMainWindow):
             self.remove_server_button,
             self.update_prices,
             self.reading,
-            self.game_language,
-            self.interface_language,
             *(widget for page in self.pages.values() for widget in page.locked_widgets()),
         )
 
@@ -528,11 +519,10 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(text)
         self._start(self._download_recipes)
 
-    def choose_game_language(self) -> None:
-        """Game language: another language is saved for the
+    def choose_game_language(self, language: str) -> None:
+        """Preferences' Game language: another language is saved for the
         next runs (state.yaml) and its names shown. Nothing is downloaded: every language's names
         came with the last download. Prices are kept, by item id."""
-        language = self.game_language.currentData()
         if language == self._config.game_language:
             return
         chosen = LANGUAGES[language]
@@ -551,19 +541,16 @@ class RankingWindow(QMainWindow):
                     "The names in {0} have not been downloaded yet: they come with the next recipe update, when "
                     "starting with internet. The language stays {1}."
                 ).format(chosen, LANGUAGES[self._config.game_language])
-        # The language saved, or the last one when it could not be
-        self.game_language.setCurrentIndex(self.game_language.findData(self._config.game_language))
         self.log.appendPlainText(text)
         if changed:
             self.load_data()
         if not self._load_error:  # else the status bar keeps why the files could not be read
             self.statusBar().showMessage(text.splitlines()[0])
 
-    def choose_interface_language(self) -> None:
-        """Program language: every text of the window in the
+    def choose_interface_language(self, language: str) -> None:
+        """Preferences' Program language: every text of the window in the
         language chosen, at once, saved for the next runs (state.yaml). The game's language does not
         change; what the log already says stays as it was written."""
-        language = self.interface_language.currentData()
         if language == self._config.interface_language:
             return
         self._config.interface_language = language
@@ -579,12 +566,6 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
     # ---- how the window looks
-    @staticmethod
-    def _theme_label(choice: str) -> str:
-        """A theme's name in the View menu."""
-        labels = {"system": _("Same as the system"), "light": _("Light"), "dark": _("Dark")}
-        return labels[choice]
-
     def choose_theme(self, choice: str) -> None:
         """View > Theme: the window light (Ivory), dark (Ebony) or as the system is, at once,
         saved for the next runs (state.yaml)."""
@@ -592,20 +573,21 @@ class RankingWindow(QMainWindow):
         if choice == self._config.theme:
             return
         self._config.theme = choice
+        self._shown_theme = choice
         self.dress()
         try:
             save_state(self._config)
         except DataFileError as error:
             self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
             return
-        self.statusBar().showMessage(_("Theme: {theme}.").format(theme=self._theme_label(choice)))
+        self.statusBar().showMessage(_("Theme: {theme}.").format(theme=theme_label(choice)))
 
     def dress(self) -> None:
         """Dress the application in the theme and text size chosen; the tables' colours and
         fonts are set again."""
         app = QApplication.instance()
         if isinstance(app, QApplication):
-            theme.apply(app, self._config.theme, self._config.font_size)
+            theme.apply(app, self._shown_theme, self._config.font_size)
         self.header.set_fonts()
         for page in self.pages.values():
             page.set_fonts()
@@ -613,12 +595,27 @@ class RankingWindow(QMainWindow):
         self.header.update()
         self.reading.update()
 
+    def preview_theme(self, choice: str) -> None:
+        """Dress the window in ``choice`` without saving it, as Preferences' theme box is changed."""
+        if choice != self._shown_theme:
+            self._shown_theme = choice
+            self.dress()
+
     def open_preferences(self) -> None:
-        """View > Preferences: the text's size, at once once saved, and kept for the next runs
-        (state.yaml)."""
-        dialog = PreferencesDialog(self._config.font_size, parent=self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.choose_font_size(dialog.font_size)
+        """View > Preferences: the theme, shown as it is chosen and put back on Cancel; the text's
+        size and the two languages, at once once saved. All kept for the next runs (state.yaml)."""
+        config = self._config
+        dialog = PreferencesDialog(
+            config.theme, config.font_size, config.interface_language, config.game_language, parent=self
+        )
+        dialog.theme_previewed.connect(self.preview_theme)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            self.preview_theme(config.theme)
+            return
+        self.choose_theme(dialog.theme)
+        self.choose_font_size(dialog.font_size)
+        self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
+        self.choose_game_language(dialog.game_language)
 
     def choose_font_size(self, font_size: int) -> None:
         """The window's text at ``font_size`` percent, saved for the next runs (state.yaml)."""
@@ -636,8 +633,8 @@ class RankingWindow(QMainWindow):
 
     def _system_scheme_changed(self) -> None:
         """The desktop turned light or dark: the window follows when its theme is the system's."""
-        wanted = theme.chosen_palette(self._config.theme, theme.system_is_dark())
-        if self._config.theme == "system" and wanted is not theme.current():
+        wanted = theme.chosen_palette(self._shown_theme, theme.system_is_dark())
+        if self._shown_theme == "system" and wanted is not theme.current():
             self.dress()
 
     def _fold_log(self, shown: bool) -> None:
@@ -754,16 +751,17 @@ class RankingWindow(QMainWindow):
             self.close()
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """Settings: the freshness thresholds and the game language's blacklist, saved
-        together when the dialog is accepted; nothing changes when it is cancelled."""
+        """Settings: the freshness thresholds, the game language's blacklist and where notifications
+        go, saved together when the dialog is accepted; nothing changes when it is cancelled."""
         chosen = self.ask_settings(tab)
         if chosen is None:
             return
-        thresholds, blacklist = chosen
-        if thresholds == self._config.thresholds and blacklist == self._config.blacklist:
+        thresholds, blacklist, notifications = chosen
+        config = self._config
+        if (thresholds, blacklist, notifications) == (config.thresholds, config.blacklist, config.window_notifications):
             return
         try:
-            change_settings(self._config, thresholds, blacklist)
+            change_settings(config, thresholds, blacklist, notifications)
         except SettingRefused as refused:
             self.statusBar().showMessage(str(refused))
             return
@@ -773,16 +771,17 @@ class RankingWindow(QMainWindow):
         self._show_recipes_wait()
         self.statusBar().showMessage(_("Settings saved."))
 
-    def ask_settings(self, tab: int) -> tuple[Thresholds, Blacklists] | None:
-        """The settings dialog, opened on ``tab``: the thresholds and the blacklist chosen, or None when cancelled."""
+    def ask_settings(self, tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None] | None:
+        """The settings dialog, opened on ``tab``: the thresholds, the blacklist and the notifications
+        chosen, or None when cancelled."""
         try:
             catalogue = GameItems.load(self._config.game_language)
         except DataFileError:
             catalogue = GameItems({})  # no name can be added: the log already says why the files were not read
-        dialog = SettingsDialog(self._config, catalogue, tab=tab, parent=self)
+        dialog = SettingsDialog(self._config, catalogue, tab=tab, start=self._start, parent=self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
-        return dialog.thresholds, dialog.blacklist
+        return dialog.thresholds, dialog.blacklist, dialog.notifications
 
     def show_prices(self) -> None:
         """Show every tab's ranking again: prices were read, saved or typed."""
@@ -1120,7 +1119,13 @@ class RankingWindow(QMainWindow):
         the update can be stopped."""
         for widget in self._locked:
             widget.setEnabled(not locked)
-        for action in (self.thresholds_action, self.blacklist_action):
+        # Preferences too: the game's language cannot change while the prices are written
+        for action in (
+            self.thresholds_action,
+            self.blacklist_action,
+            self.notifications_action,
+            self.preferences_action,
+        ):
             action.setEnabled(not locked)
         if locked:
             self.recipes_action.setEnabled(False)
@@ -1158,11 +1163,34 @@ class RankingWindow(QMainWindow):
             event.ignore()
             return
         if self.running is None:
+            self._remember_layout()
             event.accept()
             return
         self._close_when_done = True
         self.stop_update()
         event.ignore()
+
+    # ---- what the window remembers for the next run
+    def _restore_layout(self) -> None:
+        """The size, place and tab choices of the last run (state.yaml), where there are any."""
+        if self._config.window_geometry:
+            self.restoreGeometry(QByteArray.fromBase64(self._config.window_geometry.encode("ascii")))
+        for kind, page in self.pages.items():
+            if kind in self._config.tabs:
+                page.restore(self._config.tabs[kind])
+
+    def _remember_layout(self) -> None:
+        """Save them as the window closes. A file that cannot be written is logged: it does not keep
+        the window open."""
+        geometry = bytes(self.saveGeometry().toBase64().data()).decode("ascii")
+        tabs = {kind: page.choices() for kind, page in self.pages.items()}
+        if (geometry, tabs) == (self._config.window_geometry, self._config.tabs):
+            return
+        self._config.window_geometry, self._config.tabs = geometry, tabs
+        try:
+            save_state(self._config)
+        except DataFileError as error:
+            logger.warning(_("The window's size and choices were not saved for next time: %s"), error)
 
     # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
     def confirm_update(self, text: str) -> bool:

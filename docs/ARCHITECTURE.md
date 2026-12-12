@@ -104,7 +104,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
-| `settings.py` | The thresholds and the game language's blacklist the player sets: `change_settings` (both at once), `blacklisted_name` (the name as the catalogue writes it), `default_blacklist`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
+| `settings.py` | The thresholds, the game language's blacklist and the notifications the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`, `blacklisted_name` (the name as the catalogue writes it), `default_blacklist`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices to reuse (None: every price is read again). It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The three price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`), `update_items` and `update_resources` (reread the items chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
@@ -114,15 +114,15 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; the font size, `open_preferences`), the choices on the header band, the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open and `scripts/restore_data.py` does not change the data under it |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
-| `settings_dialog.py` | `SettingsDialog`: the thresholds and the game language's blacklist, saved together with Save |
-| `preferences_dialog.py` | `PreferencesDialog`: the font size, saved with Save |
+| `settings_dialog.py` | `SettingsDialog`: the thresholds, the game language's blacklist and the notifications (with a test one), saved together with Save |
+| `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast |
-| `header_band.py` | `HeaderBand`: the ebony band on top, with the program's name, the server and the languages, and faint dragon scales drawn across it |
+| `header_band.py` | `HeaderBand`: the ebony band on top, with the program's name and the server, and faint dragon scales drawn across it |
 | `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |
 | `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |
@@ -191,8 +191,8 @@ All paths go through `models/path_utils.py`, relative to a *data root*. Run from
 | `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds, blacklists | Yes |
-| `config/local.yaml` | The player's ntfy topic for notifications | No |
-| `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages; and the player's servers, thresholds and blacklists (a game language's at a time) once they changed `config.yaml`'s | No |
+| `config/local.yaml` | Optional: an ntfy topic written by hand, which wins over the window's | No |
+| `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages, the theme and font size; the ntfy topic set in Settings; the window's size and place and each tab's profession, sort and level range (`TabChoices`); and the player's servers, thresholds and blacklists (a game language's at a time) once they changed `config.yaml`'s | No |
 
 A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups and `scripts/restore_data.py` puts one back, after checking all of it and backing up the current data.
 

@@ -49,3 +49,9 @@ def crafted_inputs(valuation: Valuation) -> str:
         return ""
     names = ", ".join(bracketed(name) for name in valuation.crafted_ingredients)
     return _("Crafting, not buying: {ingredients}").format(ingredients=names)
+
+
+def theme_label(choice: str) -> str:
+    """A theme's name, as the View menu and Preferences show it (``config.THEMES``)."""
+    labels = {"system": _("Same as the system"), "light": _("Light"), "dark": _("Dark")}
+    return labels[choice]

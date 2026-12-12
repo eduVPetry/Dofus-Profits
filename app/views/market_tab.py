@@ -7,7 +7,8 @@ The Resources tab also lists the ingredients nobody crafts, with their buy price
 craftable is ticked.
 
 The window loads the data and runs the updates; the tab holds the choices and says, through
-``changed``, when the ranking must be shown again.
+``changed``, when the ranking must be shown again. ``choices`` and ``restore`` give and take what
+the window remembers for the next run.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..models.config import LEVEL_MAX, LEVEL_MIN, TabChoices
 from ..models.i18n import _
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
@@ -36,7 +38,6 @@ from . import theme
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .theme import set_tone
 
-MIN_LEVEL, MAX_LEVEL = 1, 200
 RESOURCES = "resources"  # the kind whose tab also lists the ingredients bought
 
 
@@ -75,10 +76,11 @@ class MarketTab(QWidget):
         self._turned = False  # chosen twice (a header or the box): the ranked items worst on top
         self._last_chosen = -1  # the box's entry chosen last, to know when it is chosen again
         self._box_labels: list[str] = []
+        self._preferred: str | None = None  # the profession the player chose, offered or not for now
         self.sort.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        self.first_level = _level_box(MIN_LEVEL)
-        self.last_level = _level_box(MAX_LEVEL)
-        self.user_level = _level_box(MAX_LEVEL)
+        self.first_level = _level_box(LEVEL_MIN)
+        self.last_level = _level_box(LEVEL_MAX)
+        self.user_level = _level_box(LEVEL_MAX)
         self.profession_label = QLabel()
         self.sort_label = QLabel()
         self.levels_label = QLabel()
@@ -221,7 +223,10 @@ class MarketTab(QWidget):
         ``every``. The profession chosen stays chosen when it is still offered; else the first is."""
         chosen = self.profession.currentData()
         offered = [*professions, *([ALL_PROFESSIONS] if every else [])]
-        if offered == [self.profession.itemData(i) for i in range(self.profession.count())]:
+        if self._preferred in offered:
+            chosen = self._preferred
+        unchanged = chosen == self.profession.currentData()
+        if unchanged and offered == [self.profession.itemData(i) for i in range(self.profession.count())]:
             return
         self.profession.blockSignals(True)  # the window gives the data once the box is filled
         self.profession.clear()
@@ -242,8 +247,42 @@ class MarketTab(QWidget):
 
     def _profession_chosen(self) -> None:
         """Another profession: the XP sorts follow, and the window gives the tab its data."""
+        self._preferred = self.profession.currentData()
         self.offer_xp_sorts()
         self.profession_changed.emit()
+
+    # ---- what is remembered for the next run
+    def choices(self) -> TabChoices:
+        """The profession, sort and levels chosen. A profession not offered for now is kept."""
+        return TabChoices(
+            profession=self._preferred or self.profession.currentData(),
+            sort=self.chosen_sort().id,
+            turned=self._turned,
+            first_level=self.first_level.value(),
+            last_level=self.last_level.value(),
+            user_level=self.user_level.value(),
+        )
+
+    def restore(self, choices: TabChoices) -> None:
+        """Put back what ``choices`` gave. Called before the professions are offered: the profession
+        is chosen once it is."""
+        self._preferred = choices.profession
+        for box, level in (
+            (self.first_level, choices.first_level),
+            (self.last_level, choices.last_level),
+            (self.user_level, choices.user_level),
+        ):
+            box.setValue(level)
+        columns = {sort: column for column, sort in SORT_COLUMNS.items()}
+        self.sort.blockSignals(True)
+        if choices.sort in columns:
+            self._column = columns[choices.sort]
+            self.sort.setCurrentIndex(-1)
+        else:
+            self.sort.setCurrentIndex(self.sort.findData(choices.sort))
+        self.sort.blockSignals(False)
+        self._last_chosen = self.sort.currentIndex()  # chosen again, it turns around
+        self._turned = choices.turned
 
     # ---- the sort
     def chosen_sort(self) -> Sort:
@@ -342,7 +381,7 @@ class MarketTab(QWidget):
         of the player's level. None when the range is backwards."""
         if self.chosen_sort().uses_xp:
             user = self.user_level.value()
-            return max(MIN_LEVEL, user - XP_LEVEL_WINDOW), user
+            return max(LEVEL_MIN, user - XP_LEVEL_WINDOW), user
         return self.chosen_levels()
 
     def lists_bought(self) -> bool:
@@ -353,6 +392,6 @@ class MarketTab(QWidget):
 def _level_box(value: int) -> QSpinBox:
     """A level field limited to the game's levels."""
     box = QSpinBox()
-    box.setRange(MIN_LEVEL, MAX_LEVEL)
+    box.setRange(LEVEL_MIN, LEVEL_MAX)
     box.setValue(value)
     return box

@@ -8,7 +8,7 @@
 
 Prices are typed by hand or, if you turn it on, read from the game's market by automation (mouse, keyboard and OCR). Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
-The program speaks English, Portuguese, French, Spanish and German (**Program language**, below; the translations are new, and corrections are welcome). The game may be played in any of the five languages (**Game language**). This README quotes the program's labels and messages as they appear in English.
+The program speaks English, Portuguese, French, Spanish and German (**Program language**, in **View > Preferences**; the translations are new, and corrections are welcome). The game may be played in any of the five languages (**Game language**). This README quotes the program's labels and messages as they appear in English.
 
 > A tool for personal use. Automating the game may break *Dofus*'s terms of use; use it at your own risk.
 
@@ -67,13 +67,15 @@ uv run python scripts/install_desktop_entry.py --remove   # takes it out
 
 The entry starts the window with the Python that ran the script, from the repository's folder, so run it again after moving the repository or making the environment again.
 
-The server (with **+** and **−** to add a server or remove the one chosen), **Game language** and **Program language** are at the top; below are three tabs, one for each kind of item: **Equipment**, **Consumables** and **Resources**. Every item is on one of them, by the market that sells it (runes count as resources, soul stones as consumables). Each tab chooses its own profession, sort and level range, and its **Profession** list offers only the professions that have items of that kind, with **All professions** when there are several. All of them show item and resource names in brackets, `[Caracape]`.
+The server (with **+** and **−** to add a server or remove the one chosen) is at the top; below are three tabs, one for each kind of item: **Equipment**, **Consumables** and **Resources**. Every item is on one of them, by the market that sells it (runes count as resources, soul stones as consumables). Each tab chooses its own profession, sort and level range, and its **Profession** list offers only the professions that have items of that kind, with **All professions** when there are several. All of them show item and resource names in brackets, `[Caracape]`.
 
 - **Server:** **+** asks for a new server's name: letters and digits, with a space or hyphen between words. **−** takes the chosen server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time.
-- **Game language:** the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*).
-- **Program language:** the language of the program's own texts, apart from the game's. It is English until you choose another; every text of the window changes at once, and the choice is saved for next time.
+- **Game language** (in **View > Preferences**): the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*).
+- **Program language** (in **View > Preferences**): the language of the program's own texts, apart from the game's. It is English until you choose another; every text of the window changes when you click **Save**, and the choice is saved for next time.
 
-Each tab ranks its kind of item. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Sell price, Craft cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit/XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups.
+The window remembers its size and place, and each tab's profession, sort and level range, for next time. (On Wayland, the desktop chooses where the window opens.)
+
+Each tab ranks its kind of item. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Sell price, Craft cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit/XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The first time, the window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups.
 
 **Resources** ranks the resources the professions craft (planks, alloys, keys, oils…) and, in a group of their own, lists the **ingredients nobody crafts** with their buy prices: those of the chosen profession's recipes, or, with **All professions**, every resource of the server. Its **Price** column holds the sell price of what is crafted and the buy price of what is bought. The ingredients follow the **Item**, **Level** and **Price** columns (from A, from the highest level, from the dearest; another click reverses the order), and are listed from A under the other sorts. Alphabetical order ignores case, accents and punctuation, like the search. Ingredients with an unknown level or price are always last. **Show only craftable** hides the ingredients.
 
@@ -104,9 +106,9 @@ When the dialog closes, the ranking and the resources update.
 
 At start, the window updates the recipes from the API (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
 
-The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) and **Blacklist…** (the names of the game's language whose price is always typed: see [Blacklist](#-blacklist)) open one dialog (as the field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s values back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
+The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) **Blacklist…** (the names of the game's language whose price is always typed: see [Blacklist](#-blacklist)) and **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) open one dialog (as the name field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s thresholds and blacklist back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
 
-The menu bar's **View**: **Theme** (light, dark or as the system is) and **Preferences…**, where **Font size** sets the size of the window's text, from 80% to 160% (**Restore defaults** puts 100% back; nothing changes before **Save**). Both are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen.
+The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen. Preferences is locked while prices are updated.
 
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
@@ -185,8 +187,8 @@ The files are in `config/`:
 | File | Contents | Tracked in Git |
 |---|---|---|
 | `config.yaml` | Servers (the list you start with), professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
-| `local.yaml` | Your personal settings: the ntfy topic for notifications | No (`.gitignore`) |
-| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
+| `local.yaml` | Optional: an ntfy topic for notifications, which wins over the one set in the window | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, the theme and font size, the ntfy topic set in the window, the window's size and place, each tab's choices, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
@@ -194,11 +196,11 @@ The configuration is checked at start. If there is a problem, the program shows 
 
 A price update (**Update prices…**) can notify your phone when it has read more than 20 prices in one market, so you can leave the program reading. Notifications go through [ntfy](https://ntfy.sh), which needs no account and no password:
 
-1. Install the ntfy app on your phone (Android or iOS; see [ntfy.sh](https://ntfy.sh)) and subscribe to a topic whose name nobody could guess: anyone who knows it can read your notifications. To make one up:
-   ```bash
-   python -c "import secrets; print('dofus-profits-' + secrets.token_hex(8))"
-   ```
-2. Copy `config/local.example.yaml` to `config/local.yaml` and set `topic` to that name. To use your own ntfy server instead of `ntfy.sh`, also set `server` (it must start with `https://`).
+1. Install the ntfy app on your phone (Android or iOS; see [ntfy.sh](https://ntfy.sh)).
+2. In the window, open **Settings > Notifications…** and click **Generate topic**, which makes up a name nobody could guess: anyone who knows it can read your notifications. To use your own ntfy server instead of `ntfy.sh`, also fill in **Server** (it must start with `https://`).
+3. Subscribe to that topic in the app, click **Send test notification** to check that it arrives, then **Save**.
+
+The topic is saved in `config/state.yaml`. It may also be written in `config/local.yaml` (copy `config/local.example.yaml`); a topic there wins over the window's, which then only shows it.
 
 Each notification says how many prices were read, kept, not read and suspicious, then whether the program is waiting for you: to type the prices it could not read, or to open the next market in the game. Those that wait for you make the phone alert you. When the update is over, it names the most profitable items instead:
 
@@ -213,7 +215,7 @@ Most profitable:
 
 **A reading that stops while you may be away is notified too**, in every update. That happens when the game loses the focus (another window came to the front) or an error stops it; the notification names the market, says how many prices were saved before the stop, and alerts the phone. The error's own text stays on the computer. A stop of your own (F8, the mouse corner, **Stop**) sends nothing; clicking another window yourself does, since the program cannot tell it from a window that took the focus.
 
-Without `local.yaml`, nothing is sent. Notifications pass through the ntfy server. A failure to send is shown as a warning and does not stop the program.
+Without a topic, nothing is sent. Notifications pass through the ntfy server. A failure to send is shown as a warning and does not stop the program.
 
 ### Where the data is kept
 
@@ -271,7 +273,7 @@ Every file of the backup is checked before anything is changed, and your current
 | "not found (item opened: …)" | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
 | "the item is not for sale at the moment" or "no offer in any lot" | Nobody is selling the item now. Type a reference price, or read it again later with **Reread selected prices** |
 | A price read wrong, or "not found" with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |
-| No notification arrives | `config/local.yaml` is missing, or its `topic` differs from the one you subscribed to in the app. A notification that could not be sent is said in the window's log |
+| No notification arrives | No topic is set in **Settings > Notifications…** (or `config/local.yaml`), or it differs from the one you subscribed to in the app; **Send test notification** checks it. A notification that could not be sent is said in the window's log |
 | "An unexpected error happened" | An error the program does not know, probably a bug. Report it with the text under the message's details button, taking out anything private, such as your user name in a folder |
 
 ## ✅ Manual test (before using a new version)
@@ -362,8 +364,8 @@ Dofus-Profits/
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
 │       ├── ranking_table.py # The window's ranking table
 │       ├── price_dialogs.py # Dialogs for typing prices
-│       ├── settings_dialog.py # The window's settings: thresholds and blacklist
-│       ├── preferences_dialog.py # The window's preferences: the font size
+│       ├── settings_dialog.py # The window's settings: thresholds, blacklist, notifications
+│       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── colors.py        # The window's colours
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
