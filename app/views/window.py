@@ -24,7 +24,8 @@ from the game automatically says. An ingredient nobody crafts
 has only its buy price read. Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
-The menu bar's Settings opens the freshness thresholds and the game language's blacklist
+The menu bar's View chooses how the window looks: light (Ivory), dark (Ebony) or as the system
+is (``theme.py``), saved for the next runs. Its Settings opens the freshness thresholds and the game language's blacklist
 (``SettingsDialog``), and asks for a recipe update now; a
 request is refused while the last download is recent (``recipes_update_wait``).
 
@@ -49,11 +50,10 @@ import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
-from PySide6.QtGui import QAction, QCloseEvent, QIcon, QKeySequence
+from PySide6.QtCore import QLibraryInfo, QLocale, Qt, QTranslator
+from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QDialog,
     QHBoxLayout,
@@ -98,7 +98,15 @@ from ..controllers.window_update import (
     View,
     desktop_backend,
 )
-from ..models.config import Blacklists, Config, Thresholds, load_config, save_state, saved_interface_language
+from ..models.config import (
+    THEMES,
+    Blacklists,
+    Config,
+    Thresholds,
+    load_config,
+    save_state,
+    saved_interface_language,
+)
 from ..models.dofus_types import KIND_MARKETS, ItemId, market_label
 from ..models.game_items import GameItems
 from ..models.i18n import _, set_language
@@ -113,10 +121,13 @@ from ..services.desktop_entry import APP_ID
 from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
+from . import theme
 from .error_reports import ErrorReports, tell_startup_error
+from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .settings_dialog import BLACKLIST_TAB, THRESHOLDS_TAB, SettingsDialog
+from .switch import Switch
 from .update_log import UpdateLog
 from .window_lock import lock_single_window, window_lock_path
 
@@ -230,15 +241,21 @@ class RankingWindow(QMainWindow):
         self.game_language_label = QLabel()
         self.interface_language_label = QLabel()
         self.update_prices = QPushButton()
+        self.update_prices.setProperty("role", "primary")  # the window's main action, in amber or ebony
         self.stop = QPushButton()
         self.stop.setEnabled(False)
-        self.reading = QCheckBox()
+        self.reading = Switch()  # the one choice that sends clicks and keys to the game
         self.reading.setChecked(config.automation)
         self.progress = QProgressBar()
         self.progress.hide()
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         self.log.setMaximumHeight(140)
+        self.log.hide()  # folded away until something is written in it (``_reveal_log``)
+        self.log_toggle = QToolButton()
+        self.log_toggle.setCheckable(True)
+        self.log_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.log_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         # A tab for each kind of item, in the order the markets are visited
         self.pages = {kind: MarketTab(kind) for kind in KIND_MARKETS}
         self.tabs = QTabWidget()
@@ -252,6 +269,18 @@ class RankingWindow(QMainWindow):
         self.settings_menu.addAction(self.blacklist_action)
         self.settings_menu.addSeparator()
         self.settings_menu.addAction(self.recipes_action)
+        # How the window looks: light (Ivory), dark (Ebony), or as the system is
+        self.view_menu = self.menuBar().addMenu("")
+        self.theme_menu = self.view_menu.addMenu("")
+        self.theme_actions: dict[str, QAction] = {}
+        themes = QActionGroup(self)  # one chosen at a time
+        for choice in THEMES:
+            action = QAction(self)
+            action.setCheckable(True)
+            action.setChecked(choice == config.theme)
+            themes.addAction(action)
+            self.theme_menu.addAction(action)
+            self.theme_actions[choice] = action
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -272,29 +301,39 @@ class RankingWindow(QMainWindow):
         self._explain_reading()
         self.progress.setFormat(_("%v of %m"))
         self.log.setPlaceholderText(_("The progress of price updates shows here."))
+        self.log_toggle.setText(_("Log"))
+        self.log_toggle.setToolTip(_("Shows or hides the progress of price updates and the errors"))
         titles = {"equipment": _("Equipment"), "consumables": _("Consumables"), RESOURCES: _("Resources")}
         for index, kind in enumerate(self.pages):
             self.tabs.setTabText(index, titles[kind])
         self.settings_menu.setTitle(_("&Settings"))
         self.thresholds_action.setText(_("Freshness thresholds…"))
         self.blacklist_action.setText(_("Blacklist…"))
+        self.view_menu.setTitle(_("&View"))
+        self.theme_menu.setTitle(_("Theme"))
+        for choice, action in self.theme_actions.items():
+            action.setText(self._theme_label(choice))
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
 
     def _lay_out(self) -> None:
-        """Place the widgets: the server on top, a tab for each kind of item, then the update
-        buttons and the log."""
-        top = QHBoxLayout()
-        top.addWidget(self.server_label)
-        top.addWidget(self.server)
-        top.addWidget(self.add_server_button)
-        top.addWidget(self.remove_server_button)
-        top.addWidget(self.game_language_label)
-        top.addWidget(self.game_language)
-        top.addWidget(self.interface_language_label)
-        top.addWidget(self.interface_language)
-        top.addStretch()
+        """Place the widgets: the band with the server and the languages on top, a tab for each
+        kind of item, then the update buttons and the log, folded away."""
+        self.header = HeaderBand(
+            (
+                self.server_label,
+                self.server,
+                self.add_server_button,
+                self.remove_server_button,
+                18,
+                self.game_language_label,
+                self.game_language,
+                18,
+                self.interface_language_label,
+                self.interface_language,
+            )
+        )
 
         for page in self.pages.values():
             self.tabs.addTab(page, "")
@@ -303,14 +342,21 @@ class RankingWindow(QMainWindow):
         updates.addWidget(self.update_prices)
         updates.addWidget(self.stop)
         updates.addWidget(self.reading)
+        updates.addSpacing(10)
         updates.addWidget(self.progress, 1)
         updates.addStretch()  # the buttons keep their size while the bar is hidden
+        updates.addWidget(self.log_toggle)
 
+        body = QVBoxLayout()
+        body.setContentsMargins(14, 10, 14, 8)
+        body.addWidget(self.tabs)
+        body.addLayout(updates)
+        body.addWidget(self.log)
         layout = QVBoxLayout()
-        layout.addLayout(top)
-        layout.addWidget(self.tabs)
-        layout.addLayout(updates)
-        layout.addWidget(self.log)
+        layout.setContentsMargins(0, 0, 0, 0)  # the band runs from edge to edge
+        layout.setSpacing(0)
+        layout.addWidget(self.header)
+        layout.addLayout(body)
         central = QWidget()
         central.setLayout(layout)
         self.setCentralWidget(central)
@@ -333,6 +379,11 @@ class RankingWindow(QMainWindow):
         self.blacklist_action.triggered.connect(lambda: self.open_settings(BLACKLIST_TAB))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
+        for choice, action in self.theme_actions.items():
+            action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
+        QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
+        self.log_toggle.toggled.connect(self._fold_log)
+        self.log.textChanged.connect(self._reveal_log)
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
             self.server,
@@ -517,6 +568,53 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
             return
         self.statusBar().showMessage(_("Program language: {language}.").format(language=LANGUAGES[language]))
+
+    # ---- how the window looks
+    @staticmethod
+    def _theme_label(choice: str) -> str:
+        """A theme's name in the View menu."""
+        labels = {"system": _("Same as the system"), "light": _("Light"), "dark": _("Dark")}
+        return labels[choice]
+
+    def choose_theme(self, choice: str) -> None:
+        """View > Theme: the window light (Ivory), dark (Ebony) or as the system is, at once,
+        saved for the next runs (state.yaml)."""
+        self.theme_actions[choice].setChecked(True)
+        if choice == self._config.theme:
+            return
+        self._config.theme = choice
+        self.dress()
+        try:
+            save_state(self._config)
+        except DataFileError as error:
+            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
+            return
+        self.statusBar().showMessage(_("Theme: {theme}.").format(theme=self._theme_label(choice)))
+
+    def dress(self) -> None:
+        """Dress the application in the theme chosen; the tables' colours are set again."""
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            theme.apply(app, self._config.theme)
+        self.show_prices()  # the profit column's colours are the rows' own
+        self.header.update()
+        self.reading.update()
+
+    def _system_scheme_changed(self) -> None:
+        """The desktop turned light or dark: the window follows when its theme is the system's."""
+        wanted = theme.chosen_palette(self._config.theme, theme.system_is_dark())
+        if self._config.theme == "system" and wanted is not theme.current():
+            self.dress()
+
+    def _fold_log(self, shown: bool) -> None:
+        """Show or fold away the log, the toggle's arrow pointing as it is."""
+        self.log.setVisible(shown)
+        self.log_toggle.setArrowType(Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow)
+
+    def _reveal_log(self) -> None:
+        """Something was written in the log: show it, so a step or an error is never missed."""
+        if self.log.toPlainText():
+            self.log_toggle.setChecked(True)
 
     def choose_new_server(self) -> None:
         """Add a server: a name asked until one can be added, or none is given;
@@ -1103,6 +1201,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
     app = QApplication(sys.argv)
     app.setWindowIcon(program_icon())  # every window and dialog, as the application's own
+    theme.load_fonts(app)
     try:
         language = saved_interface_language()  # first, so that even a problem with the files is told in it
         set_language(language)
@@ -1111,7 +1210,9 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         if lock is None:
             QMessageBox.information(None, "Dofus Profits", _("Dofus Profits is already open."))
             return 1
-        window = RankingWindow(load_config())
+        config = load_config()
+        theme.apply(app, config.theme)  # before the window shows, so it opens dressed
+        window = RankingWindow(config)
         window.show()
     except DataFileError as error:
         QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, _("The window was not opened")))

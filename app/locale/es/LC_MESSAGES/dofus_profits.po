@@ -32,6 +32,10 @@ msgstr "%v de %m"
 msgid "&Settings"
 msgstr "&Ajustes"
 
+#: app/views/window.py
+msgid "&View"
+msgstr "&Ver"
+
 #: app/models/config.py
 msgid "'automation' must be true (read the prices from the game) or false (type them)"
 msgstr "'automation' debe ser true (leer los precios del juego) o false (escribirlos)"
@@ -76,6 +80,11 @@ msgstr "'notifications.topic' debe ser el nombre de un tema de ntfy: letras, nú
 #: app/models/config.py
 msgid "'servers' must be a non-empty list of different server names"
 msgstr "'servers' debe ser una lista no vacía de nombres de servidor distintos"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'theme' must be one of: {themes}"
+msgstr "'theme' debe ser uno de estos: {themes}"
 
 #: app/models/config.py
 #, python-brace-format
@@ -301,6 +310,10 @@ msgstr "Coste de fabricación/XP"
 msgid "Crafting, not buying: {ingredients}"
 msgstr "Fabricado, no comprado: {ingredients}"
 
+#: app/views/window.py
+msgid "Dark"
+msgstr "Oscuro"
+
 #: scripts/restore_data.py
 #, python-brace-format
 msgid "Data not restored: {error}"
@@ -473,6 +486,14 @@ msgstr "Nivel"
 #: app/views/market_tab.py
 msgid "Levels"
 msgstr "Niveles"
+
+#: app/views/window.py
+msgid "Light"
+msgstr "Claro"
+
+#: app/views/window.py
+msgid "Log"
+msgstr "Registro"
 
 #: app/views/ranking_table.py
 msgid "Missing"
@@ -687,6 +708,10 @@ msgstr "Restablecer valores predeterminados"
 msgid "Return on investment (ROI)"
 msgstr "Retorno de la inversión (ROI)"
 
+#: app/views/window.py
+msgid "Same as the system"
+msgstr "Igual que el sistema"
+
 #: app/views/price_dialogs.py app/views/settings_dialog.py
 msgid "Save"
 msgstr "Guardar"
@@ -737,6 +762,10 @@ msgstr "Ajustes guardados."
 #: app/views/market_tab.py
 msgid "Show only craftable"
 msgstr "Mostrar solo fabricables"
+
+#: app/views/window.py
+msgid "Shows or hides the progress of price updates and the errors"
+msgstr "Muestra u oculta el progreso de las actualizaciones de precios y los errores"
 
 #: app/views/market_tab.py
 msgid "Sort by"
@@ -988,6 +1017,15 @@ msgstr "La ventana se cierra cuando termine la actualización de las recetas."
 #: app/views/window.py
 msgid "The window was not opened"
 msgstr "La ventana no se abrió"
+
+#: app/views/window.py
+msgid "Theme"
+msgstr "Tema"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Theme: {theme}."
+msgstr "Tema: {theme}."
 
 #: app/views/window.py
 msgid "Then click the Dofus window: the reading starts."

@@ -19,7 +19,7 @@ from ..models.i18n import _
 from ..models.names import normalize_name
 from ..models.numbers import format_decimal, format_kamas
 from ..models.profession import Bought, Ranking, Row
-from .colors import INCOMPLETE_COLOR, LOSS_COLOR, PROFIT_COLOR
+from . import theme
 from .texts import bracketed, crafted_inputs, format_price, missing_inputs
 
 # After a craft cost that counts some ingredients as crafted, cheaper than buying them; pointing at the
@@ -62,6 +62,8 @@ class RankingTable(QTreeWidget):
         self.header().setSectionsClickable(True)
         self.header().setSortIndicatorShown(True)
         self.setUniformRowHeights(True)
+        self.setAlternatingRowColors(True)
+        self.setFont(theme.table_font())  # tabular figures: the kamas of a column line up
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
 
     def retranslate(self) -> None:
@@ -114,9 +116,7 @@ class RankingTable(QTreeWidget):
         header = QTreeWidgetItem(self, [f"{title} ({count})"])
         header.setData(NAME, TITLE_ROLE, title)  # the count changes with the search
         header.setFirstColumnSpanned(True)
-        font = header.font(NAME)
-        font.setBold(True)
-        header.setFont(NAME, font)
+        header.setFont(NAME, theme.title_font(theme.GROUP_PT, 600))  # carved, as the tabs' titles
         return header
 
     def _keep_selected(self, item: QTreeWidgetItem, item_id: ItemId) -> None:
@@ -164,10 +164,14 @@ class RankingTable(QTreeWidget):
         self._keep_selected(item, row.item)
         for column in NUMBER_COLUMNS:
             item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        if profit is None:
-            color = INCOMPLETE_COLOR
+        palette = theme.current()
+        if profit is None:  # unknown: muted and slanted, as nothing is known of it
+            color = palette.ink_muted
+            font = item.font(PROFIT)
+            font.setItalic(True)
+            item.setFont(PROFIT, font)
         else:
-            color = PROFIT_COLOR if profit > 0 else LOSS_COLOR
+            color = palette.profit if profit > 0 else palette.loss
         item.setForeground(PROFIT, QBrush(QColor(color)))
 
     def search(self, text: str) -> None:

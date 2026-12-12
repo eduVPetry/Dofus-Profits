@@ -7,7 +7,7 @@ Three files in ``config/`` (see app/models/path_utils.py), the first with the pr
   that notifications go to. Optional.
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh and of the last attempt, whether prices are read from the game, the
-  game's language and the interface's, and the player's own servers, thresholds and blacklists
+  game's language and the interface's, the window's theme, and the player's own servers, thresholds and blacklists
   once they changed config.yaml's (the player's choices, made in the menu). Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
@@ -92,6 +92,10 @@ class Blacklists:
 # client may break the game's terms of service.
 AUTOMATION_DEFAULT = False
 
+# How the window looks: light (Ivory), dark (Ebony), or as the system is (app/views/theme.py)
+THEMES = ("system", "light", "dark")
+THEME_DEFAULT = "system"
+
 
 @dataclass(slots=True)
 class Config:
@@ -110,6 +114,7 @@ class Config:
     automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
     game_language: str = DEFAULT_LANGUAGE  # the game's language (state.yaml): the names shown, typed and read
     interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
+    theme: str = THEME_DEFAULT  # light, dark or as the system is (state.yaml): one of THEMES
 
     @property
     def blacklist(self) -> Blacklists:
@@ -372,6 +377,10 @@ def load_config() -> Config:
             _("'interface_language' must be one of these languages: {languages}").format(languages=", ".join(LANGUAGES))
         )
         interface_language = DEFAULT_LANGUAGE
+    theme = state.get("theme", THEME_DEFAULT)
+    if not isinstance(theme, str) or theme not in THEMES:
+        problems.append(_("'theme' must be one of: {themes}").format(themes=", ".join(THEMES)))
+        theme = THEME_DEFAULT
     _raise_if_problems(state_path, problems)
     config.last_api_update = last_api_update
     config.last_api_attempt = last_api_attempt
@@ -381,6 +390,7 @@ def load_config() -> Config:
     config.automation = automation
     config.game_language = game_language
     config.interface_language = interface_language
+    config.theme = theme
     if servers is not None:
         config.servers = servers
 
@@ -415,6 +425,7 @@ def save_state(config: Config) -> None:
         "automation": config.automation,  # read prices from the game; switched in the menu
         "game_language": config.game_language,  # switched in the menu
         "interface_language": config.interface_language,  # switched in the menu
+        "theme": config.theme,  # switched in the View menu
     }
     # Only once the player added or removed one: until then, config.yaml's list is followed
     if config.servers != config.default_servers:

@@ -28,7 +28,7 @@ from fakes import (
 )
 from pyperclip import PyperclipException
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
-from PySide6.QtGui import QFocusEvent, QStandardItemModel
+from PySide6.QtGui import QFocusEvent, QPalette, QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -66,6 +66,7 @@ from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS, sort_named
 from app.services import clipboard
 from app.services.game_api import ApiError
+from app.views import theme
 from app.views import window as window_module
 from app.views.market_tab import MarketTab
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
@@ -451,7 +452,7 @@ def test_a_backwards_range_is_refused(qt: QApplication, app: App) -> None:
     window.tab.last_level.setValue(30)
 
     assert window.tab.table.shown()[RANKED] == ["C", "D"]
-    assert window.tab.first_level.styleSheet() == ""
+    assert window.tab.first_level.property("tone") is None  # no longer in the loss colour
 
 
 def test_xp_sorts_ask_for_the_profession_level_instead_of_a_range(qt: QApplication, app: App) -> None:
@@ -1934,8 +1935,14 @@ def test_qts_own_buttons_follow_the_interface_language(qt: QApplication, languag
 def _untranslated_widgets(root: QWidget) -> list[str]:
     """The texts of ``root`` and its widgets (in ``Pseudo``) that were never translated: every
     label, button, tooltip, placeholder, tab, header and list entry. The lists of servers and
-    languages hold names, and the price fields hold prices: none is translated."""
-    names = (root.server, root.game_language, root.interface_language) if isinstance(root, RankingWindow) else ()
+    languages hold names, as the program's name on the band, and the price fields hold prices: none is
+    translated."""
+    # The program's name on the band is a name too
+    names = (
+        (root.server, root.game_language, root.interface_language, root.header.wordmark)
+        if isinstance(root, RankingWindow)
+        else ()
+    )
     texts: list[str] = [root.windowTitle()] if root.windowTitle() != "Dofus Profits" else []
     for widget in [root, *root.findChildren(QWidget)]:
         if widget in names or widget.objectName().startswith("qt_"):
@@ -2207,3 +2214,107 @@ def _table_rows(table: RankingTable) -> list[QTreeWidgetItem]:
         assert header is not None
         rows += [child for j in range(header.childCount()) if (child := header.child(j)) is not None]
     return rows
+
+
+# ---- the theme and the log
+@pytest.fixture
+def dressed(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
+    """The application undressed again once the test is over, as the other tests know it."""
+    monkeypatch.setattr(theme, "_current", theme.IVORY)
+    yield qt
+    qt.setStyleSheet("")
+    qt.setPalette(QPalette())
+    qt.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
+
+
+def _profit_colour(window: RankingWindow) -> str:
+    """The colour of the first ranked item's profit."""
+    group = window.tab.table.topLevelItem(0)
+    assert group is not None and group.childCount()
+    row = group.child(0)
+    assert row is not None
+    return row.foreground(PROFIT).color().name().upper()
+
+
+def test_choosing_a_theme_dresses_the_window_at_once_and_next_time(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+    assert window.theme_actions["system"].isChecked()
+    assert _profit_colour(window) in (theme.IVORY.profit, theme.IVORY.loss)
+
+    window.theme_actions["dark"].trigger()
+
+    assert theme.current() is theme.EBONY and theme.EBONY.page in dressed.styleSheet()
+    assert _profit_colour(window) in (theme.EBONY.profit, theme.EBONY.loss)  # the rows coloured again
+    assert window.theme_actions["dark"].isChecked() and not window.theme_actions["system"].isChecked()
+    assert window.statusBar().currentMessage() == "Theme: Dark."
+    assert load_config().theme == "dark"
+
+    window.statusBar().showMessage("before")
+    window.choose_theme("dark")  # the same again: nothing changes
+
+    assert window.statusBar().currentMessage() == "before"
+
+
+def test_a_theme_that_cannot_be_saved_is_still_shown_but_said(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disk full")
+
+    monkeypatch.setattr(window_module, "save_state", full_disk)
+    window = _window(app)
+
+    window.theme_actions["light"].trigger()
+
+    assert theme.current() is theme.IVORY and theme.IVORY.page in dressed.styleSheet()
+    assert window.statusBar().currentMessage().startswith("The choice was not saved for next time")
+
+
+def test_the_window_follows_the_system_while_its_theme_is_the_systems(
+    dressed: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window = _window(app)
+    dark = [False]
+    monkeypatch.setattr(theme, "system_is_dark", lambda: dark[0])
+
+    dark[0] = True
+    window._system_scheme_changed()
+
+    assert theme.current() is theme.EBONY
+    assert _profit_colour(window) in (theme.EBONY.profit, theme.EBONY.loss)
+
+    app.config.theme = "light"  # chosen by the player: the system no longer counts
+    dark[0] = False
+    window._system_scheme_changed()
+    dark[0] = True
+    window._system_scheme_changed()
+
+    assert theme.current() is theme.EBONY  # unchanged: nothing was dressed again
+
+
+def test_the_log_is_folded_away_until_something_is_written_in_it(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    window.show()
+
+    assert window.log.isHidden() and not window.log_toggle.isChecked()
+
+    window.log.appendPlainText("Reading the Equipment market…")
+
+    assert not window.log.isHidden() and window.log_toggle.arrowType() == Qt.ArrowType.DownArrow
+
+    window.log_toggle.click()  # folded by the player
+
+    assert window.log.isHidden() and window.log_toggle.arrowType() == Qt.ArrowType.RightArrow
+    assert window.log.toPlainText() == "Reading the Equipment market…"  # still there
+
+
+def test_update_prices_is_the_main_action_and_the_band_holds_the_choices(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    assert window.update_prices.property("role") == "primary"
+    band = window.header
+    for widget in (window.server, window.game_language, window.interface_language, window.add_server_button):
+        assert widget.parentWidget() is band

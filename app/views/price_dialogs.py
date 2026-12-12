@@ -37,8 +37,8 @@ from ..models.numbers import parse_price
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
 from ..services import clipboard
-from .colors import LOSS_COLOR, PROFIT_COLOR
 from .texts import bracketed, format_price, price_example
+from .theme import set_tone
 
 
 def _scrolling(prices: QWidget) -> QScrollArea:
@@ -63,7 +63,7 @@ def _fit(scroll: QScrollArea, prices: QWidget) -> None:
 def _copied_label() -> QLabel:
     """Where a dialog says which name went to the clipboard; hidden until one does."""
     label = QLabel()
-    label.setStyleSheet(f"color: {PROFIT_COLOR}")
+    set_tone(label, "profit")
     label.hide()
     return label
 
@@ -135,7 +135,7 @@ class _PriceForm(QDialog):
         self._scroll = _scrolling(self._prices)
         self.copied = _copied_label()
         self.error = QLabel()
-        self.error.setStyleSheet(f"color: {LOSS_COLOR}")
+        set_tone(self.error, "loss")
         self.error.setWordWrap(True)
         self.error.hide()
         close = QPushButton(_("Close"))
@@ -221,7 +221,7 @@ class _PriceForm(QDialog):
         try:
             price = parse_price(text, self._game_language)
         except ValueError:
-            self._say(field, _("invalid, not saved"), LOSS_COLOR)
+            self._say(field, _("invalid, not saved"), "loss")
             self._show_error(
                 field,
                 _(
@@ -234,7 +234,7 @@ class _PriceForm(QDialog):
             field.book.set_price(field.item, price)
         except DataFileError as error:
             field.unsaved = True
-            self._say(field, _("not saved"), LOSS_COLOR)
+            self._say(field, _("not saved"), "loss")
             self._show_error(
                 field,
                 _(
@@ -246,7 +246,7 @@ class _PriceForm(QDialog):
             )
             return False
         self.saved.append(field.shown)
-        self._say(field, _("saved"), PROFIT_COLOR)
+        self._say(field, _("saved"), "profit")
         self._show_current(field)
         self._clear_error(field)
         return True
@@ -275,10 +275,10 @@ class _PriceForm(QDialog):
         """Show the stored price as the empty field's placeholder."""
         field.edit.setPlaceholderText(_("current: {0}").format(format_price(field.book.price(field.item))))
 
-    def _say(self, field: PriceField, text: str, color: str | None) -> None:
-        """Set the status next to a field (saved, refused…)."""
+    def _say(self, field: PriceField, text: str, tone: str | None) -> None:
+        """Set the status next to a field (saved, refused…), coloured as ``tone`` says (``theme.set_tone``)."""
         field.status.setText(text)
-        field.status.setStyleSheet(f"color: {color}" if color else "")
+        set_tone(field.status, tone)
 
     def _show_error(self, field: PriceField, text: str) -> None:
         """Show an error under the form, belonging to ``field``."""
@@ -370,7 +370,7 @@ class PriceListDialog(QDialog):
         _fit(self._scroll, prices)
         self.copied = _copied_label()
         self.error = QLabel()
-        self.error.setStyleSheet(f"color: {LOSS_COLOR}")
+        set_tone(self.error, "loss")
         self.error.setWordWrap(True)
         self.error.hide()
         self.save = QPushButton(_("Save"))

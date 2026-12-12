@@ -28,6 +28,10 @@ DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # The program's icon: the window's, its dialogs' and the application menu's (part of the code, not the data)
 PROGRAM_ICON = REPOSITORY_ROOT / "app" / "icons" / "icon.png"
+# The arrows of the window's boxes and level fields (app/views/theme.py)
+CHEVRONS = {way: REPOSITORY_ROOT / "app" / "icons" / f"chevron-{way}.svg" for way in ("down", "up")}
+# The fonts the window is set in (app/views/theme.py), part of the code too
+FONTS_DIR = REPOSITORY_ROOT / "app" / "fonts"
 
 
 # The player's folder for the package's data. Not the package's own name, DofusProfits: a player who

@@ -46,6 +46,15 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## Fonts
+
+The window is set in two fonts that come with the program, in `app/fonts/`. Both are under the **SIL Open Font License 1.1** ([`OFL-1.1.txt`](licenses/OFL-1.1.txt)) and are not modified.
+
+- **[Grenze](https://github.com/Omnibus-Type/Grenze)**, for the titles: Copyright 2019, The Grenze Project Authors.
+- **[Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans)**, for the rest: Copyright 2013, The Alegreya Sans Project Authors.
+
+The files are those of [Google Fonts](https://github.com/google/fonts) (`ofl/grenze`, `ofl/alegreyasans`).
+
 ## Other libraries in a packaged version
 
 A packaged version also brings libraries that Qt, Tesseract or Python need. Some of them are under the GPL or the LGPL. Their source code, and that of pynput and python-xlib (below), is in the same [release](https://github.com/eduVPetry/Dofus-Profits/releases) as the package, in the file named in its `SOURCES.txt`.
