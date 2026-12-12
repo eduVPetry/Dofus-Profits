@@ -4,19 +4,19 @@ servers:
   - rafal
 
 professions:
-  - tailor
   - alchemist
-  - hunter
-  - carver
   - artificer
-  - handyman
+  - carver
   - farmer
-  - smith
+  - fisherman
+  - handyman
+  - hunter
   - jeweller
   - lumberjack
   - miner
-  - fisherman
   - shoemaker
+  - smith
+  - tailor
 
 thresholds:
   item_update_hours: 12

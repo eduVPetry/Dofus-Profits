@@ -796,7 +796,7 @@ def test_each_tab_offers_only_the_professions_with_items_of_its_kind(qt: QApplic
         box = window.pages[kind].profession
         return [box.itemData(i) for i in range(box.count())]
 
-    assert offered("equipment") == ["tailor", "smith", ALL_PROFESSIONS]
+    assert offered("equipment") == ["smith", "tailor", ALL_PROFESSIONS]
     assert offered("consumables") == ["alchemist"]  # one: All professions would list the same
     # The ingredients of the tailor's and the smith's recipes are resources too: All professions lists them
     assert offered("resources") == ["alchemist", "lumberjack", ALL_PROFESSIONS]
@@ -808,6 +808,23 @@ def test_each_tab_offers_only_the_professions_with_items_of_its_kind(qt: QApplic
     assert resources.table.shown() == {UNKNOWN: ["Tinta"], BOUGHT: ["Flor"]}
     resources.profession.setCurrentIndex(resources.profession.findData(ALL_PROFESSIONS))
     assert resources.table.shown() == {INCOMPLETE: ["Tábua"], UNKNOWN: ["Tinta"], BOUGHT: ["Ferro", "Flor", "Madeira"]}
+
+
+def test_professions_are_in_alphabetical_order_in_the_interfaces_language(qt: QApplication, app: App) -> None:
+    app.config.professions = ["tailor", "smith"]
+    window = _window(app)
+    box = window.tab.profession
+    box.setCurrentIndex(box.findData("tailor"))
+
+    def names() -> list[str]:
+        return [box.itemText(i) for i in range(box.count())]
+
+    assert names() == ["Smith", "Tailor", "All professions"]
+    i18n.set_language("pt")
+    window.tab.retranslate()
+
+    assert names() == ["Alfaiate", "Ferreiro", "Todas as profissões"]
+    assert box.currentData() == "tailor"
 
 
 def test_each_tab_keeps_its_own_profession(qt: QApplication, app: App) -> None:
@@ -2389,7 +2406,7 @@ def test_the_font_size_saved_in_preferences_is_shown_at_once_and_next_time(
     assert window.statusBar().currentMessage() == "before"
 
 
-def test_preferences_cancelled_change_nothing(app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_preferences_cancelled_change_nothing(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     window = _window(app)
     monkeypatch.setattr(PreferencesDialog, "exec", lambda dialog: QDialog.DialogCode.Rejected)
 
