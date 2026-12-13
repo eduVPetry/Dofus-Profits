@@ -15,7 +15,7 @@ was not verified. Status:
   jeepney). On GNOME, X is asked, but only once it has passed a check (``_x_tells_the_focus``):
   X should report no window while a native Wayland window has the focus. Not yet tested on GNOME.
   On other Wayland desktops nothing is sent, since neither the focus nor the mouse corner can be
-  checked, and F8 is seen only while an X window has the focus.
+  checked, and the abort key is seen only while an X window has the focus.
 * macOS: the focused window is reported as unknown, so the session asks the user to confirm
   before any input.
 
@@ -221,15 +221,17 @@ class DesktopBackend:
         except Exception:
             return None
 
-    def listen_for_abort_key(self, on_press: Callable[[], None]) -> Callable[[], None] | None:
-        """Call ``on_press`` when the abort key is pressed; returns how to stop
+    def listen_for_abort_key(self, key: str, on_press: Callable[[], None]) -> Callable[[], None] | None:
+        """Call ``on_press`` when the abort key, ``key`` (F1 to F12), is pressed; returns how to stop
         listening, or None when keys cannot be watched here.
         """
         try:
             from pynput.keyboard import Key, Listener
 
-            def handle(key: object) -> None:
-                if key == Key.f8:
+            abort = getattr(Key, key.lower())
+
+            def handle(pressed: object) -> None:
+                if pressed == abort:
                     on_press()
 
             listener = Listener(on_press=handle)

@@ -26,6 +26,7 @@ from fakes import FakeDesktop
 from pytesseract import TesseractError
 
 from app.controllers.updates import game_readers
+from app.models.config import ReadingOptions
 from app.models.i18n import _
 from app.services import auto, automation
 from app.services import market_screen as ms
@@ -261,7 +262,7 @@ def test_gives_up_when_the_search_finds_nothing(monkeypatch: pytest.MonkeyPatch)
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v"]  # no result clicked, and no Esc (it would close the market)
     times = rig.capture_times()
     after_paste = times[1:]  # the first capture finds the market, before the search
-    assert after_paste[-1] - after_paste[0] == pytest.approx(auto.SEARCH_WAIT_SECONDS)
+    assert after_paste[-1] - after_paste[0] == pytest.approx(ReadingOptions().search_wait_seconds)
 
 
 def test_no_market_on_screen_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -803,14 +804,15 @@ def test_a_hung_ocr_fails_the_item_and_closes_its_window(monkeypatch: pytest.Mon
     assert rig.actions()[-1] == "esc"
 
 
-@pytest.mark.parametrize("wait", [auto.PANEL_WAIT_SECONDS, 0.0], ids=["waiting", "at-the-end"])
-def test_a_hung_ocr_of_the_notice_fails_the_item(monkeypatch: pytest.MonkeyPatch, wait: float) -> None:
+@pytest.mark.parametrize("wait", [ReadingOptions().panel_wait_seconds, 0], ids=["waiting", "at-the-end"])
+def test_a_hung_ocr_of_the_notice_fails_the_item(monkeypatch: pytest.MonkeyPatch, wait: int) -> None:
     rig = Rig(monkeypatch)
     rig.show(EMPTY, RESULT)
-    monkeypatch.setattr(auto, "PANEL_WAIT_SECONDS", wait)
     monkeypatch.setattr(auto, "_ocr_page", _too_slow)
 
-    assert auto.fetch_resource_price("Urtiga", "pt") == Reading(Outcome.NOT_FOUND, note=_(auto.OCR_TOO_SLOW))
+    options = ReadingOptions(panel_wait_seconds=wait)
+
+    assert auto.fetch_resource_price("Urtiga", "pt", options) == Reading(Outcome.NOT_FOUND, note=_(auto.OCR_TOO_SLOW))
     assert "esc" not in rig.actions()  # no item window was seen: Esc could close the market
 
 
@@ -889,4 +891,4 @@ def test_replay_owner_capture(monkeypatch: pytest.MonkeyPatch, path: Path) -> No
     name = path.stem.partition("_")[2].replace("_", " ")  # "20261207-070958_Martelo_de_Fenrigor"; accents are lost
     recorded = path.with_suffix(".txt").read_text(encoding="utf-8").splitlines()[-1]
 
-    assert repr(game_readers("pt")[path.parent.name](name)) == recorded
+    assert repr(game_readers("pt", ReadingOptions())[path.parent.name](name)) == recorded

@@ -59,6 +59,16 @@ def test_the_xp_window_reaches_24_levels_below_the_user(level: int, inside: bool
     assert in_xp_window(level, 40) is inside
 
 
+def test_the_xp_sorts_reach_as_far_down_as_the_level_window_given() -> None:
+    by_cost = sort_named("cost_per_xp")
+
+    assert rank(ENTRIES, by_cost, user_level=40, window=27) == ([], [])  # 13 to 40
+    ranked, unrankable = rank(ENTRIES, by_cost, user_level=40, window=30)  # 10 to 40
+
+    assert set(_names(ranked)) == {"complete", "no-sell"} and _names(unrankable) == ["no-cost"]
+    assert in_xp_window(40, 40, 0) and not in_xp_window(39, 40, 0)
+
+
 def test_xp_sorts_require_user_level() -> None:
     with pytest.raises(ValueError):
         rank(ENTRIES, sort_named("cost_per_xp"))

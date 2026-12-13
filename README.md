@@ -95,7 +95,7 @@ When the dialog closes, the ranking and the resources update.
 - With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
 - The prices to type come in **one list per market**, with a field per item: the blacklisted names and the [names two items share](#-blacklist) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
 - The progress appears below the table, one line per name.
-- **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
+- **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 (or the stop key you chose) and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
 
 **Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("wand" finds "Iron Wand"). It also finds items by their set: the name of a set, or part of it, shows the set's items ("gobball" finds every item of the Gobball Set), and pointing at an item names its set. The sets come with the recipe download, so they show up after the next one (once a day). The search only changes what is shown: **Update prices…** still uses the level range (and, in the Resources tab, every ingredient listed), and an item hidden by the search is neither read again nor edited.
@@ -106,7 +106,7 @@ When the dialog closes, the ranking and the resources update.
 
 At start, the window updates the recipes from the API (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
 
-The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) **Blacklist…** (the names of the game's language whose price is always typed: see [Blacklist](#-blacklist)) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) and **Sale tax…** (the tax the profits are computed with, 2 % by default) open one dialog (as the name field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s thresholds and blacklist and the game's tax back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
+The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) **Blacklist…** (the names of the game's language whose price is always typed: see [Blacklist](#-blacklist)) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) **Sale tax…** (the tax the profits are computed with, 2 % by default) **XP sorts…** (how many levels below yours the XP sorts reach, 24 by default) and **Reading from the game…** (the key that stops the reading, F8 by default, any of F1 to F12; and the longest waits for the search results, 3 s, and for an item's price window, 2 s, each 1 to 30 s: raise them on a slow computer or connection) open one dialog (as the name field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s thresholds and blacklist, the game's tax, the 24-level window, the F8 key and the usual waits back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
 
 The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen. Preferences is locked while prices are updated.
 
@@ -129,7 +129,7 @@ A damaged data file is explained below the table: the file, the problem and how 
 - **A price under 10 kamas per unit** (resources, consumables, runes and soul stones): OCR sometimes loses digits ("7.000" read as "7"), so such a price is only accepted if **another lot also gives less than 10 per unit** (a real 6 comes with a ×10 lot near 60). Without that confirmation the reading is **suspicious**: it is not saved, it is not asked for by hand, and the item's calculation is **incomplete** (out of the rankings) until a trusted reading or a typed price. The old price stays in the file but is not used. Under 1 kama per unit, the price counts as 1.
 - **Other suspicious readings**, treated the same way: the cheapest lot is at least **5 times cheaper** per unit than the next one (unless both are under 10), a lot size is read twice, or the price is at least **10 times below the saved one**. If such a price is real, type it.
 - **Equipment:** the first listing (the cheapest) is used. A one-digit price is treated as a failed reading.
-- **The XP sorts (cost/XP and profit/XP)** only consider items up to 24 levels below your level in the profession.
+- **The XP sorts (cost/XP and profit/XP)** only consider items up to 24 levels below your level in the profession. You can set another number of levels (0 to 100) in **Settings > XP sorts…**.
 
 ## 🚫 Blacklist
 
@@ -156,7 +156,7 @@ With reading on, before sending any click or key, the program:
 2. **Waits for you to click the Dofus window.** No input is sent to another window, nor to the program's own (even though its title contains "Dofus"). On Windows and Linux, the game is recognised **only by its process** (`Dofus.exe`, `Dofus.x64`): another window with "Dofus" in its title (a terminal, a browser tab) is never taken for the game, and a window whose process is unknown is not either. If you have already clicked the game when the automation begins, it starts at once.
 
 **To stop it** at any moment:
-- press **F8**;
+- press **F8**, or the key chosen in **Settings > Reading from the game**;
 - move the mouse to the **top-left corner** of the screen;
 - click **another window**: the game loses the focus.
 
@@ -190,13 +190,13 @@ The files are in `config/`:
 |---|---|---|
 | `config.yaml` | Servers (the list you start with), professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
 | `local.yaml` | Optional: an ntfy topic for notifications, which wins over the one set in the window | No (`.gitignore`) |
-| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, the theme and font size, the sale tax if you change it, the ntfy topic set in the window, the window's size and place, each tab's choices, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, the theme and font size, the sale tax, the XP sorts' level window, the notifications' numbers, the stop key and the waits if you change them, the ntfy topic set in the window, the window's size and place, each tab's choices, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
 ### Notifications on your phone (optional)
 
-A price update (**Update prices…**) can notify your phone when it has read more than 20 prices in one market, so you can leave the program reading. Notifications go through [ntfy](https://ntfy.sh), which needs no account and no password:
+A price update (**Update prices…**) can notify your phone when it has read more than 20 prices in one market (a number you can change), so you can leave the program reading. Notifications go through [ntfy](https://ntfy.sh), which needs no account and no password:
 
 1. Install the ntfy app on your phone (Android or iOS; see [ntfy.sh](https://ntfy.sh)).
 2. In the window, open **Settings > Notifications…** and click **Generate topic**, which makes up a name nobody could guess: anyone who knows it can read your notifications. To use your own ntfy server instead of `ntfy.sh`, also fill in **Server** (it must start with `https://`).
@@ -204,7 +204,7 @@ A price update (**Update prices…**) can notify your phone when it has read mor
 
 The topic is saved in `config/state.yaml`. It may also be written in `config/local.yaml` (copy `config/local.example.yaml`); a topic there wins over the window's, which then only shows it.
 
-Each notification says how many prices were read, kept, not read and suspicious, then whether the program is waiting for you: to type the prices it could not read, or to open the next market in the game. Those that wait for you make the phone alert you. When the update is over, it names the most profitable items instead:
+Each notification says how many prices were read, kept, not read and suspicious, then whether the program is waiting for you: to type the prices it could not read, or to open the next market in the game. Those that wait for you make the phone alert you. When the update is over, it names the most profitable items instead (3 unless you set another number). Both numbers are in **Settings > Notifications…**: how many prices read in one market it takes for a notification (more than a number from 0 to 1000; 0 notifies after any reading) and how many items are named (1 to 20):
 
 ```text
 Smith: update finished

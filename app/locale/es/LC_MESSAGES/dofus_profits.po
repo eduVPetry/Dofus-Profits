@@ -43,6 +43,11 @@ msgid "&View"
 msgstr "&Ver"
 
 #: app/models/config.py
+#, python-brace-format
+msgid "'abort_key' must be one of: {keys}"
+msgstr "'abort_key' debe ser una de: {keys}"
+
+#: app/models/config.py
 msgid "'automation' must be true (read the prices from the game) or false (type them)"
 msgstr "'automation' debe ser true (leer los precios del juego) o false (escribirlos)"
 
@@ -127,6 +132,11 @@ msgstr "'window_geometry' debe ser un texto en base64; borra la línea para abri
 
 #: app/models/config.py
 #, python-brace-format
+msgid "'xp_level_window' must be a whole number from {low} to {high}"
+msgstr "'xp_level_window' debe ser un número entero de {low} a {high}"
+
+#: app/models/config.py
+#, python-brace-format
 msgid "'{key}' must be a list of texts"
 msgstr "'{key}' debe ser una lista de textos"
 
@@ -134,6 +144,11 @@ msgstr "'{key}' debe ser una lista de textos"
 #, python-brace-format
 msgid "'{key}' must be a non-empty list of texts"
 msgstr "'{key}' debe ser una lista de textos no vacía"
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'{key}' must be a whole number from {low} to {high}"
+msgstr "'{key}' debe ser un número entero de {low} a {high}"
 
 #: app/models/config.py
 #, python-brace-format
@@ -315,6 +330,14 @@ msgstr "Precios de compra de {0} recursos"
 msgid "Cancel"
 msgstr "Cancelar"
 
+#: app/views/settings_dialog.py
+msgid ""
+"Choose a key the game and the desktop do not use. Raise the waits on a slow computer or connection, when items that "
+"exist are reported as not found."
+msgstr ""
+"Elige una tecla que ni el juego ni el escritorio usen. Aumenta las esperas en un ordenador o conexión lentos, cuando "
+"objetos que existen aparecen como no encontrados."
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}."
@@ -383,6 +406,26 @@ msgstr "Intro (o pasar a otro campo) guarda el precio. Vacío conserva el precio
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
 msgstr "Escribe un número entero de horas de {low} a {high}."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of items from {low} to {high}."
+msgstr "Introduce un número entero de objetos de {low} a {high}."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of levels from {low} to {high}."
+msgstr "Introduce un número entero de niveles de {low} a {high}."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of prices from {low} to {high}."
+msgstr "Introduce un número entero de precios de {low} a {high}."
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of seconds from {low} to {high}."
+msgstr "Introduce un número entero de segundos de {low} a {high}."
 
 #: app/controllers/settings.py
 #, python-brace-format
@@ -542,6 +585,10 @@ msgstr "Nombre del objeto, como lo escribe el juego"
 msgid "Item {id} (not in the catalogue)"
 msgstr "Objeto {id} (fuera del catálogo)"
 
+#: app/views/settings_dialog.py
+msgid "Key that stops the reading"
+msgstr "Tecla que detiene la lectura"
+
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Level"
 msgstr "Nivel"
@@ -549,6 +596,10 @@ msgstr "Nivel"
 #: app/views/market_tab.py
 msgid "Levels"
 msgstr "Niveles"
+
+#: app/views/settings_dialog.py
+msgid "Levels below yours"
+msgstr "Niveles por debajo del tuyo"
 
 #: app/views/texts.py
 msgid "Light"
@@ -558,9 +609,21 @@ msgstr "Claro"
 msgid "Log"
 msgstr "Registro"
 
+#: app/views/settings_dialog.py
+msgid "Longest wait for an item's price window"
+msgstr "Espera máxima de la ventana de precios de un objeto"
+
+#: app/views/settings_dialog.py
+msgid "Longest wait for the search results"
+msgstr "Espera máxima de los resultados de búsqueda"
+
 #: app/views/ranking_table.py
 msgid "Missing"
 msgstr "Faltan"
+
+#: app/views/settings_dialog.py
+msgid "Most profitable items named when an update finishes"
+msgstr "Objetos más rentables citados al terminar una actualización"
 
 #: app/controllers/updates.py
 msgid "Most profitable:"
@@ -608,21 +671,26 @@ msgstr "Notificaciones"
 msgid "Notifications…"
 msgstr "Notificaciones…"
 
+#: app/views/settings_dialog.py
+msgid "Notify after reading more prices in a market than"
+msgstr "Notificar al leer en un mercado más precios que"
+
 #: app/views/window.py
 msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr "Desactivado: no se envía ningún clic ni tecla al juego; escribes los precios"
 
 #: app/views/window.py
+#, python-brace-format
 msgid ""
 "On this system the window in focus cannot be checked.\n"
-"The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
-" top left corner of the screen.\n"
+"The automation will send clicks and keys to whichever window is in focus. To stop it: the {key} key, or the mouse in "
+"the top left corner of the screen.\n"
 "\n"
 "Continue anyway?"
 msgstr ""
-"En este sistema no se puede comprobar qué ventana tiene el foco.\n"
-"La automatización enviará clics y teclas a la ventana que tenga el foco. Para detenerla: tecla F8, o el ratón en la "
-"esquina superior izquierda de la pantalla.\n"
+"En este sistema no se puede comprobar la ventana activa.\n"
+"La automatización enviará clics y teclas a la ventana que esté activa. Para detenerla: la tecla {key}, o el ratón en "
+"la esquina superior izquierda de la pantalla.\n"
 "\n"
 "¿Continuar de todos modos?"
 
@@ -706,6 +774,14 @@ msgstr "Clasificación"
 #: app/views/window.py
 msgid "Read prices from the game automatically"
 msgstr "Leer los precios del juego automáticamente"
+
+#: app/views/settings_dialog.py
+msgid "Reading from the game"
+msgstr "Lectura en el juego"
+
+#: app/views/window.py
+msgid "Reading from the game…"
+msgstr "Lectura en el juego…"
 
 #: app/controllers/updates.py
 #, python-brace-format
@@ -883,6 +959,15 @@ msgstr "Impuesto sobre el precio de venta"
 msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
 msgstr "Tesseract OCR no encontrado (instálalo y comprueba que está en el PATH)"
 
+#: app/views/settings_dialog.py
+#, python-brace-format
+msgid ""
+"The XP sorts list, and update the prices of, the items from your level in the profession down to this many levels "
+"below it. The default is {levels}."
+msgstr ""
+"Las ordenaciones por XP muestran, y actualizan los precios de, los objetos desde tu nivel en el oficio hasta esta "
+"cantidad de niveles por debajo. El valor predeterminado es {levels}."
+
 #: scripts/install_desktop_entry.py
 msgid "The application menu's entry is for Linux only."
 msgstr "La entrada del menú de aplicaciones es solo para Linux."
@@ -1021,20 +1106,22 @@ msgstr ""
 "Corrige el archivo o restáuralo desde una copia de seguridad (scripts/restore_data.py)."
 
 #: app/views/window.py
+#, python-brace-format
 msgid ""
-"The prices are read from the game when you click the Dofus window. To stop: the F8 key, a click on another window, or"
-" the Stop button."
+"The prices are read from the game when you click the Dofus window. To stop: the {key} key, a click on another window,"
+" or the Stop button."
 msgstr ""
-"Los precios se leen del juego cuando haces clic en la ventana de Dofus. Para detener: tecla F8, un clic en otra "
-"ventana o el botón Detener."
+"Los precios se leen en el juego cuando haces clic en la ventana de Dofus. Para detener: la tecla {key}, un clic en "
+"otra ventana o el botón Detener."
 
 #: app/views/window.py
+#, python-brace-format
 msgid ""
-"The prices are read from the game when you click the Dofus window. To stop: the F8 key, the mouse in the top left "
+"The prices are read from the game when you click the Dofus window. To stop: the {key} key, the mouse in the top left "
 "corner of the screen, a click on another window, or the Stop button."
 msgstr ""
-"Los precios se leen del juego cuando haces clic en la ventana de Dofus. Para detener: tecla F8, el ratón en la "
-"esquina superior izquierda de la pantalla, un clic en otra ventana o el botón Detener."
+"Los precios se leen en el juego cuando haces clic en la ventana de Dofus. Para detener: la tecla {key}, el ratón en "
+"la esquina superior izquierda de la pantalla, un clic en otra ventana o el botón Detener."
 
 #: app/controllers/updates.py
 msgid "The prices obtained so far were saved."
@@ -1094,15 +1181,23 @@ msgstr "El servidor debe ser una dirección https://, como https://ntfy.sh."
 msgid "The settings were not saved: {0}"
 msgstr "Los ajustes no se guardaron: {0}"
 
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "The stop key must be one of: {keys}."
+msgstr "La tecla de parada debe ser una de: {keys}."
+
 #: app/views/preferences_dialog.py
 msgid "The theme and the font size; the languages stay"
 msgstr "El tema y el tamaño de letra; los idiomas se mantienen"
 
 #: app/views/settings_dialog.py
-msgid "The thresholds and this game language's blacklist of config/config.yaml, and the game's sale tax"
+#, python-brace-format
+msgid ""
+"The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, the level window of "
+"{levels} levels and the program's notification numbers, stop key and waits"
 msgstr ""
-"Los umbrales de vigencia y la lista negra de este idioma del juego de config/config.yaml, y el impuesto de venta del "
-"juego"
+"Los umbrales y la lista negra de este idioma del juego de config/config.yaml, el impuesto de venta del juego, la "
+"ventana de {levels} niveles y los números de las notificaciones, la tecla de parada y las esperas del programa"
 
 #: app/views/window.py
 msgid "The update did not start"
@@ -1314,6 +1409,14 @@ msgstr "Aviso: la tecla {key} no se puede vigilar en este sistema."
 #: app/services/desktop_entry.py
 msgid "Work out what crafting earns in Dofus"
 msgstr "Calcula cuánto rinde fabricar objetos en Dofus"
+
+#: app/views/settings_dialog.py
+msgid "XP sorts"
+msgstr "Ordenaciones por XP"
+
+#: app/views/window.py
+msgid "XP sorts…"
+msgstr "Ordenaciones por XP…"
 
 #: app/views/market_tab.py
 msgid "Your level in the profession"

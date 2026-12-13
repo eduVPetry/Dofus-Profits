@@ -37,7 +37,7 @@ from babel.messages.catalog import Catalog
 from babel.messages.mofile import write_mo
 
 from app.models import clock, i18n
-from app.models.config import Config, NotificationSettings, Thresholds, save_state
+from app.models.config import Config, NotificationSettings, ReadingOptions, Thresholds, save_state
 from app.models.dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemId
 from app.models.io_utils import atomic_write_text, load_data, save_by_id
 from app.models.languages import LANGUAGES
@@ -184,7 +184,7 @@ class FakeMarket:
             raise value
         return value if isinstance(value, Reading) else price(value)
 
-    def readers(self, language: str) -> dict[str, Callable[[str], Reading]]:
+    def readers(self, language: str, options: ReadingOptions) -> dict[str, Callable[[str], Reading]]:
         """The fake market's readers, as ``updates.game_readers`` gives them, noting the game language."""
         self.languages.add(language)
         return {category: partial(self._fetch, category) for category in MARKETS}
@@ -235,8 +235,9 @@ class FakeDesktop:
         """Where the test put the cursor."""
         return self.position
 
-    def listen_for_abort_key(self, on_press: Callable[[], None]) -> Callable[[], None] | None:
+    def listen_for_abort_key(self, key: str, on_press: Callable[[], None]) -> Callable[[], None] | None:
         """Keep ``on_press`` so the test can press the abort key."""
+        self.watched_key = key
         self.listening = True
         self.sessions += 1
         self.press_abort_key = on_press

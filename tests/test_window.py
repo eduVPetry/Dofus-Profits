@@ -53,7 +53,9 @@ from app.models import i18n, price_book
 from app.models.config import (
     API_COOLDOWN_HOURS,
     Blacklists,
+    NotificationOptions,
     NotificationSettings,
+    ReadingOptions,
     TabChoices,
     Thresholds,
     load_config,
@@ -83,7 +85,7 @@ from app.views.market_tab import MarketTab
 from app.views.preferences_dialog import PreferencesDialog
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
-from app.views.settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, THRESHOLDS_TAB, SettingsDialog
+from app.views.settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, READING_TAB, THRESHOLDS_TAB, SettingsDialog
 from app.views.texts import missing_inputs
 from app.views.window import RankingWindow, program_icon
 from app.views.window_lock import lock_single_window
@@ -2015,7 +2017,7 @@ def _untranslated_widgets(root: QWidget) -> list[str]:
     elif isinstance(root, PreferencesDialog):
         names = (root.interface_language_box, root.game_language_box)
     elif isinstance(root, SettingsDialog):
-        names = (root.server,)  # its placeholder is an address
+        names = (root.server, root.abort_key_box)  # an address as placeholder, and the names of keys
     texts: list[str] = [root.windowTitle()] if root.windowTitle() != "Dofus Profits" else []
     for widget in [root, *root.findChildren(QWidget)]:
         if widget in names or widget.objectName().startswith("qt_"):
@@ -2082,6 +2084,8 @@ def test_the_settings_menu_offers_its_tabs_and_the_recipe_update(qt: QApplicatio
         "Blacklist…",
         "Notifications…",
         "Sale tax…",
+        "XP sorts…",
+        "Reading from the game…",
         "Update the recipes from the API now",
     ]
 
@@ -2153,9 +2157,19 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
     window = _window(app)
     tabs: list[int] = []
 
-    def chosen(tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None, int]:
+    def chosen(
+        tab: int,
+    ) -> tuple[Thresholds, Blacklists, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions]:
         tabs.append(tab)
-        return Thresholds(6, 1, 48), Blacklists(resources=["Ferro"]), None, 2
+        return (
+            Thresholds(6, 1, 48),
+            Blacklists(resources=["Ferro"]),
+            None,
+            2,
+            24,
+            NotificationOptions(),
+            ReadingOptions(),
+        )
 
     monkeypatch.setattr(window, "ask_settings", chosen)
     window.blacklist_action.trigger()
@@ -2182,7 +2196,11 @@ def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monk
 
     monkeypatch.setattr(settings_controller, "save_state", full_disk)
     window = _window(app)
-    monkeypatch.setattr(window, "ask_settings", lambda tab: (Thresholds(6, 1, 48), Blacklists(), None, 2))
+    monkeypatch.setattr(
+        window,
+        "ask_settings",
+        lambda tab: (Thresholds(6, 1, 48), Blacklists(), None, 2, 24, NotificationOptions(), ReadingOptions()),
+    )
 
     window.open_settings()
 
@@ -2642,11 +2660,69 @@ def test_the_settings_saved_include_the_notifications(
     app.write_config()
     window = _window(app)
     chosen = NotificationSettings("abc")
-    monkeypatch.setattr(window, "ask_settings", lambda tab: (app.config.thresholds, app.config.blacklist, chosen, 2))
+    monkeypatch.setattr(
+        window,
+        "ask_settings",
+        lambda tab: (
+            app.config.thresholds,
+            app.config.blacklist,
+            chosen,
+            2,
+            24,
+            NotificationOptions(),
+            ReadingOptions(),
+        ),
+    )
 
     window.notifications_action.trigger()
 
     assert load_config().window_notifications == chosen
+
+
+def test_the_notifications_numbers_chosen_in_the_dialog_are_saved(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+
+    def fill(dialog: SettingsDialog) -> QDialog.DialogCode:
+        dialog.after_reads_box.setValue(0)
+        dialog.best_items_box.setValue(5)
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(SettingsDialog, "exec", fill)
+    window.notifications_action.trigger()
+
+    assert load_config().notification_options == NotificationOptions(after_reads=0, best_items=5)
+    dialog = _settings_dialog(app)
+    assert dialog.notification_options == NotificationOptions(after_reads=0, best_items=5)
+    dialog.restore_defaults()
+    assert dialog.notification_options == NotificationOptions()
+
+
+def test_the_stop_key_and_waits_chosen_in_the_dialog_are_saved_and_used(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app.write_config()
+    window = _window(app)
+
+    def fill(dialog: SettingsDialog) -> QDialog.DialogCode:
+        assert dialog.tabs.currentIndex() == READING_TAB
+        dialog.abort_key_box.setCurrentText("F12")
+        dialog.search_wait_box.setValue(10)
+        dialog.panel_wait_box.setValue(8)
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(SettingsDialog, "exec", fill)
+    window.reading_action.trigger()
+
+    chosen = ReadingOptions("F12", 10, 8)
+    assert load_config().reading_options == chosen
+    assert "F12" in window._how_prices_come() or not app.config.automation
+    dialog = _settings_dialog(app)
+    assert dialog.reading_options == chosen
+    dialog.restore_defaults()
+    assert dialog.reading_options == ReadingOptions()
 
 
 def test_the_log_is_folded_away_until_something_is_written_in_it(qt: QApplication, app: App) -> None:
@@ -2680,10 +2756,42 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
     app.write_config()
     window = _window(app)
     before = [data.tax_percent for data in window._loaded.values()]
-    monkeypatch.setattr(window, "ask_settings", lambda tab: (app.config.thresholds, app.config.blacklist, None, 10))
+    monkeypatch.setattr(
+        window,
+        "ask_settings",
+        lambda tab: (
+            app.config.thresholds,
+            app.config.blacklist,
+            None,
+            10,
+            24,
+            NotificationOptions(),
+            ReadingOptions(),
+        ),
+    )
 
     window.sale_tax_action.trigger()
 
     assert before and set(before) == {2}
     assert {data.tax_percent for data in window._loaded.values()} == {10}
     assert load_config().sale_tax_percent == 10
+
+
+def test_a_new_level_window_is_used_at_once(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    app.write_config()
+    window = _window(app)
+    window.tab.user_level.setValue(100)
+    _choose_sort(window, "cost_per_xp")
+    before = window.tab.update_levels(window._config.xp_level_window)
+    monkeypatch.setattr(
+        window,
+        "ask_settings",
+        lambda tab: (app.config.thresholds, app.config.blacklist, None, 2, 40, NotificationOptions(), ReadingOptions()),
+    )
+
+    window.xp_sorts_action.trigger()
+
+    assert before == (76, 100)
+    assert window.tab.update_levels(window._config.xp_level_window) == (60, 100)
+    assert {data.xp_level_window for data in window._loaded.values()} == {40}
+    assert load_config().xp_level_window == 40

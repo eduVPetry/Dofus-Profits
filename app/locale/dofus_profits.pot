@@ -39,6 +39,11 @@ msgid "&View"
 msgstr ""
 
 #: app/models/config.py
+#, python-brace-format
+msgid "'abort_key' must be one of: {keys}"
+msgstr ""
+
+#: app/models/config.py
 msgid "'automation' must be true (read the prices from the game) or false (type them)"
 msgstr ""
 
@@ -123,12 +128,22 @@ msgstr ""
 
 #: app/models/config.py
 #, python-brace-format
+msgid "'xp_level_window' must be a whole number from {low} to {high}"
+msgstr ""
+
+#: app/models/config.py
+#, python-brace-format
 msgid "'{key}' must be a list of texts"
 msgstr ""
 
 #: app/models/config.py
 #, python-brace-format
 msgid "'{key}' must be a non-empty list of texts"
+msgstr ""
+
+#: app/models/config.py
+#, python-brace-format
+msgid "'{key}' must be a whole number from {low} to {high}"
 msgstr ""
 
 #: app/models/config.py
@@ -302,6 +317,12 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid ""
+"Choose a key the game and the desktop do not use. Raise the waits on a slow computer or connection, when items that "
+"exist are reported as not found."
+msgstr ""
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}."
@@ -368,6 +389,26 @@ msgstr ""
 #: app/controllers/settings.py
 #, python-brace-format
 msgid "Enter a whole number of hours from {low} to {high}."
+msgstr ""
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of items from {low} to {high}."
+msgstr ""
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of levels from {low} to {high}."
+msgstr ""
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of prices from {low} to {high}."
+msgstr ""
+
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "Enter a whole number of seconds from {low} to {high}."
 msgstr ""
 
 #: app/controllers/settings.py
@@ -524,12 +565,20 @@ msgstr ""
 msgid "Item {id} (not in the catalogue)"
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "Key that stops the reading"
+msgstr ""
+
 #: app/models/ranking.py app/views/ranking_table.py
 msgid "Level"
 msgstr ""
 
 #: app/views/market_tab.py
 msgid "Levels"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Levels below yours"
 msgstr ""
 
 #: app/views/texts.py
@@ -540,8 +589,20 @@ msgstr ""
 msgid "Log"
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "Longest wait for an item's price window"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Longest wait for the search results"
+msgstr ""
+
 #: app/views/ranking_table.py
 msgid "Missing"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Most profitable items named when an update finishes"
 msgstr ""
 
 #: app/controllers/updates.py
@@ -590,15 +651,20 @@ msgstr ""
 msgid "Notifications…"
 msgstr ""
 
+#: app/views/settings_dialog.py
+msgid "Notify after reading more prices in a market than"
+msgstr ""
+
 #: app/views/window.py
 msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr ""
 
 #: app/views/window.py
+#, python-brace-format
 msgid ""
 "On this system the window in focus cannot be checked.\n"
-"The automation will send clicks and keys to whichever window is in focus. To stop it: the F8 key, or the mouse in the"
-" top left corner of the screen.\n"
+"The automation will send clicks and keys to whichever window is in focus. To stop it: the {key} key, or the mouse in "
+"the top left corner of the screen.\n"
 "\n"
 "Continue anyway?"
 msgstr ""
@@ -680,6 +746,14 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Read prices from the game automatically"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "Reading from the game"
+msgstr ""
+
+#: app/views/window.py
+msgid "Reading from the game…"
 msgstr ""
 
 #: app/controllers/updates.py
@@ -853,6 +927,13 @@ msgstr ""
 msgid "Tesseract OCR not found (install it and check that it is on the PATH)"
 msgstr ""
 
+#: app/views/settings_dialog.py
+#, python-brace-format
+msgid ""
+"The XP sorts list, and update the prices of, the items from your level in the profession down to this many levels "
+"below it. The default is {levels}."
+msgstr ""
+
 #: scripts/install_desktop_entry.py
 msgid "The application menu's entry is for Linux only."
 msgstr ""
@@ -983,14 +1064,16 @@ msgid ""
 msgstr ""
 
 #: app/views/window.py
+#, python-brace-format
 msgid ""
-"The prices are read from the game when you click the Dofus window. To stop: the F8 key, a click on another window, or"
-" the Stop button."
+"The prices are read from the game when you click the Dofus window. To stop: the {key} key, a click on another window,"
+" or the Stop button."
 msgstr ""
 
 #: app/views/window.py
+#, python-brace-format
 msgid ""
-"The prices are read from the game when you click the Dofus window. To stop: the F8 key, the mouse in the top left "
+"The prices are read from the game when you click the Dofus window. To stop: the {key} key, the mouse in the top left "
 "corner of the screen, a click on another window, or the Stop button."
 msgstr ""
 
@@ -1050,12 +1133,20 @@ msgstr ""
 msgid "The settings were not saved: {0}"
 msgstr ""
 
+#: app/controllers/settings.py
+#, python-brace-format
+msgid "The stop key must be one of: {keys}."
+msgstr ""
+
 #: app/views/preferences_dialog.py
 msgid "The theme and the font size; the languages stay"
 msgstr ""
 
 #: app/views/settings_dialog.py
-msgid "The thresholds and this game language's blacklist of config/config.yaml, and the game's sale tax"
+#, python-brace-format
+msgid ""
+"The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, the level window of "
+"{levels} levels and the program's notification numbers, stop key and waits"
 msgstr ""
 
 #: app/views/window.py
@@ -1258,6 +1349,14 @@ msgstr ""
 
 #: app/services/desktop_entry.py
 msgid "Work out what crafting earns in Dofus"
+msgstr ""
+
+#: app/views/settings_dialog.py
+msgid "XP sorts"
+msgstr ""
+
+#: app/views/window.py
+msgid "XP sorts…"
 msgstr ""
 
 #: app/views/market_tab.py

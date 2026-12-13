@@ -4,7 +4,7 @@ Each update reads its prices market by market. For one market (``update_market``
 
 1. the user is told which market to open, and says when it is ready;
 2. the prices are read (``app/controllers/refresh.py``), recent ones kept or not as the update says;
-3. the price update notifies the user after more than ``NOTIFY_AFTER_READS`` readings, so a
+3. the price update notifies the user after more readings than the player set, so a
    long run left alone can be checked from elsewhere (only when the prices were really read).
    The notification says what was read, whether the program now waits for the player, and,
    when the update is over, the most profitable items;
@@ -48,7 +48,7 @@ from dataclasses import dataclass, field, fields, replace
 from enum import Enum
 from functools import partial
 
-from ..models.config import BLACKLIST_MARKETS, Config, Thresholds
+from ..models.config import BLACKLIST_MARKETS, Config, NotificationOptions, ReadingOptions, Thresholds
 from ..models.dofus_types import ItemId, ResourceEntry, market_label
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
@@ -70,8 +70,7 @@ from .refresh import (
 
 log = logging.getLogger(__name__)
 
-NOTIFY_AFTER_READS = 20  # notify after more than this many prices read in one market (price update only)
-NOTIFY_BEST_ITEMS = 3  # how many of the most profitable items a finished update's notification names
+DEFAULT_OPTIONS = NotificationOptions()  # when to notify and how much to say, unless the player set other numbers
 
 # What a price is, told before each name, in the interface's language when shown
 SELL_PRICE = N_("Sell price")
@@ -96,7 +95,7 @@ PRICES_SAVED = N_("The prices obtained so far were saved.")
 Reader = Callable[[str], Reading]  # reads one name's price in the open market (app/services/auto.py)
 
 
-def game_readers(language: str) -> dict[str, Reader]:
+def game_readers(language: str, options: ReadingOptions) -> dict[str, Reader]:
     """Reading prices from the game, by market, the game in ``language``. The window's updates
     read with these. Imported when an update starts: it loads NumPy."""
     from ..services.auto import (
@@ -108,11 +107,11 @@ def game_readers(language: str) -> dict[str, Reader]:
     )
 
     return {
-        "equipment": partial(fetch_equipment_price, language=language),
-        "resources": partial(fetch_resource_price, language=language),
-        "consumables": partial(fetch_consumable_price, language=language),
-        "runes": partial(fetch_rune_price, language=language),
-        "souls": partial(fetch_soul_price, language=language),
+        "equipment": partial(fetch_equipment_price, language=language, options=options),
+        "resources": partial(fetch_resource_price, language=language, options=options),
+        "consumables": partial(fetch_consumable_price, language=language, options=options),
+        "runes": partial(fetch_rune_price, language=language, options=options),
+        "souls": partial(fetch_soul_price, language=language, options=options),
     }
 
 
@@ -183,6 +182,7 @@ def update_market(
     blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
+    options: NotificationOptions = DEFAULT_OPTIONS,
 ) -> RefreshReport:
     """Read the prices of ``items`` in one market, then offer to type the ones that could not be read.
     ``label`` says what the prices are (``SELL_PRICE`` or ``BUY_PRICE``)."""
@@ -193,6 +193,7 @@ def update_market(
         blacklist=blacklist,
         io=io,
         notification=notification,
+        options=options,
     )
     return report
 
@@ -205,6 +206,7 @@ def visit_market(
     blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
+    options: NotificationOptions = DEFAULT_OPTIONS,
 ) -> list[RefreshReport]:
     """Open one market and read each step's prices in it, one step after the other, without leaving
     it; then offer once to type the prices that could not be read. The notification counts every step."""
@@ -251,7 +253,7 @@ def visit_market(
             raise
     # Only prices really read count: none are when the automation could not start
     whole = _merged(reports)
-    if notification is not None and len(whole.read) > NOTIFY_AFTER_READS:
+    if notification is not None and len(whole.read) > options.after_reads:
         io.notify(notification(whole))
     if whole.not_found and io.offer_manual_entry(category):
         for step, report in zip(steps, reports, strict=True):
@@ -366,11 +368,11 @@ def _notify_stop(io: UpdateIO, notification: Notification) -> None:
         log.exception("the notification of a stopped reading failed")
 
 
-def _best_items(data: Profession, items: Iterable[ItemId]) -> list[str]:
-    """The lines naming the most profitable of ``items``, and how many could not be valued."""
+def _best_items(data: Profession, items: Iterable[ItemId], count: int) -> list[str]:
+    """The lines naming the ``count`` most profitable of ``items``, and how many could not be valued."""
     valued = [(data.label(item), data.valuation(item)) for item in items]
     profits = [(item, v.profit, v.roi) for item, v in valued if v.profit is not None]
-    best = sorted(((item, p, r) for item, p, r in profits if p > 0), key=lambda e: (-e[1], e[0]))[:NOTIFY_BEST_ITEMS]
+    best = sorted(((item, p, r) for item, p, r in profits if p > 0), key=lambda e: (-e[1], e[0]))[:count]
     lines = []
     if best:
         lines.append(_("Most profitable:"))
@@ -402,6 +404,7 @@ def _notification(
     what: str,
     levels: tuple[int, int] | None,
     next_market: str | None,
+    best_items: int,
 ) -> Notification:
     """What the player needs to know, away from the computer, once a market of the price update is read:
     what was read, whether the program now waits for them and for what, and, at the end, the best items."""
@@ -443,7 +446,7 @@ def _notification(
     else:
         return Notification(
             subject=_("{profession}: update finished").format(profession=profession),
-            text="\n".join([*lines, *_best_items(data, items)]),
+            text="\n".join([*lines, *_best_items(data, items, best_items)]),
         )
     return Notification(
         subject=_("{profession}: {what} read, waiting for you").format(profession=profession, what=what),
@@ -461,6 +464,7 @@ def update_profits(
     io: UpdateIO,
     levels: tuple[int, int] | None = None,
     also_bought: Iterable[ItemId] = (),
+    options: NotificationOptions = DEFAULT_OPTIONS,
 ) -> None:
     """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name).
@@ -514,6 +518,7 @@ def update_profits(
                 catalogue=catalogue,
                 blacklist=blacklists[category],
                 io=io,
+                options=options,
                 notification=partial(
                     _notification,
                     data=data,
@@ -521,6 +526,7 @@ def update_profits(
                     what=_(what).format(market=market_label(category)),
                     levels=levels,
                     next_market=visits[count + 1][0] if count + 1 < len(visits) else None,
+                    best_items=options.best_items,
                 ),
             )
 
