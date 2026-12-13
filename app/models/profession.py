@@ -32,7 +32,7 @@ from .path_utils import get_game_recipes_path, get_item_prices_path, get_resourc
 from .price_book import PriceBook
 from .pricing import SALE_TAX_PERCENT, Valuation, value_item
 from .professions import ALL_PROFESSIONS
-from .ranking import Entry, Sort, rank, sort_named
+from .ranking import XP_LEVEL_WINDOW, Entry, Sort, rank, sort_named
 
 
 class Row(NamedTuple):
@@ -81,6 +81,7 @@ class Profession:
     # Every profession loaded with this one, as one (``AllProfessions``); None: this one alone is known
     everyone: Profession | None = field(default=None, repr=False, compare=False)
     tax_percent: int = SALE_TAX_PERCENT  # the player's sale tax, which the profits are computed with
+    xp_level_window: int = XP_LEVEL_WINDOW  # how far below the player's level the XP sorts reach
 
     @classmethod
     def load(cls, server: str, name: str, catalogue: GameItems) -> Profession:
@@ -258,7 +259,7 @@ class Profession:
         if levels is not None and not sort.uses_xp:
             first, last = levels
             entries = [e for e in entries if first <= e.level <= last]
-        ranked, unrankable = rank(entries, sort, user_level)
+        ranked, unrankable = rank(entries, sort, user_level, window=self.xp_level_window)
         shown = levels if not sort.uses_xp else None
         rows = self.bought_rows(bought, sort, levels=shown, turned=turned)
         return Ranking(self._rows(ranked), self._rows(unrankable), unknown_level, rows)
@@ -384,3 +385,4 @@ class AllProfessions(Profession):
             catalogue=first.catalogue,
         )
         self.tax_percent = first.tax_percent
+        self.xp_level_window = first.xp_level_window

@@ -152,7 +152,7 @@ One download asks the API for every game language's catalogue, page by page, so 
    - **Every other item** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`, searched by its name. Each price is saved the moment it is known.
    - **With reading off**, no session is opened and the whole market is typed, recent prices included.
 4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The window writes them to its log (`views/update_log.py`) and progress bar.
-5. Names that could not be read are offered for typing at the end, once the whole market is done (items and ingredients in one offer), so the player can leave the program reading and come back to it. `update_profits` also notifies the player's phone after more than 20 prices read in one market: what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
+5. Names that could not be read are offered for typing at the end, once the whole market is done (items and ingredients in one offer), so the player can leave the program reading and come back to it. `update_profits` also notifies the player's phone after more prices read in one market than the player set (20 by default): what was read, whether the program now waits for the player (to type prices, or to open the next market), and, at the end, the most profitable items. A reading that stops while the player may be away (the game lost the focus, or an error) is notified in every update; a stop of the player's own is not (`AutomationAborted.cause`, `StoppedByPlayer`).
 
 The update runs in a background thread. Every question to the player and every line of the log crosses to the window's thread through `Bridge`. **Stop** stops the update at the next step.
 
@@ -175,7 +175,7 @@ Automated input only runs inside `automation.Session`, which enforces, on every 
 
 - a capability check first. If the screen, mouse, keyboard, OCR or clipboard is missing, nothing is sent and the prices are typed instead;
 - no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On any other Wayland desktop nothing is sent and the prices are typed; elsewhere (macOS) it asks the player to confirm;
-- a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
+- a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8 unless the player chose another function key), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
 - the clipboard put back as it was at the end.
 
 Before each click, `auto.click_on()` also checks that the cursor is still on its target, with a few pixels to spare. If the player moved it off, it is moved back; after three tries nothing is clicked and that item alone is left to be typed. Where the system cannot tell the position (GNOME under Wayland), this check always passes.
@@ -232,7 +232,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Catalogue | The game's list of items: each one's id, name, level, type and the market that sells it (`data/game/items.<language>.json`) |
 | Item id | The game's number for an item (`ankama_id`): the same in every language, never shared. Prices and recipes are stored by it |
 | Label | How an item is shown: its name, with its level when another item of the same market has that name too (and its id when the level is the same as well) |
-| XP window | The experience sorts only consider items up to 24 levels below the player's level |
+| XP window | The experience sorts only consider items up to 24 levels below the player's level (the default; set in Settings) |
 
 ## Comments
 

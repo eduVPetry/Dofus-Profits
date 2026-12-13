@@ -1,9 +1,9 @@
 """The window's settings: the freshness thresholds, the game language's blacklist, where
-notifications go and the sale tax, in one dialog.
+notifications go, the sale tax, the XP sorts' level window and the reading from the game, in one dialog.
 
 The rules are in ``app/controllers/settings.py``. Nothing is saved until Save; Restore defaults puts
-config.yaml's thresholds and blacklist, and the game's
-sale tax, in the fields, also saved only with Save. A test
+config.yaml's thresholds and blacklist, the game's sale tax and the program's own numbers and stop key in the
+fields, also saved only with Save. A test
 notification can be sent before saving, to the topic typed.
 """
 
@@ -40,16 +40,27 @@ from ..controllers.settings import (
 )
 from ..controllers.window_update import Bridge
 from ..models.config import (
+    ABORT_KEYS,
     API_COOLDOWN_HOURS,
     BLACKLIST_MARKETS,
     DEFAULT_NTFY_SERVER,
+    NOTIFY_AFTER_READS_MAX,
+    NOTIFY_AFTER_READS_MIN,
+    NOTIFY_BEST_ITEMS_MAX,
+    NOTIFY_BEST_ITEMS_MIN,
+    READING_WAIT_MAX,
+    READING_WAIT_MIN,
     SALE_TAX_MAX,
     SALE_TAX_MIN,
     THRESHOLD_MAX_HOURS,
     THRESHOLD_MIN_HOURS,
+    XP_WINDOW_MAX,
+    XP_WINDOW_MIN,
     Blacklists,
     Config,
+    NotificationOptions,
     NotificationSettings,
+    ReadingOptions,
     Thresholds,
 )
 from ..models.dofus_types import market_label
@@ -58,10 +69,11 @@ from ..models.i18n import _
 from ..models.languages import LANGUAGES
 from ..models.names import name_order
 from ..models.pricing import SALE_TAX_PERCENT
+from ..models.ranking import XP_LEVEL_WINDOW
 from ..services.notifier import send_notification
 
 # The dialog's tabs, for the menu entry that opens it on one
-THRESHOLDS_TAB, BLACKLIST_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB = 0, 1, 2, 3
+THRESHOLDS_TAB, BLACKLIST_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB, XP_SORTS_TAB, READING_TAB = 0, 1, 2, 3, 4, 5
 
 Starter = Callable[[Callable[[], None]], None]  # runs the test notification's sending
 
@@ -72,8 +84,9 @@ def _in_background(work: Callable[[], None]) -> None:
 
 
 class SettingsDialog(QDialog):
-    """The freshness thresholds, the blacklist, the notifications and the sale tax. ``thresholds``,
-    ``blacklist``, ``notifications`` and ``sale_tax_percent`` are what the player chose, read once the
+    """The freshness thresholds, the blacklist, the notifications, the sale tax, the XP sorts' level window
+    and the reading from the game. ``thresholds``, ``blacklist``, ``notifications``, ``sale_tax_percent``, ``xp_level_window``,
+    ``notification_options`` and ``reading_options`` are what the player chose, read once the
     dialog is accepted; it is not accepted while the topic or the server is refused."""
 
     def __init__(
@@ -97,13 +110,18 @@ class SettingsDialog(QDialog):
         self.tabs.addTab(self._blacklist_tab(), _("Blacklist"))
         self.tabs.addTab(self._notifications_tab(), _("Notifications"))
         self.tabs.addTab(self._sale_tax_tab(config.sale_tax_percent), _("Sale tax"))
+        self.tabs.addTab(self._xp_sorts_tab(config.xp_level_window), _("XP sorts"))
+        self.tabs.addTab(self._reading_tab(config.reading_options), _("Reading from the game"))
         self.tabs.setCurrentIndex(tab)
         self.buttons = QDialogButtonBox()
         self.save = self.buttons.addButton(_("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
         self.buttons.addButton(_("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         restore = self.buttons.addButton(_("Restore defaults"), QDialogButtonBox.ButtonRole.ResetRole)
         restore.setToolTip(
-            _("The thresholds and this game language's blacklist of config/config.yaml, and the game's sale tax")
+            _(
+                "The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, "
+                "the level window of {levels} levels and the program's notification numbers, stop key and waits"
+            ).format(levels=XP_LEVEL_WINDOW)
         )
         restore.clicked.connect(self.restore_defaults)
         self.buttons.accepted.connect(self.accept)
@@ -270,6 +288,7 @@ class SettingsDialog(QDialog):
         layout.addLayout(form)
         layout.addLayout(buttons)
         layout.addWidget(self.outcome)
+        layout.addLayout(self._notification_options_form(self._config.notification_options))
         layout.addStretch()
         if local is not None:
             self.topic.setReadOnly(True)
@@ -279,6 +298,25 @@ class SettingsDialog(QDialog):
             note.setWordWrap(True)
             layout.insertWidget(1, note)
         return tab
+
+    def _notification_options_form(self, options: NotificationOptions) -> QFormLayout:
+        """When a price update notifies, and how many items its last notification names. Changed here
+        even when local.yaml names the topic."""
+        form = QFormLayout()
+        self.after_reads_box = QSpinBox()
+        self.after_reads_box.setRange(NOTIFY_AFTER_READS_MIN, NOTIFY_AFTER_READS_MAX)
+        self.after_reads_box.setValue(options.after_reads)
+        form.addRow(_("Notify after reading more prices in a market than"), self.after_reads_box)
+        self.best_items_box = QSpinBox()
+        self.best_items_box.setRange(NOTIFY_BEST_ITEMS_MIN, NOTIFY_BEST_ITEMS_MAX)
+        self.best_items_box.setValue(options.best_items)
+        form.addRow(_("Most profitable items named when an update finishes"), self.best_items_box)
+        return form
+
+    @property
+    def notification_options(self) -> NotificationOptions:
+        """The notifications' numbers in the fields."""
+        return NotificationOptions(self.after_reads_box.value(), self.best_items_box.value())
 
     def _typed_notifications(self) -> NotificationSettings | None:
         """Where the fields say notifications go; raises ``SettingRefused`` for what ntfy cannot take."""
@@ -345,6 +383,65 @@ class SettingsDialog(QDialog):
         """The sale tax in the field."""
         return self.tax_box.value()
 
+    # ---- the XP sorts
+    def _xp_sorts_tab(self, window: int) -> QWidget:
+        """How far below the player's level the XP sorts reach."""
+        tab = QWidget()
+        form = QFormLayout(tab)
+        self.window_box = QSpinBox()
+        self.window_box.setRange(XP_WINDOW_MIN, XP_WINDOW_MAX)
+        self.window_box.setValue(window)
+        form.addRow(_("Levels below yours"), self.window_box)
+        note = QLabel(
+            _(
+                "The XP sorts list, and update the prices of, the items from your level in the profession "
+                "down to this many levels below it. The default is {levels}."
+            ).format(levels=XP_LEVEL_WINDOW)
+        )
+        note.setWordWrap(True)
+        form.addRow(note)
+        return tab
+
+    @property
+    def xp_level_window(self) -> int:
+        """The level window in the field."""
+        return self.window_box.value()
+
+    # ---- the reading from the game
+    def _reading_tab(self, options: ReadingOptions) -> QWidget:
+        """The key that stops the reading, and how long it waits for the game."""
+        tab = QWidget()
+        form = QFormLayout(tab)
+        self.abort_key_box = QComboBox()
+        self.abort_key_box.addItems(ABORT_KEYS)
+        self.abort_key_box.setCurrentText(options.abort_key)
+        form.addRow(_("Key that stops the reading"), self.abort_key_box)
+        self.search_wait_box, self.panel_wait_box = QSpinBox(), QSpinBox()
+        for box, seconds, label in (
+            (self.search_wait_box, options.search_wait_seconds, _("Longest wait for the search results")),
+            (self.panel_wait_box, options.panel_wait_seconds, _("Longest wait for an item's price window")),
+        ):
+            box.setRange(READING_WAIT_MIN, READING_WAIT_MAX)
+            box.setSuffix(" s")
+            box.setValue(seconds)
+            form.addRow(label, box)
+        note = QLabel(
+            _(
+                "Choose a key the game and the desktop do not use. Raise the waits on a slow computer or "
+                "connection, when items that exist are reported as not found."
+            )
+        )
+        note.setWordWrap(True)
+        form.addRow(note)
+        return tab
+
+    @property
+    def reading_options(self) -> ReadingOptions:
+        """The stop key and the waits in the fields."""
+        return ReadingOptions(
+            self.abort_key_box.currentText(), self.search_wait_box.value(), self.panel_wait_box.value()
+        )
+
     # ---- every tab
     def accept(self) -> None:
         """Save: refused, with the reason shown in its tab, while the notifications' fields are wrong."""
@@ -357,9 +454,17 @@ class SettingsDialog(QDialog):
         super().accept()
 
     def restore_defaults(self) -> None:
-        """Put config.yaml's thresholds, this game language's blacklist and the game's sale tax in the
-        fields; saved only with Save."""
+        """Put config.yaml's thresholds, this game language's blacklist, the game's sale tax, the default
+        level window, notification numbers, stop key and waits in the fields; saved only with Save."""
+        reading = ReadingOptions()
+        self.abort_key_box.setCurrentText(reading.abort_key)
+        self.search_wait_box.setValue(reading.search_wait_seconds)
+        self.panel_wait_box.setValue(reading.panel_wait_seconds)
         self.tax_box.setValue(SALE_TAX_PERCENT)
+        self.window_box.setValue(XP_LEVEL_WINDOW)
+        options = NotificationOptions()
+        self.after_reads_box.setValue(options.after_reads)
+        self.best_items_box.setValue(options.best_items)
         for key, box in self.hours.items():
             box.setValue(getattr(self._config.default_thresholds, key))
         defaults = default_blacklist(self._config)

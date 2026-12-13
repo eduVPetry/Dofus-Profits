@@ -30,9 +30,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
+from ..models.config import ReadingOptions
 from ..models.i18n import _
 
-ABORT_KEY_LABEL = "F8"
 CORNER_MARGIN_PX = 5
 FOCUS_WAIT_SECONDS = 30
 UNVERIFIED_START_DELAY_SECONDS = 5
@@ -42,11 +42,11 @@ POLL_SECONDS = 0.05
 GAME_PROCESSES = frozenset({"dofus", "dofus.x64", "dofus.exe"})
 
 
-def abort_help(*, corner: bool) -> str:
-    """How the player stops the automation, said as it starts; ``corner``: whether the mouse corner works."""
+def abort_help(key: str, *, corner: bool) -> str:
+    """How the player stops the automation, said as it starts, ``key`` being the abort key; ``corner``: whether the mouse corner works."""
     if not corner:
-        return _("To stop: the {key} key").format(key=ABORT_KEY_LABEL)
-    return _("To stop: the {key} key, the mouse in the top left corner of the screen").format(key=ABORT_KEY_LABEL)
+        return _("To stop: the {key} key").format(key=key)
+    return _("To stop: the {key} key, the mouse in the top left corner of the screen").format(key=key)
 
 
 class StopCause(Enum):
@@ -99,8 +99,8 @@ class Backend(Protocol):
         """Mouse position, or None when unknown."""
         ...
 
-    def listen_for_abort_key(self, on_press: Callable[[], None]) -> Callable[[], None] | None:
-        """Start listening for the abort key. Returns a function that stops listening, or None if unsupported."""
+    def listen_for_abort_key(self, key: str, on_press: Callable[[], None]) -> Callable[[], None] | None:
+        """Start listening for the abort key, ``key`` (one of ``ABORT_KEYS``). Returns a function that stops listening, or None if unsupported."""
         ...
 
     def read_clipboard(self) -> str | None:
@@ -134,8 +134,10 @@ class Session:
         say: Callable[[str], None] = print,
         sleep: Callable[[float], None] = time.sleep,
         monotonic: Callable[[], float] = time.monotonic,
+        abort_key: str = ReadingOptions().abort_key,
     ) -> None:
         self._backend = backend
+        self._abort_key = abort_key
         self._say = say
         self._sleep = sleep
         self._monotonic = monotonic
@@ -164,9 +166,9 @@ class Session:
             raise AutomationUnavailable([_("the window in focus cannot be checked and its use was not confirmed")])
 
         self._saved_clipboard = self._backend.read_clipboard()
-        self._stop_listener = self._backend.listen_for_abort_key(self._abort_key_pressed)
+        self._stop_listener = self._backend.listen_for_abort_key(self._abort_key, self._abort_key_pressed)
         if self._stop_listener is None:
-            self._say(_("Warning: the {key} key cannot be watched on this system.").format(key=ABORT_KEY_LABEL))
+            self._say(_("Warning: the {key} key cannot be watched on this system.").format(key=self._abort_key))
 
         self._hand_back_to_game()
 
@@ -184,7 +186,7 @@ class Session:
 
     def _how_to_stop(self) -> str:
         """The ways to stop that work here: the mouse corner needs the cursor's position."""
-        return abort_help(corner=self._backend.pointer() is not None)
+        return abort_help(self._abort_key, corner=self._backend.pointer() is not None)
 
     def close(self) -> None:
         """Stop listening for the abort key and put back the clipboard's earlier content."""
@@ -222,7 +224,7 @@ class Session:
     def _abort_key_pressed(self) -> None:
         """Note the abort key; the next checkpoint raises."""
         # Called from the listener thread; the next checkpoint raises.
-        self._abort_reason = _("{key} key pressed").format(key=ABORT_KEY_LABEL)
+        self._abort_reason = _("{key} key pressed").format(key=self._abort_key)
 
     def _check_abort_signals(self) -> None:
         """Raise AutomationAborted if the abort key was pressed or the mouse is in the top-left corner."""
@@ -256,14 +258,18 @@ _current: Session | None = None
 
 @contextmanager
 def session(
-    backend: Backend, confirm_unverifiable: Callable[[], bool], say: Callable[[str], None] = print
+    backend: Backend,
+    confirm_unverifiable: Callable[[], bool],
+    say: Callable[[str], None] = print,
+    *,
+    abort_key: str = ReadingOptions().abort_key,
 ) -> Iterator[Session]:
     """Run automated input inside a checked session. Raises AutomationUnavailable or AutomationAborted.
     ``say`` shows the session's messages (click the game window…): the window shows them."""
     global _current
     if _current is not None:
         raise RuntimeError("automation sessions cannot be nested")
-    active = Session(backend, say=say)
+    active = Session(backend, say=say, abort_key=abort_key)
     try:
         active.start(confirm_unverifiable)
         _current = active

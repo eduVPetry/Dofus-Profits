@@ -34,7 +34,7 @@ from ..models.i18n import _
 from ..models.names import name_order
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
-from ..models.ranking import SORTS, XP_LEVEL_WINDOW, Sort, sort_named
+from ..models.ranking import SORTS, Sort, sort_named
 from . import theme
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .theme import set_tone
@@ -371,12 +371,12 @@ class MarketTab(QWidget):
         first, last = self.first_level.value(), self.last_level.value()
         return (first, last) if first <= last else None
 
-    def update_levels(self) -> tuple[int, int] | None:
+    def update_levels(self, xp_level_window: int) -> tuple[int, int] | None:
         """The levels an update covers: the range chosen, or with an XP sort the items within reach
-        of the player's level. None when the range is backwards."""
+        of the player's level (``xp_level_window`` levels below it). None when the range is backwards."""
         if self.chosen_sort().uses_xp:
             user = self.user_level.value()
-            return max(LEVEL_MIN, user - XP_LEVEL_WINDOW), user
+            return max(LEVEL_MIN, user - xp_level_window), user
         return self.chosen_levels()
 
     def lists_bought(self) -> bool:

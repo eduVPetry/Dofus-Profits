@@ -11,7 +11,7 @@ thread-safe).
 Stopping: the window's Stop stops the update at its next step (before the next reading, market
 or question; prices already typed in a form are saved first). During the automatic reading,
 clicking the window already takes the focus from the game, which stops the reading at once, as
-F8 and the screen corner do. Every price obtained until then is kept.
+the abort key and the screen corner do. Every price obtained until then is kept.
 """
 
 from __future__ import annotations
@@ -254,7 +254,12 @@ class PriceUpdate:
 
     def _session(self) -> AbstractContextManager[Session]:
         """A checked automation session on the real desktop (or the test's fake)."""
-        return automation.session(self.backend(), self._confirm_unverifiable, say=self._say)
+        return automation.session(
+            self.backend(),
+            self._confirm_unverifiable,
+            say=self._say,
+            abort_key=self.config.reading_options.abort_key,
+        )
 
     def _confirm_unverifiable(self) -> bool:
         """Ask the user to confirm the game has the focus, when it cannot be checked."""

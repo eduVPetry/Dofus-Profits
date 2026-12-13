@@ -16,7 +16,16 @@ from app.controllers.settings import (
     change_settings,
     default_blacklist,
 )
-from app.models.config import API_COOLDOWN_HOURS, THRESHOLD_MAX_HOURS, Blacklists, Config, Thresholds, load_config
+from app.models.config import (
+    API_COOLDOWN_HOURS,
+    THRESHOLD_MAX_HOURS,
+    Blacklists,
+    Config,
+    NotificationOptions,
+    ReadingOptions,
+    Thresholds,
+    load_config,
+)
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, InvalidDataError
 from app.models.path_utils import get_config_path, get_state_path
@@ -189,4 +198,90 @@ def test_a_sale_tax_out_of_range_is_refused(app: App, percent: int) -> None:
 def test_a_wrong_sale_tax_in_the_state_file_is_reported(app: App, value: str) -> None:
     get_state_path().write_text(f"sale_tax_percent: {value}\n", encoding="utf-8")
     with pytest.raises(InvalidDataError, match="sale_tax_percent"):
+        load_config()
+
+
+# ---------------------------------------------------------------- XP level window
+def test_the_level_window_is_saved_for_next_time_only_when_not_the_default(app: App) -> None:
+    change_settings(app.config, app.config.thresholds, app.config.blacklist, None, xp_level_window=40)
+    assert load_config().xp_level_window == 40
+
+    change_settings(app.config, app.config.thresholds, app.config.blacklist, None, xp_level_window=24)
+    assert "xp_level_window" not in get_state_path().read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("levels", [-1, 101])
+def test_a_level_window_out_of_range_is_refused(app: App, levels: int) -> None:
+    with pytest.raises(SettingRefused):
+        change_settings(app.config, app.config.thresholds, app.config.blacklist, None, xp_level_window=levels)
+    assert app.config.xp_level_window == 24
+
+
+@pytest.mark.parametrize("value", ["-1", "101", "2.5", "true"])
+def test_a_wrong_level_window_in_the_state_file_is_reported(app: App, value: str) -> None:
+    get_state_path().write_text(f"xp_level_window: {value}\n", encoding="utf-8")
+    with pytest.raises(InvalidDataError, match="xp_level_window"):
+        load_config()
+
+
+def test_the_notifications_numbers_are_saved_for_next_time_only_when_not_the_defaults(app: App) -> None:
+    config = app.config
+    chosen = NotificationOptions(after_reads=0, best_items=5)
+    change_settings(config, config.thresholds, config.blacklist, None, notification_options=chosen)
+    assert load_config().notification_options == chosen
+
+    change_settings(config, config.thresholds, config.blacklist, None, notification_options=NotificationOptions())
+    assert "notify_" not in get_state_path().read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        NotificationOptions(after_reads=-1),
+        NotificationOptions(after_reads=1001),
+        NotificationOptions(best_items=0),
+        NotificationOptions(best_items=21),
+    ],
+)
+def test_a_notifications_number_out_of_range_is_refused(app: App, options: NotificationOptions) -> None:
+    with pytest.raises(settings.SettingRefused):
+        change_settings(app.config, app.config.thresholds, app.config.blacklist, None, notification_options=options)
+    assert app.config.notification_options == NotificationOptions()
+
+
+@pytest.mark.parametrize("key", ["notify_after_reads", "notify_best_items"])
+@pytest.mark.parametrize("value", ["-1", "true", "muitos"])
+def test_a_wrong_notifications_number_in_the_state_file_is_reported(app: App, key: str, value: str) -> None:
+    get_state_path().write_text(f"{key}: {value}\n", encoding="utf-8")
+    with pytest.raises(InvalidDataError, match=key):
+        load_config()
+
+
+# ---------------------------------------------------------------- the reading from the game
+def test_the_reading_options_are_saved_for_next_time_only_when_not_the_default(app: App) -> None:
+    chosen = ReadingOptions("F10", 9, 7)
+    change_settings(app.config, app.config.thresholds, app.config.blacklist, None, reading_options=chosen)
+    assert load_config().reading_options == chosen
+
+    change_settings(app.config, app.config.thresholds, app.config.blacklist, None, reading_options=ReadingOptions())
+    saved = get_state_path().read_text(encoding="utf-8")
+    assert "abort_key" not in saved and "wait_seconds" not in saved
+
+
+@pytest.mark.parametrize(
+    "options",
+    [ReadingOptions("Esc"), ReadingOptions(search_wait_seconds=0), ReadingOptions(panel_wait_seconds=31)],
+)
+def test_reading_options_out_of_range_are_refused(app: App, options: ReadingOptions) -> None:
+    with pytest.raises(SettingRefused):
+        change_settings(app.config, app.config.thresholds, app.config.blacklist, None, reading_options=options)
+    assert app.config.reading_options == ReadingOptions()
+
+
+@pytest.mark.parametrize(
+    "line", ["abort_key: F13", "abort_key: 8", "search_wait_seconds: 0", "panel_wait_seconds: 2.5"]
+)
+def test_a_wrong_reading_option_in_the_state_file_is_reported(app: App, line: str) -> None:
+    get_state_path().write_text(line + "\n", encoding="utf-8")
+    with pytest.raises(InvalidDataError, match=line.split(":")[0]):
         load_config()

@@ -24,7 +24,7 @@ from app.controllers.updates import (
     update_resources,
 )
 from app.models import clock
-from app.models.config import Thresholds
+from app.models.config import NotificationOptions, ReadingOptions, Thresholds
 from app.models.dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemId
 from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
@@ -253,8 +253,10 @@ def _read_resources(
     )
 
 
-@pytest.mark.parametrize("count, sent", [(updates.NOTIFY_AFTER_READS, False), (updates.NOTIFY_AFTER_READS + 1, True)])
-def test_the_notification_goes_after_more_than_20_readings(data: Profession, count: int, sent: bool) -> None:
+@pytest.mark.parametrize(
+    "count, sent", [(NotificationOptions().after_reads, False), (NotificationOptions().after_reads + 1, True)]
+)
+def test_the_notification_goes_after_more_than_20_readings_by_default(data: Profession, count: int, sent: bool) -> None:
     market = _many(count)
     fake = FakeUpdateIO(market)
 
@@ -264,7 +266,7 @@ def test_the_notification_goes_after_more_than_20_readings(data: Profession, cou
 
 
 def test_no_notification_when_nothing_was_really_read(data: Profession) -> None:
-    market = _many(updates.NOTIFY_AFTER_READS + 1)
+    market = _many(NotificationOptions().after_reads + 1)
     fake = FakeUpdateIO(market, accept_manual=False)
     fake.desktop.problem_list = ["sem Tesseract"]  # automation unavailable: every name goes to typing
 
@@ -274,16 +276,14 @@ def test_no_notification_when_nothing_was_really_read(data: Profession) -> None:
 
 
 def test_no_notification_without_a_builder(data: Profession) -> None:
-    market = _many(updates.NOTIFY_AFTER_READS + 1)
+    market = _many(NotificationOptions().after_reads + 1)
     fake = FakeUpdateIO(market)
     _read_resources(data, _ids(market), fake)
     assert not [step for step in fake.steps if isinstance(step, Notification)]
 
 
-@pytest.fixture
-def notify_every_reading(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A notification after every market where something was read, to see what each one says."""
-    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
+# A notification after every market where something was read, to see what each one says
+EVERY_READING = NotificationOptions(after_reads=0)
 
 
 def _notifications(fake: FakeUpdateIO) -> list[Notification]:
@@ -291,12 +291,17 @@ def _notifications(fake: FakeUpdateIO) -> list[Notification]:
     return [step for step in fake.steps if isinstance(step, Notification)]
 
 
-@pytest.mark.usefixtures("notify_every_reading")
 def test_the_notification_says_when_the_next_market_waits_for_the_player(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
 
     update_profits(
-        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50)
+        data,
+        [ESPADA, MACHADO],
+        thresholds=THRESHOLDS,
+        blacklists=NO_BLACKLISTS,
+        io=fake.io(),
+        options=EVERY_READING,
+        levels=(1, 50),
     )
 
     first = _notifications(fake)[0]
@@ -308,11 +313,12 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
     )
 
 
-@pytest.mark.usefixtures("notify_every_reading")
 def test_the_last_notification_names_the_most_profitable_items(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
 
-    update_profits(data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(
+        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
+    )
 
     # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1.860 %)
     assert _notifications(fake)[-1] == Notification(
@@ -324,36 +330,39 @@ def test_the_last_notification_names_the_most_profitable_items(data: Profession)
     )
 
 
-@pytest.mark.usefixtures("notify_every_reading")
 def test_the_notification_says_when_prices_wait_to_be_typed(data: Profession) -> None:
     fake = FakeUpdateIO({"Espada": 950, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(
+        data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
+    )
 
     first = _notifications(fake)[0]
     assert first.text == ("Craftable equipment (smith): 1 price read, 1 not read.\nWaiting for you to type 1 price.")
     assert first.waiting
 
 
-@pytest.mark.usefixtures("notify_every_reading")
 def test_the_notification_counts_suspicious_readings(data: Profession) -> None:
     fake = FakeUpdateIO({"Espada": 950, "Machado": SUSPICIOUS, "Madeira": 50})
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(
+        data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
+    )
 
     first, last = _notifications(fake)
     assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read, 1 suspicious."
     assert last.text.splitlines()[-1] == "1 item with an incomplete calculation."  # Machado's price is not trusted
 
 
-@pytest.mark.usefixtures("notify_every_reading")
 def test_the_last_notification_says_when_nothing_is_profitable(data: Profession) -> None:
     fake = FakeUpdateIO({"Espada": 100, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(
+        data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
+    )
 
     last = _notifications(fake)[-1]
     assert last.text.splitlines()[1:] == [
@@ -361,6 +370,24 @@ def test_the_last_notification_says_when_nothing_is_profitable(data: Profession)
         "1 item with an incomplete calculation.",
     ]
     assert not last.waiting
+
+
+@pytest.mark.parametrize(
+    "count, named",
+    [
+        (1, ["• Machado: 4,650 profit (ROI 1,860%)"]),
+        (3, ["• Machado: 4,650 profit (ROI 1,860%)", "• Espada: 632 profit (ROI 253%)"]),
+    ],
+)
+def test_the_last_notification_names_as_many_items_as_asked(data: Profession, count: int, named: list[str]) -> None:
+    fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
+    options = NotificationOptions(after_reads=0, best_items=count)
+
+    update_profits(
+        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=options
+    )
+
+    assert _notifications(fake)[-1].text.splitlines()[2:] == named
 
 
 # ---------------------------------------------------------------- the price update
@@ -383,12 +410,19 @@ def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(da
 
 
 def test_option1_notifications_name_the_profession_and_the_levels(
-    data: Profession, monkeypatch: pytest.MonkeyPatch
+    data: Profession,
 ) -> None:
-    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
     fake = FakeUpdateIO({"Machado": 700, "Madeira": 60})
 
-    update_profits(data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), levels=(1, 50))
+    update_profits(
+        data,
+        [MACHADO],
+        thresholds=THRESHOLDS,
+        blacklists=NO_BLACKLISTS,
+        io=fake.io(),
+        options=EVERY_READING,
+        levels=(1, 50),
+    )
 
     assert [step for step in fake.steps if isinstance(step, Notification)] == [
         Notification(
@@ -408,12 +442,13 @@ def test_option1_notifications_name_the_profession_and_the_levels(
 
 
 def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
-    data: Profession, monkeypatch: pytest.MonkeyPatch
+    data: Profession,
 ) -> None:
-    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)
     fake = FakeUpdateIO({"Machado": 700, "Madeira": 60})
 
-    update_profits(data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(
+        data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
+    )
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
     assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read."
@@ -510,11 +545,12 @@ def test_one_offer_types_the_items_and_ingredients_a_market_could_not_read(troph
     assert (trophies.items.price(ARCO), trophies.resources.price(ESPADA)) == (2000, 300)
 
 
-@pytest.mark.usefixtures("notify_every_reading")
 def test_the_notification_counts_the_items_and_ingredients_read_in_one_market(trophies: Profession) -> None:
     fake = FakeUpdateIO(TROPHY_MARKET)
 
-    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(
+        trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
+    )
 
     assert _notifications(fake)[0] == Notification(
         subject="Artificer: craftable equipment and ingredients read, waiting for you",
@@ -808,11 +844,13 @@ def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profe
 
 
 def test_the_game_is_read_with_the_market_readers_in_the_game_language() -> None:
-    readers = updates.game_readers("fr")
+    options = ReadingOptions("F10", 9, 7)
+    readers = updates.game_readers("fr", options)
+    keywords = {"language": "fr", "options": options}
     assert {category: (reader.func, reader.keywords) for category, reader in readers.items()} == {  # type: ignore[attr-defined]
-        "equipment": (auto.fetch_equipment_price, {"language": "fr"}),
-        "resources": (auto.fetch_resource_price, {"language": "fr"}),
-        "consumables": (auto.fetch_consumable_price, {"language": "fr"}),
-        "runes": (auto.fetch_rune_price, {"language": "fr"}),
-        "souls": (auto.fetch_soul_price, {"language": "fr"}),
+        "equipment": (auto.fetch_equipment_price, keywords),
+        "resources": (auto.fetch_resource_price, keywords),
+        "consumables": (auto.fetch_consumable_price, keywords),
+        "runes": (auto.fetch_rune_price, keywords),
+        "souls": (auto.fetch_soul_price, keywords),
     }

@@ -8,7 +8,7 @@ Three files in ``config/`` (see app/models/path_utils.py), the first with the pr
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh and of the last attempt, whether prices are read from the game, the
   game's language and the interface's, the window's theme and text size, the ntfy topic set in Settings, what the
-  window remembers (its size and place, and each tab's profession, sort and levels), the sale tax, and the player's own servers,
+  window remembers (its size and place, and each tab's profession, sort and levels), the sale tax, when to notify and how much to say, how prices are read from the game, and the player's own servers,
   thresholds and blacklists once they changed config.yaml's. Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
@@ -35,7 +35,7 @@ from .languages import DEFAULT_LANGUAGE, LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .pricing import SALE_TAX_PERCENT
 from .professions import PROFESSION_TO_ITEM_TYPE
-from .ranking import SORTS
+from .ranking import SORTS, XP_LEVEL_WINDOW, XP_MAX_GAP
 from .servers import ServerRefused, server_name
 
 # Notifications go to ntfy's public server unless the player names their own
@@ -88,6 +88,35 @@ def is_ntfy_server(server: object) -> bool:
     return isinstance(server, str) and re.fullmatch(r"https://[^\s/]+(/[^\s]*)?", server) is not None
 
 
+# The prices read in one market that a notification needs more than, and the most profitable items it names
+NOTIFY_AFTER_READS_MIN, NOTIFY_AFTER_READS_MAX = 0, 1000
+NOTIFY_BEST_ITEMS_MIN, NOTIFY_BEST_ITEMS_MAX = 1, 20
+
+
+@dataclass(frozen=True, slots=True)
+class NotificationOptions:
+    """When a price update notifies, and how much its last notification says."""
+
+    after_reads: int = 20  # notify after more than this many prices read in one market
+    best_items: int = 3  # how many of the most profitable items a finished update's notification names
+
+
+# The keys that may stop the reading from the game: the function keys, which every system reports and
+# the program never presses itself
+ABORT_KEYS = tuple(f"F{number}" for number in range(1, 13))
+# The longest the reading may wait for the game to show something, in whole seconds
+READING_WAIT_MIN, READING_WAIT_MAX = 1, 30
+
+
+@dataclass(frozen=True, slots=True)
+class ReadingOptions:
+    """How prices are read from the game: the key that stops it, and how long it waits."""
+
+    abort_key: str = "F8"  # one of ABORT_KEYS
+    search_wait_seconds: int = 3  # how long to wait for the search results, after the first check
+    panel_wait_seconds: int = 2  # how long to wait for the item's price panel to appear
+
+
 # The levels a tab's fields take: the game's
 LEVEL_MIN, LEVEL_MAX = 1, 200
 # The tabs of the window, as state.yaml names them (KIND_MARKETS)
@@ -126,6 +155,9 @@ class Blacklists:
 # The sale tax the player may set, in percent; the game's is SALE_TAX_PERCENT
 SALE_TAX_MIN, SALE_TAX_MAX = 0, 100
 
+# The level window of the XP sorts the player may set; past XP_MAX_GAP levels below, a craft gives no XP
+XP_WINDOW_MIN, XP_WINDOW_MAX = 0, XP_MAX_GAP
+
 # Prices are typed unless the player turns on reading them from the game: automating the game
 # client may break the game's terms of service.
 AUTOMATION_DEFAULT = False
@@ -153,14 +185,17 @@ class Config:
     default_blacklists: dict[str, Blacklists] = field(default_factory=dict)  # config.yaml's
     local_notifications: NotificationSettings | None = None  # local.yaml's, which wins
     window_notifications: NotificationSettings | None = None  # set in Settings (state.yaml)
+    notification_options: NotificationOptions = NotificationOptions()  # set in Settings (state.yaml)
     window_geometry: str = ""  # the window's size and place (state.yaml): Qt's, in base64
     tabs: dict[str, TabChoices] = field(default_factory=dict)  # what each tab showed (state.yaml)
     automation: bool = AUTOMATION_DEFAULT  # read prices from the game (state.yaml); False: typed by the player
     game_language: str = DEFAULT_LANGUAGE  # the game's language (state.yaml): the names shown, typed and read
     interface_language: str = DEFAULT_LANGUAGE  # the language the program speaks (state.yaml)
+    reading_options: ReadingOptions = ReadingOptions()  # set in Settings (state.yaml)
     theme: str = THEME_DEFAULT  # light, dark or as the system is (state.yaml): one of THEMES
     font_size: int = FONT_SIZE_DEFAULT  # the text's size, in percent (state.yaml)
     sale_tax_percent: int = SALE_TAX_PERCENT  # the market's tax on a sale (state.yaml)
+    xp_level_window: int = XP_LEVEL_WINDOW  # how far below their level the player crafts for XP (state.yaml)
 
     @property
     def notifications(self) -> NotificationSettings | None:
@@ -374,6 +409,50 @@ def _notifications(section: object, path: Path) -> NotificationSettings | None:
     return NotificationSettings(topic=str(topic), server=str(server).rstrip("/"))
 
 
+def _notification_options(state: dict[str, Any], problems: list[str]) -> NotificationOptions:
+    """state.yaml's ``notify_after_reads`` and ``notify_best_items``, the program's when unset; a wrong
+    value is added to ``problems``."""
+    default = NotificationOptions()
+    values: list[int] = []
+    for key, unset, low, high in (
+        ("notify_after_reads", default.after_reads, NOTIFY_AFTER_READS_MIN, NOTIFY_AFTER_READS_MAX),
+        ("notify_best_items", default.best_items, NOTIFY_BEST_ITEMS_MIN, NOTIFY_BEST_ITEMS_MAX),
+    ):
+        value = state.get(key, unset)
+        if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
+            problems.append(
+                _("'{key}' must be a whole number from {low} to {high}").format(key=key, low=low, high=high)
+            )
+            value = unset
+        values.append(value)
+    return NotificationOptions(*values)
+
+
+def _reading_options(state: dict[str, Any], problems: list[str]) -> ReadingOptions:
+    """state.yaml's ``abort_key``, ``search_wait_seconds`` and ``panel_wait_seconds``, the program's
+    when unset; a wrong value is added to ``problems``."""
+    default = ReadingOptions()
+    key = state.get("abort_key", default.abort_key)
+    if key not in ABORT_KEYS:
+        problems.append(_("'abort_key' must be one of: {keys}").format(keys=", ".join(ABORT_KEYS)))
+        key = default.abort_key
+    waits: list[int] = []
+    for name, unset in (
+        ("search_wait_seconds", default.search_wait_seconds),
+        ("panel_wait_seconds", default.panel_wait_seconds),
+    ):
+        value = state.get(name, unset)
+        if not isinstance(value, int) or isinstance(value, bool) or not READING_WAIT_MIN <= value <= READING_WAIT_MAX:
+            problems.append(
+                _("'{key}' must be a whole number from {low} to {high}").format(
+                    key=name, low=READING_WAIT_MIN, high=READING_WAIT_MAX
+                )
+            )
+            value = unset
+        waits.append(value)
+    return ReadingOptions(str(key), *waits)
+
+
 def _language(state: dict[str, Any], key: str, problems: list[str]) -> str:
     """A game language of state.yaml, English when unset; a wrong value is added to ``problems``."""
     language = state.get(key, DEFAULT_LANGUAGE)
@@ -492,10 +571,22 @@ def load_config() -> Config:
             )
         )
         tax = SALE_TAX_PERCENT
+    xp_window = state.get("xp_level_window", XP_LEVEL_WINDOW)
+    if not isinstance(xp_window, int) or isinstance(xp_window, bool) or not XP_WINDOW_MIN <= xp_window <= XP_WINDOW_MAX:
+        problems.append(
+            _("'xp_level_window' must be a whole number from {low} to {high}").format(
+                low=XP_WINDOW_MIN, high=XP_WINDOW_MAX
+            )
+        )
+        xp_window = XP_LEVEL_WINDOW
+    notification_options = _notification_options(state, problems)
+    reading_options = _reading_options(state, problems)
     window_geometry = _window_geometry(state, problems)
     tabs = _tabs(state, problems)
     _raise_if_problems(state_path, problems)
     config.window_notifications = _notifications(state.get("notifications"), state_path)
+    config.notification_options = notification_options
+    config.reading_options = reading_options
     config.window_geometry = window_geometry
     config.tabs = tabs
     config.last_api_update = last_api_update
@@ -509,6 +600,7 @@ def load_config() -> Config:
     config.theme = theme
     config.font_size = font_size
     config.sale_tax_percent = tax
+    config.xp_level_window = xp_window
     if servers is not None:
         config.servers = servers
 
@@ -548,6 +640,17 @@ def save_state(config: Config) -> None:
     }
     if config.sale_tax_percent != SALE_TAX_PERCENT:
         state["sale_tax_percent"] = config.sale_tax_percent
+    if config.xp_level_window != XP_LEVEL_WINDOW:
+        state["xp_level_window"] = config.xp_level_window
+    options, default = config.notification_options, NotificationOptions()
+    if options.after_reads != default.after_reads:
+        state["notify_after_reads"] = options.after_reads
+    if options.best_items != default.best_items:
+        state["notify_best_items"] = options.best_items
+    reading, usual = config.reading_options, ReadingOptions()
+    for key in ("abort_key", "search_wait_seconds", "panel_wait_seconds"):
+        if getattr(reading, key) != getattr(usual, key):
+            state[key] = getattr(reading, key)
     if config.window_notifications is not None:
         notifications = {"topic": config.window_notifications.topic}
         if config.window_notifications.server != DEFAULT_NTFY_SERVER:

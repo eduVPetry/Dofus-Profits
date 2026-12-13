@@ -296,7 +296,7 @@ def test_unreadable_clipboard_is_not_overwritten() -> None:
 
 def test_unsupported_abort_key_is_announced() -> None:
     class NoKey(FakeDesktop):
-        def listen_for_abort_key(self, on_press: Callable[[], None]) -> Callable[[], None] | None:
+        def listen_for_abort_key(self, key: str, on_press: Callable[[], None]) -> Callable[[], None] | None:
             return None
 
     session, said = _session(NoKey())
@@ -315,3 +315,12 @@ def test_sessions_cannot_be_nested() -> None:
     with automation.session(FakeDesktop(), _never):
         with pytest.raises(RuntimeError, match="nested"), automation.session(FakeDesktop(), _never):
             pass
+
+
+def test_the_abort_key_chosen_is_the_one_watched_and_named() -> None:
+    desktop = FakeDesktop()
+    with pytest.raises(AutomationAborted, match="F12"):
+        with automation.session(desktop, _never, abort_key="F12") as session:
+            assert desktop.watched_key == "F12"
+            desktop.press_abort_key()
+            session.checkpoint()

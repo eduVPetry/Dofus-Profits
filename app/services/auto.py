@@ -3,7 +3,7 @@
 What to click and where the prices are is found on a screenshot
 (``app/services/market_screen.py``); what the text means is decided by pure rules
 (``app/services/market_reading.py``). Every input goes through an automation checkpoint,
-so the player can always take back control: F8, the mouse in the top-left corner or the
+so the player can always take back control: the abort key, the mouse in the top-left corner or the
 game losing the focus stops it.
 
 Setting ``DOFUS_PROFITS_OCR_DEBUG`` to a directory saves, for every item read,
@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 from pytesseract import TesseractError, get_languages, image_to_string
 
+from ..models.config import ReadingOptions
 from ..models.i18n import N_, _
 from . import automation, kwin_focus, uinput_input
 from .automation import pause
@@ -80,13 +81,12 @@ OCR_FALLBACK = "eng"
 POINTER_MARGIN = 3  # how far outside the target's spread still counts, in pixels: the correction movement, and rounding
 POINTER_WAIT_SECONDS = 0.3  # how long to wait for the cursor to be reported there: KWin's report may come late
 CLICK_TRIES = 3  # how many times to move to a target, before the item is given up
-PANEL_WAIT_SECONDS = 2.0  # how long to wait for the item's price panel to appear
 PANEL_POLL_SECONDS = 0.25
-SEARCH_WAIT_SECONDS = 3.0  # how long to wait for the search results, after the first check
 SEARCH_POLL_SECONDS = 0.25
 # The lot and price cells of an item are read at once, each by its own Tesseract process: starting one
 # takes most of a cell's ~45 ms, and an item has up to 4 lots. Read one after another, a resource
 # with 4 lots took about 350 ms, against 65 ms in parallel
+_USUAL = ReadingOptions()  # for a reading asked for without the player's own options
 OCR_WORKERS = 8
 OCR_SECONDS = 10  # how long one Tesseract process may take (normally well under 1 s)
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
@@ -336,9 +336,10 @@ OCR_TOO_SLOW = N_("reading the text took too long")
 MOUSE_MOVED = N_("the mouse was moved during the reading")
 
 
-def _open_item(language: str) -> tuple[Img, str | None]:
+def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]:
     """Search the market for the name on the clipboard and open the first result; notices are read
-    in the game's ``language``.
+    in the game's ``language``;
+    ``options`` says how long to wait for the results and for the price panel.
 
     Returns the last screenshot taken and, when the price panel is not on it, the
     reason (for the user and the debug output). Nothing is clicked where nothing
@@ -370,7 +371,7 @@ def _open_item(language: str) -> tuple[Img, str | None]:
         result = first_result(shot, result_list)
         if result is not None:
             break
-        if waited >= SEARCH_WAIT_SECONDS:
+        if waited >= options.search_wait_seconds:
             return shot, NO_SEARCH_RESULT
         pause(SEARCH_POLL_SECONDS)
         waited += SEARCH_POLL_SECONDS
@@ -384,7 +385,7 @@ def _open_item(language: str) -> tuple[Img, str | None]:
         shot = capture_screen()
         if find_price_rows(shot):
             return shot, None
-        if waited >= PANEL_WAIT_SECONDS:
+        if waited >= options.panel_wait_seconds:
             # The whole side of the screen, in case the notice is not where it was expected
             try:
                 if _not_for_sale(shot[:, : _left_of_market(result_list)], language):
@@ -541,13 +542,13 @@ def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Rea
 PriceRule = Callable[[Img, list[Box]], tuple[list[tuple[str, str]], Reading]]
 
 
-def _read_item(name: str, language: str, read_prices: PriceRule) -> Reading:
+def _read_item(name: str, language: str, options: ReadingOptions, read_prices: PriceRule) -> Reading:
     """Search ``name``, open the first result and read its price with ``read_prices``. The title
     and the notices are read in the game's ``language``.
 
     The same steps for every market; only how the price rows are read differs.
     """
-    shot, problem = _open_item(language)
+    shot, problem = _open_item(language, options)
     texts: list[tuple[str, str]] = []
     if problem is not None:
         reading = _not_found(problem)
@@ -595,26 +596,26 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
     return texts, reading
 
 
-def fetch_equipment_price(equipment_name: str, language: str) -> Reading:
+def fetch_equipment_price(equipment_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
     """Search the equipment market for ``equipment_name`` and read its price, the game in ``language``."""
-    return _read_item(equipment_name, language, _equipment_prices)
+    return _read_item(equipment_name, language, options, _equipment_prices)
 
 
-def fetch_resource_price(resource_name: str, language: str) -> Reading:
+def fetch_resource_price(resource_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
     """Search the resources market for ``resource_name`` and read its cheapest unit price, the game in ``language``."""
-    return _read_item(resource_name, language, _lot_prices)
+    return _read_item(resource_name, language, options, _lot_prices)
 
 
-def fetch_consumable_price(consumable_name: str, language: str) -> Reading:
+def fetch_consumable_price(consumable_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
     """Search the consumables market for ``consumable_name`` and read its cheapest unit price, the game in ``language``."""
-    return _read_item(consumable_name, language, _lot_prices)
+    return _read_item(consumable_name, language, options, _lot_prices)
 
 
-def fetch_rune_price(rune_name: str, language: str) -> Reading:
+def fetch_rune_price(rune_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
     """Search the runes market for ``rune_name`` and read its cheapest unit price, the game in ``language``."""
-    return _read_item(rune_name, language, _lot_prices)
+    return _read_item(rune_name, language, options, _lot_prices)
 
 
-def fetch_soul_price(soul_name: str, language: str) -> Reading:
+def fetch_soul_price(soul_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
     """Search the souls market for the soul stone ``soul_name`` and read its cheapest unit price, the game in ``language``."""
-    return _read_item(soul_name, language, _lot_prices)
+    return _read_item(soul_name, language, options, _lot_prices)

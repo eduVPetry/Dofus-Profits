@@ -147,7 +147,7 @@ def gnome(monkeypatch: pytest.MonkeyPatch) -> tuple[desktop.DesktopBackend, list
     reports: list[Window | None] = []
     monkeypatch.setattr(backend, "_x11_active_window", lambda: reports.pop(0) if len(reports) > 1 else reports[0])
     # Watching keys needs a real display
-    monkeypatch.setattr(backend, "listen_for_abort_key", lambda on_press: lambda: None)
+    monkeypatch.setattr(backend, "listen_for_abort_key", lambda key, on_press: lambda: None)
     return backend, reports
 
 
@@ -260,7 +260,7 @@ def listener(monkeypatch: pytest.MonkeyPatch) -> Iterator[type[FakeListener]]:
 
 
 def test_the_abort_key_is_watched_until_stopped(listener: type[FakeListener]) -> None:
-    stop = desktop.DesktopBackend().listen_for_abort_key(lambda: None)
+    stop = desktop.DesktopBackend().listen_for_abort_key("F8", lambda: None)
     assert stop is not None
     stop()
 
@@ -270,7 +270,7 @@ def test_an_abort_key_that_cannot_be_watched_is_reported(
     listener: type[FakeListener], monkeypatch: pytest.MonkeyPatch, failing: str
 ) -> None:
     monkeypatch.setattr(listener, "failing", failing)
-    assert desktop.DesktopBackend().listen_for_abort_key(lambda: None) is None  # the session then warns
+    assert desktop.DesktopBackend().listen_for_abort_key("F8", lambda: None) is None  # the session then warns
 
 
 # ---------------------------------------------------------------- the jeepney connection, with real jeepney messages

@@ -31,10 +31,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from app.controllers import updates, window_update
+from app.controllers import window_update
 from app.controllers.refresh import PriceRequest
 from app.controllers.window_update import Bridge, Prompts
-from app.models.config import Blacklists
+from app.models.config import Blacklists, NotificationOptions, ReadingOptions
 from app.models.dofus_types import MARKETS
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_state_path
@@ -165,8 +165,8 @@ def _window(
     """A window on the test server's smith, its update run inline unless ``background``."""
     kwargs: dict[str, Any] = {} if background else {"start": lambda work: work()}  # inline: one thread
 
-    def game_readers(language: str) -> dict[str, Callable[[str], Reading]]:
-        market = app.market.readers(language)
+    def game_readers(language: str, options: ReadingOptions) -> dict[str, Callable[[str], Reading]]:
+        market = app.market.readers(language, options)
         return market if readers is None else readers
 
     window = RankingWindow(
@@ -374,7 +374,7 @@ def test_on_gnome_under_wayland_the_mouse_corner_is_not_promised(
 def test_a_notification_is_sent_after_many_readings(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, notifications: list[dict[str, Any]]
 ) -> None:
-    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 1)
+    app.config.notification_options = NotificationOptions(after_reads=1)
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100, "Madeira": 50}
 
     window = _window(app, FakePrompts())
@@ -636,14 +636,14 @@ def test_with_an_xp_sort_the_update_covers_the_items_within_reach(app: App, qt: 
     window.tab.sort.setCurrentIndex(window.tab.sort.findData(next(sort.id for sort in SORTS if sort.uses_xp)))
 
     window.tab.user_level.setValue(30)
-    assert window.tab.update_levels() == (6, 30)
+    assert window.tab.update_levels(24) == (6, 30)
     window.tab.user_level.setValue(10)
-    assert window.tab.update_levels() == (1, 10)
+    assert window.tab.update_levels(24) == (1, 10)
 
 
 def test_a_backwards_range_starts_nothing(app: App, qt: QApplication) -> None:
     window = _window(app, FakePrompts(), levels=(30, 10))
-    assert window.tab.update_levels() is None
+    assert window.tab.update_levels(24) is None
     window.update_prices.click()
     assert window.running is None
 
@@ -1322,7 +1322,7 @@ def test_every_text_of_an_update_is_translated(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch, notifications: list[dict[str, Any]]
 ) -> None:
     pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
-    monkeypatch.setattr(updates, "NOTIFY_AFTER_READS", 0)  # every notification, too
+    app.config.notification_options = NotificationOptions(after_reads=0)  # every notification, too
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100}  # Madeira not read: offered to type
     questions: list[str] = []
     prompts = FakePrompts(confirm=_noting(questions), typed={"Madeira": 50})

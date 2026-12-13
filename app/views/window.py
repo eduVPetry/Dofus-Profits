@@ -108,7 +108,9 @@ from ..models.config import (
     THEMES,
     Blacklists,
     Config,
+    NotificationOptions,
     NotificationSettings,
+    ReadingOptions,
     Thresholds,
     load_config,
     save_state,
@@ -134,7 +136,15 @@ from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
-from .settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB, THRESHOLDS_TAB, SettingsDialog
+from .settings_dialog import (
+    BLACKLIST_TAB,
+    NOTIFICATIONS_TAB,
+    READING_TAB,
+    SALE_TAX_TAB,
+    THRESHOLDS_TAB,
+    XP_SORTS_TAB,
+    SettingsDialog,
+)
 from .switch import Switch
 from .texts import theme_label
 from .update_log import UpdateLog
@@ -191,7 +201,7 @@ class RankingWindow(QMainWindow):
         prompts: Prompts | None = None,
         start: Starter = in_background,
         backend: Callable[[], automation.Backend] = desktop_backend,
-        readers: Callable[[str], Mapping[str, Reader]] = game_readers,  # by game language
+        readers: Callable[[str, ReadingOptions], Mapping[str, Reader]] = game_readers,  # by game language
         download: Callable[[], None] = download_from_api,
     ) -> None:
         super().__init__()
@@ -266,11 +276,15 @@ class RankingWindow(QMainWindow):
         self.blacklist_action = QAction(self)
         self.notifications_action = QAction(self)
         self.sale_tax_action = QAction(self)
+        self.xp_sorts_action = QAction(self)
+        self.reading_action = QAction(self)
         self.recipes_action = QAction(self)
         self.settings_menu.addAction(self.thresholds_action)
         self.settings_menu.addAction(self.blacklist_action)
         self.settings_menu.addAction(self.notifications_action)
         self.settings_menu.addAction(self.sale_tax_action)
+        self.settings_menu.addAction(self.xp_sorts_action)
+        self.settings_menu.addAction(self.reading_action)
         self.settings_menu.addSeparator()
         self.settings_menu.addAction(self.recipes_action)
         # How the window looks: light (Ivory), dark (Ebony), or as the system is
@@ -319,6 +333,8 @@ class RankingWindow(QMainWindow):
         self.blacklist_action.setText(_("Blacklist…"))
         self.notifications_action.setText(_("Notifications…"))
         self.sale_tax_action.setText(_("Sale tax…"))
+        self.xp_sorts_action.setText(_("XP sorts…"))
+        self.reading_action.setText(_("Reading from the game…"))
         self.view_menu.setTitle(_("&View"))
         self.theme_menu.setTitle(_("Theme"))
         for choice, action in self.theme_actions.items():
@@ -382,6 +398,8 @@ class RankingWindow(QMainWindow):
         self.blacklist_action.triggered.connect(lambda: self.open_settings(BLACKLIST_TAB))
         self.notifications_action.triggered.connect(lambda: self.open_settings(NOTIFICATIONS_TAB))
         self.sale_tax_action.triggered.connect(lambda: self.open_settings(SALE_TAX_TAB))
+        self.xp_sorts_action.triggered.connect(lambda: self.open_settings(XP_SORTS_TAB))
+        self.reading_action.triggered.connect(lambda: self.open_settings(READING_TAB))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
@@ -453,7 +471,7 @@ class RankingWindow(QMainWindow):
                     data.resources = shared
                 # Offered where it lists more than one profession would (``_offer_professions``)
                 self._every = AllProfessions(list(self._loaded.values()))
-                self._use_sale_tax()
+                self._use_player_settings()
                 for data in self._loaded.values():
                     data.everyone = self._every
         self._crafted = {item for data in self._loaded.values() for item in data.recipes}
@@ -462,11 +480,12 @@ class RankingWindow(QMainWindow):
         if self._load_error:  # said last: the tables' counts do not hide it
             self.statusBar().showMessage(self._load_error)
 
-    def _use_sale_tax(self) -> None:
-        """Compute the loaded professions' profits with the player's sale tax."""
+    def _use_player_settings(self) -> None:
+        """Rank the loaded professions with the player's sale tax and level window."""
         for data in [*self._loaded.values(), self._every]:
             if data is not None:
                 data.tax_percent = self._config.sale_tax_percent
+                data.xp_level_window = self._config.xp_level_window
 
     def _offer_professions(self) -> None:
         """In each tab, the professions that list items of its kind, and All professions when it
@@ -763,18 +782,29 @@ class RankingWindow(QMainWindow):
             self.close()
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """Settings: the freshness thresholds, the game language's blacklist, where notifications go
-        and the sale tax, saved together when the dialog is accepted; nothing changes when it is cancelled."""
+        """Settings: the freshness thresholds, the game language's blacklist, where notifications go,
+        the sale tax, the XP sorts' level window and the reading from the game, saved together when the dialog is accepted; nothing changes when it is cancelled."""
         chosen = self.ask_settings(tab)
         if chosen is None:
             return
-        thresholds, blacklist, notifications, tax = chosen
+        thresholds, blacklist, notifications, tax, window, options, reading = chosen
         config = self._config
-        saved = (config.thresholds, config.blacklist, config.window_notifications, config.sale_tax_percent)
-        if (thresholds, blacklist, notifications, tax) == saved:
+        ranked_with = (config.sale_tax_percent, config.xp_level_window)
+        saved = (config.thresholds, config.blacklist, config.window_notifications, *ranked_with)
+        unchanged = options == config.notification_options and reading == config.reading_options
+        if (thresholds, blacklist, notifications, tax, window) == saved and unchanged:
             return
         try:
-            change_settings(config, thresholds, blacklist, notifications, sale_tax_percent=tax)
+            change_settings(
+                config,
+                thresholds,
+                blacklist,
+                notifications,
+                sale_tax_percent=tax,
+                xp_level_window=window,
+                notification_options=options,
+                reading_options=reading,
+            )
         except SettingRefused as refused:
             self.statusBar().showMessage(str(refused))
             return
@@ -782,14 +812,18 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(_("The settings were not saved: {0}").format(error))
             return
         self._show_recipes_wait()
-        if tax != saved[3]:
-            self._use_sale_tax()
+        if (tax, window) != ranked_with:
+            self._use_player_settings()
             self.show_prices()
         self.statusBar().showMessage(_("Settings saved."))
 
-    def ask_settings(self, tab: int) -> tuple[Thresholds, Blacklists, NotificationSettings | None, int] | None:
-        """The settings dialog, opened on ``tab``: the thresholds, the blacklist, the notifications and
-        the sale tax chosen, or None when cancelled."""
+    def ask_settings(
+        self, tab: int
+    ) -> (
+        tuple[Thresholds, Blacklists, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None
+    ):
+        """The settings dialog, opened on ``tab``: the thresholds, the blacklist, the notifications, the
+        sale tax, the level window, the notifications' numbers and the reading's options chosen, or None when cancelled."""
         try:
             catalogue = GameItems.load(self._config.game_language)
         except DataFileError:
@@ -797,7 +831,15 @@ class RankingWindow(QMainWindow):
         dialog = SettingsDialog(self._config, catalogue, tab=tab, start=self._start, parent=self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
-        return dialog.thresholds, dialog.blacklist, dialog.notifications, dialog.sale_tax_percent
+        return (
+            dialog.thresholds,
+            dialog.blacklist,
+            dialog.notifications,
+            dialog.sale_tax_percent,
+            dialog.xp_level_window,
+            dialog.notification_options,
+            dialog.reading_options,
+        )
 
     def show_prices(self) -> None:
         """Show every tab's ranking again: prices were read, saved or typed."""
@@ -939,7 +981,7 @@ class RankingWindow(QMainWindow):
         level range, then update in the background. The ingredients bought the tab lists are updated
         with them; the search does not count."""
         page = self.tab
-        levels, data = page.update_levels(), page.data
+        levels, data = page.update_levels(self._config.xp_level_window), page.data
         if data is None or levels is None or self.running is not None:
             return
         every = data.name == ALL_PROFESSIONS
@@ -992,6 +1034,7 @@ class RankingWindow(QMainWindow):
                 io=io,
                 levels=levels,
                 also_bought=bought,
+                options=config.notification_options,
             )
         )
 
@@ -1034,7 +1077,13 @@ class RankingWindow(QMainWindow):
         config = self._config
         self._run(
             lambda io: update_profits(
-                data, items, thresholds=config.thresholds, blacklists=blacklists(config), io=io, also_bought=bought
+                data,
+                items,
+                thresholds=config.thresholds,
+                blacklists=blacklists(config),
+                io=io,
+                also_bought=bought,
+                options=config.notification_options,
             )
         )
 
@@ -1060,19 +1109,19 @@ class RankingWindow(QMainWindow):
                 text
                 + " "
                 + _(
-                    "The prices are read from the game when you click the Dofus window. To stop: the F8 key, "
+                    "The prices are read from the game when you click the Dofus window. To stop: the {key} key, "
                     "a click on another window, or the Stop button."
-                )
+                ).format(key=self._config.reading_options.abort_key)
             )
         if self._config.automation:
             return (
                 text
                 + " "
                 + _(
-                    "The prices are read from the game when you click the Dofus window. To stop: the F8 key, "
+                    "The prices are read from the game when you click the Dofus window. To stop: the {key} key, "
                     "the mouse in the top left corner of the screen, a click on another window, or the Stop "
                     "button."
-                )
+                ).format(key=self._config.reading_options.abort_key)
             )
         return text + " " + _("Automatic reading is off: you type the prices.")
 
@@ -1090,7 +1139,7 @@ class RankingWindow(QMainWindow):
             ),
             bridge=self._bridge,
             backend=self._backend,
-            readers=self._readers(self._config.game_language),
+            readers=self._readers(self._config.game_language, self._config.reading_options),
         )
         self._lock(True)
         self._start(self.running.run)
@@ -1113,6 +1162,8 @@ class RankingWindow(QMainWindow):
             self.blacklist_action,
             self.notifications_action,
             self.sale_tax_action,
+            self.xp_sorts_action,
+            self.reading_action,
             self.preferences_action,
         ):
             action.setEnabled(not locked)
@@ -1226,10 +1277,10 @@ class RankingWindow(QMainWindow):
             _(
                 "On this system the window in focus cannot be checked.\n"
                 "The automation will send clicks and keys to whichever window is in focus. To stop it: the "
-                "F8 key, or the mouse in the top left corner of the screen.\n"
+                "{key} key, or the mouse in the top left corner of the screen.\n"
                 "\n"
                 "Continue anyway?"
-            ),
+            ).format(key=self._config.reading_options.abort_key),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         return answer == QMessageBox.StandardButton.Yes

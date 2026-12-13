@@ -21,7 +21,8 @@ from .i18n import N_
 from .names import name_order
 from .pricing import Valuation
 
-# Only items up to this many levels below the user's level are considered by the XP sorts.
+# Only items up to this many levels below the user's level are considered by the XP sorts;
+# the default, as the player can set another (Settings).
 XP_LEVEL_WINDOW = 24
 
 # Past this many levels below the crafter's level, a recipe gives no XP at all.
@@ -38,9 +39,10 @@ class Entry:
     valuation: Valuation
 
 
-def in_xp_window(level: int, user_level: int) -> bool:
-    """True when an item of ``level`` still gives XP worth ranking to a crafter of ``user_level``."""
-    return max(0, user_level - XP_LEVEL_WINDOW) <= level <= user_level
+def in_xp_window(level: int, user_level: int, window: int = XP_LEVEL_WINDOW) -> bool:
+    """True when an item of ``level`` still gives XP worth ranking to a crafter of ``user_level``,
+    who crafts down to ``window`` levels below their own."""
+    return max(0, user_level - window) <= level <= user_level
 
 
 def craft_xp(recipe_level: int, user_level: int) -> float:
@@ -71,7 +73,7 @@ class Sort:
     label: str  # shown in the window
     key: SortKey
     highest_first: bool  # the best item has the highest value (profit), or the lowest (craft cost)
-    uses_xp: bool = False  # needs the user's profession level, and keeps only items within XP_LEVEL_WINDOW of it
+    uses_xp: bool = False  # needs the user's profession level, and keeps only items within the level window below it
 
 
 def _min_sell_or_cost(e: Entry, _: int) -> int | None:
@@ -128,17 +130,20 @@ def sort_named(sort_id: str) -> Sort:
     raise ValueError(f"unknown sort: {sort_id}")
 
 
-def rank(entries: Sequence[Entry], sort: Sort, user_level: int | None = None) -> tuple[list[Entry], list[Entry]]:
+def rank(
+    entries: Sequence[Entry], sort: Sort, user_level: int | None = None, *, window: int = XP_LEVEL_WINDOW
+) -> tuple[list[Entry], list[Entry]]:
     """Return ``(ranked, unrankable)``, the best first. Both keep the input order among equals.
 
-    For the XP sorts, entries outside the user's level window are dropped first.
+    For the XP sorts, entries more than ``window`` levels below the user's level, or above it, are
+    dropped first.
     """
     level = 0  # not used by the other sorts
     if sort.uses_xp:
         if user_level is None:
             raise ValueError("XP sorts need the user's profession level")
         level = user_level
-        entries = [e for e in entries if in_xp_window(e.level, level)]
+        entries = [e for e in entries if in_xp_window(e.level, level, window)]
 
     rankable: list[tuple[Entry, SortValue]] = []
     unrankable: list[Entry] = []
