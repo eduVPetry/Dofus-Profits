@@ -153,3 +153,4 @@ packaging/out/
 
 # Claude
 .claude
+skills-lock.json
