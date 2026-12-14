@@ -12,7 +12,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QCompleter,
@@ -83,6 +83,26 @@ def _in_background(work: Callable[[], None]) -> None:
     threading.Thread(target=work, name="test-notification", daemon=True).start()
 
 
+class _Tab(QWidget):
+    """A tab's page that asks for height only while it is the one shown, so the dialog is as tall as
+    the tab shown, not as the tallest tab; it asks for its width always, so the dialog keeps the width
+    every tab fits in. (The tabs ask the pages directly, whatever their size policy says.)"""
+
+    def sizeHint(self) -> QSize:
+        """Its size when shown; only its width when another tab is."""
+        hint = super().sizeHint()
+        return hint if not self.isHidden() else QSize(hint.width(), 0)
+
+    def minimumSizeHint(self) -> QSize:
+        """As ``sizeHint``, for the smallest size."""
+        hint = super().minimumSizeHint()
+        return hint if not self.isHidden() else QSize(hint.width(), 0)
+
+    def heightForWidth(self, width: int) -> int:
+        """The height its wrapped texts need at ``width`` when shown; none when another tab is."""
+        return super().heightForWidth(width) if not self.isHidden() else 0
+
+
 class SettingsDialog(QDialog):
     """The freshness thresholds, the blacklist, the notifications, the sale tax, the XP sorts' level window
     and the reading from the game. ``thresholds``, ``blacklist``, ``notifications``, ``sale_tax_percent``, ``xp_level_window``,
@@ -106,6 +126,7 @@ class SettingsDialog(QDialog):
         self._names = {market: list(getattr(config.blacklist, market)) for market in BLACKLIST_MARKETS}
         self.setWindowTitle(_("Settings"))
         self.tabs = QTabWidget()
+        self.tabs.setUsesScrollButtons(False)  # every tab's name in sight: the dialog is as wide as they need
         self.tabs.addTab(self._thresholds_tab(config.thresholds), _("Freshness thresholds"))
         self.tabs.addTab(self._blacklist_tab(), _("Blacklist"))
         self.tabs.addTab(self._notifications_tab(), _("Notifications"))
@@ -113,6 +134,7 @@ class SettingsDialog(QDialog):
         self.tabs.addTab(self._xp_sorts_tab(config.xp_level_window), _("XP sorts"))
         self.tabs.addTab(self._reading_tab(config.reading_options), _("Reading from the game"))
         self.tabs.setCurrentIndex(tab)
+        self.tabs.currentChanged.connect(self._fit_tab)
         self.buttons = QDialogButtonBox()
         self.save = self.buttons.addButton(_("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
         self.buttons.addButton(_("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
@@ -134,12 +156,21 @@ class SettingsDialog(QDialog):
         layout.addWidget(self.tabs)
         layout.addWidget(self.buttons)
         self._show_names()
-        self.resize(560, 460)
+
+    def _fit_tab(self) -> None:
+        """Another tab shown: the dialog takes its height, and keeps the width of the widest tab."""
+        for page in self.findChildren(_Tab):
+            page.updateGeometry()  # shown or hidden now: each asks for another height
+        # The dialog's layout keeps the tabs' last height until Qt gets round to asking them again:
+        # ask now, or the dialog takes the height of the tab shown before
+        self.tabs.updateGeometry()
+        if self.isVisible():
+            self.adjustSize()
 
     # ---- the thresholds
     def _thresholds_tab(self, thresholds: Thresholds) -> QWidget:
         """A field per threshold, each limited to what may be saved."""
-        tab = QWidget()
+        tab = _Tab()
         form = QFormLayout(tab)
         self.hours: dict[str, QSpinBox] = {}
         for key, low in THRESHOLD_MIN_HOURS.items():
@@ -168,7 +199,7 @@ class SettingsDialog(QDialog):
     def _blacklist_tab(self) -> QWidget:
         """The names of the market chosen, a field to add one (the market's names offered as it is
         typed), and a button to remove the names selected."""
-        tab = QWidget()
+        tab = _Tab()
         about = QLabel(
             _(
                 "The prices of these names are always typed, never read from the game: the market's search "
@@ -256,7 +287,7 @@ class SettingsDialog(QDialog):
     def _notifications_tab(self) -> QWidget:
         """The ntfy topic and server, a topic made up, and a test notification. When local.yaml
         names a topic it wins: its values are shown, and changed there only."""
-        tab = QWidget()
+        tab = _Tab()
         local = self._config.local_notifications
         shown = self._config.notifications
         about = QLabel(
@@ -360,7 +391,7 @@ class SettingsDialog(QDialog):
     # ---- the sale tax
     def _sale_tax_tab(self, percent: int) -> QWidget:
         """The market's tax on a sale, which the profits are computed with."""
-        tab = QWidget()
+        tab = _Tab()
         form = QFormLayout(tab)
         self.tax_box = QSpinBox()
         self.tax_box.setRange(SALE_TAX_MIN, SALE_TAX_MAX)
@@ -386,7 +417,7 @@ class SettingsDialog(QDialog):
     # ---- the XP sorts
     def _xp_sorts_tab(self, window: int) -> QWidget:
         """How far below the player's level the XP sorts reach."""
-        tab = QWidget()
+        tab = _Tab()
         form = QFormLayout(tab)
         self.window_box = QSpinBox()
         self.window_box.setRange(XP_WINDOW_MIN, XP_WINDOW_MAX)
@@ -410,7 +441,7 @@ class SettingsDialog(QDialog):
     # ---- the reading from the game
     def _reading_tab(self, options: ReadingOptions) -> QWidget:
         """The key that stops the reading, and how long it waits for the game."""
-        tab = QWidget()
+        tab = _Tab()
         form = QFormLayout(tab)
         self.abort_key_box = QComboBox()
         self.abort_key_box.addItems(ABORT_KEYS)

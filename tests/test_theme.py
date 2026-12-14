@@ -13,13 +13,14 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFont, QFontDatabase, QPalette
+from PySide6.QtGui import QBrush, QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QLabel, QTreeWidgetItem
 
 from app.models.path_utils import CHEVRONS
 from app.views import theme
 from app.views.header_band import HeaderBand, scales
+from app.views.ranking_table import PROFIT, RankingTable
 from app.views.switch import Switch
 from app.views.theme import EBONY, IVORY, Palette, contrast
 
@@ -53,7 +54,8 @@ def _text_pairs(p: Palette) -> list[tuple[str, str]]:
     pairs = [
         (text, ground) for text in ("ink", "ink_muted", "profit", "loss") for ground in ("page", "surface", "alternate")
     ]
-    pairs += [("ink", "sheen"), ("ink", "progress"), ("on_action", "action")]
+    pairs += [(text, "sheen") for text in ("ink", "ink_muted", "profit", "loss")]  # a selected row keeps them
+    pairs += [("ink", "progress"), ("on_action", "action")]
     pairs += [(text, ground) for text in ("band_ink", "band_muted") for ground in ("band", "band_raised")]
     return pairs
 
@@ -140,6 +142,30 @@ def test_a_tone_colours_a_text_and_is_taken_away(plain: QApplication) -> None:
     theme.set_tone(label, "profit")  # the same again: nothing to do
     theme.set_tone(label, None)
     assert label.property("tone") is None
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_a_selected_row_keeps_its_profit_and_loss_colours(plain: QApplication, mode: str) -> None:
+    palette = theme.apply(plain, mode, 100)
+    table = RankingTable()
+    table.resize(900, 200)
+    for colour in (palette.profit, palette.loss):
+        item = QTreeWidgetItem(table, [""] * table.columnCount())
+        item.setText(PROFIT, "████")  # solid blocks: pixels of the text's colour alone
+        item.setForeground(PROFIT, QBrush(QColor(colour)))
+        item.setSelected(True)
+        table.show()
+        plain.processEvents()
+
+        image = table.viewport().grab(table.visualItemRect(item)).toImage()
+
+        left = table.columnViewportPosition(PROFIT)
+        drawn = {
+            image.pixelColor(x, y).name().upper()
+            for x in range(left, left + table.columnWidth(PROFIT))
+            for y in range(image.height())
+        }
+        assert {colour, palette.sheen} <= drawn
 
 
 # ---------------------------------------------------------------- the fonts

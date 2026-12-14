@@ -1226,7 +1226,8 @@ def test_a_long_list_scrolls(qt: QApplication, copied: list[str]) -> None:
     prices = scroll.widget()
     assert prices is not None
     assert dialog.height() < prices.sizeHint().height()  # not as tall as every price: they scroll
-    assert scroll.minimumWidth() >= prices.sizeHint().width()  # only the height scrolls
+    assert dialog.height() == qt.primaryScreen().availableGeometry().height() * 2 // 3  # as tall as Qt allows
+    assert scroll.minimumSizeHint().width() >= prices.sizeHint().width()  # only the height scrolls
 
     dialog.edits[-1].setFocus()
     qt.processEvents()
