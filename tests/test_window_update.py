@@ -238,8 +238,8 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
         "Click the Dofus window to start (waiting up to 0.3 s). "
         "To stop: the F8 key, the mouse in the top left corner of the screen, or take the focus away from the game.",
     ]
-    assert "[1/2] Sell price of [Espada]: 1,000" in log
-    assert "[2/2] Buy price of [Madeira]: 50" in log
+    assert "[1/2] Sell price of [Espada]: 1,000 ₭" in log
+    assert "[2/2] Buy price of [Madeira]: 50 ₭" in log
     assert log[-1] == DONE
     # Ranked again with the new prices; the window is unlocked
     assert window.tab.table.shown()["Ranking"] == ["Machado", "Espada"]
@@ -256,7 +256,7 @@ def test_recent_prices_are_kept(app: App, qt: QApplication) -> None:
     window.update_prices.click()
 
     assert ("equipment", "Espada") not in app.market.calls
-    assert "[1/2] Sell price of [Espada]: 900" in _log(window)
+    assert "[1/2] Sell price of [Espada]: 900 ₭" in _log(window)
 
 
 def test_the_game_is_read_in_its_language(app: App, qt: QApplication) -> None:
@@ -679,7 +679,7 @@ def _resources(window: RankingWindow) -> MarketTab:
 
 def _bought(window: RankingWindow) -> list[tuple[str, str]]:
     """The ingredients bought the Resources tab lists, top to bottom: (name, price), as shown."""
-    return [(name, price) for name, _level, price in _resources(window).table.bought_shown()]
+    return [(name, price.removesuffix("\u00a0₭")) for name, _level, price in _resources(window).table.bought_shown()]
 
 
 def _recent_prices(app: App) -> None:
@@ -1154,7 +1154,7 @@ def test_the_list_shows_each_item_with_its_current_price(qt: QApplication) -> No
     assert form is not None
     labels = [form.labelForField(edit) for edit in dialog.edits]
     assert [label.text() for label in labels if isinstance(label, QLabel)] == ["[Ferro]", "[Madeira (level 20)]"]
-    assert [edit.placeholderText() for edit in dialog.edits] == ["current: 1,500", "current: unknown"]
+    assert [edit.placeholderText() for edit in dialog.edits] == ["current: 1,500\u00a0₭", "current: unknown"]
 
 
 def test_the_list_answers_in_order_and_empty_keeps_the_price(qt: QApplication) -> None:

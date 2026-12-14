@@ -64,7 +64,7 @@ from app.models.config import (
 from app.models.game_items import GameItems
 from app.models.io_utils import DataFileWriteError, save_by_id
 from app.models.languages import LANGUAGES
-from app.models.numbers import format_decimal, format_kamas
+from app.models.numbers import format_decimal, format_kamas, group_thousands
 from app.models.path_utils import (
     get_game_items_path,
     get_item_prices_path,
@@ -194,7 +194,7 @@ def _every_kind_of_row(app: App) -> None:
 
 def _number(text: str) -> int | None:
     """A number as the window shows it, back to an int; None when unknown or incomplete."""
-    return None if text in ("unknown", "incomplete") else int(text.replace(",", ""))
+    return None if text in ("unknown", "incomplete") else int(text.removesuffix("\u00a0₭").replace(",", ""))
 
 
 def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
@@ -327,11 +327,15 @@ def test_clicking_the_header_again_turns_the_ranking_around(shown_window: Rankin
 
 def _ranked_values(window: RankingWindow, column: int) -> list[float]:
     """The numbers of one column in the ranked group, top to bottom, as Portuguese writes them
-    ("1,000" -> 1000, "8.89%" -> 8.89)."""
+    ("1,000 ₭" -> 1000, "8.89%" -> 8.89)."""
     header = window.tab.table.topLevelItem(0)
     assert header is not None and header.text(NAME).startswith(RANKED)
     rows = [header.child(i) for i in range(header.childCount())]
-    return [float(row.text(column).replace(",", "").replace("%", "")) for row in rows if row is not None]
+    return [
+        float(row.text(column).replace(",", "").replace("%", "").removesuffix("\u00a0₭"))
+        for row in rows
+        if row is not None
+    ]
 
 
 @pytest.mark.parametrize(
@@ -589,7 +593,7 @@ def _resource_tab(window: RankingWindow) -> MarketTab:
 
 def _bought(window: RankingWindow) -> list[tuple[str, str]]:
     """The ingredients bought the Resources tab lists, top to bottom: (name, price), as shown."""
-    return [(name, price) for name, _level, price in _resource_tab(window).table.bought_shown()]
+    return [(name, price.removesuffix("\u00a0₭")) for name, _level, price in _resource_tab(window).table.bought_shown()]
 
 
 @pytest.mark.parametrize("by_price", [False, True], ids=["by name", "by price"])
@@ -967,7 +971,7 @@ def test_the_search_ignores_case_accents_and_punctuation(qt: QApplication, app: 
 def _visible_resources(window: RankingWindow) -> list[tuple[str, str]]:
     """The rows the Resources tab shows, as shown, with their prices."""
     rows = _table_rows(_resource_tab(window).table)
-    return [(r.text(NAME), r.text(SELL)) for r in rows if not r.isHidden()]
+    return [(r.text(NAME), r.text(SELL).removesuffix("\u00a0₭")) for r in rows if not r.isHidden()]
 
 
 def test_the_search_stays_when_the_tables_are_shown_again(qt: QApplication, app: App) -> None:
@@ -1058,7 +1062,7 @@ def test_each_price_is_saved_as_soon_as_it_is_confirmed(qt: QApplication, app: A
 
     assert _items()["E"] == {"sell_price": 1500, "time_updated": ts(0)}  # before the next price is typed
     assert ferro.edit.hasFocus()  # Enter goes on to the next price
-    assert (sell.status.text(), sell.edit.placeholderText()) == ("saved", "current: 1,500")
+    assert (sell.status.text(), sell.edit.placeholderText()) == ("saved", "current: 1,500\u00a0₭")
 
     _type(qt, ferro, "7", Qt.Key.Key_Tab)  # leaving the field confirms it too
 
@@ -1151,7 +1155,7 @@ def test_an_empty_field_keeps_the_price(qt: QApplication, app: App) -> None:
 
     assert _files() == before
     assert dialog.saved == []
-    assert ferro.edit.placeholderText() == "current: 1"
+    assert ferro.edit.placeholderText() == "current: 1\u00a0₭"
 
 
 def test_closing_saves_what_was_typed_and_not_confirmed(qt: QApplication, app: App) -> None:
@@ -1339,7 +1343,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     numbers_in(monkeypatch, interface)
     app.config.game_language = game
     app.name_in(game, {"E": "E", "Ferro": "Ferro"})
-    grouped = format_kamas(1500)
+    grouped = group_thousands(1500)
     window = _window(app)
     seen: list[object] = []
 
@@ -1357,9 +1361,9 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
     window.tab.edit_prices.click()
 
     assert seen[0] is False and f"(e.g. 1500 or {grouped})" in str(seen[1])  # refused, the example in the interface's
-    assert seen[2:] == [True, f"current: {grouped}"]
+    assert seen[2:] == [True, f"current: {grouped}\u00a0₭"]
     assert _items()["E"]["sell_price"] == 1500
-    assert _cell(window, "E", SELL) == grouped  # the ranking shows it in the interface's language
+    assert _cell(window, "E", SELL) == format_kamas(1500)  # the ranking shows it in the interface's language
 
     def type_the_list(dialog: PriceListDialog) -> int:
         dialog.edits[0].setText(refused)
@@ -1545,7 +1549,7 @@ def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App,
     dialog.show()
     qt.processEvents()
     couro, la = dialog.fields
-    assert la.edit.placeholderText() == "current: 50"
+    assert la.edit.placeholderText() == "current: 50\u00a0₭"
 
     _type(qt, couro, "1,200")  # Enter: saved, and Lã's turn
 
@@ -2297,7 +2301,10 @@ def test_a_craft_cost_with_crafted_ingredients_is_marked_and_names_them_when_poi
     table.fill(Ranking([Row(1, "Locker", 100, crafted), Row(2, "Espada", 10, bought)], [], []), turned=False)
 
     cells = {row.text(NAME): (row.text(COST), row.toolTip(COST)) for row in _table_rows(table)}
-    assert cells == {"[Locker]": ("500 ⚒", "Crafting, not buying: [Minor Locker]"), "[Espada]": ("500", "")}
+    assert cells == {
+        "[Locker]": ("500\u00a0₭ ⚒", "Crafting, not buying: [Minor Locker]"),
+        "[Espada]": ("500\u00a0₭", ""),
+    }
 
 
 def _table_rows(table: RankingTable) -> list[QTreeWidgetItem]:

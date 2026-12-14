@@ -44,7 +44,7 @@ def test_each_name_is_one_line_and_moves_the_bar() -> None:
     )
 
     assert lines == [
-        "[1/4] Sell price of [Espada]: 1,500",
+        "[1/4] Sell price of [Espada]: 1,500\u00a0₭",
         "[2/4] Sell price of [Arco]: unknown",
         "[3/4] Sell price of [Machado]: suspicious reading (the price is too low or inconsistent to trust)",
         "[4/4] Sell price of [Escudo]: not found (no offer in any lot)",
