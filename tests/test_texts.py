@@ -8,8 +8,8 @@ from app.views.texts import bracketed, crafted_inputs, format_price, item_line, 
 
 
 def test_format_kamas_uses_dot_thousands() -> None:
-    assert format_kamas(1_234_567) == "1,234,567"
-    assert format_kamas(-1500) == "-1,500"
+    assert format_kamas(1_234_567) == "1,234,567\u00a0₭"
+    assert format_kamas(-1500) == "-1,500\u00a0₭"
     assert format_price(None) == "unknown"
 
 

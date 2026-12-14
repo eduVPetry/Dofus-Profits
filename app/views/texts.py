@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..models.i18n import N_, _
-from ..models.numbers import format_kamas
+from ..models.numbers import format_kamas, group_thousands
 from ..models.pricing import Valuation
 
 UNKNOWN = N_("unknown")  # a price or level not known; shown as _(UNKNOWN)
@@ -27,7 +27,7 @@ def format_price(value: int | None) -> str:
 
 def price_example() -> str:
     """The examples of a valid price an invalid one's message gives: "1500 ou 1.500" in Portuguese."""
-    return _("{plain} or {grouped}").format(plain=1500, grouped=format_kamas(1500))
+    return _("{plain} or {grouped}").format(plain=1500, grouped=group_thousands(1500))
 
 
 def missing_inputs(valuation: Valuation) -> list[str]:

@@ -29,7 +29,8 @@ def test_every_language_has_its_marks() -> None:
 )
 def test_prices_are_shown_as_the_interfaces_language_writes_them(language: str, big: str, negative: str) -> None:
     i18n.set_language(language)
-    assert (format_kamas(1_234_567), format_kamas(-1500), format_kamas(999)) == (big, negative, "999")
+    shown = (format_kamas(1_234_567), format_kamas(-1500), format_kamas(999))
+    assert shown == (f"{big}\u00a0₭", f"{negative}\u00a0₭", "999\u00a0₭")
 
 
 @pytest.mark.parametrize(

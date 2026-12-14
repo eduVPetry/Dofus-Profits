@@ -325,8 +325,8 @@ def test_the_last_notification_names_the_most_profitable_items(data: Profession)
         subject="Smith: update finished",
         text="Resources (smith): 1 price read, 1 recent one kept.\n"
         "Most profitable:\n"
-        "• Machado: 4,650 profit (ROI 1,860%)\n"
-        "• Espada: 632 profit (ROI 253%)",
+        "• Machado: 4,650\u00a0₭ profit (ROI 1,860%)\n"
+        "• Espada: 632\u00a0₭ profit (ROI 253%)",
     )
 
 
@@ -375,8 +375,8 @@ def test_the_last_notification_says_when_nothing_is_profitable(data: Profession)
 @pytest.mark.parametrize(
     "count, named",
     [
-        (1, ["• Machado: 4,650 profit (ROI 1,860%)"]),
-        (3, ["• Machado: 4,650 profit (ROI 1,860%)", "• Espada: 632 profit (ROI 253%)"]),
+        (1, ["• Machado: 4,650\u00a0₭ profit (ROI 1,860%)"]),
+        (3, ["• Machado: 4,650\u00a0₭ profit (ROI 1,860%)", "• Espada: 632\u00a0₭ profit (ROI 253%)"]),
     ],
 )
 def test_the_last_notification_names_as_many_items_as_asked(data: Profession, count: int, named: list[str]) -> None:
@@ -436,7 +436,7 @@ def test_option1_notifications_name_the_profession_and_the_levels(
             subject="Smith: update finished",
             text="Resources (smith, levels 1-50): 1 price read, 1 recent one kept.\n"
             "Most profitable:\n"
-            "• Machado: 426 profit (ROI 164%)",
+            "• Machado: 426\u00a0₭ profit (ROI 164%)",
         ),
     ]
 

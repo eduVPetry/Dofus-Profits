@@ -28,10 +28,16 @@ def _written(text: str, language: str) -> str:
     return text.translate(marks)
 
 
-def format_kamas(value: int) -> str:
-    """A whole number of kamas grouped by thousands in the interface's language: 1234567 is
-    "1.234.567" in Portuguese, "1,234,567" in English."""
+def group_thousands(value: int) -> str:
+    """A whole number grouped by thousands in the interface's language: 1234567 is "1.234.567" in
+    Portuguese, "1,234,567" in English."""
     return _written(f"{value:,}", i18n.language())
+
+
+def format_kamas(value: int) -> str:
+    """An amount of kamas as it is shown: grouped by thousands, then the kamas sign, "1.234.567 ₭" in
+    Portuguese. The space before the sign is a no-break one, so the sign never wraps to the next line."""
+    return f"{group_thousands(value)}\u00a0₭"
 
 
 def format_decimal(value: float, places: int) -> str:
