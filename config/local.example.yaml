@@ -1,13 +1,13 @@
-# Configuração pessoal (não versionada).
-# Copie este arquivo para config/local.yaml e troque o tópico abaixo.
+# Personal configuration (not versioned).
+# Copy this file to config/local.yaml and change the topic below.
 #
-# As notificações chegam ao celular pelo ntfy (https://ntfy.sh): instale o app ntfy
-# e assine um tópico com um nome difícil de adivinhar, porque quem souber o nome
-# pode ler as notificações. Para gerar um nome:
+# Notifications reach your phone through ntfy (https://ntfy.sh): install the ntfy app
+# and subscribe to a topic with a hard-to-guess name, because anyone who knows the name
+# can read the notifications. To generate a name:
 #   python -c "import secrets; print('dofus-profits-' + secrets.token_hex(8))"
-# Sem config/local.yaml, nenhuma notificação é enviada.
+# Without config/local.yaml, no notification is sent.
 
 notifications:
-  topic: "dofus-profits-troque-este-nome"
-  # Opcional: o seu próprio servidor ntfy (só https://). Sem esta linha, usa https://ntfy.sh.
+  topic: "dofus-profits-change-this-name"
+  # Optional: your own ntfy server (https:// only). Without this line, https://ntfy.sh is used.
   # server: "https://ntfy.example.com"
