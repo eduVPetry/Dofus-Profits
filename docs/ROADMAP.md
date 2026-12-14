@@ -4,9 +4,9 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Interface
 
-- The profit and loss colours disappear when a row is selected.
-- Centre the text in the tables instead of aligning it to the right.
-- Size dialogs to their content, in height and width.
+- The profit and loss colours disappear when a row is selected. [X]
+- Centre the text in the tables instead of aligning it to the right. [X]
+- Size dialogs to their content, in height and width. [X]
 - Show a small icon of an item when hovering over it, perhaps in a tooltip. Estimate first how heavy it would be to have the API's icons for all items.
 - In light mode, base the dragon scales of the header band on the ivory Dofus or dragon.
 
@@ -30,7 +30,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 ## Project
 
 - Let tech-savvy users build the program themselves, and also ship installers or executables (see "First release").
-- Translate `config/local.example.yaml`, which is in Portuguese, into English.
 - Find out whether the functions of `app/models/backup.py` are needed, and remove them if not. The app does not call them; `scripts/backup_data.py`, `scripts/restore_data.py` and their tests do.
 
 ## Translations

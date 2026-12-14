@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QItemSelectionModel, Qt
-from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import QTreeWidget, QTreeWidgetItem
+from PySide6.QtCore import QItemSelectionModel, QModelIndex, QPersistentModelIndex, Qt
+from PySide6.QtGui import QBrush, QColor, QPalette
+from PySide6.QtWidgets import QStyledItemDelegate, QStyleOptionViewItem, QTreeWidget, QTreeWidgetItem
 
 from ..models.dofus_types import ItemId
 from ..models.i18n import _
@@ -47,6 +47,17 @@ SORT_COLUMNS = {  # column -> the sort's id
 }
 
 
+class _OwnColourDelegate(QStyledItemDelegate):
+    """Keeps a cell's own colour (profit, loss, unknown) when its row is selected, where Qt would
+    draw it as any selected text."""
+
+    def initStyleOption(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> None:
+        super().initStyleOption(option, index)
+        brush = index.data(Qt.ItemDataRole.ForegroundRole)
+        if isinstance(brush, QBrush):
+            option.palette.setBrush(QPalette.ColorRole.HighlightedText, brush)
+
+
 class RankingTable(QTreeWidget):
     """The items of a ranking in three groups, with their prices, profit, ROI and what is missing,
     and the ingredients bought in a fourth. With ``buying`` (the resources tab) the price column holds
@@ -63,6 +74,7 @@ class RankingTable(QTreeWidget):
         self.header().setSortIndicatorShown(True)
         self.setUniformRowHeights(True)
         self.setAlternatingRowColors(True)
+        self.setItemDelegate(_OwnColourDelegate(self))
         self.set_fonts()
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
 
@@ -84,6 +96,8 @@ class RankingTable(QTreeWidget):
             ]
         )
         header = self.headerItem()
+        for column in NUMBER_COLUMNS:  # over their values
+            header.setTextAlignment(column, Qt.AlignmentFlag.AlignCenter)
         header.setToolTip(SELL, _("Sell price of what is crafted, buy price of what is bought") if self._buying else "")
 
     def clear_keeping_selection(self) -> None:
@@ -142,7 +156,7 @@ class RankingTable(QTreeWidget):
         self.bought.add(bought.item)
         self._keep_selected(item, bought.item)
         for column in (LEVEL, SELL):
-            item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            item.setTextAlignment(column, Qt.AlignmentFlag.AlignCenter)
 
     def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
         """One item's row: level, prices, profit, ROI and what is missing."""
@@ -167,7 +181,7 @@ class RankingTable(QTreeWidget):
             item.setToolTip(NAME, row.set_name)  # why a search for the set shows it
         self._keep_selected(item, row.item)
         for column in NUMBER_COLUMNS:
-            item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            item.setTextAlignment(column, Qt.AlignmentFlag.AlignCenter)
         palette = theme.current()
         if profit is None:  # unknown: muted and slanted, as nothing is known of it
             color = palette.ink_muted

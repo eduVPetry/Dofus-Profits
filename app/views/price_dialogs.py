@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from pyperclip import PyperclipException
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtWidgets import (
     QDialog,
@@ -42,29 +42,49 @@ from .texts import bracketed, format_price, price_example
 from .theme import set_tone
 
 
-def _scrolling(prices: QWidget) -> QScrollArea:
-    """``prices`` in an area that scrolls up and down when they do not fit; Tab and Enter go from
-    price to price, not to the area."""
-    scroll = QScrollArea()
-    scroll.setWidget(prices)
-    scroll.setWidgetResizable(True)
-    scroll.setFrameShape(QFrame.Shape.NoFrame)
-    scroll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # as wide as they need
-    return scroll
+class _PriceScroll(QScrollArea):
+    """The prices, in an area as big as they are: as wide as they need, so only the height scrolls,
+    and as tall, until the dialog reaches the most Qt gives a window (two thirds of the screen); then
+    they scroll up and down. Tab and Enter go from price to price, not to the area."""
+
+    def __init__(self, prices: QWidget) -> None:
+        super().__init__()
+        self._prices = prices
+        self.setWidget(prices)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+    def _width(self) -> int:
+        """The prices' width, and the scroll bar's, should they need it."""
+        return self._prices.sizeHint().width() + self.verticalScrollBar().sizeHint().width()
+
+    def sizeHint(self) -> QSize:
+        """Every price in sight (QScrollArea's own stops at about 24 lines)."""
+        return QSize(self._width(), self._prices.sizeHint().height())
+
+    def minimumSizeHint(self) -> QSize:
+        """Never narrower than the prices; as short as QScrollArea allows."""
+        return QSize(self._width(), super().minimumSizeHint().height())
 
 
-def _fit(scroll: QScrollArea, prices: QWidget) -> None:
-    """Once the prices are in: as wide as they need, so only the height scrolls (Qt shows about
-    24 lines before it does)."""
-    bar = scroll.verticalScrollBar().sizeHint().width()
-    scroll.setMinimumWidth(prices.sizeHint().width() + bar)
+def _grow_to_fit(dialog: QDialog) -> None:
+    """Make the dialog taller when what it just showed (an error) does not fit, up to the most Qt
+    gives a window; never shorter, nor narrower."""
+    wanted = dialog.heightForWidth(dialog.width()) if dialog.hasHeightForWidth() else dialog.sizeHint().height()
+    most = dialog.screen().availableGeometry().height() * 2 // 3
+    if dialog.height() < min(wanted, most):
+        dialog.resize(dialog.width(), min(wanted, most))
 
 
 def _copied_label() -> QLabel:
     """Where a dialog says which name went to the clipboard; hidden until one does."""
     label = QLabel()
     set_tone(label, "profit")
+    kept = label.sizePolicy()
+    kept.setRetainSizeWhenHidden(True)  # its line is kept: the dialog does not grow when it appears
+    label.setSizePolicy(kept)
     label.hide()
     return label
 
@@ -133,7 +153,7 @@ class _PriceForm(QDialog):
         self._form = QFormLayout()
         self._prices = QWidget()
         self._prices.setLayout(self._form)
-        self._scroll = _scrolling(self._prices)
+        self._scroll = _PriceScroll(self._prices)
         self.copied = _copied_label()
         self.error = QLabel()
         set_tone(self.error, "loss")
@@ -153,10 +173,6 @@ class _PriceForm(QDialog):
         layout.addWidget(self.copied)
         layout.addWidget(self.error)
         layout.addLayout(buttons)
-
-    def _fit(self) -> None:
-        """Once the prices are in: only the height scrolls."""
-        _fit(self._scroll, self._prices)
 
     def _section(self, title: str) -> None:
         """A title over the prices that follow."""
@@ -287,6 +303,7 @@ class _PriceForm(QDialog):
         self._error_of = field
         self.error.setText(text)
         self.error.show()
+        _grow_to_fit(self)
 
     def _clear_error(self, field: PriceField) -> None:
         """Hide the error, if it belongs to ``field``."""
@@ -310,7 +327,6 @@ class PriceDialog(_PriceForm):
             self._section(_("Ingredients (buy price per unit)"))
         for resource, quantity in recipe.items():
             self._add(data.resources, resource, f"{bracketed(data.label(resource))} ×{quantity}")
-        self._fit()
 
 
 class ResourcePriceDialog(_PriceForm):
@@ -328,7 +344,6 @@ class ResourcePriceDialog(_PriceForm):
         self._section(_("Buy price per unit"))
         for resource in resources:
             self._add(data.resources, resource, bracketed(data.label(resource)))
-        self._fit()
 
 
 class PriceListDialog(QDialog):
@@ -360,7 +375,7 @@ class PriceListDialog(QDialog):
         form = QFormLayout()
         prices = QWidget()
         prices.setLayout(form)
-        self._scroll = _scrolling(prices)
+        self._scroll = _PriceScroll(prices)
         for request in self.requests:
             edit = self._field(request.name)
             edit.setPlaceholderText(_("current: {0}").format(format_price(request.current)))
@@ -371,7 +386,6 @@ class PriceListDialog(QDialog):
             last = self.edits[-1]
             last.returnPressed.disconnect()
             last.returnPressed.connect(self.accept)  # Enter in the last price: as Salvar
-        _fit(self._scroll, prices)
         self.copied = _copied_label()
         self.error = QLabel()
         set_tone(self.error, "loss")
@@ -436,3 +450,4 @@ class PriceListDialog(QDialog):
         """Show an error under the form."""
         self.error.setText(text)
         self.error.show()
+        _grow_to_fit(self)

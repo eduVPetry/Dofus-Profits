@@ -85,7 +85,14 @@ from app.views.market_tab import MarketTab
 from app.views.preferences_dialog import PreferencesDialog
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
-from app.views.settings_dialog import BLACKLIST_TAB, NOTIFICATIONS_TAB, READING_TAB, THRESHOLDS_TAB, SettingsDialog
+from app.views.settings_dialog import (
+    BLACKLIST_TAB,
+    NOTIFICATIONS_TAB,
+    READING_TAB,
+    SALE_TAX_TAB,
+    THRESHOLDS_TAB,
+    SettingsDialog,
+)
 from app.views.texts import missing_inputs
 from app.views.window import RankingWindow, program_icon
 from app.views.window_lock import lock_single_window
@@ -1571,12 +1578,35 @@ def test_many_resources_scroll_in_the_form(qt: QApplication, app: App) -> None:
     scroll, prices = dialog._scroll, dialog._prices
     assert len(dialog.fields) == 60
     assert dialog.height() < prices.sizeHint().height()  # not as tall as every price: they scroll
-    assert scroll.minimumWidth() >= prices.sizeHint().width()  # as wide as they need: only the height scrolls
+    assert dialog.height() == qt.primaryScreen().availableGeometry().height() * 2 // 3  # as tall as Qt allows
+    # as wide as they need: only the height scrolls
+    assert scroll.minimumSizeHint().width() >= prices.sizeHint().width()
 
     dialog.fields[-1].edit.setFocus()  # as Enter or Tab would reach it
     qt.processEvents()
 
     assert scroll.verticalScrollBar().value() > 0  # scrolled down to it
+    dialog.close()
+
+
+def test_a_short_form_shows_every_price_and_makes_room_for_an_error(qt: QApplication, app: App) -> None:
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    assert window.tab.data is not None
+    dialog = ResourcePriceDialog(window.tab.data, [app.id("Couro"), app.id("Lã")], game_language="pt")
+    dialog.show()
+    qt.processEvents()
+    scroll, prices = dialog._scroll, dialog._prices
+    assert scroll.height() >= prices.sizeHint().height()  # nothing to scroll
+    shown = dialog.size()
+
+    dialog.fields[1].edit.setFocus()  # another name copied: the line saying so was kept for it
+    qt.processEvents()
+    assert dialog.copied.isVisible() and dialog.size() == shown
+
+    _type(qt, dialog.fields[1], "abc")  # an error under the prices: the dialog grows, the prices stay in sight
+    assert dialog.error.isVisible() and dialog.height() > shown.height()
+    assert scroll.height() >= prices.sizeHint().height()
     dialog.close()
 
 
@@ -2224,6 +2254,35 @@ def _settings_dialog(app: App, tab: int = THRESHOLDS_TAB) -> SettingsDialog:
 def _listed(dialog: SettingsDialog) -> list[str]:
     """The names the dialog lists for the market chosen."""
     return [dialog.names.item(i).text() for i in range(dialog.names.count())]
+
+
+def _opened_on(qt: QApplication, app: App, tab: int) -> SettingsDialog:
+    """The dialog shown, opened on ``tab``."""
+    dialog = _settings_dialog(app, tab=tab)
+    dialog.show()
+    qt.processEvents()
+    return dialog
+
+
+def test_the_dialog_shows_every_tab_and_is_as_tall_as_the_tab_shown(qt: QApplication, app: App) -> None:
+    tabs = range(_opened_on(qt, app, THRESHOLDS_TAB).tabs.count())
+    sizes = {}  # each tab's size when the dialog opens on it
+    for tab in tabs:
+        dialog = _opened_on(qt, app, tab)
+        bar = dialog.tabs.tabBar()
+        assert bar.width() >= bar.sizeHint().width()  # every tab's name in sight, none behind scroll buttons
+        sizes[tab] = dialog.size()
+        dialog.close()
+    assert len({size.width() for size in sizes.values()}) == 1  # one width, the widest tab's
+    assert sizes[BLACKLIST_TAB].height() > sizes[SALE_TAX_TAB].height()  # a list of names: taller
+
+    for first in tabs:  # from any tab to any other, the size it opens with
+        dialog = _opened_on(qt, app, first)
+        for tab in [*tabs, first]:
+            dialog.tabs.setCurrentIndex(tab)
+            qt.processEvents()
+            assert dialog.size() == sizes[tab], (first, tab)
+        dialog.close()
 
 
 def test_the_dialog_shows_the_thresholds_within_what_may_be_saved(qt: QApplication, app: App) -> None:
