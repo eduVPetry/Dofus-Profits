@@ -6,13 +6,13 @@ import pytest
 from fakes import pseudo_language, untranslated
 
 from app.controllers.refresh import (
-    BlacklistNotice,
     Event,
     ItemStarted,
     PriceKept,
     PriceNotFound,
     PriceRead,
     ReadingSuspicious,
+    SharedNamesNotice,
     TypingNotice,
 )
 from app.models import i18n
@@ -58,10 +58,10 @@ def test_each_name_is_one_line_and_moves_the_bar() -> None:
 
 
 def test_notices_are_lines_of_their_own() -> None:
-    lines, progress = _shown([BlacklistNotice("resources"), TypingNotice("equipment")])
+    lines, progress = _shown([SharedNamesNotice("resources"), TypingNotice("equipment")])
 
     assert lines == [
-        "The blacklist holds some resources: their prices are typed.",
+        "Some names of the resources market belong to more than one item: their prices are typed.",
         "Automatic price reading is off: type the equipment prices.",
     ]
     assert progress == []
@@ -73,7 +73,7 @@ def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) ->
 
     lines, progress = _shown(
         [
-            BlacklistNotice("equipment"),
+            SharedNamesNotice("equipment"),
             TypingNotice("resources"),
             ItemStarted(1, 3, label, "Espada"),
             PriceRead(ItemStarted(1, 3, label, "Espada"), 1500),

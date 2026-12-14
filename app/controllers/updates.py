@@ -27,12 +27,11 @@ What differs between the updates:
 * the resources' update (``update_resources``): the buy prices of the resources chosen, recent
   ones kept; each in the market that sells it.
 
-In every update a price the player types (a blacklisted name, or every price with reading off) is
+In every update a price the player types (a name two items share, or every price with reading off) is
 asked even when recent: a wrong price is fixed by typing it, here or with Edit prices.
 
 Items are known by their id; the catalogue says which market sells each, and its name in the
-game. A name the market's search cannot tell apart from another item's is always typed, as the
-blacklisted names are.
+game. A name the market's search cannot tell apart from another item's is always typed.
 
 The steps print nothing and ask nothing themselves: the questions and messages go through
 ``UpdateIO``, which the window supplies (``app/controllers/window_update.py``). How to choose
@@ -48,7 +47,7 @@ from dataclasses import dataclass, field, fields, replace
 from enum import Enum
 from functools import partial
 
-from ..models.config import BLACKLIST_MARKETS, Config, NotificationOptions, ReadingOptions, Thresholds
+from ..models.config import NotificationOptions, ReadingOptions, Thresholds
 from ..models.dofus_types import ItemId, ResourceEntry, market_label
 from ..models.game_items import GameItems
 from ..models.game_recipes import every_ingredient
@@ -143,17 +142,11 @@ class UpdateIO:
     stage: Callable[[Stage], None]  # the price update: the items or the ingredients begin
 
 
-def blacklists(config: Config) -> dict[str, set[str]]:
-    """The names typed by hand in each market, because searching for them is unreliable."""
-    return {market: set(getattr(config.blacklist, market)) for market in BLACKLIST_MARKETS}
-
-
-def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId], blacklist: Iterable[str]) -> set[ItemId]:
-    """The items whose price is typed rather than read: those of a blacklisted name, and those whose
-    name another item of the same market also has, since the search would show either of them."""
-    names = set(blacklist)
+def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId]) -> set[ItemId]:
+    """The items whose price is typed rather than read: those whose name another item of the same
+    market also has, since the search would show either of them."""
     shared = catalogue.shared_in_market()
-    return {item for item in items if item in shared or catalogue.name(item) in names}
+    return {item for item in items if item in shared}
 
 
 @dataclass(frozen=True)
@@ -179,7 +172,6 @@ def update_market(
     catalogue: GameItems,
     label: str,
     max_age_hours: int,
-    blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
     options: NotificationOptions = DEFAULT_OPTIONS,
@@ -190,7 +182,6 @@ def update_market(
         category,
         [Step(book, list(items), label, max_age_hours)],
         catalogue=catalogue,
-        blacklist=blacklist,
         io=io,
         notification=notification,
         options=options,
@@ -203,7 +194,6 @@ def visit_market(
     steps: Sequence[Step],
     *,
     catalogue: GameItems,
-    blacklist: Iterable[str],
     io: UpdateIO,
     notification: NotificationFor | None = None,
     options: NotificationOptions = DEFAULT_OPTIONS,
@@ -231,7 +221,7 @@ def visit_market(
                 refresh_prices(
                     step.book,
                     step.items,
-                    typed_by_hand(catalogue, step.items, blacklist),
+                    typed_by_hand(catalogue, step.items),
                     catalogue=catalogue,
                     label=_(step.label),
                     category=category,
@@ -460,7 +450,6 @@ def update_profits(
     item_ids: Iterable[ItemId],
     *,
     thresholds: Thresholds,
-    blacklists: Mapping[str, Iterable[str]],
     io: UpdateIO,
     levels: tuple[int, int] | None = None,
     also_bought: Iterable[ItemId] = (),
@@ -516,7 +505,6 @@ def update_profits(
                 category,
                 steps,
                 catalogue=catalogue,
-                blacklist=blacklists[category],
                 io=io,
                 options=options,
                 notification=partial(
@@ -536,7 +524,6 @@ def update_resources(
     items: Iterable[ItemId],
     *,
     catalogue: GameItems,
-    blacklists: Mapping[str, Iterable[str]],
     io: UpdateIO,
     max_age_hours: int,
 ) -> None:
@@ -551,6 +538,5 @@ def update_resources(
             catalogue=catalogue,
             label=BUY_PRICE,
             max_age_hours=max_age_hours,
-            blacklist=blacklists[category],
             io=io,
         )

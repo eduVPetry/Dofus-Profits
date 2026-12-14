@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from app.models.config import (
-    Blacklists,
     Config,
     NotificationSettings,
     Thresholds,
@@ -30,17 +29,6 @@ thresholds:
   item_update_hours: 12
   resource_update_hours: 24
   api_update_hours: 12
-blacklists:
-  pt:
-    resources:
-      - madeira-podrë
-    equipment:
-      - chapéu-rüim
-    consumables:
-      - poção-estragada
-  fr:
-    resources:
-      - bois-pourri
 """
 
 
@@ -61,32 +49,21 @@ def test_loads_every_setting(tmp_path: Path) -> None:
     assert cfg.servers == ["talkasha", "rafal"]
     assert cfg.professions == ["tailor", "smith"]
     assert cfg.thresholds == Thresholds(12, 24, 12)
-    assert cfg.blacklists["pt"] == Blacklists(["madeira-podrë"], ["chapéu-rüim"], ["poção-estragada"])
     assert cfg.game_language == "en" and cfg.interface_language == "en"  # a new player: English until they choose
-    assert cfg.blacklist == Blacklists()  # English lists no names
     assert saved_interface_language() == "en"
     assert cfg.last_api_update is None and cfg.notifications is None
 
 
-def test_blacklists_are_optional(tmp_path: Path) -> None:
-    text = SHARED.split("blacklists:")[0]
-    _write(tmp_path, "config.yaml", text)
-    assert load_config().blacklist == Blacklists()
+def test_the_blacklists_of_an_older_version_are_ignored(tmp_path: Path) -> None:
+    """config.yaml and state.yaml written before the blacklists were removed still load, and the
+    state saved next leaves them out."""
+    old = "blacklists:\n  pt:\n    resources:\n      - Ferro\n"
+    _write(tmp_path, "config.yaml", SHARED + old)
+    state = _write(tmp_path, "state.yaml", "last_api_update: '2026-01-01T00:00:00'\n" + old)
 
+    save_state(load_config())
 
-def test_the_blacklist_is_the_game_languages(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED)
-    cfg = load_config()
-
-    cfg.game_language = "fr"
-    assert cfg.blacklist == Blacklists(resources=["bois-pourri"])
-    cfg.game_language = "en"  # no list: nothing always typed
-    assert cfg.blacklist == Blacklists()
-
-
-def test_a_language_listed_without_names_types_none(tmp_path: Path) -> None:
-    _write(tmp_path, "config.yaml", SHARED.split("blacklists:")[0] + "blacklists:\n  pt:\n")
-    assert load_config().blacklist == Blacklists()
+    assert "blacklists" not in state.read_text(encoding="utf-8")
 
 
 def test_the_real_repository_config_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -124,22 +101,12 @@ def test_corrupt_config_raises(tmp_path: Path, content: str) -> None:
         ("  api_update_hours: 12\n", "  api_update_hours: 12\n  extra_hours: 1\n", "unknown keys: extra_hours"),
         ("  api_update_hours: 12\n", "  api_update_hours: 12\n  extra: 1\n  5: 1\n", "unknown keys: 5, extra"),
         ("thresholds:", "thresholds_old:", "'thresholds' must be a mapping"),
-        ("    equipment:\n      - chapéu-rüim", "    equipment: chapéu-rüim", "'blacklists.pt.equipment' must be"),
         ("professions:\n  - tailor\n  - smith\n", "professions: []\n", "'professions' must be a non-empty list of texts"),
-        ("  - madeira-podrë", "  - '  '", "'blacklists.pt.resources' must be a list of texts"),
-        ("  - chapéu-rüim", "  - 5", "'blacklists.pt.equipment' must be a list of texts"),
-        ("  - poção-estragada", "  - [poção]", "'blacklists.pt.consumables' must be a list of texts"),
-        ("  fr:", "  it:", "'blacklists' has an unknown language: it"),
-        ("    consumables:", "    potions:", "'blacklists.pt' has unknown keys: potions"),
-        ("  fr:\n    resources:\n      - bois-pourri\n", "  fr: bois-pourri\n", "'blacklists.fr' must be a mapping"),
-        ("blacklists:\n", "blacklists: [madeira]\nold:\n", "'blacklists' must be a mapping by game language"),
     ],
     ids=[
         "no-servers", "server-relative-path", "server-absolute-path", "server-twice", "unknown-profession", "threshold-missing",
         "threshold-text", "threshold-zero", "threshold-unknown-key", "threshold-mixed-keys",
-        "thresholds-missing", "blacklist-not-list",
-        "no-professions", "blank-name", "name-not-text", "consumable-not-text", "unknown-language",
-        "unknown-market", "language-not-mapping", "blacklists-not-mapping",
+        "thresholds-missing", "no-professions",
     ],
 )  # fmt: skip
 def test_invalid_config_is_reported(tmp_path: Path, old: str, new: str, message: str) -> None:

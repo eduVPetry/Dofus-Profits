@@ -25,7 +25,7 @@ from app.controllers.updates import (
 )
 from app.models import clock
 from app.models.config import NotificationOptions, ReadingOptions, Thresholds
-from app.models.dofus_types import MARKETS, GameItem, IdRecipeEntry, ItemId
+from app.models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from app.models.game_items import GameItems
 from app.models.io_utils import save_by_id
 from app.models.path_utils import get_game_recipes_path
@@ -37,7 +37,6 @@ from app.services.market_reading import NOT_FOUND, SUSPICIOUS, Outcome, Reading,
 
 NOW = datetime(2026, 12, 8, 12, 0, 0)
 THRESHOLDS = Thresholds(item_update_hours=2, resource_update_hours=2, api_update_hours=24)
-NO_BLACKLISTS: dict[str, list[str]] = {market: [] for market in MARKETS}
 OLDER_THAN_FERRO = 1  # hours: the fixture's Ferro, saved an hour ago, is read again
 
 # The items' ids in the game
@@ -158,7 +157,6 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         catalogue=CATALOGUE,
         label="Buy price",
         max_age_hours=OLDER_THAN_FERRO,
-        blacklist=[],
         io=fake.io(),
     )
 
@@ -189,7 +187,7 @@ def test_nothing_is_offered_when_every_price_was_read(data: Profession) -> None:
 
 
 # ---------------------------------------------------------------- prices typed by hand
-def test_items_of_a_blacklisted_name_or_of_a_name_shared_in_their_market_are_typed() -> None:
+def test_items_of_a_name_shared_in_their_market_are_typed() -> None:
     catalogue = GameItems(
         {
             1: {"name": "Gultar", "market": "equipment", "level": 30},
@@ -201,8 +199,8 @@ def test_items_of_a_blacklisted_name_or_of_a_name_shared_in_their_market_are_typ
         }
     )
 
-    assert typed_by_hand(catalogue, [1, 2, 3, 4, 5, 6], ["Machado"]) == {1, 2, 6}
-    assert typed_by_hand(catalogue, [1, 3], []) == {1}  # only the items given
+    assert typed_by_hand(catalogue, [1, 2, 3, 4, 5, 6]) == {1, 2}
+    assert typed_by_hand(catalogue, [1, 3]) == {1}  # only the items given
 
 
 def test_a_shared_name_is_typed_without_reading_the_market(data: Profession) -> None:
@@ -213,7 +211,6 @@ def test_a_shared_name_is_typed_without_reading_the_market(data: Profession) -> 
         data.resources,
         [FERRO, MADEIRA],
         catalogue=catalogue,
-        blacklists=NO_BLACKLISTS,
         io=fake.io(),
         max_age_hours=OLDER_THAN_FERRO,
     )
@@ -247,7 +244,6 @@ def _read_resources(
         catalogue=CATALOGUE,
         label="L",
         max_age_hours=OLDER_THAN_FERRO,
-        blacklist=[],
         io=fake.io(),
         notification=notification,
     )
@@ -298,7 +294,6 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
         data,
         [ESPADA, MACHADO],
         thresholds=THRESHOLDS,
-        blacklists=NO_BLACKLISTS,
         io=fake.io(),
         options=EVERY_READING,
         levels=(1, 50),
@@ -316,9 +311,7 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
 def test_the_last_notification_names_the_most_profitable_items(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
 
-    update_profits(
-        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
-    )
+    update_profits(data, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io(), options=EVERY_READING)
 
     # Espada: 900 - 18 tax - 250 cost = 632 (ROI 253 %); Machado: 5000 - 100 - 250 = 4650 (ROI 1.860 %)
     assert _notifications(fake)[-1] == Notification(
@@ -334,9 +327,7 @@ def test_the_notification_says_when_prices_wait_to_be_typed(data: Profession) ->
     fake = FakeUpdateIO({"Espada": 950, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(
-        data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
-    )
+    update_profits(data, [ESPADA, MACHADO], thresholds=stale, io=fake.io(), options=EVERY_READING)
 
     first = _notifications(fake)[0]
     assert first.text == ("Craftable equipment (smith): 1 price read, 1 not read.\nWaiting for you to type 1 price.")
@@ -347,9 +338,7 @@ def test_the_notification_counts_suspicious_readings(data: Profession) -> None:
     fake = FakeUpdateIO({"Espada": 950, "Machado": SUSPICIOUS, "Madeira": 50})
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(
-        data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
-    )
+    update_profits(data, [ESPADA, MACHADO], thresholds=stale, io=fake.io(), options=EVERY_READING)
 
     first, last = _notifications(fake)
     assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read, 1 suspicious."
@@ -360,9 +349,7 @@ def test_the_last_notification_says_when_nothing_is_profitable(data: Profession)
     fake = FakeUpdateIO({"Espada": 100, "Madeira": 50}, accept_manual=False)  # Machado cannot be read
     stale = Thresholds(item_update_hours=0, resource_update_hours=2, api_update_hours=24)
 
-    update_profits(
-        data, [ESPADA, MACHADO], thresholds=stale, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
-    )
+    update_profits(data, [ESPADA, MACHADO], thresholds=stale, io=fake.io(), options=EVERY_READING)
 
     last = _notifications(fake)[-1]
     assert last.text.splitlines()[1:] == [
@@ -383,9 +370,7 @@ def test_the_last_notification_names_as_many_items_as_asked(data: Profession, co
     fake = FakeUpdateIO({"Machado": 5000, "Madeira": 50})
     options = NotificationOptions(after_reads=0, best_items=count)
 
-    update_profits(
-        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=options
-    )
+    update_profits(data, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io(), options=options)
 
     assert _notifications(fake)[-1].text.splitlines()[2:] == named
 
@@ -394,7 +379,7 @@ def test_the_last_notification_names_as_many_items_as_asked(data: Profession, co
 def test_option1_reads_the_items_then_their_ingredients_keeping_recent_prices(data: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 700, "Pão": 15, "Madeira": 60})
 
-    update_profits(data, [ESPADA, MACHADO, PAO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(data, [ESPADA, MACHADO, PAO], thresholds=THRESHOLDS, io=fake.io())
 
     assert fake.steps == [
         Stage.ITEMS,
@@ -418,7 +403,6 @@ def test_option1_notifications_name_the_profession_and_the_levels(
         data,
         [MACHADO],
         thresholds=THRESHOLDS,
-        blacklists=NO_BLACKLISTS,
         io=fake.io(),
         options=EVERY_READING,
         levels=(1, 50),
@@ -446,9 +430,7 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
 ) -> None:
     fake = FakeUpdateIO({"Machado": 700, "Madeira": 60})
 
-    update_profits(
-        data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
-    )
+    update_profits(data, [MACHADO], thresholds=THRESHOLDS, io=fake.io(), options=EVERY_READING)
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
     assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read."
@@ -486,7 +468,7 @@ def test_an_ingredient_that_is_one_of_the_items_is_read_once_and_priced_as_a_res
 ) -> None:
     fake = FakeUpdateIO(TROPHY_MARKET)
 
-    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     assert fake.steps == [
         Stage.ITEMS,
@@ -506,7 +488,7 @@ def test_an_ingredient_that_is_one_of_the_items_is_read_once_and_priced_as_a_res
 def test_ingredients_sold_in_the_items_market_are_read_while_it_is_open(trophies: Profession) -> None:
     fake = FakeUpdateIO(TROPHY_MARKET)
 
-    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, io=fake.io())
 
     assert fake.steps == [
         Stage.ITEMS,
@@ -529,7 +511,7 @@ def test_ingredients_sold_in_the_items_market_are_read_while_it_is_open(trophies
 def test_one_offer_types_the_items_and_ingredients_a_market_could_not_read(trophies: Profession) -> None:
     fake = FakeUpdateIO({"Machado": 900, "Ferro": 100, "Madeira": 10}, typed=[2000, 300])
 
-    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, io=fake.io())
 
     assert fake.steps[: fake.steps.index(("market", "resources"))] == [
         Stage.ITEMS,
@@ -548,9 +530,7 @@ def test_one_offer_types_the_items_and_ingredients_a_market_could_not_read(troph
 def test_the_notification_counts_the_items_and_ingredients_read_in_one_market(trophies: Profession) -> None:
     fake = FakeUpdateIO(TROPHY_MARKET)
 
-    update_profits(
-        trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io(), options=EVERY_READING
-    )
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, io=fake.io(), options=EVERY_READING)
 
     assert _notifications(fake)[0] == Notification(
         subject="Artificer: craftable equipment and ingredients read, waiting for you",
@@ -564,7 +544,7 @@ def test_a_suspicious_item_sets_its_price_as_an_ingredient_aside(trophies: Profe
     trophies.resources.set_price(ESPADA, 250)
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": SUSPICIOUS})
 
-    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     assert trophies.resources.is_suspicious(ESPADA) and trophies.resources.price(ESPADA) is None
 
@@ -573,7 +553,7 @@ def test_an_item_left_without_a_price_keeps_its_price_as_an_ingredient(trophies:
     trophies.resources.set_price(ESPADA, 250)
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": NOT_FOUND}, accept_manual=False)
 
-    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     assert trophies.resources.price(ESPADA) == 250
 
@@ -586,9 +566,7 @@ def test_a_kept_item_price_replaces_only_an_older_price_as_an_ingredient(
     save_by_id({ESPADA: {"price": 250, "time_updated": _ago(resource_seen)}}, tmp_path / "resources.json")
     data = _trophies(tmp_path)
 
-    update_profits(
-        data, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=FakeUpdateIO(TROPHY_MARKET).io()
-    )
+    update_profits(data, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=FakeUpdateIO(TROPHY_MARKET).io())
 
     assert data.resources.price(ESPADA) == (300 if copied else 250)
     assert data.resources.updated(ESPADA) == NOW - timedelta(hours=1 if copied else resource_seen)
@@ -599,7 +577,7 @@ def test_an_item_another_professions_recipe_uses_is_priced_as_a_resource_too(tro
     save_by_id({PAO: {"recipe": {ARCO: 1}}}, get_game_recipes_path("tailor"))
     fake = FakeUpdateIO(TROPHY_MARKET)
 
-    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ARCO], thresholds=THRESHOLDS, io=fake.io())
 
     assert trophies.resources.price(ARCO) == 2000  # the server's resource prices serve the tailor's recipes
 
@@ -610,7 +588,7 @@ FRACTION = Reading(Outcome.PRICE, 1, buy_price=2)  # 1.4 kamas per unit
 def test_a_crafted_ingredients_price_is_not_rounded_up_as_a_sell_price(trophies: Profession) -> None:
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": FRACTION})
 
-    update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     assert (trophies.items.price(ESPADA), trophies.resources.price(ESPADA)) == (1, 2)
 
@@ -634,7 +612,6 @@ def test_an_ingredient_another_profession_crafts_is_saved_in_that_professions_pr
         smith,
         [PAO],
         thresholds=THRESHOLDS,
-        blacklists=NO_BLACKLISTS,
         io=FakeUpdateIO({**TROPHY_MARKET, "Pão": 5000}).io(),
     )
 
@@ -647,7 +624,7 @@ def test_a_suspicious_crafted_ingredient_sets_its_sell_price_aside(trophies: Pro
     trophies.items.set_price(ESPADA, 250, observed=NOW - timedelta(hours=5))
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": SUSPICIOUS})
 
-    update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     assert trophies.items.is_suspicious(ESPADA) and trophies.items.price(ESPADA) is None
 
@@ -656,9 +633,7 @@ def test_a_kept_ingredient_price_is_saved_as_its_sell_price_too(tmp_path: Path) 
     save_by_id({ESPADA: {"price": 250, "time_updated": _ago(1)}}, tmp_path / "resources.json")  # recent: kept
     data = _trophies(tmp_path)
 
-    update_profits(
-        data, [MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=FakeUpdateIO(TROPHY_MARKET).io()
-    )
+    update_profits(data, [MACHADO], thresholds=THRESHOLDS, io=FakeUpdateIO(TROPHY_MARKET).io())
 
     assert data.items.price(ESPADA) == 250 and data.items.updated(ESPADA) == NOW - timedelta(hours=1)
 
@@ -668,7 +643,7 @@ def test_a_stopped_reading_still_copies_the_crafted_ingredients_read(trophies: P
     fake = FakeUpdateIO({**TROPHY_MARKET, "Machado": stop})
 
     with pytest.raises(AutomationAborted):
-        update_profits(trophies, [ARCO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+        update_profits(trophies, [ARCO], thresholds=THRESHOLDS, io=fake.io())
 
     assert trophies.items.price(ESPADA) == 300
 
@@ -682,7 +657,7 @@ def test_a_resource_price_is_rounded_up(data: Profession) -> None:
 def test_an_item_price_is_rounded_up_only_as_an_ingredient(trophies: Profession) -> None:
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": FRACTION})
 
-    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+    update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     assert (trophies.items.price(ESPADA), trophies.resources.price(ESPADA)) == (1, 2)
 
@@ -697,7 +672,7 @@ def test_a_stopped_reading_still_copies_what_was_read_to_the_resource_prices(
     fake = FakeUpdateIO({"Espada": first, "Machado": stop})
 
     with pytest.raises(AutomationAborted):
-        update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, blacklists=NO_BLACKLISTS, io=fake.io())
+        update_profits(trophies, [ESPADA, MACHADO], thresholds=THRESHOLDS, io=fake.io())
 
     expected = {300: 300, FRACTION: 2, SUSPICIOUS: None}[first]
     assert trophies.resources.price(ESPADA) == expected
@@ -713,7 +688,6 @@ def test_the_resources_are_read_in_the_resources_market(data: Profession) -> Non
         data.resources,
         [FERRO],
         catalogue=CATALOGUE,
-        blacklists=NO_BLACKLISTS,
         io=fake.io(),
         max_age_hours=OLDER_THAN_FERRO,
     )
@@ -729,7 +703,6 @@ def test_a_rune_is_read_in_the_runes_market(data: Profession) -> None:
         data.resources,
         [RUNA, FERRO],
         catalogue=CATALOGUE,
-        blacklists=NO_BLACKLISTS,
         io=fake.io(),
         max_age_hours=OLDER_THAN_FERRO,
     )
@@ -741,18 +714,6 @@ def test_a_rune_is_read_in_the_runes_market(data: Profession) -> None:
         ("read", "runes", "Runa Pa"),
     ]
     assert data.resources.price(RUNA) == 5000
-
-
-def test_a_rune_on_the_runes_blacklist_is_typed(data: Profession) -> None:
-    fake = FakeUpdateIO({"Runa Pa": 5000}, typed=[4800])
-    lists = {**NO_BLACKLISTS, "runes": ["Runa Pa"]}
-
-    update_resources(
-        data.resources, [RUNA], catalogue=CATALOGUE, blacklists=lists, io=fake.io(), max_age_hours=OLDER_THAN_FERRO
-    )
-
-    assert ("read", "runes", "Runa Pa") not in fake.steps
-    assert data.resources.price(RUNA) == 4800
 
 
 # ---------------------------------------------------------------- a reading that stops while the player may be away
@@ -770,7 +731,6 @@ def _read_ferro_and_madeira(fake: FakeUpdateIO, data: Profession) -> None:
         data.resources,
         [FERRO, MADEIRA],
         catalogue=CATALOGUE,
-        blacklists=NO_BLACKLISTS,
         io=fake.io(),
         max_age_hours=OLDER_THAN_FERRO,
     )
@@ -837,7 +797,6 @@ def test_a_failed_notification_does_not_hide_why_the_reading_stopped(data: Profe
             data.resources,
             [FERRO, MADEIRA],
             catalogue=CATALOGUE,
-            blacklists=NO_BLACKLISTS,
             io=replace(io, notify=broken),
             max_age_hours=OLDER_THAN_FERRO,
         )

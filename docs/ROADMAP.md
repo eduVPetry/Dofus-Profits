@@ -21,7 +21,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 - Add a tips section with useful information for players.
 - Make fetching ingredient prices recursively an option: off by default for typed prices, on by default for automatic reading.
-- Remove the blacklists: the program already detects when the first item of the search results is the wrong one, and items with the same name are a negligible edge case (today they are typed by hand, like blacklisted ones).
 - Use one term, "price", for both the sell price and the buy price, and one term for "craft cost".
 - In Portuguese, say "manufaturáveis" instead of "craftáveis", in English "manufacturable" instead of "craftable", and likewise for related words.
 - Integrate with [DofusDB](https://dofusdb.fr/), [DofusBook](https://www.dofusbook.net/desktop/) and [DofusCreator](https://dofuscreator.com/): a player gives the link of an exported build, and the equipment shown is filtered to it.

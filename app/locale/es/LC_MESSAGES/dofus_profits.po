@@ -53,26 +53,6 @@ msgstr "'automation' debe ser true (leer los precios del juego) o false (escribi
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists' has an unknown language: {language} (known: {known})"
-msgstr "'blacklists' tiene un idioma desconocido: {language} (conocidos: {known})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists' must be a mapping by game language ({languages})"
-msgstr "'blacklists' debe ser un mapeo por idioma del juego ({languages})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' has unknown keys: {keys}"
-msgstr "'blacklists.{language}' tiene claves desconocidas: {keys}"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' must be a mapping with {keys}"
-msgstr "'blacklists.{language}' debe ser un mapeo con {keys}"
-
-#: app/models/config.py
-#, python-brace-format
 msgid "'font_size' must be a whole number from {low} to {high}"
 msgstr "'font_size' debe ser un número entero de {low} a {high}"
 
@@ -214,10 +194,6 @@ msgstr ""
 msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr "Un tema se compone de letras, números, '-' y '_', hasta 64."
 
-#: app/views/settings_dialog.py
-msgid "Add"
-msgstr "Añadir"
-
 #: scripts/install_desktop_entry.py
 msgid ""
 "Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
@@ -299,14 +275,6 @@ msgstr[2] "Copia de seguridad hecha: {n} archivos comprobados en {folder}"
 #, python-brace-format
 msgid "Backup not made: {error}"
 msgstr "Copia de seguridad no realizada: {error}"
-
-#: app/views/settings_dialog.py
-msgid "Blacklist"
-msgstr "Lista negra"
-
-#: app/views/window.py
-msgid "Blacklist…"
-msgstr "Lista negra…"
 
 #: app/controllers/updates.py
 msgid "Buy price"
@@ -576,10 +544,6 @@ msgstr "No estaba en el menú de aplicaciones."
 msgid "Item"
 msgstr "Objeto"
 
-#: app/views/settings_dialog.py
-msgid "Item name, as the game writes it"
-msgstr "Nombre del objeto, como lo escribe el juego"
-
 #: app/models/game_items.py
 #, python-brace-format
 msgid "Item {id} (not in the catalogue)"
@@ -644,11 +608,6 @@ msgstr "No se encontraron datos para la copia de seguridad."
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr "Ningún objeto da beneficio con los precios actuales."
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "No item of the {market} market is called {name}."
-msgstr "Ningún objeto del mercado de {market} se llama {name}."
 
 #: app/views/window.py
 msgid "No server or profession in config/config.yaml."
@@ -806,10 +765,6 @@ msgstr "Los precios recientes se conservan."
 msgid "Recipes updated from the API."
 msgstr "Recetas actualizadas desde la API."
 
-#: app/views/settings_dialog.py
-msgid "Remove selected"
-msgstr "Quitar seleccionados"
-
 #: app/views/window.py
 msgid "Remove server"
 msgstr "Quitar servidor"
@@ -922,6 +877,11 @@ msgstr "Mostrar solo fabricables"
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Muestra u oculta el progreso de las actualizaciones de precios y los errores"
 
+#: app/views/update_log.py
+#, python-brace-format
+msgid "Some names of the {0} market belong to more than one item: their prices are typed."
+msgstr "Algunos nombres del mercado de {0} pertenecen a más de un objeto: sus precios se escriben."
+
 #: app/views/market_tab.py
 msgid "Sort by"
 msgstr "Ordenar por"
@@ -1000,11 +960,6 @@ msgstr "El destino de la copia de seguridad no puede estar dentro del repositori
 #: scripts/restore_data.py
 msgid "The backup's folder is missing."
 msgstr "Falta la carpeta de la copia de seguridad."
-
-#: app/views/update_log.py
-#, python-brace-format
-msgid "The blacklist holds some {0}: their prices are typed."
-msgstr "La lista negra incluye algunos {0}: sus precios se escriben."
 
 #: app/views/window.py
 #, python-brace-format
@@ -1132,15 +1087,6 @@ msgstr "Los precios obtenidos hasta ahora se guardaron."
 msgid "The prices of some {0} were not read. Type them?"
 msgstr "Los precios de algunos {0} no se leyeron. ¿Escribirlos?"
 
-#: app/views/settings_dialog.py
-#, python-brace-format
-msgid ""
-"The prices of these names are always typed, never read from the game: the market's search may open another item, or "
-"the name may be misread. The list is the game language's: {language}."
-msgstr ""
-"Los precios de estos nombres siempre se escriben, nunca se leen del juego: la búsqueda del mercado puede abrir otro "
-"objeto, o el nombre puede leerse mal. La lista es la del idioma del juego: {language}."
-
 #: app/views/window.py
 msgid "The program says which market to open in the game."
 msgstr "El programa indica qué mercadillo abrir en el juego."
@@ -1193,11 +1139,11 @@ msgstr "El tema y el tamaño de letra; los idiomas se mantienen"
 #: app/views/settings_dialog.py
 #, python-brace-format
 msgid ""
-"The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, the level window of "
-"{levels} levels and the program's notification numbers, stop key and waits"
+"The thresholds of config/config.yaml, the game's sale tax, the level window of {levels} levels and the program's "
+"notification numbers, stop key and waits"
 msgstr ""
-"Los umbrales y la lista negra de este idioma del juego de config/config.yaml, el impuesto de venta del juego, la "
-"ventana de {levels} niveles y los números de las notificaciones, la tecla de parada y las esperas del programa"
+"Los umbrales de config/config.yaml, el impuesto de venta del juego, la ventana de {levels} niveles y los números de "
+"las notificaciones, la tecla de parada y las esperas del programa"
 
 #: app/views/window.py
 msgid "The update did not start"
@@ -1909,11 +1855,6 @@ msgid_plural "{minutes} minutes"
 msgstr[0] "{minutes} minuto"
 msgstr[1] "{minutes} minutos"
 msgstr[2] "{minutes} minutos"
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "{name} is already on the list."
-msgstr "{name} ya está en la lista."
 
 #: app/controllers/updates.py
 #, python-brace-format

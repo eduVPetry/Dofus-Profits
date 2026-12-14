@@ -32,7 +32,7 @@ The menu bar's View chooses how the window looks: light (Ivory), dark (Ebony) or
 is (``theme.py``). View > Preferences (Ctrl+,) holds how the program looks and speaks: the theme,
 the text's size, the program's language and the game's (``PreferencesDialog``). All are saved for
 the next runs. The window itself keeps what changes from one use to the next: the server, the tabs
-and the switch. Settings opens the freshness thresholds, the game language's blacklist and where
+and the switch. Settings opens the freshness thresholds and where
 notifications go (``SettingsDialog``), and asks for a recipe update now; a
 request is refused while the last download is recent (``recipes_update_wait``).
 
@@ -92,7 +92,6 @@ from ..controllers.settings import SettingRefused, change_settings
 from ..controllers.updates import (
     Reader,
     UpdateIO,
-    blacklists,
     game_readers,
     update_profits,
     update_resources,
@@ -106,7 +105,6 @@ from ..controllers.window_update import (
 )
 from ..models.config import (
     THEMES,
-    Blacklists,
     Config,
     NotificationOptions,
     NotificationSettings,
@@ -137,7 +135,6 @@ from .market_tab import RESOURCES, MarketTab
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .settings_dialog import (
-    BLACKLIST_TAB,
     NOTIFICATIONS_TAB,
     READING_TAB,
     SALE_TAX_TAB,
@@ -273,14 +270,12 @@ class RankingWindow(QMainWindow):
         # The menu bar: settings, apart from the choices made at every use
         self.settings_menu = self.menuBar().addMenu("")
         self.thresholds_action = QAction(self)
-        self.blacklist_action = QAction(self)
         self.notifications_action = QAction(self)
         self.sale_tax_action = QAction(self)
         self.xp_sorts_action = QAction(self)
         self.reading_action = QAction(self)
         self.recipes_action = QAction(self)
         self.settings_menu.addAction(self.thresholds_action)
-        self.settings_menu.addAction(self.blacklist_action)
         self.settings_menu.addAction(self.notifications_action)
         self.settings_menu.addAction(self.sale_tax_action)
         self.settings_menu.addAction(self.xp_sorts_action)
@@ -330,7 +325,6 @@ class RankingWindow(QMainWindow):
             self.tabs.setTabText(index, titles[kind])
         self.settings_menu.setTitle(_("&Settings"))
         self.thresholds_action.setText(_("Freshness thresholds…"))
-        self.blacklist_action.setText(_("Blacklist…"))
         self.notifications_action.setText(_("Notifications…"))
         self.sale_tax_action.setText(_("Sale tax…"))
         self.xp_sorts_action.setText(_("XP sorts…"))
@@ -395,7 +389,6 @@ class RankingWindow(QMainWindow):
         self.stop.clicked.connect(self.stop_update)
         self.reading.toggled.connect(self.switch_reading)
         self.thresholds_action.triggered.connect(lambda: self.open_settings(THRESHOLDS_TAB))
-        self.blacklist_action.triggered.connect(lambda: self.open_settings(BLACKLIST_TAB))
         self.notifications_action.triggered.connect(lambda: self.open_settings(NOTIFICATIONS_TAB))
         self.sale_tax_action.triggered.connect(lambda: self.open_settings(SALE_TAX_TAB))
         self.xp_sorts_action.triggered.connect(lambda: self.open_settings(XP_SORTS_TAB))
@@ -782,23 +775,22 @@ class RankingWindow(QMainWindow):
             self.close()
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """Settings: the freshness thresholds, the game language's blacklist, where notifications go,
+        """Settings: the freshness thresholds, where notifications go,
         the sale tax, the XP sorts' level window and the reading from the game, saved together when the dialog is accepted; nothing changes when it is cancelled."""
         chosen = self.ask_settings(tab)
         if chosen is None:
             return
-        thresholds, blacklist, notifications, tax, window, options, reading = chosen
+        thresholds, notifications, tax, window, options, reading = chosen
         config = self._config
         ranked_with = (config.sale_tax_percent, config.xp_level_window)
-        saved = (config.thresholds, config.blacklist, config.window_notifications, *ranked_with)
+        saved = (config.thresholds, config.window_notifications, *ranked_with)
         unchanged = options == config.notification_options and reading == config.reading_options
-        if (thresholds, blacklist, notifications, tax, window) == saved and unchanged:
+        if (thresholds, notifications, tax, window) == saved and unchanged:
             return
         try:
             change_settings(
                 config,
                 thresholds,
-                blacklist,
                 notifications,
                 sale_tax_percent=tax,
                 xp_level_window=window,
@@ -819,21 +811,14 @@ class RankingWindow(QMainWindow):
 
     def ask_settings(
         self, tab: int
-    ) -> (
-        tuple[Thresholds, Blacklists, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None
-    ):
-        """The settings dialog, opened on ``tab``: the thresholds, the blacklist, the notifications, the
+    ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None:
+        """The settings dialog, opened on ``tab``: the thresholds, the notifications, the
         sale tax, the level window, the notifications' numbers and the reading's options chosen, or None when cancelled."""
-        try:
-            catalogue = GameItems.load(self._config.game_language)
-        except DataFileError:
-            catalogue = GameItems({})  # no name can be added: the log already says why the files were not read
-        dialog = SettingsDialog(self._config, catalogue, tab=tab, start=self._start, parent=self)
+        dialog = SettingsDialog(self._config, tab=tab, start=self._start, parent=self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
         return (
             dialog.thresholds,
-            dialog.blacklist,
             dialog.notifications,
             dialog.sale_tax_percent,
             dialog.xp_level_window,
@@ -1030,7 +1015,6 @@ class RankingWindow(QMainWindow):
                 data,
                 items,
                 thresholds=config.thresholds,
-                blacklists=blacklists(config),
                 io=io,
                 levels=levels,
                 also_bought=bought,
@@ -1041,8 +1025,7 @@ class RankingWindow(QMainWindow):
     def _update_bought(self, data: Profession, items: list[ItemId], io: UpdateIO) -> None:
         """The buy prices of ingredients nobody crafts, read in their markets; recent ones are kept."""
         hours = self._config.thresholds.resource_update_hours
-        lists = blacklists(self._config)
-        update_resources(data.resources, items, catalogue=data.catalogue, blacklists=lists, io=io, max_age_hours=hours)
+        update_resources(data.resources, items, catalogue=data.catalogue, io=io, max_age_hours=hours)
 
     def _selected(self, page: MarketTab) -> tuple[list[ItemId], list[ItemId]]:
         """The items selected in ``page`` that are crafted, and the ingredients bought selected."""
@@ -1080,7 +1063,6 @@ class RankingWindow(QMainWindow):
                 data,
                 items,
                 thresholds=config.thresholds,
-                blacklists=blacklists(config),
                 io=io,
                 also_bought=bought,
                 options=config.notification_options,
@@ -1159,7 +1141,6 @@ class RankingWindow(QMainWindow):
         # Preferences too: the game's language cannot change while the prices are written
         for action in (
             self.thresholds_action,
-            self.blacklist_action,
             self.notifications_action,
             self.sale_tax_action,
             self.xp_sorts_action,

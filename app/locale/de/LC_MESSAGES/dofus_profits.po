@@ -53,26 +53,6 @@ msgstr "'automation' muss true (Preise aus dem Spiel lesen) oder false (Preise e
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists' has an unknown language: {language} (known: {known})"
-msgstr "'blacklists' enthält eine unbekannte Sprache: {language} (bekannt: {known})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists' must be a mapping by game language ({languages})"
-msgstr "'blacklists' muss eine Zuordnung nach Spielsprache sein ({languages})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' has unknown keys: {keys}"
-msgstr "'blacklists.{language}' enthält unbekannte Schlüssel: {keys}"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' must be a mapping with {keys}"
-msgstr "'blacklists.{language}' muss eine Zuordnung mit {keys} sein"
-
-#: app/models/config.py
-#, python-brace-format
 msgid "'font_size' must be a whole number from {low} to {high}"
 msgstr "'font_size' muss eine ganze Zahl von {low} bis {high} sein"
 
@@ -215,10 +195,6 @@ msgstr ""
 msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr "Ein Thema besteht aus Buchstaben, Ziffern, '-' und '_', höchstens 64."
 
-#: app/views/settings_dialog.py
-msgid "Add"
-msgstr "Hinzufügen"
-
 #: scripts/install_desktop_entry.py
 msgid ""
 "Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
@@ -299,14 +275,6 @@ msgstr[1] "Sicherung erstellt: {n} Dateien geprüft in {folder}"
 #, python-brace-format
 msgid "Backup not made: {error}"
 msgstr "Sicherung nicht erstellt: {error}"
-
-#: app/views/settings_dialog.py
-msgid "Blacklist"
-msgstr "Blacklist"
-
-#: app/views/window.py
-msgid "Blacklist…"
-msgstr "Blacklist …"
 
 #: app/controllers/updates.py
 msgid "Buy price"
@@ -581,10 +549,6 @@ msgstr "Es war nicht im Anwendungsmenü."
 msgid "Item"
 msgstr "Gegenstand"
 
-#: app/views/settings_dialog.py
-msgid "Item name, as the game writes it"
-msgstr "Name des Gegenstands, wie das Spiel ihn schreibt"
-
 #: app/models/game_items.py
 #, python-brace-format
 msgid "Item {id} (not in the catalogue)"
@@ -649,11 +613,6 @@ msgstr "Keine Daten zum Sichern gefunden."
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr "Kein Gegenstand bringt zu den aktuellen Preisen Gewinn."
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "No item of the {market} market is called {name}."
-msgstr "Kein Gegenstand des Marktes {market} heißt {name}."
 
 #: app/views/window.py
 msgid "No server or profession in config/config.yaml."
@@ -811,10 +770,6 @@ msgstr "Aktuelle Preise bleiben erhalten."
 msgid "Recipes updated from the API."
 msgstr "Rezepte über die API aktualisiert."
 
-#: app/views/settings_dialog.py
-msgid "Remove selected"
-msgstr "Auswahl entfernen"
-
 #: app/views/window.py
 msgid "Remove server"
 msgstr "Server entfernen"
@@ -929,6 +884,11 @@ msgstr "Nur herstellbare anzeigen"
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Zeigt oder verbirgt den Fortschritt der Preisaktualisierungen und die Fehler"
 
+#: app/views/update_log.py
+#, python-brace-format
+msgid "Some names of the {0} market belong to more than one item: their prices are typed."
+msgstr "Einige Namen des Marktes {0} gehören zu mehr als einem Gegenstand: deren Preise werden eingegeben."
+
 #: app/views/market_tab.py
 msgid "Sort by"
 msgstr "Sortieren nach"
@@ -1007,11 +967,6 @@ msgstr "Das Ziel der Sicherung darf nicht im Repository liegen: {path}"
 #: scripts/restore_data.py
 msgid "The backup's folder is missing."
 msgstr "Der Ordner der Sicherung fehlt."
-
-#: app/views/update_log.py
-#, python-brace-format
-msgid "The blacklist holds some {0}: their prices are typed."
-msgstr "Die Blacklist enthält Einträge aus {0}: deren Preise werden eingegeben."
 
 #: app/views/window.py
 #, python-brace-format
@@ -1139,15 +1094,6 @@ msgstr "Die bisher ermittelten Preise wurden gespeichert."
 msgid "The prices of some {0} were not read. Type them?"
 msgstr "Die Preise einiger Einträge aus {0} wurden nicht gelesen. Eingeben?"
 
-#: app/views/settings_dialog.py
-#, python-brace-format
-msgid ""
-"The prices of these names are always typed, never read from the game: the market's search may open another item, or "
-"the name may be misread. The list is the game language's: {language}."
-msgstr ""
-"Die Preise dieser Namen werden immer eingegeben, nie aus dem Spiel gelesen: Die Marktsuche könnte einen anderen "
-"Gegenstand öffnen, oder der Name könnte falsch gelesen werden. Die Liste gehört zur Spielsprache: {language}."
-
 #: app/views/window.py
 msgid "The program says which market to open in the game."
 msgstr "Das Programm sagt, welchen Verkaufsstand Sie im Spiel öffnen sollen."
@@ -1202,11 +1148,11 @@ msgstr "Das Design und die Schriftgröße; die Sprachen bleiben"
 #: app/views/settings_dialog.py
 #, python-brace-format
 msgid ""
-"The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, the level window of "
-"{levels} levels and the program's notification numbers, stop key and waits"
+"The thresholds of config/config.yaml, the game's sale tax, the level window of {levels} levels and the program's "
+"notification numbers, stop key and waits"
 msgstr ""
-"Die Schwellenwerte und die Sperrliste dieser Spielsprache aus config/config.yaml, die Verkaufssteuer des Spiels, das "
-"Fenster von {levels} Stufen sowie die Benachrichtigungszahlen, die Abbruchtaste und die Wartezeiten des Programms"
+"Die Schwellenwerte aus config/config.yaml, die Verkaufssteuer des Spiels, das Fenster von {levels} Stufen sowie die "
+"Benachrichtigungszahlen, die Abbruchtaste und die Wartezeiten des Programms"
 
 #: app/views/window.py
 msgid "The update did not start"
@@ -1918,11 +1864,6 @@ msgid "{minutes} minute"
 msgid_plural "{minutes} minutes"
 msgstr[0] "{minutes} Minute"
 msgstr[1] "{minutes} Minuten"
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "{name} is already on the list."
-msgstr "{name} steht bereits auf der Liste."
 
 #: app/controllers/updates.py
 #, python-brace-format

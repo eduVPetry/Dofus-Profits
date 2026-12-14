@@ -52,7 +52,6 @@ from app.controllers.refresh import PriceRequest
 from app.models import i18n, price_book
 from app.models.config import (
     API_COOLDOWN_HOURS,
-    Blacklists,
     NotificationOptions,
     NotificationSettings,
     ReadingOptions,
@@ -86,10 +85,8 @@ from app.views.preferences_dialog import PreferencesDialog
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PROFIT, ROI, SELL, SORT_COLUMNS, RankingTable
 from app.views.settings_dialog import (
-    BLACKLIST_TAB,
     NOTIFICATIONS_TAB,
     READING_TAB,
-    SALE_TAX_TAB,
     THRESHOLDS_TAB,
     SettingsDialog,
 )
@@ -2096,7 +2093,7 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         ResourcePriceDialog(window.tab.data, [app.id("Ferro")], game_language="pt"),
         ResourcePriceDialog(window.tab.data, [app.id("Ferro"), app.id("Ferro")], game_language="pt"),
         PriceListDialog("Sell price", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
-        SettingsDialog(app.config, GameItems.load("pt")),
+        SettingsDialog(app.config),
         PreferencesDialog("system", 100, "en", "pt"),
     ]
     for dialog in dialogs:
@@ -2115,7 +2112,6 @@ def test_the_settings_menu_offers_its_tabs_and_the_recipe_update(qt: QApplicatio
     assert window.settings_menu.title() == "&Settings"
     assert _menu_texts(window) == [
         "Freshness thresholds…",
-        "Blacklist…",
         "Notifications…",
         "Sale tax…",
         "XP sorts…",
@@ -2179,9 +2175,11 @@ def test_the_settings_cannot_change_while_prices_are_updated(qt: QApplication, a
     window = _window(app)
 
     window._lock(True)
-    assert not any(a.isEnabled() for a in (window.thresholds_action, window.blacklist_action, window.recipes_action))
+    assert not any(
+        a.isEnabled() for a in (window.thresholds_action, window.notifications_action, window.recipes_action)
+    )
     window._lock(False)
-    assert all(a.isEnabled() for a in (window.thresholds_action, window.blacklist_action, window.recipes_action))
+    assert all(a.isEnabled() for a in (window.thresholds_action, window.notifications_action, window.recipes_action))
 
 
 def test_settings_chosen_in_the_window_are_saved_and_used(
@@ -2193,11 +2191,10 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
 
     def chosen(
         tab: int,
-    ) -> tuple[Thresholds, Blacklists, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions]:
+    ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions]:
         tabs.append(tab)
         return (
             Thresholds(6, 1, 48),
-            Blacklists(resources=["Ferro"]),
             None,
             2,
             24,
@@ -2206,11 +2203,11 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
         )
 
     monkeypatch.setattr(window, "ask_settings", chosen)
-    window.blacklist_action.trigger()
+    window.notifications_action.trigger()
 
-    assert tabs == [BLACKLIST_TAB] and window.statusBar().currentMessage() == "Settings saved."
+    assert tabs == [NOTIFICATIONS_TAB] and window.statusBar().currentMessage() == "Settings saved."
     loaded = load_config()
-    assert loaded.thresholds == Thresholds(6, 1, 48) and loaded.blacklists["pt"] == Blacklists(resources=["Ferro"])
+    assert loaded.thresholds == Thresholds(6, 1, 48)
 
 
 def test_settings_cancelled_change_nothing(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2233,7 +2230,7 @@ def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monk
     monkeypatch.setattr(
         window,
         "ask_settings",
-        lambda tab: (Thresholds(6, 1, 48), Blacklists(), None, 2, 24, NotificationOptions(), ReadingOptions()),
+        lambda tab: (Thresholds(6, 1, 48), None, 2, 24, NotificationOptions(), ReadingOptions()),
     )
 
     window.open_settings()
@@ -2244,16 +2241,9 @@ def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monk
 
 # ---- the settings dialog
 def _settings_dialog(app: App, tab: int = THRESHOLDS_TAB) -> SettingsDialog:
-    """The dialog on the test server, its Portuguese blacklist listing Ferro."""
-    app.config.blacklists = {"pt": Blacklists(resources=["Ferro"])}
+    """The dialog on the test server."""
     app.write_config()
-    app.write_catalogue(["A", "B"], ["Ferro", "Água-marinha"])
-    return SettingsDialog(app.config, GameItems.load("pt"), tab=tab)
-
-
-def _listed(dialog: SettingsDialog) -> list[str]:
-    """The names the dialog lists for the market chosen."""
-    return [dialog.names.item(i).text() for i in range(dialog.names.count())]
+    return SettingsDialog(app.config, tab=tab)
 
 
 def _opened_on(qt: QApplication, app: App, tab: int) -> SettingsDialog:
@@ -2274,7 +2264,7 @@ def test_the_dialog_shows_every_tab_and_is_as_tall_as_the_tab_shown(qt: QApplica
         sizes[tab] = dialog.size()
         dialog.close()
     assert len({size.width() for size in sizes.values()}) == 1  # one width, the widest tab's
-    assert sizes[BLACKLIST_TAB].height() > sizes[SALE_TAX_TAB].height()  # a list of names: taller
+    assert len({size.height() for size in sizes.values()}) > 1  # the tabs are not all as tall
 
     for first in tabs:  # from any tab to any other, the size it opens with
         dialog = _opened_on(qt, app, first)
@@ -2299,56 +2289,14 @@ def test_the_dialog_shows_the_thresholds_within_what_may_be_saved(qt: QApplicati
     assert dialog.thresholds == Thresholds(12, 2, API_COOLDOWN_HOURS)
 
 
-def test_the_dialog_adds_a_name_as_the_game_writes_it_and_removes_names(qt: QApplication, app: App) -> None:
-    dialog = _settings_dialog(app, BLACKLIST_TAB)
-    assert dialog.tabs.currentIndex() == BLACKLIST_TAB and _listed(dialog) == ["Ferro"]
-
-    dialog.new_name.setText("agua marinha")
-    QTest.keyClick(dialog.new_name, Qt.Key.Key_Return)
-
-    assert _listed(dialog) == ["Água-marinha", "Ferro"] and dialog.new_name.text() == ""
-    assert dialog.isVisible() is False and dialog.result() == 0  # Enter added the name; it closed nothing
-    dialog.names.item(1).setSelected(True)
-    dialog.remove_button.click()
-    assert dialog.blacklist == Blacklists(resources=["Água-marinha"])
-    assert app.config.blacklist == Blacklists(resources=["Ferro"])  # nothing saved before Save
-
-
-@pytest.mark.parametrize(
-    "typed, refusal",
-    [("Pedra", "No item of the resources market is called Pedra."), ("ferro", "Ferro is already on the list.")],
-)
-def test_the_dialog_says_why_a_name_is_refused(qt: QApplication, app: App, typed: str, refusal: str) -> None:
-    dialog = _settings_dialog(app, BLACKLIST_TAB)
-
-    dialog.new_name.setText(typed)
-    dialog.add_button.click()
-
-    assert dialog.problem.text() == refusal and _listed(dialog) == ["Ferro"]
-
-
-def test_the_dialog_lists_each_markets_names_and_offers_the_markets_items(qt: QApplication, app: App) -> None:
-    dialog = _settings_dialog(app, BLACKLIST_TAB)
-
-    dialog.market.setCurrentIndex(dialog.market.findData("equipment"))
-
-    assert _listed(dialog) == [] and not dialog.remove_button.isEnabled()
-    completer = dialog.new_name.completer()
-    assert completer is not None
-    model = completer.model()
-    offered = [model.index(i, 0).data() for i in range(model.rowCount())]
-    assert offered[:2] == ["A", "B"] and "Ferro" not in offered  # the equipment's names only, in order
-
-
 def test_the_dialogs_restore_defaults_puts_config_yamls_back_in_the_fields(qt: QApplication, app: App) -> None:
     dialog = _settings_dialog(app)
     app.config.thresholds = Thresholds(1, 1, 100)  # as the player saved them
-    app.config.blacklists = {"pt": Blacklists(equipment=["A"])}
-    dialog = SettingsDialog(app.config, GameItems.load("pt"))
+    dialog = SettingsDialog(app.config)
 
     dialog.restore_defaults()
 
-    assert dialog.thresholds == Thresholds(12, 2, 24) and dialog.blacklist == Blacklists(resources=["Ferro"])
+    assert dialog.thresholds == Thresholds(12, 2, 24)
     assert app.config.thresholds == Thresholds(1, 1, 100)  # nothing saved before Save
 
 
@@ -2656,7 +2604,7 @@ def test_choices_that_cannot_be_saved_do_not_keep_the_window_open(
 def test_the_notifications_tab_saves_a_topic_made_up(qt: QApplication, app: App) -> None:
     app.config.local_notifications = None
     app.write_config()
-    dialog = SettingsDialog(app.config, GameItems.load("pt"), tab=NOTIFICATIONS_TAB)
+    dialog = SettingsDialog(app.config, tab=NOTIFICATIONS_TAB)
     assert dialog.tabs.currentIndex() == NOTIFICATIONS_TAB and dialog.topic.text() == ""
 
     dialog.generate_button.click()
@@ -2674,7 +2622,7 @@ def test_wrong_notification_fields_keep_the_dialog_open(
     qt: QApplication, app: App, topic: str, server: str, refusal: str
 ) -> None:
     app.config.local_notifications = None
-    dialog = SettingsDialog(app.config, GameItems.load("pt"))
+    dialog = SettingsDialog(app.config)
     dialog.topic.setText(topic)
     dialog.server.setText(server)
 
@@ -2698,7 +2646,7 @@ def test_a_test_notification_goes_to_the_topic_typed_before_it_is_saved(
         return sent
 
     monkeypatch.setattr(settings_dialog_module, "send_notification", send)
-    dialog = SettingsDialog(app.config, GameItems.load("pt"), start=lambda work: work())
+    dialog = SettingsDialog(app.config, start=lambda work: work())
     dialog.test_button.click()
     assert dialog.outcome.text() == "Enter or generate a topic first." and not sends
 
@@ -2713,7 +2661,7 @@ def test_a_test_notification_goes_to_the_topic_typed_before_it_is_saved(
 
 def test_local_yamls_topic_is_shown_and_not_changed_in_the_window(qt: QApplication, app: App) -> None:
     app.config.window_notifications = NotificationSettings("saved-before")
-    dialog = SettingsDialog(app.config, GameItems.load("pt"))
+    dialog = SettingsDialog(app.config)
 
     assert dialog.topic.text() == "dofus-profits-teste" and dialog.topic.isReadOnly()
     assert not dialog.generate_button.isEnabled()
@@ -2731,7 +2679,6 @@ def test_the_settings_saved_include_the_notifications(
         "ask_settings",
         lambda tab: (
             app.config.thresholds,
-            app.config.blacklist,
             chosen,
             2,
             24,
@@ -2827,7 +2774,6 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
         "ask_settings",
         lambda tab: (
             app.config.thresholds,
-            app.config.blacklist,
             None,
             10,
             24,
@@ -2852,7 +2798,7 @@ def test_a_new_level_window_is_used_at_once(qt: QApplication, app: App, monkeypa
     monkeypatch.setattr(
         window,
         "ask_settings",
-        lambda tab: (app.config.thresholds, app.config.blacklist, None, 2, 40, NotificationOptions(), ReadingOptions()),
+        lambda tab: (app.config.thresholds, None, 2, 40, NotificationOptions(), ReadingOptions()),
     )
 
     window.xp_sorts_action.trigger()

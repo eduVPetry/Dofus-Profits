@@ -348,7 +348,7 @@ class ResourcePriceDialog(_PriceForm):
 
 class PriceListDialog(QDialog):
     """The prices of one list in an update, typed together in one form: a market's
-    blacklisted names, the names that could not be read, or a whole market with reading off.
+    shared names, the names that could not be read, or a whole market with reading off.
 
     A field per name, its current price shown; clicking a field (or reaching it with Enter or Tab)
     puts its name on the clipboard for the market search, and the dialog says so. Empty keeps the

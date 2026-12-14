@@ -1,10 +1,9 @@
-"""The thresholds, the blacklists, the notifications, the sale tax, the XP level window and the reading
+"""The thresholds, the notifications, the sale tax, the XP level window and the reading
 from the game, as the player sets them in the window's Settings.
 
 config.yaml holds everyone's, and is never written: the player's own are saved in state.yaml
-(``save_state``) once they differ from it, and restoring config.yaml's removes them from there. A
-blacklist is the game language's: OCR misreads different names in each. A change that cannot be
-saved is undone, so what is shown is always what is saved, and the error goes on to the interface.
+(``save_state``) once they differ from it, and restoring config.yaml's removes them from there.
+A change that cannot be saved is undone, so what is shown is always what is saved, and the error goes on to the interface.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ import secrets
 
 from ..models.config import (
     ABORT_KEYS,
-    BLACKLIST_MARKETS,
     DEFAULT_NTFY_SERVER,
     NOTIFY_AFTER_READS_MAX,
     NOTIFY_AFTER_READS_MIN,
@@ -27,7 +25,6 @@ from ..models.config import (
     THRESHOLD_MIN_HOURS,
     XP_WINDOW_MAX,
     XP_WINDOW_MIN,
-    Blacklists,
     Config,
     NotificationOptions,
     NotificationSettings,
@@ -37,8 +34,6 @@ from ..models.config import (
     is_ntfy_topic,
     save_state,
 )
-from ..models.dofus_types import market_label
-from ..models.game_items import GameItems
 from ..models.i18n import N_, _
 
 # What each threshold is, as the window labels it
@@ -84,7 +79,6 @@ def new_topic() -> str:
 def change_settings(
     config: Config,
     thresholds: Thresholds,
-    blacklist: Blacklists,
     notifications: NotificationSettings | None,
     *,
     sale_tax_percent: int | None = None,
@@ -92,8 +86,7 @@ def change_settings(
     notification_options: NotificationOptions | None = None,
     reading_options: ReadingOptions | None = None,
 ) -> None:
-    """Use ``thresholds``, ``blacklist`` as the game language's, and ``notifications`` as the
-    window's, ``sale_tax_percent`` (None: the tax stays) and ``xp_level_window`` (None: it stays) and
+    """Use ``thresholds``, ``notifications`` as the window's, ``sale_tax_percent`` (None: the tax stays) and ``xp_level_window`` (None: it stays) and
     ``notification_options`` and ``reading_options`` (None: they stay), from now on, and save them at once. Raises
     ``SettingRefused`` for an hour count, a tax, a window, a notification's number or a wait out of its range, or a key that cannot stop the
     reading, and nothing changes."""
@@ -131,11 +124,8 @@ def change_settings(
                 low=READING_WAIT_MIN, high=READING_WAIT_MAX
             )
         )
-    kept = Blacklists(*(list(dict.fromkeys(getattr(blacklist, market))) for market in BLACKLIST_MARKETS))
-    language = config.game_language
     previous = (
         config.thresholds,
-        dict(config.blacklists),
         config.window_notifications,
         config.sale_tax_percent,
         config.xp_level_window,
@@ -148,13 +138,11 @@ def change_settings(
     config.xp_level_window = window
     config.window_notifications = notifications
     config.thresholds = thresholds
-    config.blacklists[language] = kept
     try:
         save_state(config)
     except Exception:
         (
             config.thresholds,
-            config.blacklists,
             config.window_notifications,
             config.sale_tax_percent,
             config.xp_level_window,
@@ -162,26 +150,3 @@ def change_settings(
             config.reading_options,
         ) = previous
         raise
-
-
-def blacklisted_name(catalogue: GameItems, market: str, typed: str, names: list[str]) -> str:
-    """The name of the item of ``market`` that ``typed`` means, as the game writes it: the price
-    updates compare that. Case, accents and punctuation do not count in what is typed. Raises
-    ``SettingRefused`` for a name no item of the market has in ``catalogue`` (the game language's),
-    or one already in ``names``."""
-    found = [item for item in catalogue.matching(typed.strip()) if catalogue.market(item) == market]
-    if not typed.strip() or not found:
-        raise SettingRefused(
-            _("No item of the {market} market is called {name}.").format(
-                market=market_label(market), name=typed.strip()
-            )
-        )
-    name = catalogue.name(found[0])
-    if name in names:
-        raise SettingRefused(_("{name} is already on the list.").format(name=name))
-    return name
-
-
-def default_blacklist(config: Config) -> Blacklists:
-    """config.yaml's blacklist in the game's language."""
-    return config.default_blacklists.get(config.game_language, Blacklists())
