@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 from app.controllers import window_update
 from app.controllers.refresh import PriceRequest
 from app.controllers.window_update import Bridge, Prompts
-from app.models.config import Blacklists, NotificationOptions, ReadingOptions
+from app.models.config import NotificationOptions, ReadingOptions
 from app.models.dofus_types import MARKETS
 from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_state_path
@@ -312,8 +312,8 @@ def test_prices_not_read_are_offered_as_a_list_after_the_market(app: App, qt: QA
     assert "[2/2] Sell price of [Machado]: not found" in _log(window)
 
 
-def test_blacklisted_names_are_typed_before_the_reading(app: App, qt: QApplication) -> None:
-    app.config.blacklists = {"pt": Blacklists(equipment=["Machado"])}
+def test_shared_names_are_typed_before_the_reading(app: App, qt: QApplication) -> None:
+    app.add_item("Machado", "equipment", level=150)  # the market's search may open either
     app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
     prompts = FakePrompts(typed={"Machado": 2500})
     window = _window(app, prompts)
@@ -322,10 +322,10 @@ def test_blacklisted_names_are_typed_before_the_reading(app: App, qt: QApplicati
 
     assert prompts.asked[:2] == [
         ("market", "equipment"),
-        ("list", "Sell price", "equipment", [("Machado", None)]),
+        ("list", "Sell price", "equipment", [("Machado (level 20)", None)]),
     ]
     assert ("equipment", "Machado") not in app.market.calls
-    assert "The blacklist holds some equipment: their prices are typed." in _log(window)
+    assert "Some names of the equipment market belong to more than one item: their prices are typed." in _log(window)
 
 
 def test_without_automation_the_problems_are_shown_and_the_prices_can_be_typed(app: App, qt: QApplication) -> None:
@@ -837,18 +837,18 @@ def test_editing_an_ingredient_bought_asks_its_buy_price(
     assert opened == ["Buy price of [Couro]"]
 
 
-def test_blacklisted_resources_are_typed_even_when_recent(app: App, qt: QApplication) -> None:
+def test_resources_of_a_shared_name_are_typed_even_when_recent(app: App, qt: QApplication) -> None:
     _recent_prices(app)
-    app.config.blacklists = {"pt": Blacklists(resources=["Madeira"])}
+    app.add_item("Madeira", "resources", level=150)
     prompts = FakePrompts(typed={"Madeira": 12})
     window = _window(app, prompts)
     page = _resources(window)
 
-    _select(page.table, {"Madeira", "Ferro"})
+    _select(page.table, {"Madeira (unknown level)", "Ferro"})
     page.update_selected.click()
 
     assert app.market.calls == []  # Ferro is recent: kept
-    assert ("list", "Buy price", "resources", [("Madeira", 10)]) in prompts.asked
+    assert ("list", "Buy price", "resources", [("Madeira (unknown level)", 10)]) in prompts.asked
     assert app.resources()["Madeira"]["price"] == 12
 
 

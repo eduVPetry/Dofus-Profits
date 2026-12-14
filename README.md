@@ -89,11 +89,11 @@ Each tab ranks its kind of item. Choose the profession, the sort and the level r
 
 When the dialog closes, the ranking and the resources update.
 
-**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices read from the game are kept. A price you type (a blacklisted name, or every price with reading off) is always asked, even a recent one: an empty field keeps it. In the Resources tab, the ingredients nobody crafts listed there have their buy prices updated too, in the same visit to each market.
+**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices read from the game are kept. A price you type (a [name two items share](#-names-two-items-share), or every price with reading off) is always asked, even a recent one: an empty field keeps it. In the Resources tab, the ingredients nobody crafts listed there have their buy prices updated too, in the same visit to each market.
 
 - The window says which market to open in the game; click **Ready** when it is open, or **Stop**.
 - With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
-- The prices to type come in **one list per market**, with a field per item: the blacklisted names and the [names two items share](#-blacklist) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
+- The prices to type come in **one list per market**, with a field per item: the [names two items share](#-names-two-items-share) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
 - The progress appears below the table, one line per name.
 - **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 (or the stop key you chose) and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
@@ -106,7 +106,7 @@ When the dialog closes, the ranking and the resources update.
 
 At start, the window updates the recipes from the API (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
 
-The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) **Blacklist…** (the names of the game's language whose price is always typed: see [Blacklist](#-blacklist)) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) **Sale tax…** (the tax the profits are computed with, 2 % by default) **XP sorts…** (how many levels below yours the XP sorts reach, 24 by default) and **Reading from the game…** (the key that stops the reading, F8 by default, any of F1 to F12; and the longest waits for the search results, 3 s, and for an item's price window, 2 s, each 1 to 30 s: raise them on a slow computer or connection) open one dialog (as the name field is typed, the market's names are offered; **Restore defaults** puts `config.yaml`'s thresholds and blacklist, the game's tax, the 24-level window, the F8 key and the usual waits back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
+The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) **Sale tax…** (the tax the profits are computed with, 2 % by default) **XP sorts…** (how many levels below yours the XP sorts reach, 24 by default) and **Reading from the game…** (the key that stops the reading, F8 by default, any of F1 to F12; and the longest waits for the search results, 3 s, and for an item's price window, 2 s, each 1 to 30 s: raise them on a slow computer or connection) open one dialog (**Restore defaults** puts `config.yaml`'s thresholds, the game's tax, the 24-level window, the F8 key and the usual waits back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
 
 The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen. Preferences is locked while prices are updated.
 
@@ -131,11 +131,11 @@ A damaged data file is explained below the table: the file, the problem and how 
 - **Equipment:** the first listing (the cheapest) is used. A one-digit price is treated as a failed reading.
 - **The XP sorts (cost/XP and profit/XP)** only consider items up to 24 levels below your level in the profession. You can set another number of levels (0 to 100) in **Settings > XP sorts…**.
 
-## 🚫 Blacklist
+## 👥 Names two items share
 
-Some names cannot be searched for safely at the market. For example, searching for "Iron" also shows "Iron Wand", and the first result may be the wrong item. The prices of the names on the blacklist **are always typed by hand**. It starts as `blacklists` in `config/config.yaml`; add or remove names in the menu bar's **Settings**, which keeps your list in `config/state.yaml`. There is one list per game language (`pt`, `en`, `fr`, `es`, `de`), each with `resources`, `equipment`, `consumables`, `runes` and `souls`, since the names OCR misreads differ by language; for now only Portuguese has names. The name is copied to the clipboard to make the search easier.
+When the market's search shows another item first (searching for "Iron" also shows "Iron Wand"), the reading sees that the item opened is not the one searched for, and offers its price for typing at the end of the market ("not found (item opened: …)").
 
-**Names that two items of the same market share** (a few dozen in each game language, such as the two cloaks called "Caracape", of levels 60 and 94) are typed by hand too, without being on the blacklist: the market's search would show either of them. They are shown with the item's level, so you know which one's price to type.
+**Names that two items of the same market share** (a few dozen in each game language, such as the two cloaks called "Caracape", of levels 60 and 94) cannot be told apart that way: the market's search would show either of them. Their prices are **always typed by hand**, before the market is read. They are shown with the item's level, so you know which one's price to type, and the name is copied to the clipboard to make the search easier.
 
 ## ✏️ Manual correction
 
@@ -188,9 +188,9 @@ The files are in `config/`:
 
 | File | Contents | Tracked in Git |
 |---|---|---|
-| `config.yaml` | Servers (the list you start with), professions, update intervals (`thresholds`), blacklists | Yes. **The program never changes it** |
+| `config.yaml` | Servers (the list you start with), professions, update intervals (`thresholds`) | Yes. **The program never changes it** |
 | `local.yaml` | Optional: an ntfy topic for notifications, which wins over the one set in the window | No (`.gitignore`) |
-| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, the theme and font size, the sale tax, the XP sorts' level window, the notifications' numbers, the stop key and the waits if you change them, the ntfy topic set in the window, the window's size and place, each tab's choices, and your list of servers, thresholds and blacklists once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
+| `state.yaml` | Written by the program: the time of the last API update (and of the last attempt), whether prices are read from the game, the game's and the program's languages, the theme and font size, the sale tax, the XP sorts' level window, the notifications' numbers, the stop key and the waits if you change them, the ntfy topic set in the window, the window's size and place, each tab's choices, and your list of servers and thresholds once you change them (from then on, `config.yaml`'s are not used). Deleting it loses these choices | No (`.gitignore`) |
 
 The configuration is checked at start. If there is a problem, the program shows the file and the reason, and changes nothing.
 
@@ -271,8 +271,8 @@ Every file of the backup is checked before anything is changed, and your current
 | "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
 | "the Dofus window did not get the focus" | You did not click the game within 30 s |
 | An item with "incomplete calculation" | A price or the recipe is missing. The **Missing** column says which; use **Update prices…**, **Update selected** or **Edit prices…** |
-| "suspicious reading" | The price is too low or inconsistent to trust: a one-digit price that no other lot confirms, lots that disagree, or a price at least 10 times below the saved one. Check it in the game, and if it is right, type it with **Edit prices…**. If it keeps happening because the item has only one lot, put it on the blacklist |
-| "not found (item opened: …)" | The first search result was another item, or the title was not read. If it always happens with the same name, put it on the blacklist. Long names that wrap onto two lines in the item's window have not been tested yet |
+| "suspicious reading" | The price is too low or inconsistent to trust: a one-digit price that no other lot confirms, lots that disagree, or a price at least 10 times below the saved one. Check it in the game, and if it is right, type it with **Edit prices…**. |
+| "not found (item opened: …)" | The first search result was another item, or the title was not read. Its price is offered for typing at the end of the market. Long names that wrap onto two lines in the item's window have not been tested yet |
 | "the item is not for sale at the moment" or "no offer in any lot" | Nobody is selling the item now. Type a reference price, or read it again later with **Update selected** |
 | A price read wrong, or "not found" with the item at the market | Use `DOFUS_PROFITS_OCR_DEBUG` (see [Automation](#-automation)) and look at the saved capture |
 | No notification arrives | No topic is set in **Settings > Notifications…** (or `config/local.yaml`), or it differs from the one you subscribed to in the app; **Send test notification** checks it. A notification that could not be sent is said in the window's log |
@@ -356,7 +356,7 @@ Dofus-Profits/
 │   │   ├── recipes.py       # The recipe update at start, or asked for
 │   │   ├── refresh.py       # The price-reading loop for one market
 │   │   ├── servers.py       # Adding and removing servers
-│   │   ├── settings.py      # Thresholds and blacklists the player sets
+│   │   ├── settings.py      # Thresholds and other settings the player sets
 │   │   ├── updates.py       # The price updates' steps, market by market
 │   │   └── window_update.py # The window's price update, in the background
 │   ├── locale/              # The translations of the program's texts (.po, compiled to .mo)
@@ -366,7 +366,7 @@ Dofus-Profits/
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
 │       ├── ranking_table.py # The window's ranking table
 │       ├── price_dialogs.py # Dialogs for typing prices
-│       ├── settings_dialog.py # The window's settings: thresholds, blacklist, notifications
+│       ├── settings_dialog.py # The window's settings: thresholds, notifications
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── colors.py        # The window's colours
 │       ├── update_log.py    # The window's log of an update, line by line

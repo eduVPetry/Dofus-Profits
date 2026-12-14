@@ -8,8 +8,8 @@ Three files in ``config/`` (see app/models/path_utils.py), the first with the pr
 * ``state.yaml``  — per-user state written by the program, git-ignored: the time
   of the last API refresh and of the last attempt, whether prices are read from the game, the
   game's language and the interface's, the window's theme and text size, the ntfy topic set in Settings, what the
-  window remembers (its size and place, and each tab's profession, sort and levels), the sale tax, when to notify and how much to say, how prices are read from the game, and the player's own servers,
-  thresholds and blacklists once they changed config.yaml's. Optional.
+  window remembers (its size and place, and each tab's profession, sort and levels), the sale tax, when to notify and how much to say, how prices are read from the game, and the player's own servers
+  and thresholds once they changed config.yaml's. Optional.
 
 Every file is validated when loaded, and each problem is reported in the interface's language
 with the file it is in.
@@ -136,22 +136,6 @@ class TabChoices:
     user_level: int = LEVEL_MAX
 
 
-# The markets whose names a blacklist holds, as config.yaml names them
-BLACKLIST_MARKETS = ("resources", "equipment", "consumables", "runes", "souls")
-
-
-@dataclass(frozen=True, slots=True)
-class Blacklists:
-    """The names always typed in one game language, per market: OCR misreads different names in
-    each language."""
-
-    resources: list[str] = field(default_factory=list)
-    equipment: list[str] = field(default_factory=list)
-    consumables: list[str] = field(default_factory=list)
-    runes: list[str] = field(default_factory=list)
-    souls: list[str] = field(default_factory=list)
-
-
 # The sale tax the player may set, in percent; the game's is SALE_TAX_PERCENT
 SALE_TAX_MIN, SALE_TAX_MAX = 0, 100
 
@@ -181,8 +165,6 @@ class Config:
     default_thresholds: Thresholds = field(default_factory=lambda: Thresholds(12, 2, 24))  # config.yaml's
     last_api_update: datetime | None = None  # the last download that ended well
     last_api_attempt: datetime | None = None  # the last download started, whether it ended well or not
-    blacklists: dict[str, Blacklists] = field(default_factory=dict)  # per game language; none: nothing always typed
-    default_blacklists: dict[str, Blacklists] = field(default_factory=dict)  # config.yaml's
     local_notifications: NotificationSettings | None = None  # local.yaml's, which wins
     window_notifications: NotificationSettings | None = None  # set in Settings (state.yaml)
     notification_options: NotificationOptions = NotificationOptions()  # set in Settings (state.yaml)
@@ -201,11 +183,6 @@ class Config:
     def notifications(self) -> NotificationSettings | None:
         """Where notifications go: local.yaml's topic, else the one set in Settings; None: nothing is sent."""
         return self.local_notifications or self.window_notifications
-
-    @property
-    def blacklist(self) -> Blacklists:
-        """The names always typed in the game's language."""
-        return self.blacklists.get(self.game_language, Blacklists())
 
 
 # ---------------------------------------------------------------- reading
@@ -307,49 +284,6 @@ def _thresholds(raw: dict[str, Any], problems: list[str]) -> Thresholds:
     return Thresholds(*hours)
 
 
-def _blacklists(raw: dict[str, Any], problems: list[str]) -> dict[str, Blacklists]:
-    """The ``blacklists`` section: per game language, the names always typed in each market."""
-    section = raw.get("blacklists")
-    if section is None:
-        return {}
-    if not isinstance(section, dict):
-        problems.append(
-            _("'blacklists' must be a mapping by game language ({languages})").format(languages=", ".join(LANGUAGES))
-        )
-        return {}
-    lists: dict[str, Blacklists] = {}
-    for language, markets in section.items():
-        if not isinstance(language, str) or language not in LANGUAGES:
-            problems.append(
-                _("'blacklists' has an unknown language: {language} (known: {known})").format(
-                    language=language, known=", ".join(LANGUAGES)
-                )
-            )
-            continue
-        if markets is None:
-            markets = {}
-        if not isinstance(markets, dict):
-            problems.append(
-                _("'blacklists.{language}' must be a mapping with {keys}").format(
-                    language=language, keys=", ".join(BLACKLIST_MARKETS)
-                )
-            )
-            continue
-        unknown = sorted(set(map(str, markets)) - set(BLACKLIST_MARKETS))
-        if unknown:
-            problems.append(
-                _("'blacklists.{language}' has unknown keys: {keys}").format(language=language, keys=", ".join(unknown))
-            )
-        named = {str(k): v for k, v in markets.items()}
-        lists[language] = Blacklists(
-            *(
-                _text_list(named, market, problems, required=False, label=f"blacklists.{language}.{market}")
-                for market in BLACKLIST_MARKETS
-            )
-        )
-    return lists
-
-
 def _server_names(value: object, problems: list[str]) -> list[str]:
     """The server names listed in ``value``, each fit to name a folder (``server_name``); a wrong
     value is added to ``problems``."""
@@ -378,15 +312,12 @@ def _parse_shared(raw: dict[str, Any], path: Path) -> Config:
             )
         )
     thresholds = _thresholds(raw, problems)
-    blacklists = _blacklists(raw, problems)
     config = Config(
         servers=servers,
         default_servers=list(servers),
         professions=professions,
         thresholds=thresholds,
         default_thresholds=thresholds,
-        blacklists=dict(blacklists),
-        default_blacklists=blacklists,
     )
     _raise_if_problems(path, problems)
     return config
@@ -539,9 +470,8 @@ def load_config() -> Config:
     problems: list[str] = []
     last_api_update = _timestamp(state, "last_api_update", problems)
     last_api_attempt = _timestamp(state, "last_api_attempt", problems)
-    # The player's own, once they changed config.yaml's; a blacklist replaces only its language's
+    # The player's own, once they changed config.yaml's
     thresholds = _thresholds(state, problems) if "thresholds" in state else None
-    blacklists = _blacklists(state, problems)
     automation = state.get("automation", AUTOMATION_DEFAULT)
     if not isinstance(automation, bool):
         problems.append(_("'automation' must be true (read the prices from the game) or false (type them)"))
@@ -593,7 +523,6 @@ def load_config() -> Config:
     config.last_api_attempt = last_api_attempt
     if thresholds is not None:
         config.thresholds = thresholds
-    config.blacklists.update(blacklists)
     config.automation = automation
     config.game_language = game_language
     config.interface_language = interface_language
@@ -665,12 +594,5 @@ def save_state(config: Config) -> None:
         state["servers"] = list(config.servers)
     if config.thresholds != config.default_thresholds:
         state["thresholds"] = {key: getattr(config.thresholds, key) for key in _THRESHOLD_KEYS}
-    changed = {
-        language: {market: list(getattr(names, market)) for market in BLACKLIST_MARKETS}
-        for language, names in config.blacklists.items()
-        if names != config.default_blacklists.get(language, Blacklists())
-    }
-    if changed:
-        state["blacklists"] = changed
     yaml.dump(state, stream)
     atomic_write_text(get_state_path(), stream.getvalue())

@@ -104,7 +104,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
-| `settings.py` | The thresholds, the game language's blacklist and the notifications the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`, `blacklisted_name` (the name as the catalogue writes it), `default_blacklist`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
+| `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices read from the game to reuse (typed prices are always asked). It reports each step as an event and asks for typed prices through `RefreshIO` |
 | `updates.py` | The price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`) and `update_resources` (stale buy prices of the resources chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
@@ -117,7 +117,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open and `scripts/restore_data.py` does not change the data under it |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
-| `settings_dialog.py` | `SettingsDialog`: the thresholds, the game language's blacklist and the notifications (with a test one), saved together with Save |
+| `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
@@ -148,7 +148,7 @@ One download asks the API for every game language's catalogue, page by page, so 
 2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls. For each market, `visit_market` tells the player which market to open and waits until it is ready. `update_profits` opens each market once: first the markets of the items, where it reads the items and then the ingredients sold there too (a trophy's lesser trophy), then the markets of the other ingredients. An ingredient that is one of the items is read once, as an item. The price of every item read that some profession's recipe uses is copied to the server's resource prices (the market's lowest price is both), which every profession's recipes share.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the items, by name, then level:
    - **Recent prices read from the game** are kept. A price the player types is always asked, recent or not: the player is there anyway, so a wrong price is fixed by typing it (or with Edit prices), and there is no separate reread.
-   - **Blacklisted names, and names another item of the same market has** (`typed_by_hand`), are left for the player to type: the market's search could open the other item. They are asked by the item's label, so the level tells them apart.
+   - **Names another item of the same market has** (`typed_by_hand`) are left for the player to type: the market's search could open the other item. They are asked by the item's label, so the level tells them apart.
    - **Every other item** is read from the game inside an `automation.Session`, through `auto.fetch_*_price`, searched by its name. Each price is saved the moment it is known.
    - **With reading off**, no session is opened and the whole market is typed, recent prices included.
 4. Each step is reported as an event (`ItemStarted`, `PriceRead`, `PriceNotFound`, …). The window writes them to its log (`views/update_log.py`) and progress bar.
@@ -167,7 +167,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 - **Lost digits.** OCR sometimes drops digits ("17.500" read as "17"). The digits a price or lot cell shows are counted by their shapes, and a reading with another number of them counts as unreadable: equipment can be typed at the end, and a lot is left out.
 - **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. A price is also refused when the cheapest lot is at least 5 times below the next one, when a lot size is read twice, or when it is at least 10 times below the saved price (only a fall: a rise is how a wrong saved price gets corrected). Such a reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
 - **A failed reading is never saved** and never replaces a saved price.
-- **Blacklisted names** (`config/config.yaml`), and names shared by two items of one market, are always typed, because searching for them can open the wrong item.
+- **Names shared by two items of one market** are always typed, because searching for them can open the other item.
 
 ## Automation safety
 
@@ -190,9 +190,9 @@ All paths go through `models/path_utils.py`, relative to a *data root*. Run from
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
 | `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API | No |
-| `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds, blacklists | Yes |
+| `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds | Yes |
 | `config/local.yaml` | Optional: an ntfy topic written by hand, which wins over the window's | No |
-| `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages, the theme and font size; the ntfy topic set in Settings; the window's size and place and each tab's profession, sort and level range (`TabChoices`); and the player's servers, thresholds and blacklists (a game language's at a time) once they changed `config.yaml`'s | No |
+| `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages, the theme and font size; the ntfy topic set in Settings; the window's size and place and each tab's profession, sort and level range (`TabChoices`); and the player's servers and thresholds once they changed `config.yaml`'s | No |
 
 A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups and `scripts/restore_data.py` puts one back, after checking all of it and backing up the current data.
 
@@ -227,7 +227,6 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Profit, ROI | Net revenue − craft cost; profit ÷ craft cost |
 | Incomplete | An item whose profit cannot be computed, with the list of what is missing |
 | Suspicious reading | A price too low or inconsistent to trust (see Suspicious readings): not saved |
-| Blacklist | Names whose price is always typed, because the search may open the wrong item |
 | Stale, fresh | A price older or younger than the threshold in `config.yaml` (`item_update_hours`, `resource_update_hours`) |
 | Catalogue | The game's list of items: each one's id, name, level, type and the market that sells it (`data/game/items.<language>.json`) |
 | Item id | The game's number for an item (`ankama_id`): the same in every language, never shared. Prices and recipes are stored by it |
@@ -259,7 +258,6 @@ The decisions that shape the code:
 - Prices are stored by the game's item id. Names shared by two items of one market are always typed, shown with the item's level.
 - The interface's language and the game's language are two settings: English (the default for both), Portuguese, French, Spanish and German. The interface's texts are written in English in the code; every other language is a translation, and every text a player reads is translated, the backup and restore scripts' too. The tests read the program in English.
 - Every game language's names are downloaded at once, on the usual schedule; changing the language downloads nothing.
-- A blacklist per game language, editable by the player; its names are kept as the catalogue writes them.
 - The recipe API is free and shared: it is asked at most every 12 hours, whether the player asks for a download or sets a shorter threshold (see below).
 - The player adds and removes servers; a removed server's prices are kept.
 - The code, the settings and the data files name professions and markets in English.

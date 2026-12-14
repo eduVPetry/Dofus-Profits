@@ -49,26 +49,6 @@ msgstr ""
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists' has an unknown language: {language} (known: {known})"
-msgstr ""
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists' must be a mapping by game language ({languages})"
-msgstr ""
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' has unknown keys: {keys}"
-msgstr ""
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' must be a mapping with {keys}"
-msgstr ""
-
-#: app/models/config.py
-#, python-brace-format
 msgid "'font_size' must be a whole number from {low} to {high}"
 msgstr ""
 
@@ -206,10 +186,6 @@ msgstr ""
 msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr ""
 
-#: app/views/settings_dialog.py
-msgid "Add"
-msgstr ""
-
 #: scripts/install_desktop_entry.py
 msgid ""
 "Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
@@ -285,14 +261,6 @@ msgstr[1] ""
 #: scripts/backup_data.py
 #, python-brace-format
 msgid "Backup not made: {error}"
-msgstr ""
-
-#: app/views/settings_dialog.py
-msgid "Blacklist"
-msgstr ""
-
-#: app/views/window.py
-msgid "Blacklist…"
 msgstr ""
 
 #: app/controllers/updates.py
@@ -556,10 +524,6 @@ msgstr ""
 msgid "Item"
 msgstr ""
 
-#: app/views/settings_dialog.py
-msgid "Item name, as the game writes it"
-msgstr ""
-
 #: app/models/game_items.py
 #, python-brace-format
 msgid "Item {id} (not in the catalogue)"
@@ -623,11 +587,6 @@ msgstr ""
 
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
-msgstr ""
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "No item of the {market} market is called {name}."
 msgstr ""
 
 #: app/views/window.py
@@ -776,10 +735,6 @@ msgstr ""
 msgid "Recipes updated from the API."
 msgstr ""
 
-#: app/views/settings_dialog.py
-msgid "Remove selected"
-msgstr ""
-
 #: app/views/window.py
 msgid "Remove server"
 msgstr ""
@@ -892,6 +847,11 @@ msgstr ""
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr ""
 
+#: app/views/update_log.py
+#, python-brace-format
+msgid "Some names of the {0} market belong to more than one item: their prices are typed."
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "Sort by"
 msgstr ""
@@ -965,11 +925,6 @@ msgstr ""
 
 #: scripts/restore_data.py
 msgid "The backup's folder is missing."
-msgstr ""
-
-#: app/views/update_log.py
-#, python-brace-format
-msgid "The blacklist holds some {0}: their prices are typed."
 msgstr ""
 
 #: app/views/window.py
@@ -1086,13 +1041,6 @@ msgstr ""
 msgid "The prices of some {0} were not read. Type them?"
 msgstr ""
 
-#: app/views/settings_dialog.py
-#, python-brace-format
-msgid ""
-"The prices of these names are always typed, never read from the game: the market's search may open another item, or "
-"the name may be misread. The list is the game language's: {language}."
-msgstr ""
-
 #: app/views/window.py
 msgid "The program says which market to open in the game."
 msgstr ""
@@ -1145,8 +1093,8 @@ msgstr ""
 #: app/views/settings_dialog.py
 #, python-brace-format
 msgid ""
-"The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, the level window of "
-"{levels} levels and the program's notification numbers, stop key and waits"
+"The thresholds of config/config.yaml, the game's sale tax, the level window of {levels} levels and the program's "
+"notification numbers, stop key and waits"
 msgstr ""
 
 #: app/views/window.py
@@ -1838,11 +1786,6 @@ msgid "{minutes} minute"
 msgid_plural "{minutes} minutes"
 msgstr[0] ""
 msgstr[1] ""
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "{name} is already on the list."
-msgstr ""
 
 #: app/controllers/updates.py
 #, python-brace-format

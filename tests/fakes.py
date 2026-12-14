@@ -20,11 +20,10 @@ writes the files by id, and turns them back into names. Items that share a name 
 from __future__ import annotations
 
 import gettext
-import json
 import re
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
 from io import BytesIO
@@ -408,14 +407,10 @@ class App:
             f"  resource_update_hours: {c.thresholds.resource_update_hours}\n"
             f"  api_update_hours: {c.thresholds.api_update_hours}\n"
         )
-        if c.blacklists:  # JSON is YAML too
-            lists = {language: asdict(names) for language, names in c.blacklists.items()}
-            text += f"blacklists: {json.dumps(lists, ensure_ascii=False)}\n"
         atomic_write_text(get_config_path(), text)
         # config.yaml's values, as load_config reads them
         c.default_servers = list(c.servers)
         c.default_thresholds = c.thresholds
-        c.default_blacklists = dict(c.blacklists)
         save_state(c)
 
     def write_recipes(self, profession: str, recipes: Records) -> None:

@@ -53,26 +53,6 @@ msgstr "'automation' doit valoir true (lire les prix dans le jeu) ou false (les 
 
 #: app/models/config.py
 #, python-brace-format
-msgid "'blacklists' has an unknown language: {language} (known: {known})"
-msgstr "'blacklists' contient une langue inconnue : {language} (connues : {known})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists' must be a mapping by game language ({languages})"
-msgstr "'blacklists' doit être un dictionnaire par langue du jeu ({languages})"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' has unknown keys: {keys}"
-msgstr "'blacklists.{language}' contient des clés inconnues : {keys}"
-
-#: app/models/config.py
-#, python-brace-format
-msgid "'blacklists.{language}' must be a mapping with {keys}"
-msgstr "'blacklists.{language}' doit être un dictionnaire avec {keys}"
-
-#: app/models/config.py
-#, python-brace-format
 msgid "'font_size' must be a whole number from {low} to {high}"
 msgstr "'font_size' doit être un nombre entier de {low} à {high}"
 
@@ -215,10 +195,6 @@ msgstr ""
 msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr "Un sujet se compose de lettres, de chiffres, de '-' et de '_', 64 au plus."
 
-#: app/views/settings_dialog.py
-msgid "Add"
-msgstr "Ajouter"
-
 #: scripts/install_desktop_entry.py
 msgid ""
 "Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
@@ -300,14 +276,6 @@ msgstr[2] "Sauvegarde effectuée : {n} fichiers vérifiés dans {folder}"
 #, python-brace-format
 msgid "Backup not made: {error}"
 msgstr "Sauvegarde non effectuée : {error}"
-
-#: app/views/settings_dialog.py
-msgid "Blacklist"
-msgstr "Liste noire"
-
-#: app/views/window.py
-msgid "Blacklist…"
-msgstr "Liste noire…"
 
 #: app/controllers/updates.py
 msgid "Buy price"
@@ -581,10 +549,6 @@ msgstr "Il n'était pas dans le menu des applications."
 msgid "Item"
 msgstr "Objet"
 
-#: app/views/settings_dialog.py
-msgid "Item name, as the game writes it"
-msgstr "Nom de l'objet, tel que le jeu l'écrit"
-
 #: app/models/game_items.py
 #, python-brace-format
 msgid "Item {id} (not in the catalogue)"
@@ -649,11 +613,6 @@ msgstr "Aucune donnée à sauvegarder."
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr "Aucun objet n'est rentable aux prix actuels."
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "No item of the {market} market is called {name}."
-msgstr "Aucun objet du marché des {market} ne s'appelle {name}."
 
 #: app/views/window.py
 msgid "No server or profession in config/config.yaml."
@@ -811,10 +770,6 @@ msgstr "Les prix récents sont conservés."
 msgid "Recipes updated from the API."
 msgstr "Recettes mises à jour depuis l'API."
 
-#: app/views/settings_dialog.py
-msgid "Remove selected"
-msgstr "Retirer la sélection"
-
 #: app/views/window.py
 msgid "Remove server"
 msgstr "Retirer un serveur"
@@ -929,6 +884,11 @@ msgstr "Afficher seulement les craftables"
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Affiche ou masque l'avancement des mises à jour des prix et les erreurs"
 
+#: app/views/update_log.py
+#, python-brace-format
+msgid "Some names of the {0} market belong to more than one item: their prices are typed."
+msgstr "Certains noms du marché des {0} appartiennent à plusieurs objets : leurs prix sont saisis."
+
 #: app/views/market_tab.py
 msgid "Sort by"
 msgstr "Trier par"
@@ -1007,11 +967,6 @@ msgstr "La destination de la sauvegarde ne peut pas être dans le dépôt : {pa
 #: scripts/restore_data.py
 msgid "The backup's folder is missing."
 msgstr "Il manque le dossier de la sauvegarde."
-
-#: app/views/update_log.py
-#, python-brace-format
-msgid "The blacklist holds some {0}: their prices are typed."
-msgstr "La liste noire contient des {0} : leurs prix sont saisis."
 
 #: app/views/window.py
 #, python-brace-format
@@ -1139,15 +1094,6 @@ msgstr "Les prix obtenus jusqu'ici ont été enregistrés."
 msgid "The prices of some {0} were not read. Type them?"
 msgstr "Les prix de quelques {0} n'ont pas été lus. Les saisir ?"
 
-#: app/views/settings_dialog.py
-#, python-brace-format
-msgid ""
-"The prices of these names are always typed, never read from the game: the market's search may open another item, or "
-"the name may be misread. The list is the game language's: {language}."
-msgstr ""
-"Les prix de ces noms sont toujours saisis, jamais lus dans le jeu : la recherche du marché peut ouvrir un autre "
-"objet, ou le nom peut être mal lu. La liste est celle de la langue du jeu : {language}."
-
 #: app/views/window.py
 msgid "The program says which market to open in the game."
 msgstr "Le programme indique quel hôtel de vente ouvrir dans le jeu."
@@ -1202,11 +1148,11 @@ msgstr "Le thème et la taille de police ; les langues restent"
 #: app/views/settings_dialog.py
 #, python-brace-format
 msgid ""
-"The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, the level window of "
-"{levels} levels and the program's notification numbers, stop key and waits"
+"The thresholds of config/config.yaml, the game's sale tax, the level window of {levels} levels and the program's "
+"notification numbers, stop key and waits"
 msgstr ""
-"Les seuils et la liste noire de cette langue du jeu de config/config.yaml, la taxe de vente du jeu, la fenêtre de "
-"{levels} niveaux, ainsi que les nombres des notifications, la touche d'arrêt et les attentes du programme"
+"Les seuils de config/config.yaml, la taxe de vente du jeu, la fenêtre de {levels} niveaux, ainsi que les nombres des "
+"notifications, la touche d'arrêt et les attentes du programme"
 
 #: app/views/window.py
 msgid "The update did not start"
@@ -1916,11 +1862,6 @@ msgid_plural "{minutes} minutes"
 msgstr[0] "{minutes} minute"
 msgstr[1] "{minutes} minutes"
 msgstr[2] "{minutes} minutes"
-
-#: app/controllers/settings.py
-#, python-brace-format
-msgid "{name} is already on the list."
-msgstr "{name} est déjà dans la liste."
 
 #: app/controllers/updates.py
 #, python-brace-format

@@ -1,8 +1,7 @@
-"""The window's settings: the freshness thresholds, the game language's blacklist, where
-notifications go, the sale tax, the XP sorts' level window and the reading from the game, in one dialog.
+"""The window's settings: the freshness thresholds, where notifications go, the sale tax, the XP sorts' level window and the reading from the game, in one dialog.
 
 The rules are in ``app/controllers/settings.py``. Nothing is saved until Save; Restore defaults puts
-config.yaml's thresholds and blacklist, the game's sale tax and the program's own numbers and stop key in the
+config.yaml's thresholds, the game's sale tax and the program's own numbers and stop key in the
 fields, also saved only with Save. A test
 notification can be sent before saving, to the topic typed.
 """
@@ -12,17 +11,15 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
     QComboBox,
-    QCompleter,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
     QPushButton,
     QSpinBox,
     QTabWidget,
@@ -33,8 +30,6 @@ from PySide6.QtWidgets import (
 from ..controllers.settings import (
     THRESHOLD_LABELS,
     SettingRefused,
-    blacklisted_name,
-    default_blacklist,
     new_topic,
     notification_settings,
 )
@@ -42,7 +37,6 @@ from ..controllers.window_update import Bridge
 from ..models.config import (
     ABORT_KEYS,
     API_COOLDOWN_HOURS,
-    BLACKLIST_MARKETS,
     DEFAULT_NTFY_SERVER,
     NOTIFY_AFTER_READS_MAX,
     NOTIFY_AFTER_READS_MIN,
@@ -56,24 +50,19 @@ from ..models.config import (
     THRESHOLD_MIN_HOURS,
     XP_WINDOW_MAX,
     XP_WINDOW_MIN,
-    Blacklists,
     Config,
     NotificationOptions,
     NotificationSettings,
     ReadingOptions,
     Thresholds,
 )
-from ..models.dofus_types import market_label
-from ..models.game_items import GameItems
 from ..models.i18n import _
-from ..models.languages import LANGUAGES
-from ..models.names import name_order
 from ..models.pricing import SALE_TAX_PERCENT
 from ..models.ranking import XP_LEVEL_WINDOW
 from ..services.notifier import send_notification
 
 # The dialog's tabs, for the menu entry that opens it on one
-THRESHOLDS_TAB, BLACKLIST_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB, XP_SORTS_TAB, READING_TAB = 0, 1, 2, 3, 4, 5
+THRESHOLDS_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB, XP_SORTS_TAB, READING_TAB = 0, 1, 2, 3, 4
 
 Starter = Callable[[Callable[[], None]], None]  # runs the test notification's sending
 
@@ -104,15 +93,14 @@ class _Tab(QWidget):
 
 
 class SettingsDialog(QDialog):
-    """The freshness thresholds, the blacklist, the notifications, the sale tax, the XP sorts' level window
-    and the reading from the game. ``thresholds``, ``blacklist``, ``notifications``, ``sale_tax_percent``, ``xp_level_window``,
+    """The freshness thresholds, the notifications, the sale tax, the XP sorts' level window
+    and the reading from the game. ``thresholds``, ``notifications``, ``sale_tax_percent``, ``xp_level_window``,
     ``notification_options`` and ``reading_options`` are what the player chose, read once the
     dialog is accepted; it is not accepted while the topic or the server is refused."""
 
     def __init__(
         self,
         config: Config,
-        catalogue: GameItems,
         *,
         tab: int = THRESHOLDS_TAB,
         start: Starter = _in_background,
@@ -122,13 +110,10 @@ class SettingsDialog(QDialog):
         self._start = start
         self._bridge = Bridge()
         self._config = config
-        self._catalogue = catalogue
-        self._names = {market: list(getattr(config.blacklist, market)) for market in BLACKLIST_MARKETS}
         self.setWindowTitle(_("Settings"))
         self.tabs = QTabWidget()
         self.tabs.setUsesScrollButtons(False)  # every tab's name in sight: the dialog is as wide as they need
         self.tabs.addTab(self._thresholds_tab(config.thresholds), _("Freshness thresholds"))
-        self.tabs.addTab(self._blacklist_tab(), _("Blacklist"))
         self.tabs.addTab(self._notifications_tab(), _("Notifications"))
         self.tabs.addTab(self._sale_tax_tab(config.sale_tax_percent), _("Sale tax"))
         self.tabs.addTab(self._xp_sorts_tab(config.xp_level_window), _("XP sorts"))
@@ -141,21 +126,16 @@ class SettingsDialog(QDialog):
         restore = self.buttons.addButton(_("Restore defaults"), QDialogButtonBox.ButtonRole.ResetRole)
         restore.setToolTip(
             _(
-                "The thresholds and this game language's blacklist of config/config.yaml, the game's sale tax, "
+                "The thresholds of config/config.yaml, the game's sale tax, "
                 "the level window of {levels} levels and the program's notification numbers, stop key and waits"
             ).format(levels=XP_LEVEL_WINDOW)
         )
         restore.clicked.connect(self.restore_defaults)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        # Enter in the name field adds the name: no button may take it and close the dialog
-        for button in self.findChildren(QPushButton):
-            button.setAutoDefault(False)
-            button.setDefault(False)
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
         layout.addWidget(self.buttons)
-        self._show_names()
 
     def _fit_tab(self) -> None:
         """Another tab shown: the dialog takes its height, and keeps the width of the widest tab."""
@@ -194,94 +174,6 @@ class SettingsDialog(QDialog):
     def thresholds(self) -> Thresholds:
         """The thresholds in the fields."""
         return Thresholds(**{key: box.value() for key, box in self.hours.items()})
-
-    # ---- the blacklist
-    def _blacklist_tab(self) -> QWidget:
-        """The names of the market chosen, a field to add one (the market's names offered as it is
-        typed), and a button to remove the names selected."""
-        tab = _Tab()
-        about = QLabel(
-            _(
-                "The prices of these names are always typed, never read from the game: the market's search "
-                "may open another item, or the name may be misread. The list is the game language's: {language}."
-            ).format(language=LANGUAGES[self._config.game_language])
-        )
-        about.setWordWrap(True)
-        self.market = QComboBox()
-        for market in BLACKLIST_MARKETS:
-            self.market.addItem(market_label(market).capitalize(), market)
-        self.market.currentIndexChanged.connect(self._show_names)
-        self.names = QListWidget()
-        self.names.setSelectionMode(QListWidget.SelectionMode.ExtendedSelection)
-        self.new_name = QLineEdit()
-        self.new_name.setPlaceholderText(_("Item name, as the game writes it"))
-        self.new_name.returnPressed.connect(self.add_name)
-        self.add_button = QPushButton(_("Add"))
-        self.add_button.clicked.connect(self.add_name)
-        self.remove_button = QPushButton(_("Remove selected"))
-        self.remove_button.clicked.connect(self.remove_selected)
-        self.names.itemSelectionChanged.connect(self._enable_remove)
-        self.problem = QLabel()
-        self.problem.setWordWrap(True)
-        adding = QHBoxLayout()
-        adding.addWidget(self.new_name, 1)
-        adding.addWidget(self.add_button)
-        adding.addWidget(self.remove_button)
-        layout = QVBoxLayout(tab)
-        layout.addWidget(about)
-        layout.addWidget(self.market)
-        layout.addWidget(self.names, 1)
-        layout.addLayout(adding)
-        layout.addWidget(self.problem)
-        return tab
-
-    def _chosen_market(self) -> str:
-        """The market whose names are shown."""
-        return str(self.market.currentData())
-
-    def _show_names(self) -> None:
-        """List the chosen market's names, and offer that market's names of the game as one is typed."""
-        market = self._chosen_market()
-        self.names.clear()
-        self.names.addItems(sorted(self._names[market], key=name_order))
-        offered = sorted(
-            {self._catalogue.name(item) for item in self._catalogue if self._catalogue.market(item) == market},
-            key=name_order,
-        )
-        completer = QCompleter(offered, self.new_name)
-        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
-        completer.setFilterMode(Qt.MatchFlag.MatchContains)
-        self.new_name.setCompleter(completer)
-        self.problem.clear()
-        self._enable_remove()
-
-    def _enable_remove(self) -> None:
-        """Remove selected only with a name selected."""
-        self.remove_button.setEnabled(bool(self.names.selectedItems()))
-
-    def add_name(self) -> None:
-        """Add the name typed to the chosen market's list, as the game writes it; say why when it is refused."""
-        market = self._chosen_market()
-        try:
-            name = blacklisted_name(self._catalogue, market, self.new_name.text(), self._names[market])
-        except SettingRefused as refused:
-            self.problem.setText(str(refused))
-            return
-        self._names[market].append(name)
-        self.new_name.clear()
-        self._show_names()
-
-    def remove_selected(self) -> None:
-        """Take the selected names off the chosen market's list."""
-        selected = {item.text() for item in self.names.selectedItems()}
-        market = self._chosen_market()
-        self._names[market] = [name for name in self._names[market] if name not in selected]
-        self._show_names()
-
-    @property
-    def blacklist(self) -> Blacklists:
-        """The names in the lists, every market's."""
-        return Blacklists(*(list(self._names[market]) for market in BLACKLIST_MARKETS))
 
     # ---- the notifications
     def _notifications_tab(self) -> QWidget:
@@ -485,7 +377,7 @@ class SettingsDialog(QDialog):
         super().accept()
 
     def restore_defaults(self) -> None:
-        """Put config.yaml's thresholds, this game language's blacklist, the game's sale tax, the default
+        """Put config.yaml's thresholds, the game's sale tax, the default
         level window, notification numbers, stop key and waits in the fields; saved only with Save."""
         reading = ReadingOptions()
         self.abort_key_box.setCurrentText(reading.abort_key)
@@ -498,6 +390,3 @@ class SettingsDialog(QDialog):
         self.best_items_box.setValue(options.best_items)
         for key, box in self.hours.items():
             box.setValue(getattr(self._config.default_thresholds, key))
-        defaults = default_blacklist(self._config)
-        self._names = {market: list(getattr(defaults, market)) for market in BLACKLIST_MARKETS}
-        self._show_names()

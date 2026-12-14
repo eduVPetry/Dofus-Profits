@@ -12,7 +12,6 @@ import pytest
 from fakes import FakeDesktop
 
 from app.controllers.refresh import (
-    BlacklistNotice,
     Event,
     ItemStarted,
     PriceKept,
@@ -22,6 +21,7 @@ from app.controllers.refresh import (
     ReadingSuspicious,
     RefreshIO,
     RefreshReport,
+    SharedNamesNotice,
     TypingNotice,
     enter_manually,
     refresh_prices,
@@ -141,13 +141,13 @@ def _run(
     io: FakeIO,
     items: list[ItemId],
     max_age_hours: int,
-    blacklist: Sequence[ItemId] = (),
+    by_hand: Sequence[ItemId] = (),
 ) -> RefreshReport:
-    """Run the loop on the resources market; the ``blacklist`` items are typed."""
+    """Run the loop on the resources market; the ``by_hand`` items are typed."""
     return refresh_prices(
         book,
         items,
-        blacklist,
+        by_hand,
         catalogue=CATALOGUE,
         label="Buy price",
         category="resources",
@@ -200,20 +200,20 @@ def test_unavailable_automation_reports_every_stale_name(book: PriceBook[Resourc
 
 
 # ---------------------------------------------------------------- shared rules
-def test_blacklisted_names_are_always_typed(book: PriceBook[ResourceEntry]) -> None:
+def test_names_typed_by_hand_are_always_typed(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Velho": 1, "Novo": 2}, answers=[40, None])
 
-    report = _run(book, io, [VELHO, NOVO], 2, blacklist=[VELHO, NOVO])
+    report = _run(book, io, [VELHO, NOVO], 2, by_hand=[VELHO, NOVO])
 
-    assert io.reads == [] and io.desktop.sessions == 0  # no automation for blacklisted names
+    assert io.reads == [] and io.desktop.sessions == 0  # no automation for names typed by hand
     assert io.copied == ["Novo", "Velho"]  # copied for the user's own market search
     assert (report.manual, report.skipped) == ([NOVO], [VELHO])
     assert book.price(VELHO) == 20  # skipped: unchanged
 
 
-def test_a_recent_blacklisted_price_is_asked_too(book: PriceBook[ResourceEntry]) -> None:
+def test_a_recent_price_typed_by_hand_is_asked_too(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[11])
-    report = _run(book, io, [FRESCO], 2, blacklist=[FRESCO])
+    report = _run(book, io, [FRESCO], 2, by_hand=[FRESCO])
     assert io.requests == [PriceRequest("Fresco", "Fresco", 10)]  # the stored price shown
     assert (report.cached, report.manual) == ([], [FRESCO]) and book.price(FRESCO) == 11
 
@@ -240,15 +240,15 @@ def test_with_reading_off_every_price_is_typed_even_recent_ones_and_the_game_is_
     ]
 
 
-def test_with_reading_off_the_whole_market_is_one_list_blacklisted_names_among_the_others(
+def test_with_reading_off_the_whole_market_is_one_list_names_typed_by_hand_among_the_others(
     book: PriceBook[ResourceEntry],
 ) -> None:
     io = FakeIO({}, answers=[1, 2, 3], automated=False)
 
-    report = _run(book, io, [VELHO, NOVO, ANTIGO], 2, blacklist=[VELHO])
+    report = _run(book, io, [VELHO, NOVO, ANTIGO], 2, by_hand=[VELHO])
 
     assert io.lists == [("Buy price", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
-    assert not any(isinstance(event, BlacklistNotice) for event in io.events)  # nothing is read anyway
+    assert not any(isinstance(event, SharedNamesNotice) for event in io.events)  # nothing is read anyway
     assert report.manual == [ANTIGO, NOVO, VELHO]
 
 
@@ -275,7 +275,7 @@ def _all_at_once(io: FakeIO, ask: AllAtOnce) -> RefreshIO:
 def test_each_typed_step_is_one_list_with_the_current_prices(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Novo": 7}, answers=[30, None, 9])
 
-    report = _run(book, io, [VELHO, BLOQUEADO, NOVO, RARO], 2, blacklist=[BLOQUEADO, VELHO])
+    report = _run(book, io, [VELHO, BLOQUEADO, NOVO, RARO], 2, by_hand=[BLOQUEADO, VELHO])
     _manually(book, report.not_found, io.io(), report)
 
     assert io.lists == [
@@ -312,9 +312,9 @@ def test_manual_entry_answered_all_at_once(book: PriceBook[ResourceEntry]) -> No
     assert (report.manual, report.skipped, book.price(NOVO)) == ([NOVO], [VELHO], 5)
 
 
-def test_automated_lists_the_non_blacklisted_names(book: PriceBook[ResourceEntry]) -> None:
+def test_automated_lists_the_names_not_typed_by_hand(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({"Novo": 1}, answers=[None])
-    report = _run(book, io, [NOVO, VELHO], 2, blacklist=[VELHO])
+    report = _run(book, io, [NOVO, VELHO], 2, by_hand=[VELHO])
     assert report.automated == [NOVO]
 
 
@@ -385,7 +385,7 @@ def test_items_of_one_name_are_read_by_it_one_after_the_other_and_shown_with_the
 def test_a_typed_price_is_asked_by_the_item_shown_and_searched_by_its_name(book: PriceBook[ResourceEntry]) -> None:
     io = FakeIO({}, answers=[12, 34])
 
-    report = _run(book, io, [PA_LOW, PA_HIGH], 2, blacklist=[PA_LOW, PA_HIGH])
+    report = _run(book, io, [PA_LOW, PA_HIGH], 2, by_hand=[PA_LOW, PA_HIGH])
 
     assert io.requests == [PriceRequest("Pá", "Pá (level 10)", None), PriceRequest("Pá", "Pá (level 20)", None)]
     assert io.copied == ["Pá", "Pá"]  # the market's search knows only the name
@@ -398,11 +398,11 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
     """What a window relies on to show progress: one ItemStarted per name, then what happened to it."""
     io = FakeIO({"Velho": 25, "Novo": SUSPICIOUS, "Raro": wrong_item("Raro maior")}, answers=[30])
 
-    _run(book, io, [FRESCO, VELHO, NOVO, RARO, BLOQUEADO], 1, blacklist=[BLOQUEADO])
+    _run(book, io, [FRESCO, VELHO, NOVO, RARO, BLOQUEADO], 1, by_hand=[BLOQUEADO])
 
     label = "Buy price"
     assert io.events == [
-        BlacklistNotice("resources"),
+        SharedNamesNotice("resources"),
         ItemStarted(1, 1, label, "Bloqueado"),
         ItemStarted(1, 4, label, "Fresco"),
         PriceKept(ItemStarted(1, 4, label, "Fresco"), 10),
@@ -413,7 +413,7 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
         ItemStarted(4, 4, label, "Velho"),
         PriceRead(ItemStarted(4, 4, label, "Velho"), 25),
     ]
-    # Only the blacklisted name was asked for; the failed reading waits for the end of the batch
+    # Only the name typed by hand was asked for; the failed reading waits for the end of the batch
     assert io.requests == [PriceRequest("Bloqueado", "Bloqueado", None)]
 
 

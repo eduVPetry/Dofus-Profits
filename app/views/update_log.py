@@ -6,13 +6,13 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ..controllers.refresh import (
-    BlacklistNotice,
     Event,
     ItemStarted,
     PriceKept,
     PriceNotFound,
     PriceRead,
     ReadingSuspicious,
+    SharedNamesNotice,
     TypingNotice,
 )
 from ..models.dofus_types import market_label
@@ -36,8 +36,12 @@ class UpdateLog:
     def show(self, event: Event) -> None:
         """Add the line for one event of the reading loop."""
         match event:
-            case BlacklistNotice(category):
-                self._say(_("The blacklist holds some {0}: their prices are typed.").format(market_label(category)))
+            case SharedNamesNotice(category):
+                self._say(
+                    _("Some names of the {0} market belong to more than one item: their prices are typed.").format(
+                        market_label(category)
+                    )
+                )
             case TypingNotice(category):
                 self._say(
                     _("Automatic price reading is off: type the {market} prices.").format(market=market_label(category))

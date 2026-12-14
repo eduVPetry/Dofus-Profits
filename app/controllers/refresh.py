@@ -10,8 +10,8 @@ reading on its own and type the missing prices at the end (``enter_manually``).
 
 Rules common to all of them:
 
-* blacklisted names, and names that another item of the same market also has, are
-  always typed by the player, because searching for them can open the wrong item;
+* names that another item of the same market also has are always typed by the player,
+  because searching for them can open the wrong item;
 * a price is saved as soon as it is known, so an interruption loses nothing;
 * an OCR failure is never stored and never replaces a stored price;
 * a suspicious reading (a price too low or inconsistent to trust: the lots disagree, or it is
@@ -22,9 +22,9 @@ Rules common to all of them:
   unavailable, nothing is sent and the names go to manual entry;
 * when the player has turned automatic reading off (``RefreshIO.automated``), no
   session is opened: every price of the market is typed, recent or not, the
-  blacklisted names among the others.
+  shared names among the others.
 
-Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the blacklisted
+Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the shared
 names of a market, the names that could not be read, or the whole market with reading
 off. The window shows the list as one form.
 
@@ -52,9 +52,8 @@ from ..services.market_reading import Outcome, Reading, checked_against_saved
 
 # ---------------------------------------------------------------- progress events
 @dataclass(frozen=True)
-class BlacklistNotice:
-    """Some names of ``category`` are blacklisted, or shared by two items of the market: their prices
-    will be typed."""
+class SharedNamesNotice:
+    """Some names of ``category`` are shared by two items of the market: their prices will be typed."""
 
     category: str
 
@@ -108,7 +107,7 @@ class TypingNotice:
     category: str
 
 
-Event = BlacklistNotice | TypingNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound
+Event = SharedNamesNotice | TypingNotice | ItemStarted | PriceKept | PriceRead | ReadingSuspicious | PriceNotFound
 
 
 @dataclass(frozen=True)
@@ -210,8 +209,7 @@ def refresh_prices(
     """Bring the prices of ``items`` in one market up to date: prices read from the game younger
     than ``max_age_hours`` are kept; typed prices are always asked, even recent ones.
 
-    The items ``typed_by_hand`` (the blacklisted names, and the names the market's search cannot
-    tell apart) are typed; the others are read from the game (or typed, with reading off). Each
+    The items ``typed_by_hand`` (the names the market's search cannot tell apart) are typed; the others are read from the game (or typed, with reading off). Each
     price is saved as soon as it is known. The items that could not be read are reported in
     ``not_found`` for the caller to offer for typing. A caller that passes its own ``report`` keeps
     what was done before a stop.
@@ -219,7 +217,7 @@ def refresh_prices(
     report = report if report is not None else RefreshReport()
     wanted = reading_order(items, catalogue)
     by_hand = set(typed_by_hand)
-    blacklisted = [item for item in wanted if item in by_hand]
+    shared = [item for item in wanted if item in by_hand]
     others = [item for item in wanted if item not in by_hand]
     report.automated = others if io.automated else []
 
@@ -249,8 +247,8 @@ def refresh_prices(
         typed(wanted, TypingNotice(category))
         return report
 
-    # Blacklisted names: the market search is unreliable for them, so the user types the price
-    typed(blacklisted, BlacklistNotice(category))
+    # Shared names: the market search may open the other item, so the user types the price
+    typed(shared, SharedNamesNotice(category))
 
     # Everything else is read automatically
     to_read = [item for item in others if not fresh(item)]
