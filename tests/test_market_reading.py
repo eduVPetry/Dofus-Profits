@@ -193,6 +193,17 @@ def test_a_reading_without_a_price_is_not_compared(reading: Reading) -> None:
         ("Pepita", "", False),  # unreadable
         ("Pepita", ". |", False),
         ("", "", False),
+        # a name too long for the window, cut by the game
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregável do Hiperesc...", True),
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregavel do Hiperesc…", True),
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregável do Hiperesc,..", True),  # OCR's dots
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregável do Hiperesc..", True),
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregável do Hipereso...", False),  # another name
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregável do Hiperesc", False),  # no ellipsis
+        ("Bateria recarregável do Hiperescampo", "Bateria recarregável do Hiperescampo...", False),  # nothing cut
+        ("Bateria recarregável", "Bateria recarregável do Hiperesc...", False),  # a longer name, cut
+        ("Astuto maior", "Astuto...", False),  # too little shown to tell
+        ("Pepita", "...", False),
     ],
 )
 def test_title_matches(searched: str, title: str, expected: bool) -> None:

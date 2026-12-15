@@ -24,7 +24,8 @@ digits make a price lower, and a rise is how a wrong saved price is corrected by
 
 Before any price is used, the item window's title must be the name that was
 searched for: the market's first result can be another item
-("Astuto" also finds "Astuto maior"). A title that differs or cannot be read
+("Astuto" also finds "Astuto maior"). A name too long for the window is shown cut, with
+an ellipsis: then what is shown must be how the name begins. A title that differs or cannot be read
 makes the reading ``NOT_FOUND``: nothing is stored and the old price stays.
 """
 
@@ -151,11 +152,26 @@ def checked_against_saved(reading: Reading, saved: int | None) -> Reading:
     return reading
 
 
+# A name too long for the item window ends in an ellipsis: "Bateria recarregável do Hiperesc...".
+# OCR may read its dots as commas, or lose one of them
+ELLIPSIS = re.compile(r"(?:…|[.,]{2,})\s*$")
+# Letters, normalised, that must be left before the ellipsis: the game cuts only long names, and a
+# few letters would match many items
+SHORTENED_MIN = 12
+
+
 def title_matches(searched: str, title: str) -> bool:
     """The opened item is the one searched for. Exact after normalisation: no fuzzy match,
-    since names of different items can differ by a single letter or word."""
+    since names of different items can differ by a single letter or word. A title the game
+    shortened with an ellipsis matches when what it shows is how the name begins."""
     expected = normalize_name(searched)
-    return bool(expected) and normalize_name(title) == expected
+    if not expected:
+        return False
+    shown = ELLIPSIS.sub("", title.strip())
+    if shown == title.strip():
+        return normalize_name(title) == expected
+    start = normalize_name(shown)
+    return len(start) >= SHORTENED_MIN and len(start) < len(expected) and expected.startswith(start)
 
 
 # What the item window of an item nobody sells says, by game language, normalised: a part only, so
