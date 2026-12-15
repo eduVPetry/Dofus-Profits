@@ -8,8 +8,7 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Reading prices
 
-- The background colour of other cities probably interferes with OCR. The code is calibrated for Astrub; check and improve Brakmar, Bonta, Sufokia and Otomai.
-- OCR fails when the inventory also shows the resources stored at the bank.
+- The background colour of other cities interferes with OCR. The code is calibrated for Astrub; check and improve Brakmar, Bonta, Sufokia and Otomai.
 
 ## Features and wording
 
