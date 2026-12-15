@@ -542,6 +542,16 @@ def _debug_save(name: str, shot: Img, texts: list[tuple[str, str]], reading: Rea
 PriceRule = Callable[[Img, list[Box]], tuple[list[tuple[str, str]], Reading]]
 
 
+def _read_shot(name: str, language: str, shot: Img, read_prices: PriceRule) -> tuple[list[tuple[str, str]], Reading]:
+    """What a screenshot of an open item window says about ``name``: the texts read (for the debug
+    file) and the reading. Raises ``OcrTimeout`` when Tesseract takes too long."""
+    rows = find_price_rows(shot)
+    title, matches = _read_title(name, language, shot, rows[0])
+    price_texts, prices = read_prices(shot, rows)
+    # Another item opened (or the title was not read): its prices are not this one's
+    return [("title", title), *price_texts], prices if matches else wrong_item(title)
+
+
 def _read_item(name: str, language: str, options: ReadingOptions, read_prices: PriceRule) -> Reading:
     """Search ``name``, open the first result and read its price with ``read_prices``. The title
     and the notices are read in the game's ``language``.
@@ -553,16 +563,10 @@ def _read_item(name: str, language: str, options: ReadingOptions, read_prices: P
     if problem is not None:
         reading = _not_found(problem)
     else:
-        rows = find_price_rows(shot)
         try:
-            title, matches = _read_title(name, language, shot, rows[0])
-            price_texts, prices = read_prices(shot, rows)
+            texts, reading = _read_shot(name, language, shot, read_prices)
         except OcrTimeout:
             reading = _not_found(OCR_TOO_SLOW)  # this item only: the next one may well be read
-        else:
-            texts = [("title", title), *price_texts]
-            # Another item opened (or the title was not read): its prices are not this one's
-            reading = prices if matches else wrong_item(title)
     _debug_save(name, shot, texts, reading)
     if problem is None or problem == NOT_FOR_SALE:
         # Close the item window. Only when one opened: with none open, Esc closes the market

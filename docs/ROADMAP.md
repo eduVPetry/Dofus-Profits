@@ -6,10 +6,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 - In light mode, base the dragon scales of the header band on the ivory Dofus or dragon.
 
-## Reading prices
-
-- The background colour of other cities interferes with OCR. The code is calibrated for Astrub; check and improve Brakmar, Bonta, Sufokia and Otomai.
-
 ## Features and wording
 
 - Add a tips section with useful information for players.

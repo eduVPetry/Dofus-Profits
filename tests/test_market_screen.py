@@ -7,8 +7,11 @@ installed: they are the evidence for the geometry and the OCR settings.
 
 from __future__ import annotations
 
+import ast
+import io
 import re
 import shutil
+import tokenize
 from pathlib import Path
 
 import cv2
@@ -320,3 +323,44 @@ def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
         reading = lots_reading([lot for lot in lots if isinstance(lot, Lot)])
         if want:
             assert reading.price is not None
+
+
+# ---------------------------------------------------------------- cities, when present
+# Each city's scenery shows through the market differently. screenshots/cities/<city>/ holds what
+# DOFUS_PROFITS_OCR_DEBUG saved there, each checked against the game by eye: the screenshot, and beside it the texts
+# read and the reading. The shot's name is "<time>_<searched name, without accents>".
+CITY_SHOTS = sorted((SCREENSHOTS / "cities").glob("*/*.png")) if SCREENSHOTS.is_dir() else []
+needs_city_shots = pytest.mark.skipif(not CITY_SHOTS, reason="city screenshots not present (git-ignored)")
+LOT_ROWS = 4  # resources and the like: one row per lot size; equipment lists one row per offer
+READING_LINE = re.compile(r"Reading\(outcome=<Outcome\.\w+: '(\w+)'>, price=(\w+), rounded_up=(\w+), note=.*\)")
+
+
+def _debug_record(path: Path) -> tuple[list[tuple[str, str]], tuple[str, int | None, int | None]]:
+    """The texts and the reading (outcome, price, rounded up) a debug file next to ``path`` holds."""
+    *text_lines, reading_line = path.with_suffix(".txt").read_text(encoding="utf-8").splitlines()
+    texts = []
+    for line in text_lines:  # two string reprs, side by side
+        strings = [t.string for t in tokenize.generate_tokens(io.StringIO(line).readline) if t.type == tokenize.STRING]
+        first, second = (ast.literal_eval(s) for s in strings)
+        texts.append((first, second))
+    match = READING_LINE.fullmatch(reading_line)
+    assert match, reading_line
+    outcome, value, rounded = match.groups()
+    return texts, (outcome, ast.literal_eval(value), ast.literal_eval(rounded))
+
+
+@needs_city_shots
+@needs_tesseract
+@pytest.mark.parametrize("path", CITY_SHOTS, ids=lambda p: f"{p.parent.name}-{p.stem.split('_', 1)[1]}")
+def test_city_screenshot_reads_as_the_owner_checked(path: Path) -> None:
+    from app.services.auto import _equipment_prices, _lot_prices, _read_shot
+
+    img = _load(path)
+    assert ms.find_result_list(img) is not None
+    searched = path.stem.split("_", 1)[1].replace("_", " ")
+    rule = _lot_prices if len(ms.find_price_rows(img)) == LOT_ROWS else _equipment_prices
+    texts, reading = _read_shot(searched, "pt", img, rule)
+
+    want_texts, want_reading = _debug_record(path)
+    assert texts == want_texts
+    assert (reading.outcome.value, reading.price, reading.rounded_up) == want_reading
