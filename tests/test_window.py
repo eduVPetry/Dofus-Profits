@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 import requests
+import shiboken6
 from fakes import (
     CLOSE,
     NOW,
@@ -29,7 +30,7 @@ from fakes import (
     ts,
 )
 from pyperclip import PyperclipException
-from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer, QUrl
 from PySide6.QtGui import QFocusEvent, QHelpEvent, QKeySequence, QPalette, QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -1441,6 +1442,24 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
 
     assert f"(e.g. 1500 or {grouped})" in str(seen[-1])
     assert answers == [1500]
+
+
+def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Left to the garbage collector, it could be destroyed while Qt goes through the window's children: a crash
+    window = _window(app)
+    opened: list[PriceListDialog] = []
+    real_exec = PriceListDialog.exec
+
+    def close(dialog: PriceListDialog) -> int:
+        opened.append(dialog)
+        dialog.edits[0].setText("1500")
+        QTimer.singleShot(0, dialog.accept)
+        return real_exec(dialog)  # the real one: it is what leaves the dialog to Python
+
+    monkeypatch.setattr(PriceListDialog, "exec", close)
+
+    assert window.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
+    assert len(opened) == 1 and not shiboken6.isValid(opened[0])
 
 
 def test_a_clipboard_that_cannot_be_used_is_said_and_typing_goes_on(

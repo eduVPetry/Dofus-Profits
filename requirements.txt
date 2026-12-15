@@ -11,4 +11,5 @@ evdev ; sys_platform == "linux"
 jeepney ; sys_platform == "linux"  # KDE Wayland focus over D-Bus (app/services/desktop.py)
 requests
 ruamel.yaml
+shiboken6  # pyside6-essentials' own binding: a dialog destroyed at once (app/views/window.py)
 urllib3

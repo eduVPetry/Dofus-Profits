@@ -60,6 +60,7 @@ import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
 
+import shiboken6
 from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator
 from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (
@@ -1306,8 +1307,14 @@ class RankingWindow(QMainWindow):
         """Ask for a list of prices in one form; None for each one left empty."""
         QApplication.alert(self)
         dialog = PriceListDialog(label, category, requests, game_language=self._config.game_language, parent=self)
-        dialog.exec()
-        return dialog.answers
+        try:
+            dialog.exec()
+            return dialog.answers
+        finally:
+            # Now, not when Python's garbage collector finds it: exec() leaves the dialog to Python, and its
+            # fields refer back to it. Collected while Qt goes through the window's children, as when the
+            # player clicks the game, it crashes the program
+            shiboken6.delete(dialog)
 
     def confirm_unverifiable_focus(self) -> bool:
         """Warn that the focused window cannot be checked here, and ask whether to go on."""
