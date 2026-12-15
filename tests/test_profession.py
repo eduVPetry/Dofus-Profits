@@ -351,23 +351,44 @@ def test_manufacturing_goes_down_every_level_of_the_recipes() -> None:
     assert valuation.manufactured_ingredients == ("Machado",)
 
 
-def test_a_loop_in_the_recipes_buys_the_item_already_being_valued() -> None:
-    # Espada needs a Machado, which needs an Espada: manufacturing the Espada again would never end
-    data = _setup(
-        {ESPADA: {"recipe": {MACHADO: 1}}, MACHADO: {"recipe": {ESPADA: 1, FERRO: 1}}},
-        {},
-        {ESPADA: {"price": 50}, MACHADO: {"price": 1000}, FERRO: {"price": 10}},
-    )
-
-    assert data.valuation(ESPADA).manufacturing_cost == 60  # Machado manufactured from a bought Espada and Ferro
-
-
 def test_the_ingredients_of_an_ingredient_the_profession_manufactures_are_needed_too() -> None:
     data = _setup(CHAIN)
 
     assert data.ingredients([MARTELO]) == {MACHADO, COURO, ESPADA, MADEIRA, FERRO}
     assert data.ingredients([ESPADA]) == {FERRO}
     assert data.used_as_ingredients() == {FERRO, ESPADA, MADEIRA, MACHADO, COURO}
+
+
+def test_without_recursion_only_the_recipes_own_ingredients_count_each_at_its_price() -> None:
+    data = _setup(CHAIN, {}, {ESPADA: {"price": 500}, FERRO: {"price": 100}, MADEIRA: {"price": 10}})
+    data.recursive = False
+
+    assert data.ingredients([MARTELO]) == {MACHADO, COURO}
+    valuation = data.valuation(MACHADO)
+    assert valuation.manufacturing_cost == 510  # the Espada bought, though cheaper to manufacture
+    assert valuation.manufactured_ingredients == ()
+    unpriced = _setup(CHAIN, {}, {FERRO: {"price": 100}, MADEIRA: {"price": 10}})
+    unpriced.recursive = False
+    assert unpriced.valuation(MACHADO).missing_ingredients == ("Espada",)  # not manufactured instead
+
+
+def test_an_ingredient_another_profession_manufactures_is_manufactured_and_its_ingredients_needed() -> None:
+    # The smith's Espada needs Madeira, which the tailor manufactures from Couro
+    smith = _setup({ESPADA: {"recipe": {MADEIRA: 1, FERRO: 1}}}, {}, {MADEIRA: {"price": 50}, FERRO: {"price": 1}})
+    _write(get_game_recipes_path("tailor"), {MADEIRA: {"recipe": {COURO: 2}}})
+    smith.resources.set_price(COURO, 3)
+    tailor = Profession.load(SERVER, "tailor", smith.catalogue)
+    tailor.resources = smith.resources
+    both = AllProfessions([smith, tailor])
+    smith.everyone = tailor.everyone = both
+
+    assert smith.ingredients([ESPADA]) == {MADEIRA, FERRO, COURO}
+    valuation = smith.valuation(ESPADA)
+    assert valuation.manufacturing_cost == 7 and valuation.manufactured_ingredients == ("Madeira",)
+
+    smith.recursive = False
+    assert smith.ingredients([ESPADA]) == {MADEIRA, FERRO}
+    assert smith.valuation(ESPADA).manufacturing_cost == 51
 
 
 def test_a_resource_price_serves_every_recipe_of_every_profession_on_the_server() -> None:

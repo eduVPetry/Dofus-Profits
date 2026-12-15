@@ -554,6 +554,10 @@ msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr "Desligado: nenhum clique ou tecla é enviado ao jogo; você digita os preços"
 
 #: app/views/window.py
+msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
+msgstr "Desligado: só os ingredientes dos próprios itens são atualizados, e cada ingrediente custa o seu preço"
+
+#: app/views/window.py
 #, python-brace-format
 msgid ""
 "On this system the window in focus cannot be checked.\n"
@@ -569,8 +573,20 @@ msgstr ""
 "Continuar mesmo assim?"
 
 #: app/views/window.py
+msgid ""
+"On: an ingredient any profession manufactures has its own ingredients' prices updated too, down every recipe, and "
+"costs the cheaper of buying and manufacturing it"
+msgstr ""
+"Ligado: um ingrediente que alguma profissão fabrica tem os preços dos seus próprios ingredientes atualizados também, "
+"em todas as receitas abaixo, e custa o menor entre comprá-lo e fabricá-lo"
+
+#: app/views/window.py
 msgid "On: the program opens the market in the game and reads the prices on screen"
 msgstr "Ligado: o programa abre o mercado no jogo e lê os preços na tela"
+
+#: app/views/window.py
+msgid "Only the items' own ingredients are updated, each at its price."
+msgstr "Só os ingredientes dos próprios itens são atualizados, cada um pelo seu preço."
 
 #: app/views/window.py
 #, python-brace-format
@@ -847,6 +863,10 @@ msgstr "A escolha não foi salva para as próximas vezes: {0}"
 msgid "The data was not loaded"
 msgstr "Os dados não foram carregados"
 
+#: app/views/window.py
+msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
+msgstr "Os ingredientes dos ingredientes são atualizados, e fabricados quando sai mais barato."
+
 #: app/views/market_tab.py
 msgid "The item's price and its ingredients' prices (or double-click the item)"
 msgstr "Preço do item e preços dos ingredientes (ou clique duas vezes no item)"
@@ -1102,6 +1122,10 @@ msgstr "Atualizar preços…"
 #: app/views/market_tab.py
 msgid "Update selected"
 msgstr "Atualizar selecionados"
+
+#: app/views/window.py
+msgid "Update the ingredients of ingredients"
+msgstr "Atualizar os ingredientes dos ingredientes"
 
 #: app/views/window.py
 #, python-brace-format

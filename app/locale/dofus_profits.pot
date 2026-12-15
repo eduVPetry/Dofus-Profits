@@ -538,6 +538,10 @@ msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr ""
 
 #: app/views/window.py
+msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
+msgstr ""
+
+#: app/views/window.py
 #, python-brace-format
 msgid ""
 "On this system the window in focus cannot be checked.\n"
@@ -548,7 +552,17 @@ msgid ""
 msgstr ""
 
 #: app/views/window.py
+msgid ""
+"On: an ingredient any profession manufactures has its own ingredients' prices updated too, down every recipe, and "
+"costs the cheaper of buying and manufacturing it"
+msgstr ""
+
+#: app/views/window.py
 msgid "On: the program opens the market in the game and reads the prices on screen"
+msgstr ""
+
+#: app/views/window.py
+msgid "Only the items' own ingredients are updated, each at its price."
 msgstr ""
 
 #: app/views/window.py
@@ -819,6 +833,10 @@ msgstr ""
 msgid "The data was not loaded"
 msgstr ""
 
+#: app/views/window.py
+msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "The item's price and its ingredients' prices (or double-click the item)"
 msgstr ""
@@ -1059,6 +1077,10 @@ msgstr ""
 
 #: app/views/market_tab.py
 msgid "Update selected"
+msgstr ""
+
+#: app/views/window.py
+msgid "Update the ingredients of ingredients"
 msgstr ""
 
 #: app/views/window.py

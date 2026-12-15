@@ -454,7 +454,8 @@ def update_profits(
     also_bought: Iterable[ItemId] = (),
     options: NotificationOptions = DEFAULT_OPTIONS,
 ) -> None:
-    """The price update: the items' prices, then their ingredients' prices; recent prices are kept.
+    """The price update: the items' prices, then their ingredients' prices (with ``data.recursive``,
+    those of the ingredients' own ingredients too, down every recipe); recent prices are kept.
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name).
     ``also_bought`` are more resources whose prices are updated with the ingredients' (those the
     window's resources tab lists), in the same visit to each market.
