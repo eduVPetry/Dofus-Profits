@@ -35,7 +35,7 @@ from .languages import DEFAULT_LANGUAGE, LANGUAGES
 from .path_utils import get_config_path, get_local_config_path, get_state_path
 from .pricing import SALE_TAX_PERCENT
 from .professions import PROFESSION_TO_ITEM_TYPE
-from .ranking import SORTS, XP_LEVEL_WINDOW, XP_MAX_GAP
+from .ranking import COLUMN_ONLY_SORTS, SORTS, XP_LEVEL_WINDOW, XP_MAX_GAP
 from .servers import ServerRefused, server_name
 
 # Notifications go to ntfy's public server unless the player names their own
@@ -420,8 +420,8 @@ def _window_geometry(state: dict[str, Any], problems: list[str]) -> str:
 
 
 # The sorts renamed since state.yaml first saved them: old id -> new. A tab saved before keeps its
-# sort, and state.yaml takes the new id the next time it is written. (The Price column's sort,
-# once sell_price, is not in the Sort by box and so never saved.)
+# sort, and state.yaml takes the new id the next time it is written. (The Price column's sort was
+# sell_price before the window saved the column sorts: it was never written under that id.)
 _RENAMED_SORTS = {"craft_cost": "manufacturing_cost", "min_sell_or_cost": "min_price_or_cost"}
 
 
@@ -438,7 +438,7 @@ def _tab_choices(value: object) -> TabChoices | None:
     levels = [value.get(key, getattr(default, key)) for key in ("first_level", "last_level", "user_level")]
     if not (profession is None or isinstance(profession, str)) or not isinstance(turned, bool):
         return None
-    if not isinstance(sort, str) or sort not in {s.id for s in SORTS}:
+    if not isinstance(sort, str) or sort not in {s.id for s in SORTS + COLUMN_ONLY_SORTS}:
         return None
     if not all(isinstance(v, int) and not isinstance(v, bool) and LEVEL_MIN <= v <= LEVEL_MAX for v in levels):
         return None
