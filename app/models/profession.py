@@ -5,10 +5,10 @@ of them (an item's level, its valuation, the items in a level range) are answere
 Items are known by their id; the catalogue gives each its name and level. Derived values
 (manufacturing cost, profit, ROI) are always computed from current prices, never stored.
 
-An ingredient the profession can manufacture too (a trophy's lesser trophy, a potion's lesser potion)
-costs the cheaper of buying it and manufacturing it from its own recipe, and so on down: its own
-ingredients are valued the same way. A recipe that leads back to an item already being valued
-counts that ingredient as bought, so a loop in the recipes cannot recurse forever.
+With ``recursive`` on (the player's switch in the window), an ingredient some profession can manufacture
+(a trophy's lesser trophy, a potion's lesser potion, a smith's plank) costs the cheaper of buying it and
+manufacturing it from its own recipe, whichever profession's, and so on down: its own ingredients are
+valued the same way, and an update reads their prices too. With it off, every ingredient costs its price, and an update reads only the recipes' own ingredients.
 
 ``AllProfessions`` asks the same questions of every profession at once ("All
 professions"): each item is still read from and saved to its own profession's file.
@@ -84,6 +84,7 @@ class Profession:
     everyone: Profession | None = field(default=None, repr=False, compare=False)
     tax_percent: int = SALE_TAX_PERCENT  # the player's sale tax, which the profits are computed with
     xp_level_window: int = XP_LEVEL_WINDOW  # how far below the player's level the XP sorts reach
+    recursive: bool = True  # the ingredients' own recipes count, whichever profession's; False: bought
 
     @classmethod
     def load(cls, server: str, name: str, catalogue: GameItems) -> Profession:
@@ -116,17 +117,20 @@ class Profession:
         return dict(entry["recipe"]) if entry is not None else {}
 
     def ingredients(self, items: Iterable[ItemId]) -> set[ItemId]:
-        """The resources the recipes of ``items`` use, and, for an ingredient the profession manufactures
-        too, those of its own recipe, and so on down: buying it is compared with manufacturing it. Every
-        item must have a recipe."""
+        """The resources the recipes of ``items`` use, and, ``recursive``, for an ingredient any profession
+        manufactures, those of its own recipe, and so on down: buying it is compared with manufacturing it.
+        Every item must have a recipe."""
         found: set[ItemId] = set()
         pending = [resource for item in items for resource in self.recipes[item]["recipe"]]
+        if not self.recursive:
+            return set(pending)
+        recipes = self.manufacturers().recipes
         while pending:
             resource = pending.pop()
             if resource in found:
                 continue
             found.add(resource)
-            entry = self.recipes.get(resource)
+            entry = recipes.get(resource)
             if entry is not None:
                 pending.extend(entry["recipe"])
         return found
@@ -159,13 +163,12 @@ class Profession:
 
     # ---- values
     def valuation(self, item: ItemId) -> Valuation:
-        """The item's manufacturing cost, profit and ROI at current prices, or what is missing for them. A
-        manufacturable ingredient costs the cheaper of buying and manufacturing it; the valuation names those
-        counted as manufactured."""
+        """The item's manufacturing cost, profit and ROI at current prices, or what is missing for them.
+        ``recursive``, a manufacturable ingredient costs the cheaper of buying and manufacturing it; the
+        valuation names those counted as manufactured."""
         entry = self.recipes.get(item)
         recipe = entry["recipe"] if entry is not None else None
-        path = frozenset({item})
-        costs = {ingredient: self._unit_cost(ingredient, path) for ingredient in recipe or ()}
+        costs = {ingredient: self._unit_cost(ingredient) for ingredient in recipe or ()}
         return value_item(
             recipe,
             lambda ingredient: costs[ingredient][0],
@@ -175,26 +178,27 @@ class Profession:
             tax_percent=self.tax_percent,
         )
 
-    def _unit_cost(self, item: ItemId, path: frozenset[ItemId]) -> tuple[int | None, bool]:
+    def _unit_cost(self, item: ItemId) -> tuple[int | None, bool]:
         """What one ``item`` costs as an ingredient, and whether that is its manufacturing cost: the cheaper
         of its price and its manufacturing cost (buying it on a tie); either alone when the other is unknown.
-        ``path`` holds the items being valued above it, never manufactured again."""
+        Not ``recursive``: its price."""
         bought = self.resources.price(item)
-        manufactured = self._manufacturing_cost(item, path)
+        if not self.recursive:
+            return bought, False
+        manufactured = self._manufacturing_cost(item)
         if manufactured is not None and (bought is None or manufactured < bought):
             return manufactured, True
         return bought, False
 
-    def _manufacturing_cost(self, item: ItemId, path: frozenset[ItemId]) -> int | None:
+    def _manufacturing_cost(self, item: ItemId) -> int | None:
         """What manufacturing one ``item`` costs, each ingredient at its own cheapest; None when it has no
-        recipe here, leads back into ``path``, or an ingredient's cost is unknown."""
-        entry = self.recipes.get(item)
-        if entry is None or not entry["recipe"] or item in path:
+        recipe in any profession, or an ingredient's cost is unknown."""
+        entry = self.manufacturers().recipes.get(item)
+        if entry is None or not entry["recipe"]:
             return None
-        below = path | {item}
         total = 0
         for ingredient, quantity in entry["recipe"].items():
-            cost, _manufactured = self._unit_cost(ingredient, below)
+            cost, _manufactured = self._unit_cost(ingredient)
             if cost is None:
                 return None
             total += quantity * cost
@@ -402,3 +406,4 @@ class AllProfessions(Profession):
         )
         self.tax_percent = first.tax_percent
         self.xp_level_window = first.xp_level_window
+        self.recursive = first.recursive

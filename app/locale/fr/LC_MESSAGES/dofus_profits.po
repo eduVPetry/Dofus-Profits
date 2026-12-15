@@ -559,6 +559,10 @@ msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr "Désactivé : aucun clic ni touche n'est envoyé au jeu ; vous saisissez les prix"
 
 #: app/views/window.py
+msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
+msgstr "Désactivé : seuls les ingrédients des objets eux-mêmes sont mis à jour, et chaque ingrédient coûte son prix"
+
+#: app/views/window.py
 #, python-brace-format
 msgid ""
 "On this system the window in focus cannot be checked.\n"
@@ -574,8 +578,20 @@ msgstr ""
 "Continuer quand même ?"
 
 #: app/views/window.py
+msgid ""
+"On: an ingredient any profession manufactures has its own ingredients' prices updated too, down every recipe, and "
+"costs the cheaper of buying and manufacturing it"
+msgstr ""
+"Activé : un ingrédient qu'un métier fabrique voit aussi les prix de ses propres ingrédients mis à jour, à travers "
+"toutes les recettes, et coûte le moins cher entre l'acheter et le fabriquer"
+
+#: app/views/window.py
 msgid "On: the program opens the market in the game and reads the prices on screen"
 msgstr "Activé : le programme ouvre l'hôtel de vente dans le jeu et lit les prix à l'écran"
+
+#: app/views/window.py
+msgid "Only the items' own ingredients are updated, each at its price."
+msgstr "Seuls les ingrédients des objets eux-mêmes sont mis à jour, chacun à son prix."
 
 #: app/views/window.py
 #, python-brace-format
@@ -852,6 +868,10 @@ msgstr "Le choix n'a pas été enregistré pour les prochaines fois : {0}"
 msgid "The data was not loaded"
 msgstr "Les données n'ont pas été chargées"
 
+#: app/views/window.py
+msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
+msgstr "Les ingrédients des ingrédients sont mis à jour, et fabriqués quand c'est moins cher."
+
 #: app/views/market_tab.py
 msgid "The item's price and its ingredients' prices (or double-click the item)"
 msgstr "Prix de l'objet et prix des ingrédients (ou double-cliquez sur l'objet)"
@@ -1109,6 +1129,10 @@ msgstr "Mettre à jour les prix…"
 #: app/views/market_tab.py
 msgid "Update selected"
 msgstr "Mettre à jour la sélection"
+
+#: app/views/window.py
+msgid "Update the ingredients of ingredients"
+msgstr "Mettre à jour les ingrédients des ingrédients"
 
 #: app/views/window.py
 #, python-brace-format

@@ -23,7 +23,10 @@ Update prices runs the price update for the profession and level range shown in 
 tab (``app/controllers/window_update.py``), with the ingredients the Resources tab lists, and
 Update selected on what is selected: the items, then their ingredients, market by market, read
 from the game in a background thread or typed, as the switch Read prices from the game
-automatically says. Recent prices read from the game are kept; typed prices are always asked, so
+automatically says. The switch beside it, Update the ingredients of ingredients, says whether a
+manufacturable ingredient's own ingredients are read too, down every recipe whichever profession's, and
+whether it costs the cheaper of buying and manufacturing it (``Profession.recursive``). It is never
+saved: at start and whenever reading is switched, it goes back to on when prices are read, off when typed. Recent prices read from the game are kept; typed prices are always asked, so
 with reading off every price can be typed again (or one at a time with Edit prices). An ingredient nobody manufactures
 has only its price read. Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
@@ -254,6 +257,8 @@ class RankingWindow(QMainWindow):
         self.stop.setEnabled(False)
         self.reading = Switch()  # the one choice that sends clicks and keys to the game
         self.reading.setChecked(config.automation)
+        self.recursive = Switch()  # the ingredients' own ingredients too: on when read, off when typed, unless changed
+        self.recursive.setChecked(config.automation)
         self.progress = QProgressBar()
         self.progress.hide()
         self.log = QPlainTextEdit()
@@ -316,6 +321,8 @@ class RankingWindow(QMainWindow):
         self.stop.setText(_("Stop"))
         self.reading.setText(_("Read prices from the game automatically"))
         self._explain_reading()
+        self.recursive.setText(_("Update the ingredients of ingredients"))
+        self._explain_recursive()
         self.progress.setFormat(_("%v of %m"))
         self.log.setPlaceholderText(_("The progress of price updates shows here."))
         self.log_toggle.setText(_("Log"))
@@ -357,6 +364,7 @@ class RankingWindow(QMainWindow):
         updates.addWidget(self.update_prices)
         updates.addWidget(self.stop)
         updates.addWidget(self.reading)
+        updates.addWidget(self.recursive)
         updates.addSpacing(10)
         updates.addWidget(self.progress, 1)
         updates.addStretch()  # the buttons keep their size while the bar is hidden
@@ -388,6 +396,7 @@ class RankingWindow(QMainWindow):
         self.tabs.currentChanged.connect(self._tab_shown)
         self.stop.clicked.connect(self.stop_update)
         self.reading.toggled.connect(self.switch_reading)
+        self.recursive.toggled.connect(self.switch_recursive)
         self.thresholds_action.triggered.connect(lambda: self.open_settings(THRESHOLDS_TAB))
         self.notifications_action.triggered.connect(lambda: self.open_settings(NOTIFICATIONS_TAB))
         self.sale_tax_action.triggered.connect(lambda: self.open_settings(SALE_TAX_TAB))
@@ -408,6 +417,7 @@ class RankingWindow(QMainWindow):
             self.remove_server_button,
             self.update_prices,
             self.reading,
+            self.recursive,
             *(widget for page in self.pages.values() for widget in page.locked_widgets()),
         )
 
@@ -474,11 +484,12 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(self._load_error)
 
     def _use_player_settings(self) -> None:
-        """Rank the loaded professions with the player's sale tax and level window."""
+        """Rank the loaded professions with the player's sale tax, level window and ingredients of ingredients."""
         for data in [*self._loaded.values(), self._every]:
             if data is not None:
                 data.tax_percent = self._config.sale_tax_percent
                 data.xp_level_window = self._config.xp_level_window
+                data.recursive = self.recursive.isChecked()
 
     def _offer_professions(self) -> None:
         """In each tab, the professions that list items of its kind, and All professions when it
@@ -618,6 +629,7 @@ class RankingWindow(QMainWindow):
         self.show_prices()  # the profit column's colours are the rows' own
         self.header.update()
         self.reading.update()
+        self.recursive.update()
 
     def preview_theme(self, choice: str) -> None:
         """Dress the window in ``choice`` without saving it, as Preferences' theme box is changed."""
@@ -937,6 +949,7 @@ class RankingWindow(QMainWindow):
         """Read prices from the game automatically, saved for the next runs (state.yaml)."""
         self._explain_reading()
         self._config.automation = on
+        self._reset_recursive()  # before the status bar says what changed
         try:
             save_state(self._config)
         except DataFileError as error:
@@ -948,6 +961,42 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(
                 _("Automatic price reading is off: the prices will be typed. No click or key is sent.")
             )
+
+    # ---- the ingredients of ingredients (the player's choice, until reading is switched)
+    def _explain_recursive(self) -> None:
+        """The tooltip says what the switch does as it is now."""
+        if self.recursive.isChecked():
+            tip = _(
+                "On: an ingredient any profession manufactures has its own ingredients' prices updated too, "
+                "down every recipe, and costs the cheaper of buying and manufacturing it"
+            )
+        else:
+            tip = _("Off: only the items' own ingredients are updated, and each ingredient costs its price")
+        self.recursive.setToolTip(tip)
+
+    def _reset_recursive(self) -> None:
+        """The switch back to its default for the way prices come now: on when read, off when typed;
+        the tables ranked with it."""
+        self.recursive.blockSignals(True)  # a default, not the player's choice: no message
+        self.recursive.setChecked(self._config.automation)
+        self.recursive.blockSignals(False)
+        self._apply_recursive()
+
+    def _apply_recursive(self) -> None:
+        """Rank with the switch as it is now."""
+        self._explain_recursive()
+        self._use_player_settings()
+        self.show_prices()
+
+    def switch_recursive(self, on: bool) -> None:
+        """Update the ingredients of ingredients, or not, until reading is switched; never saved."""
+        self._apply_recursive()
+        if on:
+            self.statusBar().showMessage(
+                _("The ingredients of ingredients are updated, and manufactured when cheaper.")
+            )
+        else:
+            self.statusBar().showMessage(_("Only the items' own ingredients are updated, each at its price."))
 
     # ---- updating prices (on what is shown, or selected)
     def _explain_update(self) -> None:

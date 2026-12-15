@@ -16,7 +16,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 ## Features and wording
 
 - Add a tips section with useful information for players.
-- Make fetching ingredient prices recursively an option: off by default for typed prices, on by default for automatic reading.
 - Integrate with [DofusDB](https://dofusdb.fr/), [DofusBook](https://www.dofusbook.net/desktop/) and [DofusCreator](https://dofuscreator.com/): a player gives the link of an exported build, and the equipment shown is filtered to it.
 
 ## Project
@@ -35,14 +34,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 - Build the packages from a tagged commit: `packaging/release.py` refuses any other.
 - Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
 
-## Questions to answer before publishing
-
-- What do Ankama's current terms say about reading prices automatically? Players could risk their accounts; the answer words the warning shown when the option is turned on.
-- Is the Git history safe to publish (personal data, e-mail addresses on commits)? Any rewrite of the history needs the owner's explicit approval.
-- Who reviews the translations (see above)?
-
 ## Not tested
 
-- Reading prices in the game since OpenCV was replaced (`app/services/image.py`): only the automatic tests compare the two.
 - Reading prices on Linux under X11, and at resolutions other than 2560×1440.
-- Two programs saving the same price file at the same instant can still lose one price: `PriceBook` reads the file again before each change, but there is no lock.
