@@ -79,6 +79,17 @@ def test_finds_the_price_rows_top_to_bottom() -> None:
     assert ms.find_price_rows(img) == rows
 
 
+def test_an_icon_across_the_row_does_not_move_its_left_edge() -> None:
+    # The item's icon covers the band's whole height near its left edge, cutting off a sliver
+    # (Nobreza de Jahash Jurgen): the row, and its cells and title, must still start at the edge
+    img = _canvas()
+    rows = _price_rows(img, 3)
+    for row in rows:
+        _band(img, ms.Box(row.x + 12, row.y, 6, row.h), (200, 220, 230))  # the icon's widest part
+        _band(img, ms.Box(row.x + 9, row.y + 4, 15, row.h - 8), (200, 220, 230))  # and around it
+    assert ms.find_price_rows(img) == rows
+
+
 def test_no_panel_no_rows() -> None:
     assert ms.find_price_rows(_canvas()) == []
 

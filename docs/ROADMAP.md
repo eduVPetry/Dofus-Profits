@@ -10,8 +10,7 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 - The background colour of other cities probably interferes with OCR. The code is calibrated for Astrub; check and improve Brakmar, Bonta, Sufokia and Otomai.
 - OCR fails when the inventory also shows the resources stored at the bank.
-- OCR fails when an item name is split over two lines (in Portuguese, for example: "Nobreza de Jahash Jurgen", "Pestilência de Corrupção" and "Bravura de Rykke Errel").
-- OCR fails when an item name is so long that the game cuts its end off with an ellipsis.
+- OCR fails when an item name is so long that the game cuts its end off with an ellipsis (in Portuguese, for example: "Bateria recarregável do Hiperescampo" gets abbreviated to "Bateria recarregável do Hiperes...").
 
 ## Features and wording
 
