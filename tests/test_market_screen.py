@@ -23,7 +23,6 @@ from app.services.market_reading import (
     lots_reading,
     parse_amount,
     parse_lot,
-    title_matches,
 )
 
 PANEL_BGR = (40, 120, 150)  # game scenery: unlike every colour the detection looks for
@@ -189,6 +188,25 @@ def test_finds_the_result_list_and_the_search_box() -> None:
     assert ms.search_box(result_list) == ms.Target(649, 222, 58, 8)
 
 
+def test_a_tooltip_over_the_list_and_a_see_through_background_do_not_move_it() -> None:
+    img = _canvas()
+    result_list = _market(img, with_result=True)
+    rng = np.random.default_rng(0)
+    shade = rng.integers(-4, 1, size=(result_list.h, result_list.w, 1))  # scenery seen through (Brakmar)
+    inside = result_list.crop(img)
+    inside[:] = np.clip(inside.astype(np.int16) + shade, 0, 255).astype(np.uint8)
+    # A result's tooltip, of the list's colour, over its right edge and into the inventory beside it
+    _band(img, ms.Box(1340, 230, 230, 700), ms.LIST_BGR)  # the inventory
+    _band(img, ms.Box(1300, 250, 200, 300), ms.LIST_BGR)  # the tooltip
+    assert ms.find_result_list(img) == result_list
+
+
+def test_only_the_list_shape_is_the_list() -> None:
+    img = _canvas()
+    _band(img, ms.Box(800, 200, 531, 400), ms.LIST_BGR)  # too wide for its height: a list cut short
+    assert ms.find_result_list(img) is None
+
+
 def test_no_market_on_screen() -> None:
     assert ms.find_result_list(_canvas()) is None
 
@@ -280,7 +298,7 @@ def _expected_prices() -> dict[str, list[int]]:
 @needs_tesseract
 @pytest.mark.parametrize("path", SHOTS, ids=lambda p: p.stem)
 def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
-    from app.services.auto import _ocr, _ocr_title
+    from app.services.auto import _ocr, _read_title
 
     img = _load(path)
     rows = ms.find_price_rows(img)
@@ -288,7 +306,7 @@ def test_screenshot_ocr_matches_the_owner_notes(path: Path) -> None:
     texts = [(_ocr(ms.lot_cell(row).crop(img)), _ocr(ms.price_cell(row).crop(img))) for row in rows]
     if rows:  # the item window's title is the searched name (the file name, without accents)
         searched = kind.split("_", 1)[1].replace("_", " ")
-        assert title_matches(searched, _ocr_title(ms.title_cell(rows[0]).crop(img), "pt"))
+        assert _read_title(searched, "pt", img, rows[0])[1]  # wherever lines under it put it
     want = _expected_prices()[path.name]
 
     reading: Reading

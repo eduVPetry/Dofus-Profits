@@ -200,9 +200,13 @@ def digit_count(prepared: Img, scale: int = 3) -> int:
 
 # ---------------------------------------------------------------- the market window
 LIST_BGR = (51, 32, 31)  # background of the market's result list (RGB 31, 32, 51)
-LIST_TOLERANCE = 3
-LIST_ASPECT = (0.72, 0.9)  # 531x657 on Fedora, 665x821 on Windows
+# The list is slightly see-through: over Brakmar's lava it reads 27..31, 29..31, 49..51 and shows
+# the scenery's outline (Astrub's grey scenery leaves it at its colour). 3 broke it into pieces.
+LIST_TOLERANCE = 6
+LIST_ASPECT = (0.76, 0.86)  # 531x657 on Fedora, 665x821 on Windows: 0.81
 LIST_MIN_HEIGHT = 300
+# Edges are read this many pixels inside the list, past the antialiased border
+LIST_EDGE_INSET = 2
 FIRST_RESULT_SLOT = (0.045, 0.078, 0.955, 0.182)  # left, top, right, bottom, as fractions of the list
 EMPTY_SLOT_BACKGROUND = 0.5  # share of plain background above which the slot is empty
 # Click targets as fractions of the result list (measured on both systems)
@@ -222,15 +226,44 @@ class Target:
     jitter_y: int
 
 
+def _longest_run(line: Img) -> tuple[int, int]:
+    """Where the longest run of 1 in a line of 0 and 1 starts, and its length."""
+    edges = np.diff(np.pad(line.astype(np.int8), 1))
+    starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+    if not starts.size:
+        return 0, 0
+    longest = int((ends - starts).argmax())
+    return int(starts[longest]), int(ends[longest] - starts[longest])
+
+
+def _run_from(line: Img, start: int) -> int:
+    """How many 1 follow each other in a line of 0 and 1 from ``start`` on."""
+    zeros = np.flatnonzero(line[start:] == 0)
+    return int(zeros[0]) if zeros.size else len(line) - start
+
+
 def find_result_list(img: Img) -> Box | None:
-    """The market's result list (fixed outline, whatever it shows); None if the market is not open."""
+    """The market's result list (fixed outline, whatever it shows); None if the market is not open.
+
+    A result's tooltip has the list's colour and covers its right edge, joining it to the inventory
+    behind (on Brakmar, Ardonita's search: the list was cut at its first result, and the search box
+    clicked was "CATEGORIAS DE RECUR..." under it). The tooltip opens to the right of the result and
+    below the list's top, so the list is measured from its left edge (its height) and its top edge
+    (its width), which stay clear.
+    """
     distance = np.abs(img.astype(np.int16) - np.array(LIST_BGR, dtype=np.int16)).max(axis=2)
-    mask = (distance <= LIST_TOLERANCE).astype(np.uint8)
-    found = [
-        Box(x, y, w, h)
-        for x, y, w, h, _ in areas(mask)
-        if h >= LIST_MIN_HEIGHT and LIST_ASPECT[0] <= w / h <= LIST_ASPECT[1]
-    ]
+    mask = close_gaps((distance <= LIST_TOLERANCE).astype(np.uint8))
+    found = []
+    for x, y, w, h, _ in areas(mask):
+        if h < LIST_MIN_HEIGHT or w <= LIST_EDGE_INSET:
+            continue
+        top, height = _longest_run(mask[y : y + h, x + LIST_EDGE_INSET])
+        if height < LIST_MIN_HEIGHT:
+            continue
+        top += y
+        width = _run_from(mask[top + LIST_EDGE_INSET], x)
+        if LIST_ASPECT[0] <= width / height <= LIST_ASPECT[1]:
+            found.append(Box(x, top, width, height))
     return max(found, key=lambda box: box.w * box.h) if found else None
 
 
