@@ -95,6 +95,7 @@ from app.views.settings_dialog import (
     SettingsDialog,
 )
 from app.views.texts import missing_inputs
+from app.views.tips_dialog import TipsDialog, tips
 from app.views.window import RankingWindow, program_icon
 from app.views.window_lock import lock_single_window
 
@@ -2112,7 +2113,9 @@ def _untranslated_widgets(root: QWidget) -> list[str]:
         if widget in names or widget.objectName().startswith("qt_"):
             continue
         texts.append(widget.toolTip())
-        if isinstance(widget, (QLabel, QAbstractButton)):
+        if isinstance(root, TipsDialog) and widget is root.list:
+            texts.extend(root.shown_tips())  # a rich-text list: its markup is not read
+        elif isinstance(widget, (QLabel, QAbstractButton)):
             texts.append(widget.text())
         if isinstance(widget, QLineEdit):
             texts.append(widget.placeholderText())
@@ -2153,9 +2156,42 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         PriceListDialog("Price", "equipment", [PriceRequest("A", "A", None)], game_language="pt"),
         SettingsDialog(app.config),
         PreferencesDialog("system", 100, "en", "pt"),
+        TipsDialog(),
     ]
+    help_menu = [window.help_menu.title(), *(a.text() for a in window.help_menu.actions())]
+    assert [text for text in help_menu if not text.startswith(OPEN)] == []
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog
+
+
+# ---- the menu bar's Help
+def test_help_tips_shows_the_tips_with_the_sorts_named_as_in_sort_by(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window = _window(app)
+    shown: list[list[str]] = []
+
+    def show(dialog: TipsDialog) -> QDialog.DialogCode:
+        shown.append(dialog.shown_tips())
+        return QDialog.DialogCode.Rejected
+
+    monkeypatch.setattr(TipsDialog, "exec", show)
+    assert (window.help_menu.title(), [a.text() for a in window.help_menu.actions()]) == ("&Help", ["Tips…"])
+    window.tips_action.trigger()
+
+    assert len(shown) == 1 and shown[0] == tips()
+    sorts = [window.tab.sort.itemText(i) for i in range(window.tab.sort.count())]
+    assert {"Manufacturing cost/XP", "Profit/XP", "min(Price, Manufacturing cost)"} <= set(sorts)
+    assert "Manufacturing cost/XP" in shown[0][2] and "Profit/XP" in shown[0][2]
+    assert "min(Price, Manufacturing cost)" in shown[0][3]
+
+
+def test_the_tips_stay_open_while_prices_are_updated(qt: QApplication, app: App) -> None:
+    window = _window(app)
+
+    window._lock(True)
+    assert window.tips_action.isEnabled()  # it only reads
+    window._lock(False)
 
 
 # ---- the menu bar's Settings

@@ -8,7 +8,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Features and wording
 
-- Add a tips section with useful information for players.
 - Integrate with [DofusDB](https://dofusdb.fr/), [DofusBook](https://www.dofusbook.net/desktop/) and [DofusCreator](https://dofuscreator.com/): a player gives the link of an exported build, and the equipment shown is filtered to it.
 
 ## Project

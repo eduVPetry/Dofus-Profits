@@ -147,6 +147,7 @@ from .settings_dialog import (
 )
 from .switch import Switch
 from .texts import theme_label
+from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
 from .window_lock import lock_single_window, window_lock_path
 
@@ -309,6 +310,10 @@ class RankingWindow(QMainWindow):
         self.preferences_action.setShortcuts(keys if comma in keys else [*keys, comma])
         self.view_menu.addSeparator()
         self.view_menu.addAction(self.preferences_action)
+        # Advice for players: it only reads, so it stays open to them during an update
+        self.help_menu = self.menuBar().addMenu("")
+        self.tips_action = QAction(self)
+        self.help_menu.addAction(self.tips_action)
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -341,6 +346,8 @@ class RankingWindow(QMainWindow):
         for choice, action in self.theme_actions.items():
             action.setText(theme_label(choice))
         self.preferences_action.setText(_("Preferences…"))
+        self.help_menu.setTitle(_("&Help"))
+        self.tips_action.setText(_("Tips…"))
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
@@ -407,6 +414,7 @@ class RankingWindow(QMainWindow):
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
+        self.tips_action.triggered.connect(self.open_tips)
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
         self.log_toggle.toggled.connect(self._fold_log)
         self.log.textChanged.connect(self._reveal_log)
@@ -652,6 +660,10 @@ class RankingWindow(QMainWindow):
         self.choose_font_size(dialog.font_size)
         self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
         self.choose_game_language(dialog.game_language)
+
+    def open_tips(self) -> None:
+        """Help > Tips: advice for players, in the interface's language."""
+        TipsDialog(parent=self).exec()
 
     def choose_font_size(self, font_size: int) -> None:
         """The window's text at ``font_size`` percent, saved for the next runs (state.yaml)."""

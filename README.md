@@ -110,9 +110,24 @@ The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item
 
 The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen. Preferences is locked while prices are updated.
 
+The menu bar's **Help > Tips…** gathers advice for players; see [Tips](#-tips).
+
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
 A damaged data file is explained below the table: the file, the problem and what to do about it. The file is not changed, and the window stays open: the other professions are still shown, and you can choose another server.
+
+---
+
+## 🧭 Tips
+
+Also in the window, in **Help > Tips…**.
+
+- Prioritize items with an ROI of at least 100%.
+- Always check in the game how many sales the item had in the last 30 days: do not craft items that no longer sell.
+- When leveling a manufacturing profession, sort by the lowest **Manufacturing cost/XP** or the highest **Profit/XP**.
+- When choosing items to level a smithmagic profession, sort by **min(Price, Manufacturing cost)**.
+- Freshness thresholds set too high (**Settings > Freshness thresholds…**) make the profits unreliable: they are computed from prices that are too old.
+- Enjoy a cup of coffee while you wait for your results.
 
 ---
 
@@ -350,6 +365,7 @@ Dofus-Profits/
 │       ├── price_dialogs.py # Dialogs for typing prices
 │       ├── settings_dialog.py # The window's settings: thresholds, notifications
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
+│       ├── tips_dialog.py     # Help > Tips: advice for players
 │       ├── colors.py        # The window's colours
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
