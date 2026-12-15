@@ -131,9 +131,17 @@ def test_set_items_have_their_title_one_line_higher() -> None:
 def test_items_never_sold_have_their_title_lower_from_the_rows() -> None:
     # Gorro do Gluende (a Fedora capture), "Preço médio: 0" without its chart button: rows at 531
     # instead of 540, title at the same height on the screen. It reads from y 349 to 362.
-    *_, plain, set_item = ms.title_cells(ms.Box(449, 531, 399, 36))
+    _, _, _, plain, set_item, _ = ms.title_cells(ms.Box(449, 531, 399, 36))
     assert set_item == ms.Box(521, 354, 343, 36)
     assert plain == ms.Box(521, 374, 343, 36)  # a plain item never sold: a line lower
+
+
+def test_bank_quantity_line_puts_the_title_one_more_line_higher() -> None:
+    # Cinto Fungas (Fedora), a set item with the inventory also showing the bank ("Quantidade no
+    # banco"): rows at 560, the title reads from y 371 to 386, two lines above the rows' usual place.
+    plain, set_item, set_and_bank, *_ = ms.title_cells(ms.Box(449, 560, 399, 35))
+    assert plain == ms.Box(521, 399, 343, 35)  # reads "Preço médio: 920.666"
+    assert set_and_bank == ms.Box(521, 360, 343, 35)
 
 
 def test_prepare_for_ocr_gives_dark_text_on_white() -> None:

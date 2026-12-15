@@ -43,15 +43,12 @@ OCR_MARGIN = 10  # white around a cell prepared for OCR, in pixels before it is 
 # reads exactly from -4.65..-3.55 to -4.55..-3.65 on both systems; the middle is used.
 TITLE_SPAN_X = (0.18, 1.04)
 TITLE_SPAN_Y = (-4.6, -3.6)
-# Items of a set have one more line under the title ("Conjunto do Boon"), which pushes
-# the rows down: their title is this many row heights higher still (reads from -0.45
-# to -0.7 on a Fedora capture of Boonihime).
-SET_LINE_SHIFT = -0.56
-# "Average price" has a chart button, taller than the text, except for an item never sold
-# ("Average price: 0"): without it the lines are shorter, so the rows come up and the title is
-# this many row heights lower from them. Measured on Fedora captures:
-# Gorro do Gluende, a set item, read from -5.05 to -4.70 without the button, against -5.30 to
-# -4.90 for set items with it; its title was read as "Gorro do Eluende" and the item refused.
+# Each line under the title pushes the rows down: their title is this many row heights higher
+# still per line (reads from -0.45 to -0.7 on a Fedora capture of Boonihime). Items of a set have
+# one ("Conjunto do Boon"), and so does the inventory when it also shows what is in the bank (the
+# setting of the coins button under the inventory): "Quantidade no banco". A set item there has two.
+LINE_SHIFT = -0.56
+MAX_EXTRA_LINES = 2
 NO_CHART_SHIFT = 0.23
 # A lot nobody sells has its own row (since a game update in December 2026), with "Nenhuma
 # oferta" where the price and the COMPRAR button would be. The text starts at 0.65 of the row,
@@ -161,13 +158,13 @@ def has_offer(img: Img, row: Box) -> bool:
     return bool((distance <= COLOR_TOLERANCE).mean() <= NO_OFFER_MIN_PLAIN)
 
 
-def title_cell(first_row: Box, set_item: bool = False, chart_button: bool = True) -> Box:
-    """Where the item window's title is, from its first price row. Set items have one more line
-    under the title, and an item never sold has no chart button: both move the rows.
+def title_cell(first_row: Box, extra_lines: int = 0, chart_button: bool = True) -> Box:
+    """Where the item window's title is, from its first price row. Lines under the title (a set's
+    name, the quantity in the bank) and an item never sold having no chart button move the rows.
     """
     left, right = TITLE_SPAN_X
     top, bottom = TITLE_SPAN_Y
-    shift = (SET_LINE_SHIFT if set_item else 0.0) + (0.0 if chart_button else NO_CHART_SHIFT)
+    shift = extra_lines * LINE_SHIFT + (0.0 if chart_button else NO_CHART_SHIFT)
     return Box(
         first_row.x + round(left * first_row.w),
         first_row.y + round((top + shift) * first_row.h),
@@ -177,13 +174,12 @@ def title_cell(first_row: Box, set_item: bool = False, chart_button: bool = True
 
 
 def title_cells(first_row: Box) -> list[Box]:
-    """Where the title can be: a plain item, an item of a set (one line higher), then the same
-    for an item never sold (no chart button). The most common first: each is read until one matches."""
+    """Where the title can be: with no, one or two extra lines under it, then the same for an
+    item never sold (no chart button). The most common first: each is read until one matches."""
     return [
-        title_cell(first_row),
-        title_cell(first_row, set_item=True),
-        title_cell(first_row, chart_button=False),
-        title_cell(first_row, set_item=True, chart_button=False),
+        title_cell(first_row, lines, chart_button)
+        for chart_button in (True, False)
+        for lines in range(MAX_EXTRA_LINES + 1)
     ]
 
 
