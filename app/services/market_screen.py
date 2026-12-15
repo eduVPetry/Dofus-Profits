@@ -30,6 +30,7 @@ ROW_ASPECT = (9.0, 13.5)
 ROW_MIN_HEIGHT = 20
 ROW_MIN_FILL = 0.55  # text, icons and buttons cover part of the band
 ALIGN_TOLERANCE = 3
+EDGE_GAP = 0.25  # columns without the row's colour, as a fraction of its height, that still join a sliver to it
 
 LOT_CELL = (0.11, 0.27)  # horizontal span within the row
 PRICE_CELL = (0.30, 0.68)  # right-aligned digits, before the kama icon
@@ -80,6 +81,30 @@ class Box:
         return Box(self.x + round(left * self.w), self.y, round((right - left) * self.w), self.h)
 
 
+def _widen(mask: Img, x: int, y: int, w: int, h: int) -> tuple[int, int]:
+    """The band's true left edge and width. The item's icon near a row's left edge can cover
+    the whole height of the band, cutting off a sliver at its edge: on Fedora captures of
+    Nobreza de Jahash Jurgen the band was found from 468 instead of 449, and every cell (the
+    title included, which lost its first letter) was cut that much too far right. The columns
+    of the row's lines that still show its colour, with gaps under ``EDGE_GAP`` of the row's
+    height, belong to the band.
+    """
+    columns = mask[y : y + h].any(axis=0)
+    gap = max(1, round(EDGE_GAP * h))
+    left, right = x, x + w  # right: one past the last column
+    while True:
+        found = np.flatnonzero(columns[max(0, left - gap) : left])
+        if not found.size:
+            break
+        left = max(0, left - gap) + int(found[0])
+    while True:
+        found = np.flatnonzero(columns[right : right + gap])
+        if not found.size:
+            break
+        right += int(found[-1]) + 1
+    return left, right - left
+
+
 def _row_candidates(img: Img) -> list[Box]:
     """Every band of the price rows' colour on the screenshot, unfiltered."""
     distance = np.abs(img.astype(np.int16) - np.array(ROW_BGR, dtype=np.int16)).max(axis=2)
@@ -87,8 +112,13 @@ def _row_candidates(img: Img) -> list[Box]:
     closed = close_gaps(mask)  # joins gaps in the band
     boxes = []
     for x, y, w, h, area in areas(closed):
-        if h >= ROW_MIN_HEIGHT and ROW_ASPECT[0] <= w / h <= ROW_ASPECT[1] and area >= ROW_MIN_FILL * w * h:
-            boxes.append(Box(x, y, w, h))
+        if h < ROW_MIN_HEIGHT or area < ROW_MIN_FILL * w * h:
+            continue
+        x, w = _widen(closed, x, y, w, h)
+        box = Box(x, y, w, h)
+        # The sliver an icon cut off widens into the same row: once is enough
+        if ROW_ASPECT[0] <= w / h <= ROW_ASPECT[1] and box not in boxes:
+            boxes.append(box)
     return boxes
 
 
