@@ -420,6 +420,21 @@ def test_local_yaml_naming_a_topic_wins_over_the_windows(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize(
+    "old, new",
+    [("craft_cost", "manufacturing_cost"), ("min_sell_or_cost", "min_price_or_cost")],
+)
+def test_a_tab_saved_with_a_sorts_old_id_keeps_its_sort(tmp_path: Path, old: str, new: str) -> None:
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"tabs:\n  equipment:\n    sort: {old}\n")
+
+    cfg = load_config()
+
+    assert cfg.tabs["equipment"].sort == new
+    save_state(cfg)
+    assert f"sort: {new}\n" in (tmp_path / "config" / "state.yaml").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
     "state, message",
     [
         ("notifications:\n  topic: meu tópico\n", "'notifications.topic'"),
@@ -429,7 +444,7 @@ def test_local_yaml_naming_a_topic_wins_over_the_windows(tmp_path: Path) -> None
         ("tabs: []\n", "'tabs'"),
         ("tabs:\n  runes: {}\n", "'tabs'"),
         ("tabs:\n  equipment: 1\n", "'tabs'"),
-        ("tabs:\n  equipment:\n    sort: price\n", "'tabs'"),
+        ("tabs:\n  equipment:\n    sort: cheapest\n", "'tabs'"),
         ("tabs:\n  equipment:\n    profession: 3\n", "'tabs'"),
         ("tabs:\n  equipment:\n    first_level: 0\n", "'tabs'"),
     ],

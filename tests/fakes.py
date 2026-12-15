@@ -376,6 +376,11 @@ class App:
             self.game[self.id(name)]["set"] = set_name
         self._save_game()
 
+    def give_icon(self, name: str, icon: int) -> None:
+        """Give an item a picture, by the picture's id, in the catalogue."""
+        self.game[self.id(name)]["icon"] = icon
+        self._save_game()
+
     # ---- data setup
     def write_catalogue(self, equipment: list[str], resources: list[str], consumables: Iterable[str] = ()) -> None:
         """Put names in the game's catalogue, each in the market that sells it. A name the test used

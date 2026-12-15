@@ -3,6 +3,7 @@
 Everything lives under one *data root* with the repository layout:
 
     <root>/data/game/items.<language>.json, recipes/<profession>.json   (the catalogue and recipes, by item id)
+    <root>/data/icons/<picture id>.png   (the items' pictures, each downloaded the first time it is shown)
     <root>/data/prices/<server>/<profession>.json, resources.json   (the prices, by item id)
     <root>/config/local.yaml, state.yaml
 
@@ -92,6 +93,12 @@ def get_game_recipes_dir() -> Path:
 def get_game_recipes_path(profession: str) -> Path:
     """A profession's recipes by item id (shared by every server)."""
     return get_game_recipes_dir() / f"{profession}.json"
+
+
+def get_icons_dir() -> Path:
+    """The folder holding the items' pictures downloaded so far, each by its picture's id. Outside
+    ``data/game``: a backup leaves them out, since they can be downloaded again."""
+    return get_absolute_path(DATA_DIR / "icons")
 
 
 def get_prices_dir() -> Path:

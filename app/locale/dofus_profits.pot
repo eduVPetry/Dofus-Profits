@@ -263,24 +263,6 @@ msgstr[1] ""
 msgid "Backup not made: {error}"
 msgstr ""
 
-#: app/controllers/updates.py
-msgid "Buy price"
-msgstr ""
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Buy price of {0}"
-msgstr ""
-
-#: app/views/price_dialogs.py
-msgid "Buy price per unit"
-msgstr ""
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Buy prices of {0} resources"
-msgstr ""
-
 #: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "Cancel"
 msgstr ""
@@ -307,19 +289,6 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Consumables"
-msgstr ""
-
-#: app/models/ranking.py app/views/ranking_table.py
-msgid "Craft cost"
-msgstr ""
-
-#: app/models/ranking.py
-msgid "Craft cost/XP"
-msgstr ""
-
-#: app/views/texts.py
-#, python-brace-format
-msgid "Crafting, not buying: {ingredients}"
 msgstr ""
 
 #: app/views/texts.py
@@ -452,15 +421,15 @@ msgid "Generate topic"
 msgstr ""
 
 #: app/views/market_tab.py
-msgid "Hides the ingredients nobody crafts, which are bought"
+msgid "Hides the ingredients nobody manufactures, which are bought"
 msgstr ""
 
 #: app/controllers/settings.py
-msgid "Hours before a resource's buy price is updated again"
+msgid "Hours before a resource's price is updated again"
 msgstr ""
 
 #: app/controllers/settings.py
-msgid "Hours before an item's sell price is updated again"
+msgid "Hours before an item's price is updated again"
 msgstr ""
 
 #: app/controllers/settings.py
@@ -476,7 +445,7 @@ msgid "Incomplete calculation (not ranked)"
 msgstr ""
 
 #: app/views/price_dialogs.py
-msgid "Ingredients (buy price per unit)"
+msgid "Ingredients (price per unit)"
 msgstr ""
 
 #: app/views/window.py
@@ -485,7 +454,7 @@ msgid "Ingredients bought: {0}"
 msgstr ""
 
 #: app/views/ranking_table.py
-msgid "Ingredients nobody crafts (bought)"
+msgid "Ingredients nobody manufactures (bought)"
 msgstr ""
 
 #: app/models/io_utils.py
@@ -559,6 +528,19 @@ msgstr ""
 
 #: app/views/settings_dialog.py
 msgid "Longest wait for the search results"
+msgstr ""
+
+#: app/models/ranking.py app/views/ranking_table.py
+msgid "Manufacturing cost"
+msgstr ""
+
+#: app/models/ranking.py
+msgid "Manufacturing cost/XP"
+msgstr ""
+
+#: app/views/texts.py
+#, python-brace-format
+msgid "Manufacturing, not buying: {ingredients}"
 msgstr ""
 
 #: app/views/ranking_table.py
@@ -649,8 +631,17 @@ msgstr ""
 msgid "Preferences…"
 msgstr ""
 
-#: app/views/ranking_table.py
+#: app/controllers/updates.py app/models/ranking.py app/views/ranking_table.py
 msgid "Price"
+msgstr ""
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "Price of {0}"
+msgstr ""
+
+#: app/views/price_dialogs.py
+msgid "Price per unit"
 msgstr ""
 
 #: app/controllers/updates.py
@@ -660,6 +651,11 @@ msgstr ""
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "Prices of {0}"
+msgstr ""
+
+#: app/views/price_dialogs.py
+#, python-brace-format
+msgid "Prices of {0} resources"
 msgstr ""
 
 #: app/views/market_tab.py
@@ -784,19 +780,6 @@ msgstr ""
 msgid "Search item or set"
 msgstr ""
 
-#: app/controllers/updates.py app/models/ranking.py app/views/ranking_table.py
-msgid "Sell price"
-msgstr ""
-
-#: app/views/ranking_table.py
-msgid "Sell price of what is crafted, buy price of what is bought"
-msgstr ""
-
-#: app/views/price_dialogs.py
-#, python-brace-format
-msgid "Sell price of {0}"
-msgstr ""
-
 #: app/views/settings_dialog.py
 msgid "Send test notification"
 msgstr ""
@@ -840,7 +823,7 @@ msgid "Settings saved."
 msgstr ""
 
 #: app/views/market_tab.py
-msgid "Show only craftable"
+msgid "Show only manufacturable"
 msgstr ""
 
 #: app/views/window.py
@@ -857,11 +840,11 @@ msgid "Sort by"
 msgstr ""
 
 #: app/controllers/updates.py
-msgid "Starting to read the prices of craftable items."
+msgid "Starting to read the prices of manufacturable items."
 msgstr ""
 
 #: app/controllers/updates.py
-msgid "Starting to read the prices of resources for crafting."
+msgid "Starting to read the prices of resources for manufacturing."
 msgstr ""
 
 #: app/views/window.py
@@ -874,13 +857,7 @@ msgstr ""
 
 #: app/views/settings_dialog.py
 #, python-brace-format
-msgid ""
-"Taken off the sell price, rounded up to a whole kama, when profit and ROI are worked out. The game's tax is "
-"{percent}%."
-msgstr ""
-
-#: app/views/settings_dialog.py
-msgid "Tax on the sell price"
+msgid "Taken off the price, rounded up to a whole kama, when profit and ROI are worked out. The game's tax is {percent}%."
 msgstr ""
 
 #: app/services/desktop.py
@@ -927,16 +904,6 @@ msgstr ""
 msgid "The backup's folder is missing."
 msgstr ""
 
-#: app/views/window.py
-#, python-brace-format
-msgid "The buy prices of {0} listed ingredient(s) nobody crafts are updated too."
-msgstr ""
-
-#: app/views/window.py
-#, python-brace-format
-msgid "The buy prices of {0} selected ingredient(s) are updated too."
-msgstr ""
-
 #: app/models/backup.py
 #, python-brace-format
 msgid "The check of the copied file failed: {path}"
@@ -967,13 +934,11 @@ msgid "The folder is not a backup, or its list of files is damaged: {path}"
 msgstr ""
 
 #: app/views/market_tab.py
-msgid "The item's sell price and its ingredients' prices (or double-click the item)"
+msgid "The item's price and its ingredients' prices (or double-click the item)"
 msgstr ""
 
 #: app/views/market_tab.py
-msgid ""
-"The item's sell price and its ingredients' prices, or the buy price of the selected ingredients (or double-click the "
-"row)"
+msgid "The item's price and its ingredients' prices, or the price of the selected ingredients (or double-click the row)"
 msgstr ""
 
 #: app/views/window.py
@@ -1039,6 +1004,16 @@ msgstr ""
 #: app/views/window.py
 #, python-brace-format
 msgid "The prices of some {0} were not read. Type them?"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The prices of {0} listed ingredient(s) nobody manufactures are updated too."
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The prices of {0} selected ingredient(s) are updated too."
 msgstr ""
 
 #: app/views/window.py
@@ -1202,22 +1177,22 @@ msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Update the buy prices of {0} listed resource(s)?"
-msgstr ""
-
-#: app/views/window.py
-#, python-brace-format
-msgid "Update the buy prices of {0} selected resource(s)?"
-msgstr ""
-
-#: app/views/window.py
-#, python-brace-format
 msgid "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
 msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
+msgid "Update the prices of {0} listed resource(s)?"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
 msgid "Update the prices of {0} selected item(s) and of their ingredients?"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "Update the prices of {0} selected resource(s)?"
 msgstr ""
 
 #: app/views/window.py
@@ -1230,23 +1205,21 @@ msgid "Update the recipes from the API now"
 msgstr ""
 
 #: app/views/window.py
-msgid ""
-"Updates the prices of the profession's items at the chosen levels and of their ingredients, and the buy prices of the"
-" ingredients listed; recent ones are kept"
-msgstr ""
-
-#: app/views/window.py
 msgid "Updates the prices of the profession's items at the chosen levels, and of their ingredients"
 msgstr ""
 
-#: app/views/market_tab.py
+#: app/views/window.py
 msgid ""
-"Updates the sell price of the selected items and the prices of their ingredients, and the buy price of the selected "
-"ingredients; recent ones are kept"
+"Updates the prices of the profession's items at the chosen levels, of their ingredients and of the ingredients "
+"listed; recent ones are kept"
 msgstr ""
 
 #: app/views/market_tab.py
-msgid "Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept"
+msgid "Updates the prices of the selected items and of their ingredients; recent ones are kept"
+msgstr ""
+
+#: app/views/market_tab.py
+msgid "Updates the prices of the selected items, of their ingredients and of the selected ingredients; recent ones are kept"
 msgstr ""
 
 #: app/services/game_api.py
@@ -1296,7 +1269,7 @@ msgid "Warning: the {key} key cannot be watched on this system."
 msgstr ""
 
 #: app/services/desktop_entry.py
-msgid "Work out what crafting earns in Dofus"
+msgid "Work out what manufacturing earns in Dofus"
 msgstr ""
 
 #: app/views/settings_dialog.py
@@ -1379,16 +1352,6 @@ msgstr ""
 msgid "content with an unexpected structure: {detail}"
 msgstr ""
 
-#: app/controllers/updates.py
-#, python-brace-format
-msgid "craftable {market}"
-msgstr ""
-
-#: app/controllers/updates.py
-#, python-brace-format
-msgid "craftable {market} and ingredients"
-msgstr ""
-
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "current: {0}"
@@ -1468,12 +1431,22 @@ msgstr ""
 msgid "lumberjack"
 msgstr ""
 
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "manufacturable {market}"
+msgstr ""
+
+#: app/controllers/updates.py
+#, python-brace-format
+msgid "manufacturable {market} and ingredients"
+msgstr ""
+
 #: app/services/auto.py
 msgid "market not found on screen"
 msgstr ""
 
 #: app/models/ranking.py
-msgid "min(Sell price, Craft cost)"
+msgid "min(Price, Manufacturing cost)"
 msgstr ""
 
 #: app/models/professions.py
@@ -1540,6 +1513,10 @@ msgstr ""
 msgid "only part of the files were restored ({error}). The data as it was before is in {folder}"
 msgstr ""
 
+#: app/views/texts.py
+msgid "price"
+msgstr ""
+
 #: app/services/auto.py
 msgid "price unreadable or of one digit"
 msgstr ""
@@ -1571,10 +1548,6 @@ msgstr ""
 
 #: app/views/price_dialogs.py
 msgid "saved"
-msgstr ""
-
-#: app/views/texts.py
-msgid "sell price"
 msgstr ""
 
 #: app/models/professions.py

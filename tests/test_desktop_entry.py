@@ -61,7 +61,7 @@ def test_the_entry_starts_the_window_with_the_python_given_from_the_repository()
 def test_the_description_is_written_in_every_language() -> None:
     keys = _keys(desktop_entry.entry_text(Path("/env/bin/python")))
     assert keys["Comment"] == desktop_entry.COMMENT
-    assert keys["Comment[pt]"] == "Calcule quanto rende criar itens no Dofus"
+    assert keys["Comment[pt]"] == "Calcule quanto rende manufaturar itens no Dofus"
     assert {key for key in keys if key.startswith("Comment[")} == {
         "Comment[pt]",
         "Comment[fr]",

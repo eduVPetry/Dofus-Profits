@@ -8,6 +8,7 @@ on disk as they were.
 
 from __future__ import annotations
 
+import re
 from types import TracebackType
 from typing import Any, Self
 
@@ -62,7 +63,7 @@ CATEGORY_MARKETS: dict[str, str] = {
 # language), whatever the category the API lists them in. The API does not say which market sells
 # an item: this is the game's knowledge, kept by hand. The runes are listed with the resources, the
 # soul stones with the consumables. The soul market also sells full soul stones and souls, but
-# nobody crafts them, so they are left where the API puts them.
+# nobody manufactures them, so they are left where the API puts them.
 TYPE_MARKETS: dict[int, str] = {
     133: "runes",  # Smithmagic rune
     140: "runes",  # Transcendence Rune
@@ -181,6 +182,18 @@ def _item_id(value: object) -> ItemId | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+# The address of an item's picture, as the API gives it (``image_urls``): its id, then its size
+_ICON_URL = re.compile(r"/img/item/(\d+)-\d+\.png$")
+
+
+def icon_id(item: dict[str, Any]) -> int | None:
+    """The id of the item's picture: not the item's own id, since several items may share a picture.
+    The API gives only the picture's address, which holds it; None when it gives none."""
+    url = (item.get("image_urls") or {}).get("icon")
+    found = _ICON_URL.search(url) if isinstance(url, str) else None
+    return int(found.group(1)) if found else None
+
+
 def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
     """Every item with an id and a name, by its id: its market (``item_market``), and its level,
     type and set when the API gives them. An item's set comes with it (``parent_set``), the same as
@@ -201,6 +214,9 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
             item_set = (item.get("parent_set") or {}).get("name")  # only equipment belongs to sets
             if isinstance(item_set, str) and item_set:
                 entry["set"] = item_set
+            icon = icon_id(item)
+            if icon is not None:
+                entry["icon"] = icon
             items[item_id] = entry
     return items
 

@@ -26,8 +26,10 @@ ItemId = int
 
 
 class PriceEntry(TypedDict, total=False):
-    """What items and resources have alike: the time the price was read, and the suspicious-reading mark."""
+    """What items and resources have alike: all of it. The two names keep apart, in the code, the
+    prices a profession's items are sold at and the prices its resources are bought at."""
 
+    price: int
     time_updated: str
     suspicious_reading: str  # when a reading was suspicious: the stored price is not used while this is set
 
@@ -35,13 +37,9 @@ class PriceEntry(TypedDict, total=False):
 class ItemEntry(PriceEntry, total=False):
     """An item's record in a profession's price file."""
 
-    sell_price: int
-
 
 class ResourceEntry(PriceEntry, total=False):
     """A resource's record in a server's price file."""
-
-    price: int
 
 
 # ---- the files keyed by the game's id (``data/game/``); JSON keys are text, so ids are stored as text
@@ -58,6 +56,7 @@ class GameItem(_GameItemRequired, total=False):
     level: int  # absent when the API gives none
     type: str  # the item's type in the game's language ("Sword", "Hat"…), absent when the API gives none
     set: str  # the name of the set the item belongs to, in the game's language; absent when it is in none
+    icon: int  # the id of the item's picture in the API (``services/item_icons``), absent when the API gives none
 
 
 IdRecipe = dict[ItemId, int]  # ingredient id -> quantity

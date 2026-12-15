@@ -70,7 +70,7 @@ def _setup(
 def test_load_reads_the_three_files_of_the_profession_and_server() -> None:
     data = _setup(
         {ESPADA: {"recipe": {FERRO: 2}}},
-        {ESPADA: {"sell_price": 1000}},
+        {ESPADA: {"price": 1000}},
         {FERRO: {"price": 100}},
     )
 
@@ -84,17 +84,17 @@ def test_load_reads_the_three_files_of_the_profession_and_server() -> None:
 
 
 def test_valuation_uses_current_prices() -> None:
-    data = _setup({ESPADA: {"recipe": {FERRO: 2}}}, {ESPADA: {"sell_price": 1000}})
-    assert data.valuation(ESPADA).craft_cost is None  # Ferro has no price yet
+    data = _setup({ESPADA: {"recipe": {FERRO: 2}}}, {ESPADA: {"price": 1000}})
+    assert data.valuation(ESPADA).manufacturing_cost is None  # Ferro has no price yet
     assert data.valuation(ESPADA).missing_ingredients == ("Ferro",)  # named as the player sees it
 
     data.resources.set_price(FERRO, 100)
 
-    assert data.valuation(ESPADA).craft_cost == 200
+    assert data.valuation(ESPADA).manufacturing_cost == 200
 
 
 def test_an_item_without_recipe_is_valued_as_incomplete_and_keeps_its_level() -> None:
-    data = _setup({}, {ESPADA: {"sell_price": 1000}})
+    data = _setup({}, {ESPADA: {"price": 1000}})
 
     valuation = data.valuation(ESPADA)
 
@@ -136,7 +136,7 @@ def test_ingredients_of_several_items_are_merged() -> None:
 def test_rows_give_item_name_level_and_valuation_in_order() -> None:
     data = _setup(
         {ESPADA: {"recipe": {FERRO: 2}}, FACA: {"recipe": {FERRO: 1}}},
-        {ESPADA: {"sell_price": 1000}},
+        {ESPADA: {"price": 1000}},
         {FERRO: {"price": 100}},
     )
 
@@ -167,7 +167,7 @@ def test_the_item_sort_puts_items_of_one_name_by_level_as_numbers() -> None:
 
 
 def test_an_item_missing_from_the_catalogue_is_named_by_its_id() -> None:
-    data = _setup({}, {999: {"sell_price": 10}})
+    data = _setup({}, {999: {"price": 10}})
 
     assert data.row(999) == Row(999, "Item 999 (not in the catalogue)", None, data.valuation(999))
 
@@ -179,7 +179,7 @@ def test_ranking_entries_list_stored_items_and_set_apart_unknown_levels() -> Non
             FACA: {"recipe": {FERRO: 1}},
             MACHADO: {"recipe": {FERRO: 3}},  # no price record: not listed
         },
-        {ESPADA: {"sell_price": 1000}, FACA: {"sell_price": 300}},
+        {ESPADA: {"price": 1000}, FACA: {"price": 300}},
         {FERRO: {"price": 100}},
     )
 
@@ -192,7 +192,7 @@ def test_ranking_entries_list_stored_items_and_set_apart_unknown_levels() -> Non
 def test_the_ranking_lists_only_the_items_with_a_price_record_unless_asked_for_every_recipe() -> None:
     data = _setup(
         {ESPADA: {"recipe": {FERRO: 2}}, MACHADO: {"recipe": {FERRO: 3}}},  # Machado: no price record
-        {ESPADA: {"sell_price": 1000}},
+        {ESPADA: {"price": 1000}},
         {FERRO: {"price": 100}},
     )
 
@@ -204,7 +204,7 @@ def test_the_ranking_lists_only_the_items_with_a_price_record_unless_asked_for_e
 
 def test_items_of_equal_value_are_ranked_from_a_to_z() -> None:
     same = {"recipe": {FERRO: 1}}
-    price = {"sell_price": 1000}
+    price = {"price": 1000}
     data = _setup(
         {item: same for item in (MARTELO, ADAGA, MACHADO, LOW_GULTAR, ESPADA, FACA, ARCO)},
         {MARTELO: price, ADAGA: price, MACHADO: price, FACA: price, ARCO: price},
@@ -214,7 +214,7 @@ def test_items_of_equal_value_are_ranked_from_a_to_z() -> None:
     ranking = data.ranking(sort_named("profit"), every_recipe=True)
 
     assert [row.name for row in ranking.ranked] == ["Adaga", "Machado", "Martelo"]
-    assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (level 30)"]  # no sell price yet
+    assert [row.name for row in ranking.incomplete] == ["Espada", "Gultar (level 30)"]  # no price yet
     assert [row.name for row in ranking.unknown_level] == ["Arco", "Faca"]
 
 
@@ -223,11 +223,11 @@ def _all() -> AllProfessions:
     """The smith (Espada, Machado; a price for Faca, without a recipe) and the tailor (Arco), together."""
     smith = _setup(
         {ESPADA: {"recipe": {FERRO: 2}}, MACHADO: {"recipe": {FERRO: 3}}},
-        items={FACA: {"sell_price": 90, "time_updated": "2026-01-01T00:00:00"}},
+        items={FACA: {"price": 90, "time_updated": "2026-01-01T00:00:00"}},
         resources={FERRO: {"price": 10, "time_updated": "2026-01-01T00:00:00"}},
     )
     _write(get_game_recipes_path("tailor"), {ARCO: {"recipe": {MADEIRA: 1}}})
-    _write(get_item_prices_path(SERVER, "tailor"), {ARCO: {"sell_price": 500, "time_updated": "2026-01-01T00:00:00"}})
+    _write(get_item_prices_path(SERVER, "tailor"), {ARCO: {"price": 500, "time_updated": "2026-01-01T00:00:00"}})
     return AllProfessions([smith, Profession.load(SERVER, "tailor", smith.catalogue)])
 
 
@@ -254,7 +254,7 @@ def test_all_professions_save_each_price_in_its_own_professions_file() -> None:
     smith = json.loads(get_item_prices_path(SERVER, "smith").read_text(encoding="utf-8"))
     tailor = json.loads(get_item_prices_path(SERVER, "tailor").read_text(encoding="utf-8"))
     assert set(smith) == {str(ESPADA), str(MACHADO), str(FACA)} and set(tailor) == {str(ARCO)}
-    assert smith[str(ESPADA)]["sell_price"] == 1200 and tailor[str(ARCO)]["sell_price"] == 600
+    assert smith[str(ESPADA)]["price"] == 1200 and tailor[str(ARCO)]["price"] == 600
     assert data.items.is_suspicious(FACA) and data.items.is_fresh(ARCO, 24)
     assert data.items.price(FACA) is None and data.items.saved_price(FACA) == 90  # set aside, still known
     assert data.items.saved_price(MARTELO) is None
@@ -286,8 +286,8 @@ def test_no_profession_cannot_be_combined() -> None:
         AllProfessions([])
 
 
-# ---------------------------------------------------------------- ingredients the profession crafts too
-# A trophy's recipe holds the lesser trophy, crafted by the same profession: Machado (a "Locker") needs
+# ---------------------------------------------------------------- ingredients the profession manufactures too
+# A trophy's recipe holds the lesser trophy, manufactured by the same profession: Machado (a "Locker") needs
 # an Espada (a "Minor Locker"), and Martelo (a "Major Locker") needs a Machado
 CHAIN = {
     ESPADA: {"recipe": {FERRO: 2}},
@@ -296,15 +296,15 @@ CHAIN = {
 }
 
 
-def test_an_ingredient_cheaper_to_craft_is_counted_at_its_craft_cost() -> None:
+def test_an_ingredient_cheaper_to_manufacture_is_counted_at_its_manufacturing_cost() -> None:
     data = _setup(
-        CHAIN, {MACHADO: {"sell_price": 1000}}, {ESPADA: {"price": 500}, FERRO: {"price": 100}, MADEIRA: {"price": 10}}
+        CHAIN, {MACHADO: {"price": 1000}}, {ESPADA: {"price": 500}, FERRO: {"price": 100}, MADEIRA: {"price": 10}}
     )
 
     valuation = data.valuation(MACHADO)
 
-    assert valuation.craft_cost == 210  # Espada crafted for 200 rather than bought for 500, plus Madeira
-    assert valuation.crafted_ingredients == ("Espada",)
+    assert valuation.manufacturing_cost == 210  # Espada manufactured for 200 rather than bought for 500, plus Madeira
+    assert valuation.manufactured_ingredients == ("Espada",)
 
 
 def test_an_ingredient_cheaper_to_buy_is_counted_at_its_price() -> None:
@@ -312,25 +312,25 @@ def test_an_ingredient_cheaper_to_buy_is_counted_at_its_price() -> None:
 
     valuation = data.valuation(MACHADO)
 
-    assert valuation.craft_cost == 160 and valuation.crafted_ingredients == ()
+    assert valuation.manufacturing_cost == 160 and valuation.manufactured_ingredients == ()
 
 
-def test_a_tie_between_buying_and_crafting_buys() -> None:
+def test_a_tie_between_buying_and_manufacturing_buys() -> None:
     data = _setup(CHAIN, {}, {ESPADA: {"price": 200}, FERRO: {"price": 100}, MADEIRA: {"price": 10}})
-    assert data.valuation(MACHADO).crafted_ingredients == ()
+    assert data.valuation(MACHADO).manufactured_ingredients == ()
 
 
-def test_an_ingredient_without_a_price_is_crafted_and_one_without_a_complete_recipe_bought() -> None:
-    crafted = _setup(CHAIN, {}, {FERRO: {"price": 100}, MADEIRA: {"price": 10}})
+def test_an_ingredient_without_a_price_is_manufactured_and_one_without_a_complete_recipe_bought() -> None:
+    manufactured = _setup(CHAIN, {}, {FERRO: {"price": 100}, MADEIRA: {"price": 10}})
     bought = _setup(CHAIN, {}, {ESPADA: {"price": 500}, MADEIRA: {"price": 10}})  # Ferro unknown
     neither = _setup(CHAIN, {}, {MADEIRA: {"price": 10}})
 
-    assert crafted.valuation(MACHADO).craft_cost == 210
-    assert bought.valuation(MACHADO).craft_cost == 510
+    assert manufactured.valuation(MACHADO).manufacturing_cost == 210
+    assert bought.valuation(MACHADO).manufacturing_cost == 510
     assert neither.valuation(MACHADO).missing_ingredients == ("Espada",)  # the ingredient, not Ferro
 
 
-def test_crafting_goes_down_every_level_of_the_recipes() -> None:
+def test_manufacturing_goes_down_every_level_of_the_recipes() -> None:
     data = _setup(
         CHAIN,
         {},
@@ -345,22 +345,24 @@ def test_crafting_goes_down_every_level_of_the_recipes() -> None:
 
     valuation = data.valuation(MARTELO)
 
-    assert valuation.craft_cost == 215  # Machado crafted for 210, itself with a crafted Espada, plus Couro
-    assert valuation.crafted_ingredients == ("Machado",)
+    assert (
+        valuation.manufacturing_cost == 215
+    )  # Machado manufactured for 210, itself with a manufactured Espada, plus Couro
+    assert valuation.manufactured_ingredients == ("Machado",)
 
 
 def test_a_loop_in_the_recipes_buys_the_item_already_being_valued() -> None:
-    # Espada needs a Machado, which needs an Espada: crafting the Espada again would never end
+    # Espada needs a Machado, which needs an Espada: manufacturing the Espada again would never end
     data = _setup(
         {ESPADA: {"recipe": {MACHADO: 1}}, MACHADO: {"recipe": {ESPADA: 1, FERRO: 1}}},
         {},
         {ESPADA: {"price": 50}, MACHADO: {"price": 1000}, FERRO: {"price": 10}},
     )
 
-    assert data.valuation(ESPADA).craft_cost == 60  # Machado crafted from a bought Espada and Ferro
+    assert data.valuation(ESPADA).manufacturing_cost == 60  # Machado manufactured from a bought Espada and Ferro
 
 
-def test_the_ingredients_of_an_ingredient_the_profession_crafts_are_needed_too() -> None:
+def test_the_ingredients_of_an_ingredient_the_profession_manufactures_are_needed_too() -> None:
     data = _setup(CHAIN)
 
     assert data.ingredients([MARTELO]) == {MACHADO, COURO, ESPADA, MADEIRA, FERRO}
@@ -377,9 +379,9 @@ def test_a_resource_price_serves_every_recipe_of_every_profession_on_the_server(
     tailor = Profession.load(SERVER, "tailor", smith.catalogue)
     both = AllProfessions([smith, tailor])
 
-    assert (smith.valuation(ESPADA).craft_cost, smith.valuation(MACHADO).craft_cost) == (20, 30)
-    assert tailor.valuation(ARCO).craft_cost == 11
-    assert [both.valuation(item).craft_cost for item in (ESPADA, MACHADO, ARCO)] == [20, 30, 11]
+    assert (smith.valuation(ESPADA).manufacturing_cost, smith.valuation(MACHADO).manufacturing_cost) == (20, 30)
+    assert tailor.valuation(ARCO).manufacturing_cost == 11
+    assert [both.valuation(item).manufacturing_cost for item in (ESPADA, MACHADO, ARCO)] == [20, 30, 11]
 
 
 def test_a_ranking_of_one_kind_lists_only_its_items_and_the_ingredients_bought_apart() -> None:
@@ -416,8 +418,8 @@ def test_the_ingredients_bought_follow_the_level_and_price_sorts() -> None:
     assert names("profit", turned=True) == ["Couro", "Ferro", "Madeira"]
     assert names("item", turned=True) == ["Madeira", "Ferro", "Couro"]  # by name, turned: from Z
     assert names("level") == ["Couro", "Ferro", "Madeira"]  # the highest level first, one level from A
-    assert names("sell_price") == ["Madeira", "Ferro", "Couro"]  # the dearest first, unknown last
-    assert names("sell_price", turned=True) == ["Ferro", "Madeira", "Couro"]
+    assert names("price") == ["Madeira", "Ferro", "Couro"]  # the dearest first, unknown last
+    assert names("price", turned=True) == ["Ferro", "Madeira", "Couro"]
     assert names("profit", levels=(5, 10)) == ["Couro"]
     assert names("profit", levels=(9, 10)) == ["Couro"]  # both limits are in the range
     assert names("profit", levels=(5, 9)) == ["Couro"]

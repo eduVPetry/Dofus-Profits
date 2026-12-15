@@ -121,7 +121,14 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
     data: dict[str, dict[str, Any]] = {
         "equipments": {
             "items": [
-                {"ankama_id": 44, "name": "Espada de graveto", "level": 7, "type": {"name": "Espada", "id": 80}},
+                {
+                    "ankama_id": 44,
+                    "name": "Espada de graveto",
+                    "level": 7,
+                    "type": {"name": "Espada", "id": 80},
+                    # The picture's own id, not the item's: items may share a picture
+                    "image_urls": {"icon": f"{game_api.API}/img/item/6009-64.png", "sd": "…/6009-128.png"},
+                },
                 {
                     "ankama_id": 45,
                     "name": "Astuto",
@@ -136,7 +143,12 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
                     "type": {"name": "Troféu", "id": 23},
                     "parent_set": None,
                 },
-                {"ankama_id": 47, "name": "Sem nome de conjunto", "parent_set": {"id": 2, "name": ""}},
+                {
+                    "ankama_id": 47,
+                    "name": "Sem nome de conjunto",
+                    "parent_set": {"id": 2, "name": ""},
+                    "image_urls": {"icon": "https://example.org/picture.png"},  # no picture id in it: none kept
+                },
             ]
         },
         "resources": {
@@ -152,7 +164,7 @@ def test_build_game_items_keeps_each_item_by_its_id() -> None:
     }
 
     assert game_api.build_game_items(data) == {
-        44: {"name": "Espada de graveto", "market": "equipment", "level": 7, "type": "Espada"},
+        44: {"name": "Espada de graveto", "market": "equipment", "level": 7, "type": "Espada", "icon": 6009},
         # Two items sharing a name are both kept: by name, one would replace the other
         45: {"name": "Astuto", "market": "equipment", "level": 59, "type": "Varinha", "set": "Conjunto do Papatudo"},
         46: {"name": "Astuto", "market": "equipment", "level": 100, "type": "Troféu"},  # in no set
@@ -186,7 +198,7 @@ def test_runes_and_soul_stones_are_sold_in_markets_of_their_own() -> None:
     assert markets == {1519: "runes", 303: "resources", 7508: "runes", 7010: "souls", 7011: "consumables"}
 
 
-def test_build_recipes_by_id_keeps_each_crafted_item_with_its_known_ingredients() -> None:
+def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_known_ingredients() -> None:
     equipments = {
         "items": [
             {

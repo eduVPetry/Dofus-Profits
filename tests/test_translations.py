@@ -141,6 +141,8 @@ NOT_TRANSLATED = {
     ("app/views/header_band.py", "Dofus Profits"),  # the program's name, on the band
     ("app/views/settings_dialog.py", "Dofus Profits"),  # the test notification's title
     ("app/views/theme.py", None),  # font names, the stylesheet and a developer's log line
+    ("app/views/ranking_table.py", '<img src="'),  # the markup of an item's tooltip
+    ("app/views/ranking_table.py", '<table cellspacing="0" cellpadding="0"><tr><td>'),
 }
 # Calls whose texts are for developers: logs and errors the program never shows
 FOR_DEVELOPERS = {"debug", "info", "exception", "error", "getLogger", "ValueError", "TypeError", "RuntimeError"}

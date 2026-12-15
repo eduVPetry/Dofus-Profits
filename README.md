@@ -4,7 +4,7 @@
 [![Python](https://img.shields.io/badge/python-3.15-blue)](https://www.python.org/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 
-**Dofus Profits** calculates **crafting profit** in *Dofus*: what an item costs to craft at the current resource prices, and what it earns when sold at the market, in a desktop window.
+**Dofus Profits** calculates **manufacturing profit** in *Dofus*: what an item costs to manufacture at the current resource prices, and what it earns when sold at the market, in a desktop window.
 
 Prices are typed by hand or, if you turn it on, read from the game's market by automation (mouse, keyboard and OCR). Recipes come from the public [dofusdu.de](https://api.dofusdu.de) API.
 
@@ -75,11 +75,11 @@ The server (with **+** and **−** to add a server or remove the one chosen) is 
 
 The window remembers its size and place, and each tab's profession, sort and level range, for next time. (On Wayland, the desktop chooses where the window opens.)
 
-Each tab ranks its kind of item. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Sell price, Craft cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, sell price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(sell, cost), cost/XP, profit/XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The first time, the window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups.
+Each tab ranks its kind of item. Choose the profession, the sort and the level range (or your level in the profession, for the XP sorts), and the table updates at once, with **the best item on top**. To sort by **Item, Level, Price, Manufacturing cost, Profit or ROI**, click the column's title. The first click puts the best on top (A to Z; the highest level, price, profit and ROI; the lowest cost), and another click on the same column reverses the order. The other sorts (min(price, cost), cost/XP, profit/XP) are in **Sort by**, which is empty while the table is sorted by a column. Choosing the same sort again reverses it, like clicking a column again; the box then shows "(reversed)". The first time, the window opens sorted by profit. Items with an incomplete calculation and items of unknown level are in separate groups.
 
-**Resources** ranks the resources the professions craft (planks, alloys, keys, oils…) and, in a group of their own, lists the **ingredients nobody crafts** with their buy prices: those of the chosen profession's recipes, or, with **All professions**, every resource of the server. Its **Price** column holds the sell price of what is crafted and the buy price of what is bought. The ingredients follow the **Item**, **Level** and **Price** columns (from A, from the highest level, from the dearest; another click reverses the order), and are listed from A under the other sorts. Alphabetical order ignores case, accents and punctuation, like the search. Ingredients with an unknown level or price are always last. **Show only craftable** hides the ingredients.
+**Resources** ranks the resources the professions manufacture (planks, alloys, keys, oils…) and, in a group of their own, lists the **ingredients nobody manufactures** with their prices: those of the chosen profession's recipes, or, with **All professions**, every resource of the server. Its **Price** column holds the price of what is manufactured and of what is bought. The ingredients follow the **Item**, **Level** and **Price** columns (from A, from the highest level, from the dearest; another click reverses the order), and are listed from A under the other sorts. Alphabetical order ignores case, accents and punctuation, like the search. Ingredients with an unknown level or price are always last. **Show only manufacturable** hides the ingredients.
 
-**Typing prices:** double-click an item (or select it and click **Edit prices…**) to enter its sell price and the buy price of each ingredient. In the Resources tab, double-click an ingredient bought (or select several and click **Edit prices…**) to enter their buy prices in one form. In both:
+**Typing prices:** double-click an item (or select it and click **Edit prices…**) to enter its price and the price of each ingredient. In the Resources tab, double-click an ingredient bought (or select several and click **Edit prices…**) to enter their prices in one form. In both:
 
 - each price is saved as soon as it is confirmed, with Enter (which moves to the next) or by leaving the field;
 - an empty field keeps the current price; prices accept `1500` or thousands grouped as the program's or the game's language writes them (`1.500`, `1,500`, `1 500`);
@@ -89,7 +89,7 @@ Each tab ranks its kind of item. Choose the profession, the sort and the level r
 
 When the dialog closes, the ranking and the resources update.
 
-**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices read from the game are kept. A price you type (a [name two items share](#-names-two-items-share), or every price with reading off) is always asked, even a recent one: an empty field keeps it. In the Resources tab, the ingredients nobody crafts listed there have their buy prices updated too, in the same visit to each market.
+**Update prices…** updates the prices that are out of date, for what the window shows: the items of the chosen profession and level range (for the XP sorts, the items within reach of your level), after you confirm how many there are. It goes through the items first, then the ingredients, market by market, and recent prices read from the game are kept. A price you type (a [name two items share](#-names-two-items-share), or every price with reading off) is always asked, even a recent one: an empty field keeps it. In the Resources tab, the ingredients nobody manufactures listed there have their prices updated too, in the same visit to each market.
 
 - The window says which market to open in the game; click **Ready** when it is open, or **Stop**.
 - With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
@@ -100,13 +100,13 @@ When the dialog closes, the ranking and the resources update.
 
 **Search:** each tab has a search field that shows only the names containing the text typed, ignoring case, accents and punctuation ("wand" finds "Iron Wand"). It also finds items by their set: the name of a set, or part of it, shows the set's items ("gobball" finds every item of the Gobball Set), and pointing at an item names its set. The sets come with the recipe download, so they show up after the next one (once a day). The search only changes what is shown: **Update prices…** still uses the level range (and, in the Resources tab, every ingredient listed), and an item hidden by the search is neither read again nor edited.
 
-**Update selected** does the same for what is selected (Ctrl or Shift selects several): the items' sell prices, then their ingredients' buy prices, with those of the ingredients bought selected in the Resources tab. The rest works as in **Update prices…**: recent prices read from the game kept, the market to open, the list of names not read, **Stop**. The selection is kept after the update.
+**Update selected** does the same for what is selected (Ctrl or Shift selects several): the items' prices, then their ingredients' prices, with those of the ingredients bought selected in the Resources tab. The rest works as in **Update prices…**: recent prices read from the game kept, the market to open, the list of names not read, **Stop**. The selection is kept after the update.
 
-**Every item of the profession** also lists the items that have a recipe but no price yet, and in the Resources tab the profession's ingredients without a price; to update an item by name. Search for the item, select it and click **Update selected** (its sell price and its ingredients' prices, keeping recent ones). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
+**Every item of the profession** also lists the items that have a recipe but no price yet, and in the Resources tab the profession's ingredients without a price; to update an item by name. Search for the item, select it and click **Update selected** (its price and its ingredients' prices, keeping recent ones). An updated item stays listed, even without a price. Recipes are not typed in the window, so only items with a recipe appear.
 
 At start, the window updates the recipes from the API (at most once every `api_update_hours`). The window is locked and empty until the download ends; without internet, the download's warning appears below the table and the local data is used. Closing the window during the download closes it once the download ends.
 
-The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's sell price, a resource's buy price and the recipes stay recent; the recipes at least 12) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) **Sale tax…** (the tax the profits are computed with, 2 % by default) **XP sorts…** (how many levels below yours the XP sorts reach, 24 by default) and **Reading from the game…** (the key that stops the reading, F8 by default, any of F1 to F12; and the longest waits for the search results, 3 s, and for an item's price window, 2 s, each 1 to 30 s: raise them on a slow computer or connection) open one dialog (**Restore defaults** puts `config.yaml`'s thresholds, the game's tax, the 24-level window, the F8 key and the usual waits back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
+The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's price, a resource's price and the recipes stay recent; the recipes at least 12) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) **Sale tax…** (the tax the profits are computed with, 2 % by default) **XP sorts…** (how many levels below yours the XP sorts reach, 24 by default) and **Reading from the game…** (the key that stops the reading, F8 by default, any of F1 to F12; and the longest waits for the search results, 3 s, and for an item's price window, 2 s, each 1 to 30 s: raise them on a slow computer or connection) open one dialog (**Restore defaults** puts `config.yaml`'s thresholds, the game's tax, the 24-level window, the F8 key and the usual waits back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
 
 The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen. Preferences is locked while prices are updated.
 
@@ -118,11 +118,11 @@ A damaged data file is explained below the table: the file, the problem and how 
 
 ## 📐 Pricing rules
 
-- **Sale tax:** 2 % of the sell price, rounded up. If the game changes it, set the new one in **Settings > Sale tax…** (a whole percentage).
-  `profit = (sell − tax) − craft cost`; `ROI = profit / cost × 100`.
-- **Craft cost:** the sum of `quantity × price` over the recipe's resources. An ingredient the profession crafts too (a trophy's lesser trophy) counts at the cheaper of its price and its own craft cost; the window marks that craft cost with ⚒ and names them when you point at it. Ingredients crafted by another profession count this way only with **All professions**. The price update reads the ingredients' own ingredients for this, and reads an ingredient sold in the items' market while that market is open. An item sells for what it costs to buy, so the price read or typed for an ingredient that any profession crafts is saved as its sell price too, in that profession's prices, whether crafting it is cheaper or not.
-- **Resource, consumable, rune and soul stone prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used: rounded up when you buy, so a craft never looks cheaper than it is, and to the nearest kama when you sell.
-- **An unknown price is not zero.** If the sell price, a resource's price or the recipe is missing, the item is shown as **"incomplete calculation"**, with a list of what is missing. No misleading cost, profit or ROI is shown.
+- **Sale tax:** 2 % of the price, rounded up. If the game changes it, set the new one in **Settings > Sale tax…** (a whole percentage).
+  `profit = (price − tax) − manufacturing cost`; `ROI = profit / cost × 100`.
+- **Manufacturing cost:** the sum of `quantity × price` over the recipe's resources. An ingredient the profession manufactures too (a trophy's lesser trophy) counts at the cheaper of its price and its own manufacturing cost; the window marks that manufacturing cost with ⚒ and names them when you point at it. Ingredients manufactured by another profession count this way only with **All professions**. The price update reads the ingredients' own ingredients for this, and reads an ingredient sold in the items' market while that market is open. An item sells for what it costs to buy, so the price read or typed for an ingredient that any profession manufactures is saved as its price too, in that profession's prices, whether manufacturing it is cheaper or not.
+- **Resource, consumable, rune and soul stone prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used: rounded up when you buy, so manufacturing never looks cheaper than it is, and to the nearest kama when you sell.
+- **An unknown price is not zero.** If the item's price, a resource's price or the recipe is missing, the item is shown as **"incomplete calculation"**, with a list of what is missing. No misleading cost, profit or ROI is shown.
   - In the ranking, incomplete items are in a separate group ("Incomplete calculation") and stay out of the sorts that depend on the missing value. In the sort by level they appear in their usual place.
   - Items with no known level are in an "Unknown level" group, outside the level filters and sorts.
 - **A failed reading (OCR)** is never saved and never replaces a saved price.
@@ -223,7 +223,8 @@ Without a topic, nothing is sent. Notifications pass through the ntfy server. A 
 
 Run from the source code, the program keeps your data in the repository's `data/` folder, whatever folder it is started from:
 - `data/prices/<server>/`: prices, by the game's item id;
-- `data/game/`: the item catalogue (each item's name, market, level and type) in every game language, and the recipes, by item id.
+- `data/game/`: the item catalogue (each item's name, market, level and type) in every game language, and the recipes, by item id;
+- `data/icons/`: the items' pictures, each downloaded the first time you point at the item.
 
 The packaged program (see [`packaging/`](packaging/README.md)) keeps `data/`, `config/local.yaml` and `config/state.yaml` in a folder of your own instead, so replacing the program to update it keeps your prices and settings:
 
@@ -350,6 +351,7 @@ Dofus-Profits/
 │   │   ├── display_server.py # Detects a Wayland session
 │   │   ├── clipboard.py     # The clipboard (xclip on Wayland)
 │   │   ├── game_api.py      # Recipes and catalogue from the API
+│   │   ├── item_icons.py    # The items' pictures from the API, kept on disk
 │   │   ├── https.py         # Sessions that refuse unencrypted connections
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
@@ -365,6 +367,7 @@ Dofus-Profits/
 │       ├── window_lock.py   # The lock that says the window is open
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
 │       ├── ranking_table.py # The window's ranking table
+│       ├── item_icons.py    # The items' pictures, downloaded in the background
 │       ├── price_dialogs.py # Dialogs for typing prices
 │       ├── settings_dialog.py # The window's settings: thresholds, notifications
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages

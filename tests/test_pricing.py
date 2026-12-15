@@ -26,7 +26,7 @@ def test_tax_rate_is_two_percent() -> None:
 
 
 @pytest.mark.parametrize(
-    "sell_price, tax",
+    "price, tax",
     [
         (0, 0),
         (1, 1),  # 0.02 rounds up
@@ -40,9 +40,9 @@ def test_tax_rate_is_two_percent() -> None:
         (1_234_567, 24_692),  # 24691.34
     ],
 )
-def test_sale_tax_rounds_up_to_whole_kamas(sell_price: int, tax: int) -> None:
-    assert sale_tax(sell_price) == tax
-    assert net_revenue(sell_price) == sell_price - tax
+def test_sale_tax_rounds_up_to_whole_kamas(price: int, tax: int) -> None:
+    assert sale_tax(price) == tax
+    assert net_revenue(price) == price - tax
 
 
 def test_sale_tax_rejects_negative_price() -> None:
@@ -97,37 +97,37 @@ PRICES = {"Ferro": 200, "Madeira": 100}
 
 
 def test_complete_valuation() -> None:
-    v = value_item({"Madeira": 2, "Ferro": 1}, PRICES.get, sell_price=700)
+    v = value_item({"Madeira": 2, "Ferro": 1}, PRICES.get, price=700)
 
     assert v.complete
-    assert v.craft_cost == 400
+    assert v.manufacturing_cost == 400
     assert v.sale_tax == 14
     assert v.profit == 700 - 14 - 400
     assert v.roi == pytest.approx(100 * 286 / 400)
 
 
 def test_loss_making_item_is_complete_with_negative_profit() -> None:
-    v = value_item({"Ferro": 3}, PRICES.get, sell_price=500)
+    v = value_item({"Ferro": 3}, PRICES.get, price=500)
     assert v.complete
     assert v.profit == 500 - 10 - 600
 
 
 def test_missing_ingredient_price_makes_valuation_incomplete() -> None:
-    v = value_item({"Ferro": 5, "Madeira": 2, "Couro": 1, "Ágata": 1}, PRICES.get, sell_price=1000)
+    v = value_item({"Ferro": 5, "Madeira": 2, "Couro": 1, "Ágata": 1}, PRICES.get, price=1000)
 
     assert not v.complete
     assert v.missing_ingredients == ("Couro", "Ágata")  # sorted, deterministic
-    assert v.sell_price == 1000  # still shown
-    assert v.craft_cost is None  # never a partial sum such as 5*100 + 2*0, which would look like a real cost
+    assert v.price == 1000  # still shown
+    assert v.manufacturing_cost is None  # never a partial sum such as 5*100 + 2*0, which would look like a real cost
     assert v.profit is None
     assert v.roi is None
 
 
-def test_missing_sell_price_makes_valuation_incomplete() -> None:
-    v = value_item({"Ferro": 1}, PRICES.get, sell_price=None)
+def test_missing_price_makes_valuation_incomplete() -> None:
+    v = value_item({"Ferro": 1}, PRICES.get, price=None)
 
     assert not v.complete
-    assert v.craft_cost == 200  # the craft cost itself is complete
+    assert v.manufacturing_cost == 200  # the manufacturing cost itself is complete
     assert v.sale_tax is None
     assert v.profit is None
     assert v.roi is None
@@ -135,29 +135,29 @@ def test_missing_sell_price_makes_valuation_incomplete() -> None:
 
 @pytest.mark.parametrize("recipe", [None, {}])
 def test_unknown_recipe_makes_valuation_incomplete(recipe: dict[str, int] | None) -> None:
-    v = value_item(recipe, PRICES.get, sell_price=1000)
+    v = value_item(recipe, PRICES.get, price=1000)
     assert v.recipe_unknown
-    assert v.craft_cost is None
+    assert v.manufacturing_cost is None
     assert v.profit is None
 
 
-def test_zero_craft_cost_keeps_previous_roi_guard() -> None:
-    v = Valuation(sell_price=100, craft_cost=0)
+def test_zero_manufacturing_cost_keeps_previous_roi_guard() -> None:
+    v = Valuation(price=100, manufacturing_cost=0)
     assert v.roi == 0.0
 
 
-def test_ingredients_counted_at_their_craft_cost_are_named() -> None:
-    v = value_item({"Ferro": 1, "Madeira": 2}, PRICES.get, sell_price=1000, crafted={"Ferro", "Prata"})
+def test_ingredients_counted_at_their_manufacturing_cost_are_named() -> None:
+    v = value_item({"Ferro": 1, "Madeira": 2}, PRICES.get, price=1000, manufactured={"Ferro", "Prata"})
 
-    assert v.craft_cost == 400
-    assert v.crafted_ingredients == ("Ferro",)  # only those of the recipe
+    assert v.manufacturing_cost == 400
+    assert v.manufactured_ingredients == ("Ferro",)  # only those of the recipe
 
 
-def test_an_incomplete_valuation_names_no_crafted_ingredient() -> None:
-    v = value_item({"Ferro": 1, "Prata": 1}, PRICES.get, sell_price=1000, crafted={"Ferro"})
-    assert v.craft_cost is None and v.crafted_ingredients == ()
+def test_an_incomplete_valuation_names_no_manufactured_ingredient() -> None:
+    v = value_item({"Ferro": 1, "Prata": 1}, PRICES.get, price=1000, manufactured={"Ferro"})
+    assert v.manufacturing_cost is None and v.manufactured_ingredients == ()
 
 
 def test_the_profit_uses_the_tax_given() -> None:
-    v = value_item({"Ferro": 1}, PRICES.get, sell_price=1000, tax_percent=5)
+    v = value_item({"Ferro": 1}, PRICES.get, price=1000, tax_percent=5)
     assert v.sale_tax == 50 and v.profit == 950 - PRICES["Ferro"]

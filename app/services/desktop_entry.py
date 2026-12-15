@@ -28,7 +28,7 @@ from ..models.path_utils import PROGRAM_ICON, REPOSITORY_ROOT
 
 APP_ID = "dofus-profits"  # the entry's file name, without .desktop, and the window's desktop file name
 NAME = "Dofus Profits"  # the program's name, the same in every language
-COMMENT = N_("Work out what crafting earns in Dofus")
+COMMENT = N_("Work out what manufacturing earns in Dofus")
 WINDOW_SCRIPT = REPOSITORY_ROOT / "window.py"
 
 # Characters that make an argument of Exec need double quotes (the Desktop Entry Specification)
@@ -80,7 +80,7 @@ def entry_text(python: Path) -> str:
         f"Icon={_string(str(PROGRAM_ICON))}",
         "Terminal=false",
         "Categories=Game;",  # one main category, or some menus list it twice
-        "Keywords=Dofus;craft;profit;market;kamas;",
+        "Keywords=Dofus;manufacture;craft;profit;market;kamas;",
         "StartupNotify=true",
         f"StartupWMClass={APP_ID}",
     ]

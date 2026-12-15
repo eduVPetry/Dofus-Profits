@@ -47,6 +47,8 @@ def test_the_package_keeps_the_data_in_the_players_folder(
 
     assert path_utils.get_resource_prices_path("draco") == root / "data" / "prices" / "draco" / "resources.json"
     assert path_utils.get_game_items_path("en") == root / "data" / "game" / "items.en.json"
+    # The pictures too: an update replaces the package's folder, and they would be downloaded again
+    assert path_utils.get_icons_dir() == root / "data" / "icons"
     assert path_utils.get_local_config_path() == root / "config" / "local.yaml"
     assert path_utils.get_state_path() == root / "config" / "state.yaml"
 
@@ -124,6 +126,7 @@ def test_relative_override_is_resolved_once(monkeypatch: pytest.MonkeyPatch, tmp
         (lambda: path_utils.get_game_items_path("es"), "data/game/items.es.json"),
         (lambda: path_utils.get_item_prices_path("talkasha", "tailor"), "data/prices/talkasha/tailor.json"),
         (lambda: path_utils.get_resource_prices_path("talkasha"), "data/prices/talkasha/resources.json"),
+        (path_utils.get_icons_dir, "data/icons"),
         (path_utils.get_config_path, "config/config.yaml"),
         (path_utils.get_local_config_path, "config/local.yaml"),
         (path_utils.get_state_path, "config/state.yaml"),

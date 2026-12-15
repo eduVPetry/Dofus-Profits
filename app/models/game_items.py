@@ -1,4 +1,4 @@
-"""The game's catalogue by item id (``data/game/items.<language>.json``): each item's name, market, level, type and set.
+"""The game's catalogue by item id (``data/game/items.<language>.json``): each item's name, market, level, type, set and picture.
 
 An item is known by its id; its name is only what the player sees, types and searches in the
 game's market. Names are not unique: two items of one market may share a name, and the market's
@@ -97,6 +97,12 @@ class GameItems:
         """The name of the set the item belongs to ("Gobball Set"); None when it is in none, or unknown."""
         item = self._items.get(item_id)
         return None if item is None else item.get("set")
+
+    def icon(self, item_id: ItemId) -> int | None:
+        """The id of the item's picture in the API; None when unknown (a catalogue downloaded before
+        the pictures were kept has none, until the recipes are updated)."""
+        item = self._items.get(item_id)
+        return None if item is None else item.get("icon")
 
     def label(self, item_id: ItemId) -> str:
         """The item as the player sees it: its name, followed by its level when another item of the

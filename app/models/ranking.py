@@ -25,7 +25,7 @@ from .pricing import Valuation
 # the default, as the player can set another (Settings).
 XP_LEVEL_WINDOW = 24
 
-# Past this many levels below the crafter's level, a recipe gives no XP at all.
+# Past this many levels below the manufacturer's level, a recipe gives no XP at all.
 XP_MAX_GAP = 100
 
 
@@ -40,15 +40,15 @@ class Entry:
 
 
 def in_xp_window(level: int, user_level: int, window: int = XP_LEVEL_WINDOW) -> bool:
-    """True when an item of ``level`` still gives XP worth ranking to a crafter of ``user_level``,
-    who crafts down to ``window`` levels below their own."""
+    """True when an item of ``level`` still gives XP worth ranking to a manufacturer of ``user_level``,
+    who manufactures down to ``window`` levels below their own."""
     return max(0, user_level - window) <= level <= user_level
 
 
-def craft_xp(recipe_level: int, user_level: int) -> float:
-    """The profession XP one craft of a ``recipe_level`` recipe gives a crafter of ``user_level``:
+def manufacturing_xp(recipe_level: int, user_level: int) -> float:
+    """The profession XP manufacturing one item of a ``recipe_level`` recipe gives a manufacturer of ``user_level``:
     20 × the recipe's level, divided by (gap^1.1 ÷ 10 + 1), the gap being how many levels the recipe
-    is below the crafter. A recipe at the crafter's level gives just enough for the next level
+    is below the manufacturer. A recipe at the manufacturer's level gives just enough for the next level
     (which needs 20 × level XP more than the last); past ``XP_MAX_GAP`` levels below, nothing.
     Some items (breads, potions…) give less by a ratio of their own, which is not applied here."""
     gap = user_level - recipe_level
@@ -72,28 +72,28 @@ class Sort:
     id: str  # names the sort in the window's Sort by box and columns
     label: str  # shown in the window
     key: SortKey
-    highest_first: bool  # the best item has the highest value (profit), or the lowest (craft cost)
+    highest_first: bool  # the best item has the highest value (profit), or the lowest (manufacturing cost)
     uses_xp: bool = False  # needs the user's profession level, and keeps only items within the level window below it
 
 
-def _min_sell_or_cost(e: Entry, _: int) -> int | None:
-    """The lower of the sell price and the craft cost: what the item is worth at least."""
+def _min_price_or_cost(e: Entry, _: int) -> int | None:
+    """The lower of the price and the manufacturing cost: what the item is worth at least."""
     v = e.valuation
-    return None if v.sell_price is None or v.craft_cost is None else min(v.sell_price, v.craft_cost)
+    return None if v.price is None or v.manufacturing_cost is None else min(v.price, v.manufacturing_cost)
 
 
 def _cost_per_xp(e: Entry, user_level: int) -> float | None:
-    """Craft cost divided by the XP the craft gives at ``user_level``: the cheapest XP first. A craft
-    that gives no XP (a level-0 item) is not ranked."""
-    cost, xp = e.valuation.craft_cost, craft_xp(e.level, user_level)
+    """Manufacturing cost divided by the XP manufacturing the item gives at ``user_level``: the cheapest
+    XP first. An item whose manufacturing gives no XP (a level-0 item) is not ranked."""
+    cost, xp = e.valuation.manufacturing_cost, manufacturing_xp(e.level, user_level)
     return None if cost is None or xp <= 0 else cost / xp
 
 
 def _profit_per_xp(e: Entry, user_level: int) -> float | None:
-    """Profit divided by the XP the craft gives at ``user_level``: the kamas gained (or, below zero,
+    """Profit divided by the XP manufacturing the item gives at ``user_level``: the kamas gained (or, below zero,
     spent) for each XP when the item is sold, so the cheapest way to level first. Multiplying by the
     XP instead would rank a loss as worse the more XP it buys."""
-    profit, xp = e.valuation.profit, craft_xp(e.level, user_level)
+    profit, xp = e.valuation.profit, manufacturing_xp(e.level, user_level)
     return None if profit is None or xp <= 0 else profit / xp
 
 
@@ -101,9 +101,11 @@ SORTS: tuple[Sort, ...] = (
     Sort("profit", N_("Profit"), lambda e, _: e.valuation.profit, highest_first=True),
     Sort("level", N_("Level"), lambda e, _: e.level, highest_first=True),
     Sort("roi", N_("Return on investment (ROI)"), lambda e, _: e.valuation.roi, highest_first=True),
-    Sort("craft_cost", N_("Craft cost"), lambda e, _: e.valuation.craft_cost, highest_first=False),
-    Sort("min_sell_or_cost", N_("min(Sell price, Craft cost)"), _min_sell_or_cost, highest_first=False),
-    Sort("cost_per_xp", N_("Craft cost/XP"), _cost_per_xp, highest_first=False, uses_xp=True),
+    Sort(
+        "manufacturing_cost", N_("Manufacturing cost"), lambda e, _: e.valuation.manufacturing_cost, highest_first=False
+    ),
+    Sort("min_price_or_cost", N_("min(Price, Manufacturing cost)"), _min_price_or_cost, highest_first=False),
+    Sort("cost_per_xp", N_("Manufacturing cost/XP"), _cost_per_xp, highest_first=False, uses_xp=True),
     Sort("profit_per_xp", N_("Profit/XP"), _profit_per_xp, highest_first=True, uses_xp=True),
 )
 
@@ -114,11 +116,11 @@ def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
     return name_order(e.name), e.level, e.item
 
 
-# The columns Item and Sell price sort too; they are not in the Sort by box. The names from A,
-# and the highest sell price first.
+# The columns Item and Price sort too; they are not in the Sort by box. The names from A,
+# and the highest price first.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
     Sort("item", N_("Item"), _alphabetical, highest_first=False),
-    Sort("sell_price", N_("Sell price"), lambda e, _: e.valuation.sell_price, highest_first=True),
+    Sort("price", N_("Price"), lambda e, _: e.valuation.price, highest_first=True),
 )
 
 

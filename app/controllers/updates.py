@@ -22,9 +22,9 @@ What differs between the updates:
   opened once (``visit_market``): an ingredient sold where the items are (a trophy's lesser
   trophy) is read while that market is open, and an ingredient that is one of the items is read
   once, its price copied to the resource prices; so is any item some profession's recipe uses. The
-  price of an ingredient some profession crafts is copied to that profession's item prices: it sells
+  price of an ingredient some profession manufactures is copied to that profession's item prices: it sells
   at that price;
-* the resources' update (``update_resources``): the buy prices of the resources chosen, recent
+* the resources' update (``update_resources``): the prices of the resources chosen, recent
   ones kept; each in the market that sells it.
 
 In every update a price the player types (a name two items share, or every price with reading off) is
@@ -72,8 +72,7 @@ log = logging.getLogger(__name__)
 DEFAULT_OPTIONS = NotificationOptions()  # when to notify and how much to say, unless the player set other numbers
 
 # What a price is, told before each name, in the interface's language when shown
-SELL_PRICE = N_("Sell price")
-BUY_PRICE = N_("Buy price")
+PRICE = N_("Price")
 
 
 class Stage(Enum):
@@ -84,8 +83,8 @@ class Stage(Enum):
 
 
 STAGE_TEXT = {
-    Stage.ITEMS: N_("Starting to read the prices of craftable items."),
-    Stage.INGREDIENTS: N_("Starting to read the prices of resources for crafting."),
+    Stage.ITEMS: N_("Starting to read the prices of manufacturable items."),
+    Stage.INGREDIENTS: N_("Starting to read the prices of resources for manufacturing."),
 }
 
 # Said when an update stops early, after what stopped it
@@ -152,7 +151,7 @@ def typed_by_hand(catalogue: GameItems, items: Iterable[ItemId]) -> set[ItemId]:
 @dataclass(frozen=True)
 class Step:
     """One price list read in an open market: ``items``' prices in ``book``. ``label`` says what the
-    prices are (``SELL_PRICE`` or ``BUY_PRICE``); prices read younger than ``max_age_hours`` are kept;
+    prices are (``PRICE``); prices read younger than ``max_age_hours`` are kept;
     ``stage``, when set, is announced before it. ``report`` fills as the step
     goes, so what was done before a stop is known."""
 
@@ -177,7 +176,7 @@ def update_market(
     options: NotificationOptions = DEFAULT_OPTIONS,
 ) -> RefreshReport:
     """Read the prices of ``items`` in one market, then offer to type the ones that could not be read.
-    ``label`` says what the prices are (``SELL_PRICE`` or ``BUY_PRICE``)."""
+    ``label`` says what the prices are (``PRICE``)."""
     (report,) = visit_market(
         category,
         [Step(book, list(items), label, max_age_hours)],
@@ -294,24 +293,24 @@ def _copy_prices(
 
 
 def _copy_to_resources(data: Profession, items: Iterable[ItemId], report: RefreshReport) -> None:
-    """The items' sell prices are also their buy prices as ingredients (the market's lowest price is
+    """The items' prices are also their prices as ingredients (the market's lowest price is
     both): copy them to the resource prices. As a price to pay, a price just read is rounded up."""
-    _copy_prices(data.items, data.resources, items, report.suspicious, report.buy_prices)
+    _copy_prices(data.items, data.resources, items, report.suspicious, report.rounded_up_prices)
 
 
 def _copy_to_items(data: Profession, ingredients: Iterable[ItemId], report: RefreshReport) -> None:
-    """The other way round, for the ingredients some profession crafts: their buy prices are their
-    sell prices, copied to the item prices of the profession that crafts each. As a price earned, a
+    """The other way round, for the ingredients some profession manufactures: their resource prices are
+    their item prices, copied to the item prices of the profession that manufactures each. As a price earned, a
     price just read is not rounded up."""
-    _copy_prices(data.resources, data.crafters().items, ingredients, report.suspicious, report.sell_prices)
+    _copy_prices(data.resources, data.manufacturers().items, ingredients, report.suspicious, report.nearest_prices)
 
 
 def copy_typed_price(data: Profession, book: AnyPriceBook, item: ItemId) -> None:
     """A price typed outside an update (the window's Edit prices) in ``book``, one of ``data``'s two,
-    is the item's price in the other too: a sell price when some recipe uses the item, a buy price
-    when some profession crafts it."""
+    is the item's price in the other too: a resource price when some recipe uses the item, an item
+    price when some profession manufactures it."""
     if book is data.resources:
-        if item in data.crafters().recipes:
+        if item in data.manufacturers().recipes:
             _copy_to_items(data, [item], RefreshReport())
     elif item in _ingredients_anywhere(data):
         _copy_to_resources(data, [item], RefreshReport())
@@ -329,7 +328,7 @@ def _copying_to_resources(data: Profession, items: Iterable[ItemId], report: Ref
 
 @contextmanager
 def _copying_to_items(data: Profession, ingredients: Iterable[ItemId], report: RefreshReport) -> Iterator[None]:
-    """Copy the crafted ingredients' prices to the item prices at the end, even when the reading
+    """Copy the manufactured ingredients' prices to the item prices at the end, even when the reading
     stops early."""
     try:
         yield
@@ -455,15 +454,15 @@ def update_profits(
     also_bought: Iterable[ItemId] = (),
     options: NotificationOptions = DEFAULT_OPTIONS,
 ) -> None:
-    """The price update: the items' sell prices, then their ingredients' buy prices; recent prices are kept.
+    """The price update: the items' prices, then their ingredients' prices; recent prices are kept.
     ``levels`` is the range the items were chosen by, for the notification (None: chosen by name).
-    ``also_bought`` are more resources whose buy prices are updated with the ingredients' (those the
+    ``also_bought`` are more resources whose prices are updated with the ingredients' (those the
     window's resources tab lists), in the same visit to each market.
 
     Each market is opened once: the ingredients sold in a market of the items (a trophy's lesser
     trophy) are read while it is open, after the items. An ingredient that is one of the items is
     read once, as an item, and its price copied to the resource prices; one that some profession
-    crafts but that was not chosen is read as an ingredient, and its price copied to the item prices
+    manufactures but that was not chosen is read as an ingredient, and its price copied to the item prices
     of that profession."""
     items = list(item_ids)
     chosen = set(items)
@@ -485,22 +484,25 @@ def update_profits(
     for category in [*sold, *(category for category in bought if category not in sold)]:
         steps = []
         if category in sold:
-            steps.append(Step(data.items, sold[category], SELL_PRICE, item_hours, first(Stage.ITEMS)))
+            steps.append(Step(data.items, sold[category], PRICE, item_hours, first(Stage.ITEMS)))
         if category in bought:
-            steps.append(Step(data.resources, bought[category], BUY_PRICE, resource_hours, first(Stage.INGREDIENTS)))
+            steps.append(Step(data.resources, bought[category], PRICE, resource_hours, first(Stage.INGREDIENTS)))
         visits.append((category, steps))
     used = _ingredients_anywhere(data)
     for count, (category, steps) in enumerate(visits):
         if category not in sold:
             what = "{market}"
         elif category in bought:
-            what = N_("craftable {market} and ingredients")
+            what = N_("manufacturable {market} and ingredients")
         else:
-            what = N_("craftable {market}")
+            what = N_("manufacturable {market}")
         copied = [item for item in sold.get(category, []) if item in used]
-        crafted = [item for item in bought.get(category, []) if item in data.crafters().recipes]
+        manufactured = [item for item in bought.get(category, []) if item in data.manufacturers().recipes]
         # The items' step is the market's first, the ingredients' its last
-        with _copying_to_resources(data, copied, steps[0].report), _copying_to_items(data, crafted, steps[-1].report):
+        with (
+            _copying_to_resources(data, copied, steps[0].report),
+            _copying_to_items(data, manufactured, steps[-1].report),
+        ):
             visit_market(
                 category,
                 steps,
@@ -527,7 +529,7 @@ def update_resources(
     io: UpdateIO,
     max_age_hours: int,
 ) -> None:
-    """The resources' buy prices older than ``max_age_hours`` (the window's price update on the
+    """The resources' prices older than ``max_age_hours`` (the window's price update on the
     resources it lists or has selected): recent ones are kept, unless typed. Each is read in the
     market that sells it: a rune in the runes market, a soul stone in the souls market."""
     for category, in_market in catalogue.by_market(items).items():
@@ -536,7 +538,7 @@ def update_resources(
             category,
             in_market,
             catalogue=catalogue,
-            label=BUY_PRICE,
+            label=PRICE,
             max_age_hours=max_age_hours,
             io=io,
         )
