@@ -434,6 +434,18 @@ def test_a_tab_saved_with_a_sorts_old_id_keeps_its_sort(tmp_path: Path, old: str
     assert f"sort: {new}\n" in (tmp_path / "config" / "state.yaml").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("sort", ["item", "price"])
+def test_a_tab_sorted_by_a_column_only_header_opens_again(tmp_path: Path, sort: str) -> None:
+    # The Item and Price headers sort, but are not in the Sort by box: their ids were once refused
+    _write(tmp_path, "config.yaml", SHARED)
+    _write(tmp_path, "state.yaml", f"tabs:\n  equipment:\n    sort: {sort}\n    turned: true\n")
+
+    cfg = load_config()
+
+    assert cfg.tabs["equipment"].sort == sort
+    assert cfg.tabs["equipment"].turned
+
+
 @pytest.mark.parametrize(
     "state, message",
     [
