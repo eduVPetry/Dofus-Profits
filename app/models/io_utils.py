@@ -41,13 +41,13 @@ class DataFileError(Exception):
 
 
 def data_file_error_text(error: DataFileError, stopped: str) -> str:
-    """A data-file error as the player reads it: the file, the problem and how to restore a
-    backup. ``stopped`` says what did not happen; the file itself was not written."""
+    """A data-file error as the player reads it: the file, the problem and what to do about
+    it. ``stopped`` says what did not happen; the file itself was not written."""
     return _(
         "Error in a data file. {0}, and the file below was not changed.\n"
         "File: {1}\n"
         "Problem: {2}\n"
-        "Fix the file or restore it from a backup (scripts/restore_data.py)."
+        "Fix the file, or put back a copy of it if you kept one."
     ).format(stopped, error.path, error.detail)
 
 

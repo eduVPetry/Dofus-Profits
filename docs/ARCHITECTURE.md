@@ -26,7 +26,7 @@ config/             config.yaml (shared settings, in git); local.yaml and state.
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
-scripts/            backup_data.py (backs up your data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
+scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
 docs/               This file, the roadmap (what is still open) and the codebase audit (AUDIT.md)
 licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTICES.md)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
@@ -65,7 +65,6 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, manufacturing cost, the two experience-based sorts, name, price. `rank` puts the best item first |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, and the catalogue that names them, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
-| `backup.py` | Backups of the data and settings to a new folder, each file checked, and putting one back (`scripts/backup_data.py` and `scripts/restore_data.py` call it) |
 | `professions.py` | Which item types each profession manufactures, by the type's id in the API (the same in every language) |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
 | `languages.py` | The game languages the program knows, and the default |
@@ -116,7 +115,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
-| `window_lock.py` | The lock an open window holds, so that a second one does not open and `scripts/restore_data.py` does not change the data under it |
+| `window_lock.py` | The lock an open window holds, so that a second one does not open |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
@@ -197,7 +196,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. Run from
 | `config/local.yaml` | Optional: an ntfy topic written by hand, which wins over the window's | No |
 | `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages, the theme and font size; the ntfy topic set in Settings; the window's size and place and each tab's profession, sort and level range (`TabChoices`); and the player's servers and thresholds once they changed `config.yaml`'s | No |
 
-A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so; `scripts/backup_data.py` makes backups and `scripts/restore_data.py` puts one back, after checking all of it and backing up the current data.
+A damaged file is never overwritten. Loading it raises a `DataFileError` naming the file, and the program stops and says so, leaving the file for the player to fix.
 
 ## Testing
 
@@ -210,7 +209,7 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 - **English:** every document, the code, comments and commit messages, and the interface's texts as the code writes them (the `msgid`s that `_()` translates).
 - **English identifiers:** professions (`smith`, `tailor`) and markets (`equipment`, `resources`, `consumables`, `runes`, `souls`) are named in English in the code, `config.yaml` and the data files. Each is marked for translation as it is, and shown through `profession_label` and `market_label`, in the interface's language.
-- **The interface's language** (`models/i18n.py`): every text the player reads, in the window and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`DEFAULT_LANGUAGE`). `scripts/backup_data.py` and `scripts/restore_data.py`, which players run, speak the language saved, with their own help and errors instead of Python's argument parser, which only speaks English. `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
+- **The interface's language** (`models/i18n.py`): every text the player reads, in the window and the shared code, goes through `_()` (Python's `gettext`); a constant is marked with `N_()` and translated where it is shown. The translations, Portuguese among them, are in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, compiled to the `.mo` beside it, and a text without one shows in English, the language it is written in. A new player starts in English too (`DEFAULT_LANGUAGE`). `tests/test_translations.py` fails while any language lacks a translation. `scripts/translations.py` extracts the texts and compiles the files; `tests/test_translations.py` fails while they are out of step, or while a text the player reads is not marked. Qt's own buttons (Yes, No) come from the translations Qt ships with.
 - **Numbers** (`models/numbers.py`) are shown in the interface's language too: thousands grouped with `.`, `,` or a no-break space, decimals with its mark. A typed price is accepted written as the interface's language or the game's writes it, since the player copies it from the game; prices are whole, so a separator between groups of three is never a decimal mark. The window shows and reads numbers only through it.
 - **The game's language** is a separate setting: the names downloaded, typed and read on screen. A new player plays in English (`DEFAULT_LANGUAGE`), as does a `state.yaml` without one. Both settings choose from the same languages (`models/languages.py`).
 
@@ -259,7 +258,7 @@ The decisions that shape the code:
 - Documents for contributors, and the README, are in English. Every text file uses LF line endings.
 - Notifications go to the player's phone through ntfy; there is no e-mail and no password.
 - Prices are stored by the game's item id. Names shared by two items of one market are always typed, shown with the item's level.
-- The interface's language and the game's language are two settings: English (the default for both), Portuguese, French, Spanish and German. The interface's texts are written in English in the code; every other language is a translation, and every text a player reads is translated, the backup and restore scripts' too. The tests read the program in English.
+- The interface's language and the game's language are two settings: English (the default for both), Portuguese, French, Spanish and German. The interface's texts are written in English in the code; every other language is a translation, and every text a player reads is translated. The tests read the program in English.
 - Every game language's names are downloaded at once, on the usual schedule; changing the language downloads nothing.
 - The recipe API is free and shared: it is asked at most every 12 hours, whether the player asks for a download or sets a shorter threshold (see below).
 - The player adds and removes servers; a removed server's prices are kept.

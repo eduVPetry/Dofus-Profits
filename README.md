@@ -112,7 +112,7 @@ The menu bar's **View**: **Theme** (light, dark or as the system is), a quick sw
 
 Items that share a name are shown with their level, in the tables and in the price dialogs, so you can tell them apart: "Caracape (level 60)" and "Caracape (level 94)".
 
-A damaged data file is explained below the table: the file, the problem and how to restore it from a backup ([Backup](#backup)). The file is not changed, and the window stays open: the other professions are still shown, and you can choose another server.
+A damaged data file is explained below the table: the file, the problem and what to do about it. The file is not changed, and the window stays open: the other professions are still shown, and you can choose another server.
 
 ---
 
@@ -242,32 +242,13 @@ DOFUS_PROFITS_DATA=/path/to/data python window.py     # Linux
 $env:DOFUS_PROFITS_DATA = "C:\path\to\data"; python window.py   # Windows (PowerShell)
 ```
 
-### Backup
-
-```bash
-python scripts/backup_data.py                # creates ~/DofusProfits-backups/<date-time>
-python scripts/backup_data.py --dest /another/place
-python scripts/backup_data.py --help              # how to run it
-```
-
-The backup speaks the program language you chose. It copies the prices, recipes, catalogue and settings, checks each file (SHA-256) and never overwrites an existing backup. **Make a backup before updating the program.**
-
-To put a backup back, close the window and give the backup's folder:
-
-```bash
-python scripts/restore_data.py ~/DofusProfits-backups/<date-time>                      # everything
-python scripts/restore_data.py ~/DofusProfits-backups/<date-time> config/state.yaml    # only this file (or folder)
-```
-
-Every file of the backup is checked before anything is changed, and your current data is first copied to `~/DofusProfits-backups/<date-time>-before-restore`. Files that the backup does not have are left as they are. A backup made before the prices were kept by item id cannot be restored.
-
 ---
 
 ## 🩺 Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
-| "Error in a data file" at start | A JSON or YAML file is corrupt or has an unexpected format. The message shows the file and the problem. Fix the file or [restore it from a backup](#backup); the program does not change it |
+| "Error in a data file" at start | A JSON or YAML file is corrupt or has an unexpected format. The message shows the file and the problem. Fix the file, or put back a copy of it if you kept one; the program does not change it |
 | "the recipes could not be updated from the API" | No internet, or the API is down. The local data is used; the program tries again at the next start |
 | "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
 | "the Dofus window did not get the focus" | You did not click the game within 30 s |
@@ -281,17 +262,16 @@ Every file of the backup is checked before anything is changed, and your current
 
 ## ✅ Manual test (before using a new version)
 
-1. Make a backup (`python scripts/backup_data.py`).
-2. Start the window, choose the server and tick **Read prices from the game automatically**. Check that the rankings appear.
-3. In the Resources tab, select an ingredient you know whose price is not recent and click **Update selected**, with the resources market open:
+1. Start the window, choose the server and tick **Read prices from the game automatically**. Check that the rankings appear.
+2. In the Resources tab, select an ingredient you know whose price is not recent and click **Update selected**, with the resources market open:
    - click the game when asked;
    - compare the price read with the game.
-4. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
+3. Do it again and, in the middle of the reading, move the mouse to the top-left corner:
    - "Automation stopped" should appear;
    - the prices already read stay saved.
-5. Do it again with **F8**, and by clicking the program's window during the reading.
-6. **Update selected** with an item whose price cannot be read and one that can (neither recent): the program reads both, and only then asks for the missing price.
-7. In the Equipment tab, sort by **Profit**: incomplete items appear in the separate group.
+4. Do it again with **F8**, and by clicking the program's window during the reading.
+5. **Update selected** with an item whose price cannot be read and one that can (neither recent): the program reads both, and only then asks for the missing price.
+6. In the Equipment tab, sort by **Profit**: incomplete items appear in the separate group.
 
 ---
 
@@ -333,7 +313,6 @@ Dofus-Profits/
 │   │   ├── dofus_types.py   # The format of the saved records
 │   │   ├── game_items.py    # The game's catalogue by item id: name, market, level; how each item is shown
 │   │   ├── game_recipes.py  # Every profession's recipes by item id, and their ingredients
-│   │   ├── backup.py        # Backups of the data and restoring them, each file checked
 │   │   ├── config.py        # Configuration (config.yaml, local.yaml, state.yaml)
 │   │   ├── servers.py       # What makes a server's name, and how it is shown
 │   │   ├── io_utils.py      # Safe reading and writing of JSON
@@ -380,7 +359,7 @@ Dofus-Profits/
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
 ├── packaging/           # Builds the program as a folder for players, with PyInstaller and Tesseract, and the licences of all it holds (see its README)
-├── scripts/             # backup_data.py (backs up the data), restore_data.py (puts a backup back), install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
+├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template
@@ -397,3 +376,4 @@ Distributed under the [GNU GPL v3](./LICENSE). The software it uses, such as Qt 
 ## 💡 Credits
 Developed by **Eduardo Petry**, BSc in Computer Science (UFSC).
 Inspired by the economy of the *Dofus* universe.
+The recipes, the catalogue and the items' pictures come from [dofusdu.de](https://dofusdu.de/), a free API shared by every player: thanks to its makers for providing it.

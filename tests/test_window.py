@@ -567,11 +567,11 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
 
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]}  # the tailor's: only the smith's are not shown
     assert "Error in a data file" in window.statusBar().currentMessage()
-    # Which file, the problem, and how to restore a backup
+    # Which file, the problem, and what to do about it
     lines = window.log.toPlainText().splitlines()
     assert lines[0] == "Error in a data file. The data was not loaded, and the file below was not changed."
     assert lines[1] == f"File: {path}" and lines[2].startswith("Problem: ")
-    assert lines[3] == "Fix the file or restore it from a backup (scripts/restore_data.py)."
+    assert lines[3] == "Fix the file, or put back a copy of it if you kept one."
     assert path.read_text(encoding="utf-8") == "{not json"
 
 
@@ -1477,7 +1477,7 @@ def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
 
     assert ferro.status.text() == "not saved" and ferro.edit.hasFocus()
     error = dialog.error.text()
-    assert "resources.json" in error and "disco cheio" in error and "backup" in error
+    assert "resources.json" in error and "disco cheio" in error and "copy" in error
     assert _items()["E"]["price"] == 1500
     assert _resources()["Ferro"]["price"] == 1
     assert dialog.saved == ["E"]
@@ -1743,7 +1743,7 @@ def test_a_state_file_that_cannot_be_written_is_explained(
         "Error in a data file. The recipe update was interrupted, and the file below was not changed.",
         f"File: {Path('config/state.yaml')}",
         "Problem: disco cheio",
-        "Fix the file or restore it from a backup (scripts/restore_data.py).",
+        "Fix the file, or put back a copy of it if you kept one.",
     ]
     assert _cost(window, "A") == 400 and window.server.isEnabled()
 
