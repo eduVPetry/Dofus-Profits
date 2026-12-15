@@ -35,6 +35,10 @@ msgid "%v of %m"
 msgstr "%v sur %m"
 
 #: app/views/window.py
+msgid "&Help"
+msgstr "Ai&de"
+
+#: app/views/window.py
 msgid "&Settings"
 msgstr "&Paramètres"
 
@@ -206,6 +210,12 @@ msgstr "Liste aussi les objets avec une recette et les ingrédients du métier q
 msgid "Also lists the items with a recipe that have no price yet"
 msgstr "Liste aussi les objets avec recette qui n'ont pas encore de prix"
 
+#: app/views/tips_dialog.py
+msgid "Always check in the game how many sales the item had in the last 30 days: do not craft items that no longer sell."
+msgstr ""
+"Vérifiez toujours en jeu combien de ventes l’objet a eues ces 30 derniers jours : ne craftez pas d’objets qui ne se "
+"vendent plus."
+
 #: app/views/error_reports.py
 msgid "An unexpected error happened."
 msgstr "Une erreur inattendue s'est produite."
@@ -265,7 +275,7 @@ msgstr ""
 "Cliquez sur la fenêtre de Dofus pour commencer (attente jusqu'à {seconds} s). {how_to_stop}, ou retirer le focus du "
 "jeu."
 
-#: app/views/price_dialogs.py
+#: app/views/price_dialogs.py app/views/tips_dialog.py
 msgid "Close"
 msgstr "Fermer"
 
@@ -284,6 +294,10 @@ msgstr "Dofus Profits est déjà ouvert."
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr "Modifier les prix…"
+
+#: app/views/tips_dialog.py
+msgid "Enjoy a cup of coffee while you wait for your results."
+msgstr "Savourez un café en attendant vos résultats."
 
 #: app/views/price_dialogs.py
 msgid "Enter (or moving to another field) saves the price. Empty keeps the current price."
@@ -362,6 +376,14 @@ msgstr "Taille de la police : {size} %."
 #: app/views/settings_dialog.py
 msgid "Freshness thresholds"
 msgstr "Seuils de fraîcheur"
+
+#: app/views/tips_dialog.py
+msgid ""
+"Freshness thresholds set too high (Settings > Freshness thresholds…) make the profits unreliable: they are computed "
+"from prices that are too old."
+msgstr ""
+"Des seuils de fraîcheur trop élevés (Paramètres > Seuils de fraîcheur…) rendent les bénéfices peu fiables : ils sont "
+"calculés avec des prix trop anciens."
 
 #: app/views/window.py
 msgid "Freshness thresholds…"
@@ -636,6 +658,10 @@ msgstr "Prix de {0}"
 #, python-brace-format
 msgid "Prices of {0} resources"
 msgstr "Prix de {0} ressources"
+
+#: app/views/tips_dialog.py
+msgid "Prioritize items with an ROI of at least 100%."
+msgstr "Privilégiez les objets dont le ROI atteint au moins 100 %."
 
 #: app/views/market_tab.py
 msgid "Profession"
@@ -1082,6 +1108,14 @@ msgstr "Ce Python ne peut pas ouvrir la fenêtre (PySide6 manque) : {python}. Ac
 msgid "This is a test: the program's notifications arrive like this one."
 msgstr "Ceci est un test : les notifications du programme arrivent comme celle-ci."
 
+#: app/views/tips_dialog.py
+msgid "Tips"
+msgstr "Astuces"
+
+#: app/views/window.py
+msgid "Tips…"
+msgstr "Astuces…"
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key"
@@ -1223,6 +1257,16 @@ msgstr ""
 #, python-brace-format
 msgid "Warning: the {key} key cannot be watched on this system."
 msgstr "Attention : la touche {key} ne peut pas être surveillée sur ce système."
+
+#: app/views/tips_dialog.py
+#, python-brace-format
+msgid "When choosing items to level a smithmagic profession, sort by {min_price_or_cost}."
+msgstr "Pour choisir les objets qui feront monter un métier de forgemagie, triez par {min_price_or_cost}."
+
+#: app/views/tips_dialog.py
+#, python-brace-format
+msgid "When leveling a manufacturing profession, sort by the lowest {cost_per_xp} or the highest {profit_per_xp}."
+msgstr "Pour monter un métier de craft, triez par le plus bas {cost_per_xp} ou le plus haut {profit_per_xp}."
 
 #: app/services/desktop_entry.py
 msgid "Work out what manufacturing earns in Dofus"

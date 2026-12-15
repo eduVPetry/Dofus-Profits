@@ -119,6 +119,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
+| `tips_dialog.py` | `TipsDialog`: Help > Tips, advice for players; the sorts it names come from `ranking.SORTS` |
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |

@@ -31,6 +31,10 @@ msgid "%v of %m"
 msgstr ""
 
 #: app/views/window.py
+msgid "&Help"
+msgstr ""
+
+#: app/views/window.py
 msgid "&Settings"
 msgstr ""
 
@@ -195,6 +199,10 @@ msgstr ""
 msgid "Also lists the items with a recipe that have no price yet"
 msgstr ""
 
+#: app/views/tips_dialog.py
+msgid "Always check in the game how many sales the item had in the last 30 days: do not craft items that no longer sell."
+msgstr ""
+
 #: app/views/error_reports.py
 msgid "An unexpected error happened."
 msgstr ""
@@ -250,7 +258,7 @@ msgstr ""
 msgid "Click the Dofus window to start (waiting up to {seconds} s). {how_to_stop}, or take the focus away from the game."
 msgstr ""
 
-#: app/views/price_dialogs.py
+#: app/views/price_dialogs.py app/views/tips_dialog.py
 msgid "Close"
 msgstr ""
 
@@ -268,6 +276,10 @@ msgstr ""
 
 #: app/views/market_tab.py
 msgid "Edit prices…"
+msgstr ""
+
+#: app/views/tips_dialog.py
+msgid "Enjoy a cup of coffee while you wait for your results."
 msgstr ""
 
 #: app/views/price_dialogs.py
@@ -342,6 +354,12 @@ msgstr ""
 
 #: app/views/settings_dialog.py
 msgid "Freshness thresholds"
+msgstr ""
+
+#: app/views/tips_dialog.py
+msgid ""
+"Freshness thresholds set too high (Settings > Freshness thresholds…) make the profits unreliable: they are computed "
+"from prices that are too old."
 msgstr ""
 
 #: app/views/window.py
@@ -607,6 +625,10 @@ msgstr ""
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "Prices of {0} resources"
+msgstr ""
+
+#: app/views/tips_dialog.py
+msgid "Prioritize items with an ROI of at least 100%."
 msgstr ""
 
 #: app/views/market_tab.py
@@ -1031,6 +1053,14 @@ msgstr ""
 msgid "This is a test: the program's notifications arrive like this one."
 msgstr ""
 
+#: app/views/tips_dialog.py
+msgid "Tips"
+msgstr ""
+
+#: app/views/window.py
+msgid "Tips…"
+msgstr ""
+
 #: app/services/automation.py
 #, python-brace-format
 msgid "To stop: the {key} key"
@@ -1164,6 +1194,16 @@ msgstr ""
 #: app/services/automation.py
 #, python-brace-format
 msgid "Warning: the {key} key cannot be watched on this system."
+msgstr ""
+
+#: app/views/tips_dialog.py
+#, python-brace-format
+msgid "When choosing items to level a smithmagic profession, sort by {min_price_or_cost}."
+msgstr ""
+
+#: app/views/tips_dialog.py
+#, python-brace-format
+msgid "When leveling a manufacturing profession, sort by the lowest {cost_per_xp} or the highest {profit_per_xp}."
 msgstr ""
 
 #: app/services/desktop_entry.py
