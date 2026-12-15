@@ -2,11 +2,11 @@
 
 The files are loaded once here, with the game's catalogue, and the questions the window asks
 of them (an item's level, its valuation, the items in a level range) are answered in one place.
-Items are known by their id; the catalogue gives each its name and level. Derived values (craft
-cost, profit, ROI) are always computed from current prices, never stored.
+Items are known by their id; the catalogue gives each its name and level. Derived values
+(manufacturing cost, profit, ROI) are always computed from current prices, never stored.
 
-An ingredient the profession can craft too (a trophy's lesser trophy, a potion's lesser potion)
-costs the cheaper of buying it and crafting it from its own recipe, and so on down: its own
+An ingredient the profession can manufacture too (a trophy's lesser trophy, a potion's lesser potion)
+costs the cheaper of buying it and manufacturing it from its own recipe, and so on down: its own
 ingredients are valued the same way. A recipe that leads back to an item already being valued
 counts that ingredient as bought, so a loop in the recipes cannot recurse forever.
 
@@ -15,7 +15,7 @@ professions"): each item is still read from and saved to its own profession's fi
 
 The window lists each kind of item in a tab of its own (``KIND_MARKETS``): a ranking given a
 ``kind`` keeps only the items of that kind. The resources' tab also lists the ingredients nobody
-crafts, with their buy prices (``Bought``): they are bought, so they have no profit to rank.
+manufactures, with their prices (``Bought``): they are bought, so they have no profit to rank.
 """
 
 from __future__ import annotations
@@ -43,19 +43,21 @@ class Row(NamedTuple):
     level: int | None
     valuation: Valuation
     set_name: str | None = None  # the set the item belongs to, found by the window's search too
+    icon: int | None = None  # the id of the item's picture in the API (``GameItems.icon``)
 
 
 class Bought(NamedTuple):
-    """An ingredient nobody crafts, as the window's resources tab shows it: bought, never ranked."""
+    """An ingredient nobody manufactures, as the window's resources tab shows it: bought, never ranked."""
 
     item: ItemId
     name: str  # as the player sees it (``GameItems.label``)
     level: int | None
-    price: int | None  # its buy price on the server
+    price: int | None  # its price on the server
+    icon: int | None = None  # the id of the item's picture in the API (``GameItems.icon``)
 
 
 # The sorts the ingredients bought follow too; under the others, they are listed from A to Z
-LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_named("level"), sort_named("item"), sort_named("sell_price")
+LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_named("level"), sort_named("item"), sort_named("price")
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ class Ranking:
     ranked: list[Row]  # best item first (app/models/ranking.py)
     incomplete: list[Row]  # lack a value the sort needs: listed apart, not ranked
     unknown_level: list[Row]  # no level filter or level-based sort can place them: listed apart
-    bought: list[Bought] = field(default_factory=list)  # ingredients nobody crafts, top to bottom as shown
+    bought: list[Bought] = field(default_factory=list)  # ingredients nobody manufactures, top to bottom as shown
 
 
 @dataclass
@@ -74,7 +76,7 @@ class Profession:
     with the catalogue that names them."""
 
     name: str
-    items: PriceBook[ItemEntry]  # sell prices of this profession's items on the server
+    items: PriceBook[ItemEntry]  # prices of this profession's items on the server
     recipes: dict[ItemId, IdRecipeEntry]
     resources: PriceBook[ResourceEntry]  # the server's resource prices, shared by every profession
     catalogue: GameItems
@@ -95,8 +97,8 @@ class Profession:
             catalogue=catalogue,
         )
 
-    def crafters(self) -> Profession:
-        """Every profession known, as one: what any of them crafts, and where its sell price is saved."""
+    def manufacturers(self) -> Profession:
+        """Every profession known, as one: what any of them manufactures, and where its price is saved."""
         return self.everyone if self.everyone is not None else self
 
     def label(self, item: ItemId) -> str:
@@ -114,8 +116,8 @@ class Profession:
         return dict(entry["recipe"]) if entry is not None else {}
 
     def ingredients(self, items: Iterable[ItemId]) -> set[ItemId]:
-        """The resources the recipes of ``items`` use, and, for an ingredient the profession crafts
-        too, those of its own recipe, and so on down: buying it is compared with crafting it. Every
+        """The resources the recipes of ``items`` use, and, for an ingredient the profession manufactures
+        too, those of its own recipe, and so on down: buying it is compared with manufacturing it. Every
         item must have a recipe."""
         found: set[ItemId] = set()
         pending = [resource for item in items for resource in self.recipes[item]["recipe"]]
@@ -157,9 +159,9 @@ class Profession:
 
     # ---- values
     def valuation(self, item: ItemId) -> Valuation:
-        """The item's craft cost, profit and ROI at current prices, or what is missing for them. A
-        craftable ingredient costs the cheaper of buying and crafting it; the valuation names those
-        counted as crafted."""
+        """The item's manufacturing cost, profit and ROI at current prices, or what is missing for them. A
+        manufacturable ingredient costs the cheaper of buying and manufacturing it; the valuation names those
+        counted as manufactured."""
         entry = self.recipes.get(item)
         recipe = entry["recipe"] if entry is not None else None
         path = frozenset({item})
@@ -169,22 +171,22 @@ class Profession:
             lambda ingredient: costs[ingredient][0],
             self.items.price(item),
             name=self.label,
-            crafted={ingredient for ingredient, (_cost, crafted) in costs.items() if crafted},
+            manufactured={ingredient for ingredient, (_cost, manufactured) in costs.items() if manufactured},
             tax_percent=self.tax_percent,
         )
 
     def _unit_cost(self, item: ItemId, path: frozenset[ItemId]) -> tuple[int | None, bool]:
-        """What one ``item`` costs as an ingredient, and whether that is its craft cost: the cheaper
-        of its price and its craft cost (buying it on a tie); either alone when the other is unknown.
-        ``path`` holds the items being valued above it, never crafted again."""
+        """What one ``item`` costs as an ingredient, and whether that is its manufacturing cost: the cheaper
+        of its price and its manufacturing cost (buying it on a tie); either alone when the other is unknown.
+        ``path`` holds the items being valued above it, never manufactured again."""
         bought = self.resources.price(item)
-        crafted = self._craft_cost(item, path)
-        if crafted is not None and (bought is None or crafted < bought):
-            return crafted, True
+        manufactured = self._manufacturing_cost(item, path)
+        if manufactured is not None and (bought is None or manufactured < bought):
+            return manufactured, True
         return bought, False
 
-    def _craft_cost(self, item: ItemId, path: frozenset[ItemId]) -> int | None:
-        """What crafting one ``item`` costs, each ingredient at its own cheapest; None when it has no
+    def _manufacturing_cost(self, item: ItemId, path: frozenset[ItemId]) -> int | None:
+        """What manufacturing one ``item`` costs, each ingredient at its own cheapest; None when it has no
         recipe here, leads back into ``path``, or an ingredient's cost is unknown."""
         entry = self.recipes.get(item)
         if entry is None or not entry["recipe"] or item in path:
@@ -192,7 +194,7 @@ class Profession:
         below = path | {item}
         total = 0
         for ingredient, quantity in entry["recipe"].items():
-            cost, _crafted = self._unit_cost(ingredient, below)
+            cost, _manufactured = self._unit_cost(ingredient, below)
             if cost is None:
                 return None
             total += quantity * cost
@@ -200,7 +202,15 @@ class Profession:
 
     def row(self, item: ItemId) -> Row:
         """The item, its name, level and valuation."""
-        return Row(item, self.label(item), self.level(item), self.valuation(item), self.catalogue.set_name(item))
+        catalogue = self.catalogue
+        return Row(
+            item,
+            self.label(item),
+            self.level(item),
+            self.valuation(item),
+            catalogue.set_name(item),
+            catalogue.icon(item),
+        )
 
     def rows(self, items: Iterable[ItemId]) -> list[Row]:
         """A row for each item, in the order given."""
@@ -214,7 +224,7 @@ class Profession:
         """Every item with a stored price record, split into rankable entries and those of unknown
         level, each alphabetically (``GameItems.order``). An unknown level cannot be placed by a level
         filter, the level sort or the XP sorts. ``every_recipe`` adds the items with a recipe and no
-        record yet (the window's "every item"): without a sell price they are incomplete. With
+        record yet (the window's "every item"): without a price they are incomplete. With
         ``kind``, only the items of that kind. An entry holds the item's name in the game, by which
         the ranking sorts; the rows show its label."""
         listed = set(self.items.ids())
@@ -267,7 +277,7 @@ class Profession:
     def bought_rows(
         self, items: Iterable[ItemId], sort: Sort, *, levels: tuple[int, int] | None = None, turned: bool = False
     ) -> list[Bought]:
-        """The ingredients ``items`` with their buy prices, top to bottom as the window shows them: by
+        """The ingredients ``items`` with their prices, top to bottom as the window shows them: by
         level from the highest, by price from the highest, or by name from A, when the ranking is
         sorted so, ``turned`` (the sort chosen again) the other way round; under any other sort, from A. An unknown level or price comes
         last either way. ``levels`` leaves out those of a known level outside the range."""
@@ -283,16 +293,22 @@ class Profession:
             # sorted() is stable, also with reverse=True: items of one price stay from A
             known = sorted(known, key=lambda item: book.price(item) or 0, reverse=not turned)
             listed = known + [item for item in listed if book.price(item) is None]
-        return [Bought(item, self.label(item), self.level(item), book.price(item)) for item in listed]
+        return [
+            Bought(item, self.label(item), self.level(item), book.price(item), catalogue.icon(item)) for item in listed
+        ]
 
     def _rows(self, entries: Iterable[Entry]) -> list[Row]:
         """A row for each ranked entry, the item shown by its label."""
-        return [Row(e.item, self.label(e.item), e.level, e.valuation, self.catalogue.set_name(e.item)) for e in entries]
+        catalogue = self.catalogue
+        return [
+            Row(e.item, self.label(e.item), e.level, e.valuation, catalogue.set_name(e.item), catalogue.icon(e.item))
+            for e in entries
+        ]
 
 
 class ItemBooks(PriceBook[ItemEntry]):
     """Several professions' item books seen as one: each item read from and saved to the book of the
-    profession that crafts it (its recipe), or, without a recipe, the one holding its record. Every
+    profession that manufactures it (its recipe), or, without a recipe, the one holding its record. Every
     item a ranking lists has one or the other; another item has no price and cannot be saved."""
 
     def __init__(self, professions: Sequence[Profession]) -> None:  # pylint: disable=super-init-not-called
@@ -307,15 +323,15 @@ class ItemBooks(PriceBook[ItemEntry]):
                 self._owner.setdefault(item, profession.items)
 
     def _book(self, item_id: ItemId) -> PriceBook[ItemEntry]:
-        """The book ``item_id`` is saved in; ValueError when no profession crafts or prices it."""
+        """The book ``item_id`` is saved in; ValueError when no profession manufactures or prices it."""
         book = self._owner.get(item_id)
         if book is None:
-            raise ValueError(f"no profession crafts or prices item {item_id}")
+            raise ValueError(f"no profession manufactures or prices item {item_id}")
         return book
 
     @property
-    def holds_buy_prices(self) -> bool:
-        """False: these are sell prices, as in each profession's book."""
+    def holds_resource_prices(self) -> bool:
+        """False: these are item prices, as in each profession's book."""
         return False
 
     def ids(self) -> list[ItemId]:

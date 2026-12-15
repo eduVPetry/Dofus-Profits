@@ -50,7 +50,7 @@ def test_load_data_reads_existing_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "content",
     [
-        '{"Espada": {"sell_price": 10',  # truncated mid-write
+        '{"Espada": {"price": 10',  # truncated mid-write
         '{"a": 1,}',  # invalid JSON
         "",  # empty file: what an interrupted write leaves behind
         "   \n",
@@ -292,7 +292,7 @@ def test_permission_error_is_not_retried_outside_windows(tmp_path: Path, monkeyp
 # ---------------------------------------------------------------- typed loaders + validation
 def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
     items = {
-        "44": {"sell_price": 1000, "time_updated": "2026-03-29T13:06:46.355855"},
+        "44": {"price": 1000, "time_updated": "2026-03-29T13:06:46.355855"},
         "45": {},  # created by the price update before its price is read
     }
     resources = {"303": {"price": 100, "time_updated": "2026-03-29T13:06:46"}, "304": {"price": 1, "id": 7}}
@@ -303,11 +303,31 @@ def test_typed_loaders_accept_existing_data_shapes(tmp_path: Path) -> None:
     assert io_utils.load_resource_prices(Path("resources.json")) == {int(k): v for k, v in resources.items()}
 
 
+def test_item_prices_saved_under_the_old_key_are_read_as_price(tmp_path: Path) -> None:
+    items = {
+        "44": {"sell_price": 1000, "time_updated": "2026-03-29T13:06:46"},
+        "45": {"sell_price": 5, "price": 7},  # both: the new name wins
+    }
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+
+    assert io_utils.load_item_prices(tmp_path / "items.json") == {
+        44: {"price": 1000, "time_updated": "2026-03-29T13:06:46"},
+        45: {"price": 7},
+    }
+
+
+def test_an_old_keys_wrong_value_is_reported_under_the_new_name(tmp_path: Path) -> None:
+    (tmp_path / "items.json").write_text(json.dumps({"44": {"sell_price": "1.000"}}), encoding="utf-8")
+
+    with pytest.raises(InvalidDataError, match=r"\[44\]\.price"):
+        io_utils.load_item_prices(tmp_path / "items.json")
+
+
 @pytest.mark.parametrize(
     "loader, payload, fragment",
     [
-        (io_utils.load_item_prices, {"44": {"sell_price": "1.000"}}, "[44].sell_price"),
-        (io_utils.load_item_prices, {"44": {"sell_price": True}}, "[44].sell_price"),
+        (io_utils.load_item_prices, {"44": {"price": "1.000"}}, "[44].price"),
+        (io_utils.load_item_prices, {"44": {"price": True}}, "[44].price"),
         (io_utils.load_item_prices, {"44": {"time_updated": "ontem"}}, "[44].time_updated"),
         (io_utils.load_resource_prices, {"303": {"time_updated": 1765108800}}, "[303].time_updated"),
         (io_utils.load_item_prices, {"44": 5}, "[44]: expected an object"),
@@ -341,8 +361,8 @@ def test_validation_reports_a_bounded_number_of_problems(tmp_path: Path) -> None
 @pytest.mark.parametrize(
     "shape, rules",
     [
-        (ItemEntry, io_utils._ITEM_RULES),
-        (ResourceEntry, io_utils._RESOURCE_RULES),
+        (ItemEntry, io_utils._PRICE_RULES),
+        (ResourceEntry, io_utils._PRICE_RULES),
         (GameItem, io_utils._GAME_ITEM_RULES),
         (IdRecipeEntry, io_utils._ID_RECIPE_RULES),
     ],

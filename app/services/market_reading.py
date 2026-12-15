@@ -11,7 +11,7 @@ one of three explicit outcomes, so a failure is never confused with a price:
 
 Resources and consumables are sold in lots of 1, 10, 100 and 1000. The price is
 the cheapest unit price across the lots, to the nearest kama; as a price to pay it is rounded
-up, so a craft never looks cheaper than it is. A unit price below 10 is accepted only
+up, so manufacturing never looks cheaper than it is. A unit price below 10 is accepted only
 when another lot's unit price is also below 10: OCR sometimes loses digits, and one
 reading alone cannot tell a real 7 from a misread 7.000. Above that, the cheapest lot is
 refused when it is far below the next one, or when a lot size was read twice. Equipment is
@@ -101,7 +101,7 @@ class Reading:
 
     outcome: Outcome
     price: int | None = None  # set only for Outcome.PRICE
-    buy_price: int | None = None  # the price rounded up, where that differs from ``price``
+    rounded_up: int | None = None  # the price rounded up, where that differs from ``price``
     note: str | None = None  # why nothing was read, for the user (e.g. which item opened)
 
     def __post_init__(self) -> None:
@@ -110,7 +110,7 @@ class Reading:
 
     def for_buying(self) -> Reading:
         """This reading as a price to pay: a fraction of a kama is rounded up."""
-        return self if self.buy_price is None else replace(self, price=self.buy_price, buy_price=None)
+        return self if self.rounded_up is None else replace(self, price=self.rounded_up, rounded_up=None)
 
 
 NOT_FOUND = Reading(Outcome.NOT_FOUND)
@@ -141,7 +141,7 @@ def lots_reading(lots: Sequence[Lot]) -> Reading:
         return SUSPICIOUS
     # A unit price under 1 kama (a large lot sold very cheaply) still costs something
     nearest, up = max(1, round(cheapest)), math.ceil(cheapest)
-    return Reading(Outcome.PRICE, nearest, buy_price=up if up != nearest else None)
+    return Reading(Outcome.PRICE, nearest, rounded_up=up if up != nearest else None)
 
 
 def checked_against_saved(reading: Reading, saved: int | None) -> Reading:

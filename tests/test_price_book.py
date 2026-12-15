@@ -79,6 +79,20 @@ def test_freshness_requires_a_known_recent_price(tmp_path: Path) -> None:
     assert [book.is_fresh(item, 2) for item in (1, 2, 3, 4)] == [True, False, False, False]  # 4: no record
 
 
+def test_a_file_from_before_the_rename_is_read_and_saved_under_the_new_key(tmp_path: Path) -> None:
+    path = tmp_path / "smith.json"
+    _write(path, {"44": {"sell_price": 10, "time_updated": NOW.isoformat()}, "45": {"sell_price": 20}})
+    book = PriceBook.items(path)
+
+    assert book.saved_price(ESPADA) == 10
+    book.set_price(ESPADA + 1, 30)
+
+    assert json.loads(path.read_text(encoding="utf-8")) == {
+        "44": {"price": 10, "time_updated": NOW.isoformat()},
+        "45": {"price": 30, "time_updated": NOW.isoformat()},
+    }
+
+
 def test_ensure_records_creates_an_empty_entry_once(tmp_path: Path) -> None:
     path = tmp_path / "smith.json"
     book = PriceBook.items(path)
@@ -87,7 +101,7 @@ def test_ensure_records_creates_an_empty_entry_once(tmp_path: Path) -> None:
     book.set_price(ESPADA, 10)
     book.ensure_records([ESPADA])
 
-    assert json.loads(path.read_text(encoding="utf-8")) == {"44": {"sell_price": 10, "time_updated": NOW.isoformat()}}
+    assert json.loads(path.read_text(encoding="utf-8")) == {"44": {"price": 10, "time_updated": NOW.isoformat()}}
     assert book.ids() == [ESPADA]
 
 
@@ -147,7 +161,7 @@ def test_a_failed_write_leaves_memory_as_the_file(tmp_path: Path, monkeypatch: p
 
 def test_a_record_already_on_disk_is_not_written_again(tmp_path: Path) -> None:
     path = tmp_path / "smith.json"
-    _write(path, {"44": {"sell_price": 10}})
+    _write(path, {"44": {"price": 10}})
     book = PriceBook.items(path)
     before = path.stat().st_mtime_ns, path.read_bytes()
 

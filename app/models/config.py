@@ -139,7 +139,7 @@ class TabChoices:
 # The sale tax the player may set, in percent; the game's is SALE_TAX_PERCENT
 SALE_TAX_MIN, SALE_TAX_MAX = 0, 100
 
-# The level window of the XP sorts the player may set; past XP_MAX_GAP levels below, a craft gives no XP
+# The level window of the XP sorts the player may set; past XP_MAX_GAP levels below, manufacturing gives no XP
 XP_WINDOW_MIN, XP_WINDOW_MAX = 0, XP_MAX_GAP
 
 # Prices are typed unless the player turns on reading them from the game: automating the game
@@ -177,7 +177,7 @@ class Config:
     theme: str = THEME_DEFAULT  # light, dark or as the system is (state.yaml): one of THEMES
     font_size: int = FONT_SIZE_DEFAULT  # the text's size, in percent (state.yaml)
     sale_tax_percent: int = SALE_TAX_PERCENT  # the market's tax on a sale (state.yaml)
-    xp_level_window: int = XP_LEVEL_WINDOW  # how far below their level the player crafts for XP (state.yaml)
+    xp_level_window: int = XP_LEVEL_WINDOW  # how far below their level the player manufactures for XP (state.yaml)
 
     @property
     def notifications(self) -> NotificationSettings | None:
@@ -419,6 +419,12 @@ def _window_geometry(state: dict[str, Any], problems: list[str]) -> str:
     return ""
 
 
+# The sorts renamed since state.yaml first saved them: old id -> new. A tab saved before keeps its
+# sort, and state.yaml takes the new id the next time it is written. (The Price column's sort,
+# once sell_price, is not in the Sort by box and so never saved.)
+_RENAMED_SORTS = {"craft_cost": "manufacturing_cost", "min_sell_or_cost": "min_price_or_cost"}
+
+
 def _tab_choices(value: object) -> TabChoices | None:
     """One tab's entry of state.yaml, or None when a value in it is wrong."""
     if not isinstance(value, dict):
@@ -426,6 +432,8 @@ def _tab_choices(value: object) -> TabChoices | None:
     default = TabChoices()
     profession = value.get("profession")
     sort = value.get("sort", default.sort)
+    if isinstance(sort, str):
+        sort = _RENAMED_SORTS.get(sort, sort)
     turned = value.get("turned", default.turned)
     levels = [value.get(key, getattr(default, key)) for key in ("first_level", "last_level", "user_level")]
     if not (profession is None or isinstance(profession, str)) or not isinstance(turned, bool):

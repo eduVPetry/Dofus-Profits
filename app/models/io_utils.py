@@ -204,6 +204,9 @@ def _is_timestamp(value: object) -> bool:
     return True
 
 
+# The item price files' fields renamed since they were first written: old name -> new
+_RENAMED_ITEM_FIELDS = {"sell_price": "price"}
+
 # Field -> (the check of its value, what is expected, in the user's words). One rule per field
 # of the record's TypedDict in dofus_types; tests/test_io_utils.py keeps them alike.
 Rules = dict[str, tuple[Callable[[object], bool], str]]
@@ -238,13 +241,7 @@ def _raise_if_problems(path: Path, problems: list[str]) -> None:
         raise InvalidDataError(path, _("content with an unexpected structure: {detail}").format(detail=detail))
 
 
-_ITEM_RULES: Rules = {
-    "sell_price": (_is_int, N_("whole number")),
-    "time_updated": (_is_timestamp, N_("ISO 8601 date")),
-    "suspicious_reading": (_is_timestamp, N_("ISO 8601 date")),
-}
-
-_RESOURCE_RULES: Rules = {
+_PRICE_RULES: Rules = {
     "price": (_is_int, N_("whole number")),
     "time_updated": (_is_timestamp, N_("ISO 8601 date")),
     "suspicious_reading": (_is_timestamp, N_("ISO 8601 date")),
@@ -269,6 +266,7 @@ _GAME_ITEM_RULES: Rules = {
     "level": (_is_int, N_("whole number")),
     "type": (lambda v: isinstance(v, str), N_("text")),
     "set": (lambda v: isinstance(v, str), N_("text")),
+    "icon": (_is_int, N_("whole number")),
 }
 
 _ID_RECIPE_RULES: Rules = {
@@ -276,11 +274,21 @@ _ID_RECIPE_RULES: Rules = {
 }
 
 
-def _load_by_id(path: Path, rules: Rules, required: frozenset[str]) -> dict[ItemId, Any]:
-    """A file of records keyed by item id, every key and record checked; a wrong file raises naming it."""
+def _load_by_id(
+    path: Path, rules: Rules, required: frozenset[str], renamed: Mapping[str, str] | None = None
+) -> dict[ItemId, Any]:
+    """A file of records keyed by item id, every key and record checked; a wrong file raises naming it.
+    ``renamed`` maps a field's old name to its new one: a record written before the rename has the
+    field renamed before it is checked (where it has both, the new one is kept), and the file takes
+    the new name the next time it is saved."""
     data = load_data(path)
     problems: list[str] = []
     for key, entry in data.items():
+        if renamed and isinstance(entry, dict):
+            for old, new in renamed.items():
+                if old in entry:
+                    value = entry.pop(old)
+                    entry.setdefault(new, value)
         if not _is_id(key):
             problems.append(_("[{key}]: expected an item's numeric id").format(key=key))
         _check_fields(key, entry, rules, problems, required=required)
@@ -303,9 +311,9 @@ def load_game_recipes(path: Path) -> dict[ItemId, IdRecipeEntry]:
 
 def load_item_prices(path: Path) -> dict[ItemId, ItemEntry]:
     """A profession's item prices by item id, every record checked."""
-    return _load_by_id(path, _ITEM_RULES, frozenset())
+    return _load_by_id(path, _PRICE_RULES, frozenset(), _RENAMED_ITEM_FIELDS)
 
 
 def load_resource_prices(path: Path) -> dict[ItemId, ResourceEntry]:
     """A server's resource prices by item id, every record checked."""
-    return _load_by_id(path, _RESOURCE_RULES, frozenset())
+    return _load_by_id(path, _PRICE_RULES, frozenset())

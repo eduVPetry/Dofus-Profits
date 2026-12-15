@@ -63,6 +63,16 @@ def _tests_language() -> Iterator[None]:
     i18n.set_language(TESTS_LANGUAGE)
 
 
+@pytest.fixture(autouse=True)
+def _fresh_icon_loader() -> Iterator[None]:
+    """Every test starts without the items' pictures' loader, which reads the pictures of the data
+    folder of the test that made it. Only reset when a test loaded it: Qt stays out of the others."""
+    yield
+    module = sys.modules.get("app.views.item_icons")
+    if module is not None:
+        module.reset_icon_loader()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _real_data_untouched() -> Iterator[None]:
     """Fail the run if any test created, modified or deleted real runtime data."""

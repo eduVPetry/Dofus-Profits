@@ -8,14 +8,14 @@ changes, best item first. All professions ranks every profession's items togethe
 off then, as they need the player's level in one profession. Items the chosen
 sort cannot rank (they lack a value it needs) and items of unknown level are listed in their own
 groups. The results come from ``Profession.ranking``.
-The Resources tab also lists the ingredients nobody crafts, with their buy prices, unless Show only
-craftable is ticked: the profession's ingredients, or with All professions every resource.
+The Resources tab also lists the ingredients nobody manufactures, with their prices, unless Show only
+manufacturable is ticked: the profession's ingredients, or with All professions every resource.
 
 The window remembers its size and place, and each tab's profession, sort and level range, for the
 next run (state.yaml), with no setting to change.
 
-Prices can be typed here: an item's sell price and its ingredients' prices (``PriceDialog``), or
-the buy prices of the ingredients selected (``ResourcePriceDialog``), each saved as soon as it is
+Prices can be typed here: an item's price and its ingredients' prices (``PriceDialog``), or
+the prices of the ingredients selected (``ResourcePriceDialog``), each saved as soon as it is
 confirmed. Each tab can also list what has no price yet: every item with a
 recipe and, in the Resources tab, every ingredient of the profession's recipes.
 
@@ -24,8 +24,8 @@ tab (``app/controllers/window_update.py``), with the ingredients the Resources t
 Update selected on what is selected: the items, then their ingredients, market by market, read
 from the game in a background thread or typed, as the switch Read prices from the game
 automatically says. Recent prices read from the game are kept; typed prices are always asked, so
-with reading off every price can be typed again (or one at a time with Edit prices). An ingredient nobody crafts
-has only its buy price read. Prices to type come as one form per list (``PriceListDialog``).
+with reading off every price can be typed again (or one at a time with Edit prices). An ingredient nobody manufactures
+has only its price read. Prices to type come as one form per list (``PriceListDialog``).
 While an update runs, the rest of the window is locked, so only the update writes the price files.
 
 The menu bar's View chooses how the window looks: light (Ivory), dark (Ebony) or as the system
@@ -206,7 +206,7 @@ class RankingWindow(QMainWindow):
         self._load = load
         self._loaded: dict[str, Profession] = {}  # each profession read without error, on the server chosen
         self._every: AllProfessions | None = None  # all of them together
-        self._crafted: set[ItemId] = set()  # what some profession crafts: never listed as bought
+        self._manufactured: set[ItemId] = set()  # what some profession manufactures: never listed as bought
         self._load_error: str | None = None  # why a file could not be read, at the last reading
         self._prompts = prompts or Prompts(
             confirm_update=self.confirm_update,
@@ -467,7 +467,7 @@ class RankingWindow(QMainWindow):
                 self._use_player_settings()
                 for data in self._loaded.values():
                     data.everyone = self._every
-        self._crafted = {item for data in self._loaded.values() for item in data.recipes}
+        self._manufactured = {item for data in self._loaded.values() for item in data.recipes}
         self._offer_professions()
         self.show_prices()
         if self._load_error:  # said last: the tables' counts do not hide it
@@ -832,7 +832,7 @@ class RankingWindow(QMainWindow):
             self.show_ranking(page)
 
     def _bought(self, page: MarketTab, data: Profession) -> set[ItemId]:
-        """The ingredients nobody crafts that ``page`` lists, ``data`` being its profession's: those
+        """The ingredients nobody manufactures that ``page`` lists, ``data`` being its profession's: those
         of the profession's recipes with a price (with Every item ticked, without one too); with All
         professions, every resource with a price, and every ingredient of the recipes with Every item
         ticked."""
@@ -842,7 +842,7 @@ class RankingWindow(QMainWindow):
             listed = priced | used if page.every_item.isChecked() else priced
         else:
             listed = used if page.every_item.isChecked() else used & priced
-        return listed - self._crafted
+        return listed - self._manufactured
 
     def show_ranking(self, page: MarketTab) -> None:
         """Rank the items of ``page``'s kind with the choices made in it, and show them."""
@@ -903,7 +903,7 @@ class RankingWindow(QMainWindow):
             page.update_selected.setEnabled(idle and selected)
 
     def open_price_dialog(self, page: MarketTab) -> None:
-        """Type the selected item's prices, or the buy prices of the ingredients bought selected; the
+        """Type the selected item's prices, or the prices of the ingredients bought selected; the
         tables are shown again when any was saved."""
         data, table = page.data, page.table
         if data is None or self.running is not None:
@@ -954,8 +954,8 @@ class RankingWindow(QMainWindow):
         """The tooltip of Update prices says what it updates in the tab shown."""
         if self.tab.buying:
             tip = _(
-                "Updates the prices of the profession's items at the chosen levels and of their ingredients, "
-                "and the buy prices of the ingredients listed; recent ones are kept"
+                "Updates the prices of the profession's items at the chosen levels, of their ingredients and of "
+                "the ingredients listed; recent ones are kept"
             )
         else:
             tip = _("Updates the prices of the profession's items at the chosen levels, and of their ingredients")
@@ -981,7 +981,7 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(text)
             return
         if not items:
-            question = _("Update the buy prices of {0} listed resource(s)?").format(len(bought))
+            question = _("Update the prices of {0} listed resource(s)?").format(len(bought))
         elif every:
             question = _(
                 "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
@@ -992,9 +992,9 @@ class RankingWindow(QMainWindow):
                 len(items), profession, *levels
             )
         if items and bought:
-            question += "\n\n" + _("The buy prices of {0} listed ingredient(s) nobody crafts are updated too.").format(
-                len(bought)
-            )
+            question += "\n\n" + _(
+                "The prices of {0} listed ingredient(s) nobody manufactures are updated too."
+            ).format(len(bought))
         question += "\n\n" + self._how_prices_come()
         if unknown and items:
             if every:
@@ -1023,12 +1023,12 @@ class RankingWindow(QMainWindow):
         )
 
     def _update_bought(self, data: Profession, items: list[ItemId], io: UpdateIO) -> None:
-        """The buy prices of ingredients nobody crafts, read in their markets; recent ones are kept."""
+        """The prices of ingredients nobody manufactures, read in their markets; recent ones are kept."""
         hours = self._config.thresholds.resource_update_hours
         update_resources(data.resources, items, catalogue=data.catalogue, io=io, max_age_hours=hours)
 
     def _selected(self, page: MarketTab) -> tuple[list[ItemId], list[ItemId]]:
-        """The items selected in ``page`` that are crafted, and the ingredients bought selected."""
+        """The items selected in ``page`` that are manufactured, and the ingredients bought selected."""
         table = page.table
         selected = table.selected_items()
         return [item for item in selected if item not in table.bought], [
@@ -1036,8 +1036,8 @@ class RankingWindow(QMainWindow):
         ]
 
     def start_selected_update(self, page: MarketTab) -> None:
-        """The price update on what is selected (an item chosen by name): the items' sell
-        prices, then their ingredients' buy prices, with those of the ingredients bought selected;
+        """The price update on what is selected (an item chosen by name): the items'
+        prices, then their ingredients' prices, with those of the ingredients bought selected;
         recent prices are kept."""
         items, bought = self._selected(page)
         data = page.data
@@ -1046,11 +1046,9 @@ class RankingWindow(QMainWindow):
         if items:
             question = _("Update the prices of {0} selected item(s) and of their ingredients?").format(len(items))
             if bought:
-                question += "\n\n" + _("The buy prices of {0} selected ingredient(s) are updated too.").format(
-                    len(bought)
-                )
+                question += "\n\n" + _("The prices of {0} selected ingredient(s) are updated too.").format(len(bought))
         else:
-            question = _("Update the buy prices of {0} selected resource(s)?").format(len(bought))
+            question = _("Update the prices of {0} selected resource(s)?").format(len(bought))
         question += "\n\n" + self._how_prices_come()
         if not self._prompts.confirm_update(question) or not self._keep_listed(data, items):
             return

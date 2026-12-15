@@ -1,7 +1,7 @@
 """The dialogs for typing prices in the window.
 
-``PriceDialog`` types one item's sell price and its ingredients' prices, and ``ResourcePriceDialog``
-the buy prices of the resources selected, each saved as soon as it is confirmed. ``PriceListDialog``
+``PriceDialog`` types one item's price and its ingredients' prices, and ``ResourcePriceDialog``
+the prices of the resources selected, each saved as soon as it is confirmed. ``PriceListDialog``
 types a list of prices an update asks for, in one form; the update saves the answers. All put the
 name whose turn it is on the clipboard, for the market search, and say so. All show each item as
 the player sees it, in brackets: with its level when another item has the same
@@ -313,24 +313,24 @@ class _PriceForm(QDialog):
 
 
 class PriceDialog(_PriceForm):
-    """Type an item's sell price and its ingredients' prices (a tab's Edit prices, on an item). The
-    sell price of an item some recipe uses is its buy price too, and the price of an ingredient some
-    profession crafts is its sell price too."""
+    """Type an item's price and its ingredients' prices (a tab's Edit prices, on an item). The
+    price of an item some recipe uses is its resource price too, and the price of an ingredient some
+    profession manufactures is its item price too."""
 
     def __init__(self, data: Profession, item: ItemId, *, game_language: str, parent: QWidget | None = None) -> None:
         super().__init__(data, game_language, parent)
         shown = bracketed(data.label(item))
         self.setWindowTitle(_("Prices of {0}").format(shown))
-        self._add(data.items, item, _("Sell price of {0}").format(shown))
+        self._add(data.items, item, _("Price of {0}").format(shown))
         recipe = data.recipe(item)
         if recipe:
-            self._section(_("Ingredients (buy price per unit)"))
+            self._section(_("Ingredients (price per unit)"))
         for resource, quantity in recipe.items():
             self._add(data.resources, resource, f"{bracketed(data.label(resource))} ×{quantity}")
 
 
 class ResourcePriceDialog(_PriceForm):
-    """Type the buy prices of the resources selected (the Resources tab's Edit prices), as the
+    """Type the prices of the resources selected (the Resources tab's Edit prices), as the
     item's dialog types its ingredients' prices."""
 
     def __init__(
@@ -338,10 +338,10 @@ class ResourcePriceDialog(_PriceForm):
     ) -> None:
         super().__init__(data, game_language, parent)
         if len(resources) == 1:
-            self.setWindowTitle(_("Buy price of {0}").format(bracketed(data.label(resources[0]))))
+            self.setWindowTitle(_("Price of {0}").format(bracketed(data.label(resources[0]))))
         else:
-            self.setWindowTitle(_("Buy prices of {0} resources").format(len(resources)))
-        self._section(_("Buy price per unit"))
+            self.setWindowTitle(_("Prices of {0} resources").format(len(resources)))
+        self._section(_("Price per unit"))
         for resource in resources:
             self._add(data.resources, resource, bracketed(data.label(resource)))
 

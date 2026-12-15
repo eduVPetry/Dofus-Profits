@@ -32,28 +32,28 @@ def _shown(events: list[Event]) -> tuple[list[str], list[tuple[int, int, str]]]:
 def test_each_name_is_one_line_and_moves_the_bar() -> None:
     lines, progress = _shown(
         [
-            ItemStarted(1, 4, "Sell price", "Espada"),
-            PriceRead(ItemStarted(1, 4, "Sell price", "Espada"), 1500),
-            ItemStarted(2, 4, "Sell price", "Arco"),
-            PriceKept(ItemStarted(2, 4, "Sell price", "Arco"), None),
-            ItemStarted(3, 4, "Sell price", "Machado"),
-            ReadingSuspicious(ItemStarted(3, 4, "Sell price", "Machado")),
-            ItemStarted(4, 4, "Sell price", "Escudo"),
-            PriceNotFound(ItemStarted(4, 4, "Sell price", "Escudo"), "no offer in any lot"),
+            ItemStarted(1, 4, "Price", "Espada"),
+            PriceRead(ItemStarted(1, 4, "Price", "Espada"), 1500),
+            ItemStarted(2, 4, "Price", "Arco"),
+            PriceKept(ItemStarted(2, 4, "Price", "Arco"), None),
+            ItemStarted(3, 4, "Price", "Machado"),
+            ReadingSuspicious(ItemStarted(3, 4, "Price", "Machado")),
+            ItemStarted(4, 4, "Price", "Escudo"),
+            PriceNotFound(ItemStarted(4, 4, "Price", "Escudo"), "no offer in any lot"),
         ]
     )
 
     assert lines == [
-        "[1/4] Sell price of [Espada]: 1,500\u00a0₭",
-        "[2/4] Sell price of [Arco]: unknown",
-        "[3/4] Sell price of [Machado]: suspicious reading (the price is too low or inconsistent to trust)",
-        "[4/4] Sell price of [Escudo]: not found (no offer in any lot)",
+        "[1/4] Price of [Espada]: 1,500\u00a0₭",
+        "[2/4] Price of [Arco]: unknown",
+        "[3/4] Price of [Machado]: suspicious reading (the price is too low or inconsistent to trust)",
+        "[4/4] Price of [Escudo]: not found (no offer in any lot)",
     ]
     assert progress == [
-        (1, 4, "Sell price of [Espada]"),  # as the log names it
-        (2, 4, "Sell price of [Arco]"),
-        (3, 4, "Sell price of [Machado]"),
-        (4, 4, "Sell price of [Escudo]"),
+        (1, 4, "Price of [Espada]"),  # as the log names it
+        (2, 4, "Price of [Arco]"),
+        (3, 4, "Price of [Machado]"),
+        (4, 4, "Price of [Escudo]"),
     ]
 
 
@@ -69,7 +69,7 @@ def test_notices_are_lines_of_their_own() -> None:
 
 def test_every_line_of_the_log_is_translated(monkeypatch: pytest.MonkeyPatch) -> None:
     pseudo_language(monkeypatch)  # every translated text marked: what is left was never translated
-    label, note = i18n._("Sell price"), i18n._("nenhuma oferta")  # as the update and the reader give them
+    label, note = i18n._("Price"), i18n._("nenhuma oferta")  # as the update and the reader give them
 
     lines, progress = _shown(
         [

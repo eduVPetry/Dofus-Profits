@@ -122,7 +122,7 @@ def test_lots_reading(lots: list[Lot], expected: Reading) -> None:
 
 
 @pytest.mark.parametrize(
-    ("lots", "sell", "buy"),
+    ("lots", "nearest", "rounded_up"),
     [
         (_lots((10, 14), (100, 140)), 1, 2),  # 1.4 per unit
         (_lots((10, 16), (100, 160)), 2, 2),  # 1.6
@@ -131,9 +131,9 @@ def test_lots_reading(lots: list[Lot], expected: Reading) -> None:
         (_lots((100, 40), (1000, 300)), 1, 1),  # under 1 kama
     ],
 )
-def test_a_price_to_pay_is_rounded_up(lots: list[Lot], sell: int, buy: int) -> None:
+def test_a_price_to_pay_is_rounded_up(lots: list[Lot], nearest: int, rounded_up: int) -> None:
     reading = lots_reading(lots)
-    assert (reading.price, reading.for_buying().price) == (sell, buy)
+    assert (reading.price, reading.for_buying().price) == (nearest, rounded_up)
 
 
 @pytest.mark.parametrize(

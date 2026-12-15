@@ -290,10 +290,10 @@ class SettingsDialog(QDialog):
         # TRANSLATORS: what follows the number in the sale tax's box; French puts a space before it
         self.tax_box.setSuffix(_("%"))
         self.tax_box.setValue(percent)
-        form.addRow(_("Tax on the sell price"), self.tax_box)
+        form.addRow(_("Sale tax"), self.tax_box)
         note = QLabel(
             _(
-                "Taken off the sell price, rounded up to a whole kama, when profit and ROI are worked out. "
+                "Taken off the price, rounded up to a whole kama, when profit and ROI are worked out. "
                 "The game's tax is {percent}%."
             ).format(percent=SALE_TAX_PERCENT)
         )

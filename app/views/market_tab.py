@@ -3,8 +3,8 @@
 The Equipment, Consumables and Resources tabs each choose their own profession, sort and level
 range, and keep their own search and selection. A tab's profession box offers only the professions
 that list items of its kind (``offer_professions``), with All professions when it lists several.
-The Resources tab also lists the ingredients nobody crafts, with their buy prices, unless Show only
-craftable is ticked.
+The Resources tab also lists the ingredients nobody manufactures, with their prices, unless Show only
+manufacturable is ticked.
 
 The window loads the data and runs the updates; the tab holds the choices and says, through
 ``changed``, when the ranking must be shown again. ``choices`` and ``restore`` give and take what
@@ -93,8 +93,8 @@ class MarketTab(QWidget):
         # Every item, priced or not, unless the player hides them
         self.every_item = QCheckBox()
         self.every_item.setChecked(True)
-        self.only_craftable = QCheckBox()  # the Resources tab only: hides the ingredients bought
-        self.only_craftable.setVisible(self.buying)
+        self.only_manufacturable = QCheckBox()  # the Resources tab only: hides the ingredients bought
+        self.only_manufacturable.setVisible(self.buying)
         self.edit_prices = QPushButton()
         self.edit_prices.setEnabled(False)
         self.update_selected = QPushButton()
@@ -130,7 +130,7 @@ class MarketTab(QWidget):
         choosing = QHBoxLayout()
         choosing.addWidget(self.item_search)
         choosing.addWidget(self.every_item)
-        choosing.addWidget(self.only_craftable)
+        choosing.addWidget(self.only_manufacturable)
         choosing.addStretch()
         choosing.addWidget(self.edit_prices)
         choosing.addWidget(self.update_selected)
@@ -148,7 +148,7 @@ class MarketTab(QWidget):
         for box in (self.first_level, self.last_level, self.user_level):
             box.valueChanged.connect(self.changed)
         self.every_item.toggled.connect(self.changed)
-        self.only_craftable.toggled.connect(self.changed)
+        self.only_manufacturable.toggled.connect(self.changed)
 
     def retranslate(self) -> None:
         """Every text of the tab in the interface's language."""
@@ -165,14 +165,14 @@ class MarketTab(QWidget):
         self.edit_prices.setText(_("Edit prices…"))
         self.item_search.setPlaceholderText(_("Search item or set"))
         self.every_item.setText(_("Every item of the profession"))
-        self.only_craftable.setText(_("Show only craftable"))
-        self.only_craftable.setToolTip(_("Hides the ingredients nobody crafts, which are bought"))
+        self.only_manufacturable.setText(_("Show only manufacturable"))
+        self.only_manufacturable.setToolTip(_("Hides the ingredients nobody manufactures, which are bought"))
         self.update_selected.setText(_("Update selected"))
         if self.buying:
             self.edit_prices.setToolTip(
                 _(
-                    "The item's sell price and its ingredients' prices, or the buy price of the selected "
-                    "ingredients (or double-click the row)"
+                    "The item's price and its ingredients' prices, or the price of the selected ingredients "
+                    "(or double-click the row)"
                 )
             )
             self.every_item.setToolTip(
@@ -180,19 +180,15 @@ class MarketTab(QWidget):
             )
             self.update_selected.setToolTip(
                 _(
-                    "Updates the sell price of the selected items and the prices of their ingredients, and the "
-                    "buy price of the selected ingredients; recent ones are kept"
+                    "Updates the prices of the selected items, of their ingredients and of the selected "
+                    "ingredients; recent ones are kept"
                 )
             )
         else:
-            self.edit_prices.setToolTip(
-                _("The item's sell price and its ingredients' prices (or double-click the item)")
-            )
+            self.edit_prices.setToolTip(_("The item's price and its ingredients' prices (or double-click the item)"))
             self.every_item.setToolTip(_("Also lists the items with a recipe that have no price yet"))
             self.update_selected.setToolTip(
-                _(
-                    "Updates the sell price of the selected items and the prices of their ingredients; recent ones are kept"
-                )
+                _("Updates the prices of the selected items and of their ingredients; recent ones are kept")
             )
         self.table.retranslate()
         self.show_sort_arrow()  # the box's entries, one of them maybe marked as turned around
@@ -206,7 +202,7 @@ class MarketTab(QWidget):
             self.last_level,
             self.user_level,
             self.every_item,
-            self.only_craftable,
+            self.only_manufacturable,
         )
 
     # ---- the professions
@@ -380,8 +376,8 @@ class MarketTab(QWidget):
         return self.chosen_levels()
 
     def lists_bought(self) -> bool:
-        """True when the tab lists the ingredients bought: the Resources tab, unless Show only craftable is ticked."""
-        return self.buying and not self.only_craftable.isChecked()
+        """True when the tab lists the ingredients bought: the Resources tab, unless Show only manufacturable is ticked."""
+        return self.buying and not self.only_manufacturable.isChecked()
 
 
 def _in_order(professions: Sequence[str]) -> list[str]:

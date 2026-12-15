@@ -1,4 +1,4 @@
-"""Which item types each profession crafts (domain knowledge). The recipes downloaded from the
+"""Which item types each profession manufactures (domain knowledge). The recipes downloaded from the
 API are sorted by it (``app/services/game_api.py``), and ``config.yaml``'s professions are checked
 against it, so the list of professions is kept in one place.
 

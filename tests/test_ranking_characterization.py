@@ -13,7 +13,7 @@ from app.models.game_items import GameItems
 from app.models.profession import Profession
 from app.models.ranking import sort_named
 
-# name: (level, sell price, craft cost). All ingredients are Ferro at 1 kama.
+# name: (level, price, manufacturing cost). All ingredients are Ferro at 1 kama.
 ITEMS = {
     "A": (10, 1000, 400),  # profit  600, ROI 150 %
     "B": (20, 350, 450),  # profit -107, ROI -24 %
@@ -28,7 +28,7 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     app = App(monkeypatch)
     app.write_recipes("smith", {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()})
     app.write_resources({"Ferro": {"price": 1, "time_updated": ts(1)}})
-    app.write_items("smith", {n: {"sell_price": sell, "time_updated": ts(1)} for n, (_, sell, _) in ITEMS.items()})
+    app.write_items("smith", {n: {"price": price, "time_updated": ts(1)} for n, (_, price, _) in ITEMS.items()})
     return app
 
 
@@ -47,8 +47,8 @@ FULL = (1, 200)
         ("profit", FULL, None, ["D", "A", "B", "C"]),  # the highest first
         ("level", FULL, None, ["C", "D", "B", "A"]),  # the highest first
         ("roi", FULL, None, ["A", "D", "B", "C"]),  # the highest first
-        ("craft_cost", FULL, None, ["A", "B", "C", "D"]),  # the cheapest first
-        ("min_sell_or_cost", FULL, None, ["C", "B", "A", "D"]),  # the lowest first
+        ("manufacturing_cost", FULL, None, ["A", "B", "C", "D"]),  # the cheapest first
+        ("min_price_or_cost", FULL, None, ["C", "B", "A", "D"]),  # the lowest first
         # XP sorts take the user's profession level (30) instead of a level range.
         ("cost_per_xp", None, 30, ["C", "B", "D", "A"]),  # the cheapest XP first
         # C loses more than B, but less for each XP it gives: profit / XP ranks it above B.

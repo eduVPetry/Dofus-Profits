@@ -22,7 +22,7 @@ from .texts import SUSPICIOUS_TEXT, format_price, item_line
 
 
 class UpdateLog:
-    """Each name on one line of the log: ``[3/12] Sell price of [Sword]: 1,500``.
+    """Each name on one line of the log: ``[3/12] Price of [Sword]: 1,500``.
     Runs in the window's thread."""
 
     def __init__(self, say: Callable[[str], None], progress: Callable[[int, int, str], None]) -> None:

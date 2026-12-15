@@ -11,9 +11,10 @@ loaded earlier. A file that became unreadable meanwhile raises ``DataFileError``
 in memory follows the file only after a successful write: a failed write leaves
 both as they were. Two writes in the same instant can still lose one of them.
 
-Records are keyed by the item's id (written as text, in id order), with ``sell_price``
-(items) or ``price`` (resources) and ``time_updated``. An id, unlike a name, is never
-shared by two items and stays the same in every language of the game. Craft cost, profit
+Records are keyed by the item's id (written as text, in id order), with ``price`` and
+``time_updated``; an item file written before ``sell_price`` was renamed ``price`` is read as if it
+had the new name (``io_utils``). An id, unlike a name, is never
+shared by two items and stays the same in every language of the game. Manufacturing cost, profit
 and ROI are never stored: they are always computed from current prices, so they can never be stale.
 
 A suspicious market reading (a price too low or inconsistent to trust) is recorded as ``suspicious_reading`` (its
@@ -37,48 +38,29 @@ from .pricing import is_fresh, known_price, parse_timestamp
 SUSPICIOUS_FIELD: Final = "suspicious_reading"
 
 
-def _write_sell_price(entry: ItemEntry, price: int) -> None:
-    """Where an item's price goes in its record."""
-    entry["sell_price"] = price
-
-
-def _write_buy_price(entry: ResourceEntry, price: int) -> None:
-    """Where a resource's price goes in its record."""
-    entry["price"] = price
-
-
 class PriceBook[E: (ItemEntry, ResourceEntry)]:
-    """The records of one file, typed as ``dofus_types`` says (the loaders checked them). Only the
-    name of the price field differs: ``write_price`` sets it, as a TypedDict takes no key held in
-    a variable."""
+    """The records of one file, typed as ``dofus_types`` says (the loaders checked them)."""
 
-    def __init__(
-        self,
-        path: Path,
-        field: str,
-        load: Callable[[Path], Mapping[ItemId, E]],
-        write_price: Callable[[E, int], None],
-    ) -> None:
+    def __init__(self, path: Path, load: Callable[[Path], Mapping[ItemId, E]], *, resources: bool) -> None:
         self._path = path
-        self._field = field
+        self._resources = resources
         self._load: Callable[[Path], Mapping[ItemId, E]] = load
-        self._write_price: Callable[[E, int], None] = write_price
         self._entries: dict[ItemId, E] = dict(sorted(load(path).items()))
 
     @staticmethod
     def items(path: Path) -> PriceBook[ItemEntry]:
-        """The book of a profession's item sell prices."""
-        return PriceBook(path, "sell_price", load_item_prices, _write_sell_price)
+        """The book of a profession's item prices."""
+        return PriceBook(path, load_item_prices, resources=False)
 
     @staticmethod
     def resources(path: Path) -> PriceBook[ResourceEntry]:
-        """The book of a server's resource buy prices."""
-        return PriceBook(path, "price", load_resource_prices, _write_buy_price)
+        """The book of a server's resource prices."""
+        return PriceBook(path, load_resource_prices, resources=True)
 
     @property
-    def holds_buy_prices(self) -> bool:
+    def holds_resource_prices(self) -> bool:
         """True for the resources' book, whose prices are paid; False for the items', which are earned."""
-        return self._field == "price"
+        return self._resources
 
     def ids(self) -> list[ItemId]:
         """Every item with a record, in id order."""
@@ -111,13 +93,13 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
         entry = self._entries.get(item_id)
         if entry is None or SUSPICIOUS_FIELD in entry:
             return None
-        return known_price(entry.get(self._field))
+        return known_price(entry.get("price"))
 
     def saved_price(self, item_id: ItemId) -> int | None:
         """The stored price, even when set aside by a suspicious reading: what the next reading is
         compared with, so the same misreading is refused again."""
         entry = self._entries.get(item_id)
-        return None if entry is None else known_price(entry.get(self._field))
+        return None if entry is None else known_price(entry.get("price"))
 
     def is_suspicious(self, item_id: ItemId) -> bool:
         """True while the item's last reading was suspicious."""
@@ -145,7 +127,7 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
 
         def change(entries: dict[ItemId, E]) -> bool:
             entry = entries.setdefault(item_id, {})
-            self._write_price(entry, price)
+            entry["price"] = price
             entry["time_updated"] = when.isoformat()
             entry.pop(SUSPICIOUS_FIELD, None)
             return True
@@ -155,7 +137,7 @@ class PriceBook[E: (ItemEntry, ResourceEntry)]:
     def mark_suspicious(self, item_id: ItemId) -> None:
         """A suspicious reading makes the item incomplete; the old price stays in the file, unused:
         a lot that cannot be read reliably may be missing from the market, so the item may not be
-        buyable and craftable now, and a calculation with the old price would not be useful."""
+        buyable and manufacturable now, and a calculation with the old price would not be useful."""
 
         def change(entries: dict[ItemId, E]) -> bool:
             entries.setdefault(item_id, {})[SUSPICIOUS_FIELD] = clock.now().isoformat()

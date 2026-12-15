@@ -4,7 +4,7 @@ How Dofus Profits is put together, for anyone reading or changing the code. It d
 
 ## What the program does
 
-Dofus Profits tells a *Dofus* player which items are worth crafting. For each item a profession can craft, it compares what the item sells for in the game's market with what its ingredients cost there. Then it ranks the items by profit, return on investment, level or experience.
+Dofus Profits tells a *Dofus* player which items are worth manufacturing. For each item a profession can manufacture, it compares what the item sells for in the game's market with what its ingredients cost there. Then it ranks the items by profit, return on investment, level or experience.
 
 Recipes come from a public API ([dofusdu.de](https://api.dofusdu.de)). Market prices come from the game itself. They are either read off the screen, by moving the mouse, typing in the market's search box and reading the result with OCR, or typed in by the player. Reading from the screen is the player's choice, switched in the window. It is off by default: the prices are typed.
 
@@ -60,13 +60,13 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `pricing.py` | The money rules: sale tax, what counts as a known price, freshness, `value_item` → `Valuation` (craft cost, profit, ROI, or *incomplete* with what is missing) |
+| `pricing.py` | The money rules: sale tax, what counts as a known price, freshness, `value_item` → `Valuation` (manufacturing cost, profit, ROI, or *incomplete* with what is missing) |
 | `numbers.py` | Numbers as each language writes them: `format_kamas` and `format_decimal` in the interface's language (`1.500`, `1,500`, `1 500`), and `parse_price`, a typed price written as the interface's language or the game's writes it |
-| `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, craft cost, the two experience-based sorts, name, sell price. `rank` puts the best item first |
+| `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, manufacturing cost, the two experience-based sorts, name, price. `rank` puts the best item first |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, and the catalogue that names them, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
 | `backup.py` | Backups of the data and settings to a new folder, each file checked, and putting one back (`scripts/backup_data.py` and `scripts/restore_data.py` call it) |
-| `professions.py` | Which item types each profession crafts, by the type's id in the API (the same in every language) |
+| `professions.py` | Which item types each profession manufactures, by the type's id in the API (the same in every language) |
 | `names.py` | Comparing names the way a player means them: case, accents and punctuation ignored |
 | `languages.py` | The game languages the program knows, and the default |
 | `i18n.py` | The interface's language: `_()`, `ngettext`, `pgettext` and `N_()` over Python's `gettext` |
@@ -96,6 +96,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `display_server.py` | Whether the session is Wayland |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
 | `game_api.py` | Downloading the recipes and the game's catalogue from the API |
+| `item_icons.py` | The items' pictures: one downloaded from the API and kept in `data/icons/` |
 | `https.py` | HTTP sessions that refuse unencrypted connections, even by a redirect |
 | `notifier.py` | Notifications on the player's phone through ntfy, sent in the background |
 
@@ -107,7 +108,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices read from the game to reuse (typed prices are always asked). It reports each step as an event and asks for typed prices through `RefreshIO` |
-| `updates.py` | The price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`) and `update_resources` (stale buy prices of the resources chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
+| `updates.py` | The price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`) and `update_resources` (stale prices of the resources chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
 
 **views**
@@ -119,7 +120,8 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
-| `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection |
+| `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
+| `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast |
 | `header_band.py` | `HeaderBand`: the ebony band on top, with the program's name and the server, and faint dragon scales drawn across it |
@@ -160,10 +162,10 @@ The update runs in a background thread. Every question to the player and every l
 
 The full list, as the player sees it, is in the README's *Pricing rules*. The ones that shape the code:
 
-- **An unknown price is `None`, never 0.** An item missing its sell price, an ingredient's price or its recipe is *incomplete*. It lists what is missing, shows no cost, profit or ROI, and stays out of the sorts that need the missing value.
-- **A craftable ingredient costs the cheaper of buying and crafting it** (`Profession.valuation`), worked out down every level of the recipes; a tie buys it. Either alone counts when the other is unknown. A recipe that leads back to the item being valued buys it there. `Valuation.crafted_ingredients` names those counted as crafted. So that the comparison can be made, `Profession.ingredients` also gives the ingredients of the ingredients the profession crafts.
-- **Profit uses net revenue:** the sell price minus a 2 % sale tax, rounded up.
-- **Resources, consumables, runes and soul stones are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read, rounded up as a buy price and to the nearest kama as a sell price.
+- **An unknown price is `None`, never 0.** An item missing its price, an ingredient's price or its recipe is *incomplete*. It lists what is missing, shows no cost, profit or ROI, and stays out of the sorts that need the missing value.
+- **A manufacturable ingredient costs the cheaper of buying and manufacturing it** (`Profession.valuation`), worked out down every level of the recipes; a tie buys it. Either alone counts when the other is unknown. A recipe that leads back to the item being valued buys it there. `Valuation.manufactured_ingredients` names those counted as manufactured. So that the comparison can be made, `Profession.ingredients` also gives the ingredients of the ingredients the profession manufactures.
+- **Profit uses net revenue:** the price minus a 2 % sale tax, rounded up.
+- **Resources, consumables, runes and soul stones are sold in lots** of ×1, ×10, ×100 and ×1000. The price is the cheapest *unit* price among the lots read, rounded up as a price to pay and to the nearest kama as a price earned.
 - **Lost digits.** OCR sometimes drops digits ("17.500" read as "17"). The digits a price or lot cell shows are counted by their shapes, and a reading with another number of them counts as unreadable: equipment can be typed at the end, and a lot is left out.
 - **Suspicious readings.** OCR sometimes drops digits ("7.000" read as "7"), so a unit price under 10 is only accepted when another lot backs it up. A price is also refused when the cheapest lot is at least 5 times below the next one, when a lot size is read twice, or when it is at least 10 times below the saved price (only a fall: a rise is how a wrong saved price gets corrected). Such a reading is suspicious: it is not saved, and the item is incomplete until a trusted price is read or typed.
 - **A failed reading is never saved** and never replaces a saved price.
@@ -186,10 +188,11 @@ All paths go through `models/path_utils.py`, relative to a *data root*. Run from
 
 | File | Holds | In git |
 |---|---|---|
-| `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → sell price and when it was read (`ItemEntry`) | No |
+| `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → price and when it was read (`ItemEntry`); a file from before the key `sell_price` was renamed `price` is read as if it had the new name | No |
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
-| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level and type (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
+| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level, type, set and picture's id (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API | No |
+| `data/icons/<picture id>.png` | The items' pictures, each downloaded the first time its item's name is pointed at. Not backed up: they can be downloaded again. Several items may share a picture, so they are kept by the picture's id, not the item's | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds | Yes |
 | `config/local.yaml` | Optional: an ntfy topic written by hand, which wins over the window's | No |
 | `config/state.yaml` | When the recipes were last downloaded, and last tried; the reading switch, the game's and the interface's languages, the theme and font size; the ntfy topic set in Settings; the window's size and place and each tab's profession, sort and level range (`TabChoices`); and the player's servers and thresholds once they changed `config.yaml`'s | No |
@@ -216,15 +219,15 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 | Term | Meaning |
 |---|---|
 | Kamas | The game's currency; every price is a whole number of kamas |
-| Profession | A crafting job (smith, tailor, …); each crafts certain item types |
+| Profession | A manufacturing job (smith, tailor, …); each manufactures certain item types |
 | Server | A game world; each has its own market and prices |
 | Market | The in-game marketplace. The program uses five: equipment, resources, consumables, runes (Smithmagic runes and the other Smithmagic items) and souls (soul stones) |
-| Recipe | The ingredients and quantities that craft an item |
+| Recipe | The ingredients and quantities that manufacture an item |
 | Lot | Resources, consumables, runes and soul stones are sold in lots of 1, 10, 100 or 1000 |
-| Sell price | The cheapest offer for an item in the market |
-| Craft cost | The sum of each ingredient's unit cost × quantity: its price, or its own craft cost when the profession crafts it for less |
-| Net revenue | Sell price minus the 2 % sale tax |
-| Profit, ROI | Net revenue − craft cost; profit ÷ craft cost |
+| Price | The cheapest offer for an item in the market, whether it is sold or bought |
+| Manufacturing cost | The sum of each ingredient's unit cost × quantity: its price, or its own manufacturing cost when the profession manufactures it for less |
+| Net revenue | Price minus the 2 % sale tax |
+| Profit, ROI | Net revenue − manufacturing cost; profit ÷ manufacturing cost |
 | Incomplete | An item whose profit cannot be computed, with the list of what is missing |
 | Suspicious reading | A price too low or inconsistent to trust (see Suspicious readings): not saved |
 | Stale, fresh | A price older or younger than the threshold in `config.yaml` (`item_update_hours`, `resource_update_hours`) |

@@ -149,7 +149,7 @@ def _run(
         items,
         by_hand,
         catalogue=CATALOGUE,
-        label="Buy price",
+        label="Price",
         category="resources",
         max_age_hours=max_age_hours,
         io=io.io(),
@@ -160,7 +160,7 @@ def _manually(
     book: PriceBook[ResourceEntry], items: list[ItemId], io: RefreshIO, report: RefreshReport | None = None
 ) -> RefreshReport:
     """Ask for the prices of ``items``, as after a batch."""
-    return enter_manually(book, items, "Buy price", io, CATALOGUE, report)
+    return enter_manually(book, items, "Price", io, CATALOGUE, report)
 
 
 # ---------------------------------------------------------------- the price update: reuse fresh prices, collect failures
@@ -231,7 +231,7 @@ def test_with_reading_off_every_price_is_typed_even_recent_ones_and_the_game_is_
     assert (report.cached, report.manual, report.skipped) == ([], [NOVO], [FRESCO, VELHO])
     assert (book.price(FRESCO), book.price(NOVO), book.price(VELHO)) == (10, 30, 20)  # empty answers keep the price
     assert report.automated == [] and report.not_found == []  # nothing to offer afterwards
-    label = "Buy price"
+    label = "Price"
     assert io.events == [
         TypingNotice("resources"),
         ItemStarted(1, 3, label, "Fresco"),
@@ -247,7 +247,7 @@ def test_with_reading_off_the_whole_market_is_one_list_names_typed_by_hand_among
 
     report = _run(book, io, [VELHO, NOVO, ANTIGO], 2, by_hand=[VELHO])
 
-    assert io.lists == [("Buy price", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
+    assert io.lists == [("Price", ["Antigo", "Novo", "Velho"])]  # one list, in alphabetical order
     assert not any(isinstance(event, SharedNamesNotice) for event in io.events)  # nothing is read anyway
     assert report.manual == [ANTIGO, NOVO, VELHO]
 
@@ -279,8 +279,8 @@ def test_each_typed_step_is_one_list_with_the_current_prices(book: PriceBook[Res
     _manually(book, report.not_found, io.io(), report)
 
     assert io.lists == [
-        ("Buy price", ["Bloqueado", "Velho"]),  # before the reading
-        ("Buy price", ["Raro"]),  # what could not be read, afterwards
+        ("Price", ["Bloqueado", "Velho"]),  # before the reading
+        ("Price", ["Raro"]),  # what could not be read, afterwards
     ]
     assert io.requests[:2] == [PriceRequest("Bloqueado", "Bloqueado", None), PriceRequest("Velho", "Velho", 20)]
     assert (book.price(BLOQUEADO), book.price(VELHO), book.price(RARO)) == (30, 20, 9)
@@ -295,7 +295,7 @@ def test_answers_given_all_at_once_are_stored_by_name(book: PriceBook[ResourceEn
         [FRESCO, VELHO, NOVO],
         (),
         catalogue=CATALOGUE,
-        label="Buy price",
+        label="Price",
         category="resources",
         max_age_hours=2,
         io=_all_at_once(io, ask),
@@ -361,7 +361,7 @@ def test_wrong_item_is_a_failure_that_keeps_the_old_price_and_says_what_opened(b
     report = _run(book, io, [VELHO], 2)
 
     assert report.not_found == [VELHO] and book.price(VELHO) == 20
-    assert PriceNotFound(ItemStarted(1, 1, "Buy price", "Velho"), 'item opened: "Velho maior"') in io.events
+    assert PriceNotFound(ItemStarted(1, 1, "Price", "Velho"), 'item opened: "Velho maior"') in io.events
 
 
 # ---------------------------------------------------------------- items of the same name
@@ -375,10 +375,10 @@ def test_items_of_one_name_are_read_by_it_one_after_the_other_and_shown_with_the
     assert io.reads == ["Novo", "Pá", "Pá"]
     assert report.read == [NOVO, PA_LOW, PA_HIGH]  # by name, then by level (the lower level has the larger id)
     assert io.events[-4:] == [
-        ItemStarted(2, 3, "Buy price", "Pá (level 10)"),
-        PriceRead(ItemStarted(2, 3, "Buy price", "Pá (level 10)"), 30),
-        ItemStarted(3, 3, "Buy price", "Pá (level 20)"),
-        PriceRead(ItemStarted(3, 3, "Buy price", "Pá (level 20)"), 30),
+        ItemStarted(2, 3, "Price", "Pá (level 10)"),
+        PriceRead(ItemStarted(2, 3, "Price", "Pá (level 10)"), 30),
+        ItemStarted(3, 3, "Price", "Pá (level 20)"),
+        PriceRead(ItemStarted(3, 3, "Price", "Pá (level 20)"), 30),
     ]
 
 
@@ -400,7 +400,7 @@ def test_events_describe_each_name_in_order(book: PriceBook[ResourceEntry]) -> N
 
     _run(book, io, [FRESCO, VELHO, NOVO, RARO, BLOQUEADO], 1, by_hand=[BLOQUEADO])
 
-    label = "Buy price"
+    label = "Price"
     assert io.events == [
         SharedNamesNotice("resources"),
         ItemStarted(1, 1, label, "Bloqueado"),
@@ -423,7 +423,7 @@ def test_names_kept_without_a_session_are_counted_too(book: PriceBook[ResourceEn
 
     _run(book, io, [NOVO, FRESCO], 10)
 
-    label = "Buy price"
+    label = "Price"
     assert io.events == [
         ItemStarted(1, 2, label, "Fresco"),
         PriceKept(ItemStarted(1, 2, label, "Fresco"), 10),
@@ -438,7 +438,7 @@ def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: Pr
 
     _manually(book, [VELHO, NOVO], io.io())
 
-    assert io.events == [ItemStarted(1, 2, "Buy price", "Velho"), ItemStarted(2, 2, "Buy price", "Novo")]
+    assert io.events == [ItemStarted(1, 2, "Price", "Velho"), ItemStarted(2, 2, "Price", "Novo")]
     assert io.requests == [
         PriceRequest("Velho", "Velho", 20),
         PriceRequest("Novo", "Novo", None),

@@ -16,7 +16,7 @@ def bracketed(name: str) -> str:
 
 
 def item_line(label: str, name: str) -> str:
-    """What a price is and whose: "Sell price of [Sword]"."""
+    """What a price is and whose: "Price of [Sword]"."""
     return _("{label} of [{name}]").format(label=label, name=name)
 
 
@@ -34,21 +34,21 @@ def missing_inputs(valuation: Valuation) -> list[str]:
     """Human-readable list of what is missing for a complete calculation. An ingredient whose
     price is missing is listed by its name alone, in brackets: "missing: [Oats], [Wild Mint]"."""
     missing: list[str] = []
-    if valuation.sell_price is None:
-        missing.append(_("sell price"))
+    if valuation.price is None:
+        missing.append(_("price"))
     if valuation.recipe_unknown:
         missing.append(_("recipe"))
     missing.extend(bracketed(name) for name in valuation.missing_ingredients)
     return missing
 
 
-def crafted_inputs(valuation: Valuation) -> str:
-    """The ingredients the craft cost counts as crafted, cheaper than buying them:
-    "Crafting, not buying: [Minor Locker]"; empty when every ingredient is bought."""
-    if not valuation.crafted_ingredients:
+def manufactured_inputs(valuation: Valuation) -> str:
+    """The ingredients the manufacturing cost counts as manufactured, cheaper than buying them:
+    "Manufacturing, not buying: [Minor Locker]"; empty when every ingredient is bought."""
+    if not valuation.manufactured_ingredients:
         return ""
-    names = ", ".join(bracketed(name) for name in valuation.crafted_ingredients)
-    return _("Crafting, not buying: {ingredients}").format(ingredients=names)
+    names = ", ".join(bracketed(name) for name in valuation.manufactured_ingredients)
+    return _("Manufacturing, not buying: {ingredients}").format(ingredients=names)
 
 
 def theme_label(choice: str) -> str:

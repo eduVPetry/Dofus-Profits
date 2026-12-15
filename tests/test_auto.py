@@ -484,7 +484,7 @@ def test_a_lot_nobody_sells_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None
     rig.cells = ["1", "1.390", "10", "13.997", "100", "133.333", "1.000", "1"]
 
     # 1.333,33 per unit: 1.334 to buy
-    assert auto.fetch_resource_price("Madeira carcomida", "pt") == Reading(Outcome.PRICE, 1333, buy_price=1334)
+    assert auto.fetch_resource_price("Madeira carcomida", "pt") == Reading(Outcome.PRICE, 1333, rounded_up=1334)
     assert rig.cells == ["1.000", "1"]  # the fourth row was never read
 
 

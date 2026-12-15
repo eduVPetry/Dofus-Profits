@@ -38,8 +38,8 @@ from ..models.i18n import N_, _
 
 # What each threshold is, as the window labels it
 THRESHOLD_LABELS = {
-    "item_update_hours": N_("Hours before an item's sell price is updated again"),
-    "resource_update_hours": N_("Hours before a resource's buy price is updated again"),
+    "item_update_hours": N_("Hours before an item's price is updated again"),
+    "resource_update_hours": N_("Hours before a resource's price is updated again"),
     "api_update_hours": N_("Hours before the recipes are downloaded again at start"),
 }
 

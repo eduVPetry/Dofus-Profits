@@ -69,7 +69,7 @@ def _ago(hours: float) -> str:
 @pytest.fixture
 def data(tmp_path: Path) -> Profession:
     """The smith, with one recent item price and one recent resource price."""
-    save_by_id({ESPADA: {"sell_price": 900, "time_updated": _ago(1)}}, tmp_path / "smith.json")
+    save_by_id({ESPADA: {"price": 900, "time_updated": _ago(1)}}, tmp_path / "smith.json")
     save_by_id({FERRO: {"price": 100, "time_updated": _ago(1)}}, tmp_path / "resources.json")
     recipes: dict[ItemId, IdRecipeEntry] = {item: {"recipe": {FERRO: 2, MADEIRA: 1}} for item in (ESPADA, MACHADO, PAO)}
     return Profession(
@@ -155,7 +155,7 @@ def test_a_market_is_opened_read_and_then_offered_for_typing(data: Profession) -
         "resources",
         [MADEIRA, FERRO],
         catalogue=CATALOGUE,
-        label="Buy price",
+        label="Price",
         max_age_hours=OLDER_THAN_FERRO,
         io=fake.io(),
     )
@@ -301,8 +301,8 @@ def test_the_notification_says_when_the_next_market_waits_for_the_player(data: P
 
     first = _notifications(fake)[0]
     assert first == Notification(
-        subject="Smith: craftable equipment read, waiting for you",
-        text="Craftable equipment (smith, levels 1-50): 1 price read, 1 recent one kept.\n"
+        subject="Smith: manufacturable equipment read, waiting for you",
+        text="Manufacturable equipment (smith, levels 1-50): 1 price read, 1 recent one kept.\n"
         "Waiting for you to open the resources market in the game.",
         waiting=True,
     )
@@ -330,7 +330,9 @@ def test_the_notification_says_when_prices_wait_to_be_typed(data: Profession) ->
     update_profits(data, [ESPADA, MACHADO], thresholds=stale, io=fake.io(), options=EVERY_READING)
 
     first = _notifications(fake)[0]
-    assert first.text == ("Craftable equipment (smith): 1 price read, 1 not read.\nWaiting for you to type 1 price.")
+    assert first.text == (
+        "Manufacturable equipment (smith): 1 price read, 1 not read.\nWaiting for you to type 1 price."
+    )
     assert first.waiting
 
 
@@ -341,7 +343,7 @@ def test_the_notification_counts_suspicious_readings(data: Profession) -> None:
     update_profits(data, [ESPADA, MACHADO], thresholds=stale, io=fake.io(), options=EVERY_READING)
 
     first, last = _notifications(fake)
-    assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read, 1 suspicious."
+    assert first.text.splitlines()[0] == "Manufacturable equipment (smith): 1 price read, 1 suspicious."
     assert last.text.splitlines()[-1] == "1 item with an incomplete calculation."  # Machado's price is not trusted
 
 
@@ -410,8 +412,8 @@ def test_option1_notifications_name_the_profession_and_the_levels(
 
     assert [step for step in fake.steps if isinstance(step, Notification)] == [
         Notification(
-            subject="Smith: craftable equipment read, waiting for you",
-            text="Craftable equipment (smith, levels 1-50): 1 price read.\n"
+            subject="Smith: manufacturable equipment read, waiting for you",
+            text="Manufacturable equipment (smith, levels 1-50): 1 price read.\n"
             "Waiting for you to open the resources market in the game.",
             waiting=True,
         ),
@@ -433,7 +435,7 @@ def test_option1_items_chosen_by_name_have_no_levels_in_the_notification(
     update_profits(data, [MACHADO], thresholds=THRESHOLDS, io=fake.io(), options=EVERY_READING)
 
     first = next(step for step in fake.steps if isinstance(step, Notification))
-    assert first.text.splitlines()[0] == "Craftable equipment (smith): 1 price read."
+    assert first.text.splitlines()[0] == "Manufacturable equipment (smith): 1 price read."
 
 
 # ---------------------------------------------------------------- items whose recipe holds another item
@@ -482,7 +484,9 @@ def test_an_ingredient_that_is_one_of_the_items_is_read_once_and_priced_as_a_res
     ]
     assert trophies.resources.price(ESPADA) == 300 and trophies.resources.updated(ESPADA) == NOW
     assert trophies.resources.price(MACHADO) == 900  # Arco's ingredient, though Arco was not chosen
-    assert trophies.valuation(MACHADO).craft_cost == 210  # Espada crafted for 200 rather than bought for 300
+    assert (
+        trophies.valuation(MACHADO).manufacturing_cost == 210
+    )  # Espada manufactured for 200 rather than bought for 300
 
 
 def test_ingredients_sold_in_the_items_market_are_read_while_it_is_open(trophies: Profession) -> None:
@@ -495,17 +499,17 @@ def test_ingredients_sold_in_the_items_market_are_read_while_it_is_open(trophies
         ("market", "equipment"),  # opened once
         ("read", "equipment", "Arco"),
         Stage.INGREDIENTS,
-        ("read", "equipment", "Espada"),  # Machado's own ingredient: crafting it is compared with buying it
+        ("read", "equipment", "Espada"),  # Machado's own ingredient: manufacturing it is compared with buying it
         ("read", "equipment", "Machado"),
         ("market", "resources"),
         ("read", "resources", "Ferro"),
         ("read", "resources", "Madeira"),
     ]
     assert (trophies.resources.price(ESPADA), trophies.resources.price(MACHADO)) == (300, 900)
-    # Though not chosen, they are crafted: they sell at these prices, crafting being cheaper or not
+    # Though not chosen, they are manufactured: they sell at these prices, manufacturing being cheaper or not
     assert (trophies.items.price(ESPADA), trophies.items.price(MACHADO)) == (300, 900)
     assert trophies.items.updated(ESPADA) == NOW
-    assert trophies.items.price(FERRO) is None  # nobody crafts it
+    assert trophies.items.price(FERRO) is None  # nobody manufactures it
 
 
 def test_one_offer_types_the_items_and_ingredients_a_market_could_not_read(trophies: Profession) -> None:
@@ -533,8 +537,8 @@ def test_the_notification_counts_the_items_and_ingredients_read_in_one_market(tr
     update_profits(trophies, [ARCO], thresholds=THRESHOLDS, io=fake.io(), options=EVERY_READING)
 
     assert _notifications(fake)[0] == Notification(
-        subject="Artificer: craftable equipment and ingredients read, waiting for you",
-        text="Craftable equipment and ingredients (artificer): 3 prices read.\n"
+        subject="Artificer: manufacturable equipment and ingredients read, waiting for you",
+        text="Manufacturable equipment and ingredients (artificer): 3 prices read.\n"
         "Waiting for you to open the resources market in the game.",
         waiting=True,
     )
@@ -562,7 +566,7 @@ def test_an_item_left_without_a_price_keeps_its_price_as_an_ingredient(trophies:
 def test_a_kept_item_price_replaces_only_an_older_price_as_an_ingredient(
     tmp_path: Path, resource_seen: float, copied: bool
 ) -> None:
-    save_by_id({ESPADA: {"sell_price": 300, "time_updated": _ago(1)}}, tmp_path / "artificer.json")  # recent: kept
+    save_by_id({ESPADA: {"price": 300, "time_updated": _ago(1)}}, tmp_path / "artificer.json")  # recent: kept
     save_by_id({ESPADA: {"price": 250, "time_updated": _ago(resource_seen)}}, tmp_path / "resources.json")
     data = _trophies(tmp_path)
 
@@ -582,10 +586,10 @@ def test_an_item_another_professions_recipe_uses_is_priced_as_a_resource_too(tro
     assert trophies.resources.price(ARCO) == 2000  # the server's resource prices serve the tailor's recipes
 
 
-FRACTION = Reading(Outcome.PRICE, 1, buy_price=2)  # 1.4 kamas per unit
+FRACTION = Reading(Outcome.PRICE, 1, rounded_up=2)  # 1.4 kamas per unit
 
 
-def test_a_crafted_ingredients_price_is_not_rounded_up_as_a_sell_price(trophies: Profession) -> None:
+def test_a_manufactured_ingredients_price_is_not_rounded_up_as_an_item_price(trophies: Profession) -> None:
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": FRACTION})
 
     update_profits(trophies, [MACHADO], thresholds=THRESHOLDS, io=fake.io())
@@ -593,7 +597,7 @@ def test_a_crafted_ingredients_price_is_not_rounded_up_as_a_sell_price(trophies:
     assert (trophies.items.price(ESPADA), trophies.resources.price(ESPADA)) == (1, 2)
 
 
-def test_an_ingredient_another_profession_crafts_is_saved_in_that_professions_prices(
+def test_an_ingredient_another_profession_manufactures_is_saved_in_that_professions_prices(
     trophies: Profession, tmp_path: Path
 ) -> None:
     tailor = Profession(
@@ -616,11 +620,11 @@ def test_an_ingredient_another_profession_crafts_is_saved_in_that_professions_pr
     )
 
     assert tailor.items.price(ARCO) == 2000
-    assert smith.items.price(ARCO) is None  # the smith does not craft it
+    assert smith.items.price(ARCO) is None  # the smith does not manufacture it
     assert smith.resources.price(ARCO) == 2000
 
 
-def test_a_suspicious_crafted_ingredient_sets_its_sell_price_aside(trophies: Profession) -> None:
+def test_a_suspicious_manufactured_ingredient_sets_its_item_price_aside(trophies: Profession) -> None:
     trophies.items.set_price(ESPADA, 250, observed=NOW - timedelta(hours=5))
     fake = FakeUpdateIO({**TROPHY_MARKET, "Espada": SUSPICIOUS})
 
@@ -629,7 +633,7 @@ def test_a_suspicious_crafted_ingredient_sets_its_sell_price_aside(trophies: Pro
     assert trophies.items.is_suspicious(ESPADA) and trophies.items.price(ESPADA) is None
 
 
-def test_a_kept_ingredient_price_is_saved_as_its_sell_price_too(tmp_path: Path) -> None:
+def test_a_kept_ingredient_price_is_saved_as_its_item_price_too(tmp_path: Path) -> None:
     save_by_id({ESPADA: {"price": 250, "time_updated": _ago(1)}}, tmp_path / "resources.json")  # recent: kept
     data = _trophies(tmp_path)
 
@@ -638,7 +642,7 @@ def test_a_kept_ingredient_price_is_saved_as_its_sell_price_too(tmp_path: Path) 
     assert data.items.price(ESPADA) == 250 and data.items.updated(ESPADA) == NOW - timedelta(hours=1)
 
 
-def test_a_stopped_reading_still_copies_the_crafted_ingredients_read(trophies: Profession) -> None:
+def test_a_stopped_reading_still_copies_the_manufactured_ingredients_read(trophies: Profession) -> None:
     stop = AutomationAborted("F8 key pressed", StopCause.ABORT_KEY)
     fake = FakeUpdateIO({**TROPHY_MARKET, "Machado": stop})
 
