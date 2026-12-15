@@ -155,8 +155,6 @@ def _program_files() -> list[Path]:
     return [
         *sorted((ROOT / "app").rglob("*.py")),
         ROOT / "window.py",
-        ROOT / "scripts" / "backup_data.py",
-        ROOT / "scripts" / "restore_data.py",
         ROOT / "scripts" / "install_desktop_entry.py",
     ]
 

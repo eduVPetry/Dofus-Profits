@@ -96,8 +96,7 @@ def get_game_recipes_path(profession: str) -> Path:
 
 
 def get_icons_dir() -> Path:
-    """The folder holding the items' pictures downloaded so far, each by its picture's id. Outside
-    ``data/game``: a backup leaves them out, since they can be downloaded again."""
+    """The folder holding the items' pictures downloaded so far, each by its picture's id."""
     return get_absolute_path(DATA_DIR / "icons")
 
 

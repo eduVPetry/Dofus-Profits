@@ -154,24 +154,10 @@ msgstr "(posible de nuevo en {wait})"
 msgid ", levels {first}-{last}"
 msgstr ", niveles {first}-{last}"
 
-#: scripts/backup_data.py
-msgid "--dest needs a folder"
-msgstr "--dest necesita una carpeta"
-
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "; and {count} more problem(s)"
 msgstr "; y {count} problema(s) más"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "A file of the backup cannot be read: {path}"
-msgstr "No se puede leer un archivo de la copia de seguridad: {path}"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "A file of the backup is damaged: {path}"
-msgstr "Un archivo de la copia de seguridad está dañado: {path}"
 
 #: app/views/settings_dialog.py
 msgid ""
@@ -254,28 +240,6 @@ msgstr "La lectura automática está desactivada: escribes los precios."
 msgid "Automation stopped: {0}. {1}"
 msgstr "Automatización detenida: {0}. {1}"
 
-#: scripts/backup_data.py
-#, python-brace-format
-msgid ""
-"Back up Dofus Profits' data (prices, recipes, catalogue and settings) to a new folder, by default in {folder}. Every "
-"copy is checked; an existing backup is never overwritten."
-msgstr ""
-"Hace una copia de seguridad de los datos de Dofus Profits (precios, recetas, catálogo y ajustes) en una carpeta "
-"nueva, por defecto en {folder}. Cada copia se comprueba; una copia existente nunca se sobrescribe."
-
-#: scripts/backup_data.py
-#, python-brace-format
-msgid "Backup made: {n} file checked in {folder}"
-msgid_plural "Backup made: {n} files checked in {folder}"
-msgstr[0] "Copia de seguridad hecha: {n} archivo comprobado en {folder}"
-msgstr[1] "Copia de seguridad hecha: {n} archivos comprobados en {folder}"
-msgstr[2] "Copia de seguridad hecha: {n} archivos comprobados en {folder}"
-
-#: scripts/backup_data.py
-#, python-brace-format
-msgid "Backup not made: {error}"
-msgstr "Copia de seguridad no realizada: {error}"
-
 #: app/views/preferences_dialog.py app/views/settings_dialog.py
 msgid "Cancel"
 msgstr "Cancelar"
@@ -310,26 +274,9 @@ msgstr "Consumibles"
 msgid "Dark"
 msgstr "Oscuro"
 
-#: scripts/restore_data.py
-#, python-brace-format
-msgid "Data not restored: {error}"
-msgstr "Datos no restaurados: {error}"
-
-#: scripts/restore_data.py
-#, python-brace-format
-msgid "Data restored: {n} file checked, from {folder}"
-msgid_plural "Data restored: {n} files checked, from {folder}"
-msgstr[0] "Datos restaurados: {n} archivo comprobado, desde {folder}"
-msgstr[1] "Datos restaurados: {n} archivos comprobados, desde {folder}"
-msgstr[2] "Datos restaurados: {n} archivos comprobados, desde {folder}"
-
 #: app/views/window.py
 msgid "Dofus Profits is already open."
 msgstr "Dofus Profits ya está abierto."
-
-#: scripts/restore_data.py
-msgid "Dofus Profits is open: close its window first."
-msgstr "Dofus Profits está abierto: cierra primero su ventana."
 
 #: app/views/market_tab.py
 msgid "Edit prices…"
@@ -383,12 +330,12 @@ msgid ""
 "Error in a data file. {0}, and the file below was not changed.\n"
 "File: {1}\n"
 "Problem: {2}\n"
-"Fix the file or restore it from a backup (scripts/restore_data.py)."
+"Fix the file, or put back a copy of it if you kept one."
 msgstr ""
 "Error en un archivo de datos. {0}, y el archivo de abajo no se modificó.\n"
 "Archivo: {1}\n"
 "Problema: {2}\n"
-"Corrige el archivo o restáuralo desde una copia de seguridad (scripts/restore_data.py)."
+"Corrige el archivo o vuelve a poner una copia suya, si guardaste una."
 
 #: app/views/window.py
 #, python-brace-format
@@ -398,16 +345,6 @@ msgstr "Error en un archivo de datos: {0}"
 #: app/views/market_tab.py
 msgid "Every item of the profession"
 msgstr "Todos los objetos del oficio"
-
-#. the word that stands for a file's name typed in a command, in capitals
-#: scripts/restore_data.py
-msgid "FILE"
-msgstr "ARCHIVO"
-
-#. the word that stands for the folder typed after --dest, in capitals
-#: scripts/backup_data.py scripts/restore_data.py
-msgid "FOLDER"
-msgstr "CARPETA"
 
 #: app/views/preferences_dialog.py
 msgid "Font size"
@@ -583,10 +520,6 @@ msgstr "Necesita tu nivel en un oficio: elige un solo oficio"
 msgid "No click or key was sent. The prices can be typed."
 msgstr "No se envió ningún clic ni tecla. Los precios se pueden escribir."
 
-#: app/models/backup.py
-msgid "No data found to back up."
-msgstr "No se encontraron datos para la copia de seguridad."
-
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr "Ningún objeto da beneficio con los precios actuales."
@@ -703,15 +636,6 @@ msgstr "Idioma del programa"
 #, python-brace-format
 msgid "Program language: {language}."
 msgstr "Idioma del programa: {language}."
-
-#: scripts/restore_data.py
-#, python-brace-format
-msgid ""
-"Put Dofus Profits' data back from a backup, with the window closed. Every file of the backup is checked first, and "
-"the current data is copied to a new folder in {folder}."
-msgstr ""
-"Restaura los datos de Dofus Profits desde una copia de seguridad, con la ventana cerrada. Antes se comprueba cada "
-"archivo de la copia y los datos actuales se copian a una carpeta nueva en {folder}."
 
 #: app/views/ranking_table.py
 msgid "ROI"
@@ -914,58 +838,14 @@ msgstr "La entrada del menú de aplicaciones es solo para Linux."
 msgid "The application menu's entry was not changed: {error}"
 msgstr "La entrada del menú de aplicaciones no se cambió: {error}"
 
-#: app/models/backup.py
-#, python-brace-format
-msgid "The backup does not have this file: {path}"
-msgstr "La copia de seguridad no tiene este archivo: {path}"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "The backup has a file this version of the program does not use: {path}"
-msgstr "La copia de seguridad tiene un archivo que esta versión del programa no usa: {path}"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "The backup's destination already exists and will not be overwritten: {path}"
-msgstr "El destino de la copia de seguridad ya existe y no se sobrescribirá: {path}"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "The backup's destination cannot be inside the repository: {path}"
-msgstr "El destino de la copia de seguridad no puede estar dentro del repositorio: {path}"
-
-#: scripts/restore_data.py
-msgid "The backup's folder is missing."
-msgstr "Falta la carpeta de la copia de seguridad."
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "The check of the copied file failed: {path}"
-msgstr "Falló la comprobación del archivo copiado: {path}"
-
 #: app/views/window.py
 #, python-brace-format
 msgid "The choice was not saved for next time: {0}"
 msgstr "La elección no se guardó para las próximas veces: {0}"
 
-#: app/models/backup.py
-#, python-brace-format
-msgid "The current data could not be backed up first ({error})"
-msgstr "No se pudo hacer antes la copia de seguridad de los datos actuales ({error})"
-
-#: scripts/restore_data.py
-#, python-brace-format
-msgid "The data as it was before is in {folder}"
-msgstr "Los datos tal como estaban antes están en {folder}"
-
 #: app/views/window.py
 msgid "The data was not loaded"
 msgstr "Los datos no se cargaron"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "The folder is not a backup, or its list of files is damaged: {path}"
-msgstr "La carpeta no es una copia de seguridad, o su lista de archivos está dañada: {path}"
 
 #: app/views/market_tab.py
 msgid "The item's price and its ingredients' prices (or double-click the item)"
@@ -1018,12 +898,12 @@ msgid ""
 "The price of {0} could not be saved. The file below was not changed.\n"
 "File: {1}\n"
 "Problem: {2}\n"
-"Fix the file or restore it from a backup (scripts/restore_data.py)."
+"Fix the file, or put back a copy of it if you kept one."
 msgstr ""
 "No se pudo guardar el precio de {0}. El archivo de abajo no se modificó.\n"
 "Archivo: {1}\n"
 "Problema: {2}\n"
-"Corrige el archivo o restáuralo desde una copia de seguridad (scripts/restore_data.py)."
+"Corrige el archivo o vuelve a poner una copia suya, si guardaste una."
 
 #: app/views/window.py
 #, python-brace-format
@@ -1282,19 +1162,9 @@ msgstr "Actualizando las recetas desde la API."
 msgid "Updating the recipes from the API…"
 msgstr "Actualizando las recetas desde la API…"
 
-#: scripts/backup_data.py
-#, python-brace-format
-msgid "Usage: python scripts/backup_data.py [--dest {folder}]"
-msgstr "Uso: python scripts/backup_data.py [--dest {folder}]"
-
 #: scripts/install_desktop_entry.py
 msgid "Usage: python scripts/install_desktop_entry.py [--remove]"
 msgstr "Uso: python scripts/install_desktop_entry.py [--remove]"
-
-#: scripts/restore_data.py
-#, python-brace-format
-msgid "Usage: python scripts/restore_data.py {folder} [{file} ...]"
-msgstr "Uso: python scripts/restore_data.py {folder} [{file} ...]"
 
 #: app/controllers/updates.py
 #, python-brace-format
@@ -1413,10 +1283,6 @@ msgstr "contenido con estructura inesperada: {detail}"
 #, python-brace-format
 msgid "current: {0}"
 msgstr "actual: {0}"
-
-#: scripts/backup_data.py
-msgid "destination folder (must not exist yet)"
-msgstr "carpeta de destino (no debe existir todavía)"
 
 #: app/models/dofus_types.py
 msgid "equipment"
@@ -1566,16 +1432,6 @@ msgstr ""
 "en este escritorio Wayland no se pudo comprobar la ventana con el foco. La lectura funciona en KDE, y en GNOME si "
 "haces clic en la ventana de Dofus solo cuando se te pida"
 
-#: app/models/backup.py
-#, python-brace-format
-msgid "only part of the files were restored ({error})"
-msgstr "solo se restauró una parte de los archivos ({error})"
-
-#: app/models/backup.py
-#, python-brace-format
-msgid "only part of the files were restored ({error}). The data as it was before is in {folder}"
-msgstr "solo se restauró una parte de los archivos ({error}). Los datos tal como estaban antes están en {folder}"
-
 #: app/views/texts.py
 msgid "price"
 msgstr "precio"
@@ -1601,10 +1457,6 @@ msgstr "receta"
 msgid "resources"
 msgstr "recursos"
 
-#: scripts/restore_data.py
-msgid "restore only this file or folder of the data, such as config/state.yaml"
-msgstr "restaura solo este archivo o carpeta de los datos, como config/state.yaml"
-
 #: app/models/dofus_types.py
 msgid "runes"
 msgstr "runas"
@@ -1617,7 +1469,7 @@ msgstr "guardado"
 msgid "shoemaker"
 msgstr "zapatero"
 
-#: scripts/backup_data.py scripts/install_desktop_entry.py scripts/restore_data.py
+#: scripts/install_desktop_entry.py
 msgid "show this help and quit"
 msgstr "muestra esta ayuda y sale"
 
@@ -1662,10 +1514,6 @@ msgstr "la ventana de Dofus no recibió el foco en {seconds} s"
 #: app/services/automation.py
 msgid "the Dofus window lost the focus"
 msgstr "la ventana de Dofus perdió el foco"
-
-#: scripts/restore_data.py
-msgid "the backup's folder"
-msgstr "carpeta de la copia de seguridad"
 
 #: app/models/config.py app/models/io_utils.py
 #, python-brace-format
@@ -1733,7 +1581,7 @@ msgstr "respuesta inesperada de la API para {category}: lista de objetos ausente
 msgid "unexpected answer from the API for {category}: {count} item(s) without a name"
 msgstr "respuesta inesperada de la API para {category}: {count} objeto(s) sin nombre"
 
-#: scripts/backup_data.py scripts/install_desktop_entry.py scripts/restore_data.py
+#: scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "unexpected arguments: {arguments}"
 msgstr "argumentos inesperados: {arguments}"

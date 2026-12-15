@@ -45,12 +45,10 @@ HEADER = (
 FIXED_DATE = datetime(2026, 1, 1, tzinfo=UTC)
 # Lines of the files' headers that change on every run: left out, so the files change only with the texts
 UNSTABLE_HEADERS = (b'"POT-Creation-Date: ', b'"PO-Revision-Date: ', b'"Last-Translator: ', b'"Language-Team: ')
-# The program's code: the app package, the way to start it, and the scripts the player runs
+# The program's code: the app package, the way to start it, and the script the player runs
 SOURCES = (
     REPO_ROOT / "app",
     REPO_ROOT / "window.py",
-    REPO_ROOT / "scripts" / "backup_data.py",
-    REPO_ROOT / "scripts" / "restore_data.py",
     REPO_ROOT / "scripts" / "install_desktop_entry.py",
 )
 # Comments for translators, put just before the text: "# TRANSLATORS: ..."

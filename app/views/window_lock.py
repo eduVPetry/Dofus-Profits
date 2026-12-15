@@ -1,4 +1,4 @@
-"""The lock that says the window is open: a second window does not open, nor is the data restored, meanwhile."""
+"""The lock that says the window is open: a second window does not open meanwhile."""
 
 from __future__ import annotations
 

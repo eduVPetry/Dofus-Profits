@@ -259,7 +259,7 @@ class _PriceForm(QDialog):
                     "The price of {0} could not be saved. The file below was not changed.\n"
                     "File: {1}\n"
                     "Problem: {2}\n"
-                    "Fix the file or restore it from a backup (scripts/restore_data.py)."
+                    "Fix the file, or put back a copy of it if you kept one."
                 ).format(bracketed(field.shown), error.path, error.detail),
             )
             return False

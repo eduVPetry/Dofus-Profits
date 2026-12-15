@@ -4,7 +4,6 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Interface
 
-- Show a small icon of an item when hovering over it, perhaps in a tooltip. Estimate first how heavy it would be to have the API's icons for all items.
 - In light mode, base the dragon scales of the header band on the ivory Dofus or dragon.
 
 ## Reading prices
@@ -19,12 +18,10 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 - Add a tips section with useful information for players.
 - Make fetching ingredient prices recursively an option: off by default for typed prices, on by default for automatic reading.
 - Integrate with [DofusDB](https://dofusdb.fr/), [DofusBook](https://www.dofusbook.net/desktop/) and [DofusCreator](https://dofuscreator.com/): a player gives the link of an exported build, and the equipment shown is filtered to it.
-- Credit [dofusdu.de](https://dofusdu.de/) for providing the API (the README names the API it uses, without thanking it).
 
 ## Project
 
 - Let tech-savvy users build the program themselves, and also ship installers or executables (see "First release").
-- Find out whether the functions of `app/models/backup.py` are needed, and remove them if not. The app does not call them; `scripts/backup_data.py`, `scripts/restore_data.py` and their tests do.
 
 ## Translations
 

@@ -39,8 +39,8 @@ request is refused while the last download is recent (``recipes_update_wait``).
 At start, the recipes are downloaded again from the game's API when the last download is older than the
 threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
 game language in Preferences downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
-are read. A data-file error is shown in the log with the file, the problem and how to restore a
-backup, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
+are read. A data-file error is shown in the log with the file, the problem and what to do about
+it, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
 
 Items are known by their id (two may have the same name); the tables show each by its name in
 brackets, with its level when another item of the same market has that name too.

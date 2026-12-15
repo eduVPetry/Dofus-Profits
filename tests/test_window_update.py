@@ -437,7 +437,7 @@ def test_an_items_file_that_cannot_be_written_starts_nothing(
         "Error in a data file. The update did not start, and the file below was not changed.",
         f"File: {Path('itens.json')}",
         "Problem: disco cheio",
-        "Fix the file or restore it from a backup (scripts/restore_data.py).",
+        "Fix the file, or put back a copy of it if you kept one.",
     ]
     assert prompts.asked == [] and window.running is None and window.update_prices.isEnabled()
 
