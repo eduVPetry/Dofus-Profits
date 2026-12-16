@@ -1628,6 +1628,10 @@ msgstr "o servidor redirecionou para um endereço sem criptografia"
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "não é possível verificar a janela em foco e o uso não foi confirmado"
 
+#: app/services/automation.py
+msgid "the window in focus could not be checked"
+msgstr "não foi possível verificar a janela em foco"
+
 #: app/views/market_tab.py
 msgid "to"
 msgstr "a"

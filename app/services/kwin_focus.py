@@ -1,8 +1,8 @@
 """The focused window on a KDE Plasma Wayland session, asked of KDE's window manager (KWin).
 
 Under Wayland, X keeps reporting the game as active while a native Wayland window such as the
-terminal has the focus (``app/services/desktop.py``), so the automation could not verify the focus: it
-asked for a confirmation and waited 5 s blind. KWin decides the focus, so it is asked instead.
+terminal has the focus (``app/services/desktop.py``), so X cannot tell whether the game has it.
+KWin decides the focus, so it is asked instead.
 For one automation run, a small KWin script sends every focus change to this program over
 D-Bus, and ``FocusTracker.window()`` returns the latest one, with the window's process name:
 the game is then recognised by its process, as on Windows (``Dofus.x64`` on Linux).
@@ -19,7 +19,8 @@ smaller than pixels when the display is scaled (2048 × 1152 for a 2560 × 1440 
 **Fail-safe:** when the reports stop (the connection was lost, or the tracker was stopped), the
 focus becomes "no window", so the next checkpoint stops the automation instead of trusting an
 old report. When KWin cannot be asked at all (another desktop, no D-Bus), ``start`` returns
-None and the focus stays unknown, as before: the user confirms and gets 5 s to click the game.
+None and ``app/services/desktop.py`` decides: on GNOME X is used, once it has shown that it can tell
+the focus; anywhere else under Wayland the automation is refused and nothing is sent.
 
 The D-Bus connection itself is ``Bus``; ``app/services/desktop.py`` provides it with jeepney.
 """

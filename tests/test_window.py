@@ -529,6 +529,30 @@ def test_all_professions_ranks_every_professions_items_together(qt: QApplication
     assert shown[INCOMPLETE] == ["E"]
 
 
+def test_one_profession_counts_an_ingredient_another_one_manufactures_at_the_cheaper(
+    qt: QApplication, app: App
+) -> None:
+    # The README's manufacturing cost rule: it does not take "All professions"
+    app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Placa": 1}}})
+    app.write_recipes("tailor", {"Placa": {"level": 5, "recipe": {"Ferro": 100}}})
+    prices = {"Ferro": 1, "Placa": 500}
+    app.write_resources({name: {"price": price, "time_updated": ts(1)} for name, price in prices.items()})
+    window = _window(app)
+    assert window.tab.profession.currentData() == "smith"
+
+    def cost() -> str:
+        ranked = window.tab.table.topLevelItem(0)
+        assert ranked is not None
+        row = ranked.child(0)
+        assert row is not None and row.text(NAME) == "[A]"
+        return row.text(COST)
+
+    window.recursive.setChecked(True)
+    assert cost() == "100\u00a0₭ ⚒"  # manufactured by the tailor, rather than bought for 500
+    window.recursive.setChecked(False)
+    assert cost() == "500\u00a0₭"
+
+
 def _xp_entries_enabled(window: RankingWindow) -> list[bool]:
     """Whether each XP sort's entry of the box can be chosen."""
     model = window.tab.sort.model()

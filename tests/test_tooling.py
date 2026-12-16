@@ -108,3 +108,20 @@ def test_notices_link_to_files_that_exist() -> None:
     links = [link for link in re.findall(r"\]\(([^)]+)\)", notices) if not link.startswith("http")]
     assert links
     assert [link for link in links if not (ROOT / link).exists()] == []
+
+
+def test_readme_tree_lists_every_module() -> None:
+    # The README draws the project as a tree: each level is four characters wide
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    tree = readme.split("```text\nDofus-Profits/\n", 1)[1].split("```", 1)[0]
+    listed: list[str] = []
+    folders: list[str] = []
+    for line in tree.splitlines():
+        match = re.match(r"((?:│   |    )*)[├└]── (\S+)", line)
+        assert match, f"not a line of the tree: {line!r}"
+        depth, name = len(match.group(1)) // 4, match.group(2)
+        folders[depth:] = [name.rstrip("/")]
+        if folders[0] == "app" and name.endswith(".py"):
+            listed.append("/".join(folders))
+    modules = [path.relative_to(ROOT).as_posix() for path in (ROOT / "app").rglob("*.py") if path.name != "__init__.py"]
+    assert sorted(listed) == sorted(modules)

@@ -1567,6 +1567,10 @@ msgstr ""
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr ""
 
+#: app/services/automation.py
+msgid "the window in focus could not be checked"
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "to"
 msgstr ""

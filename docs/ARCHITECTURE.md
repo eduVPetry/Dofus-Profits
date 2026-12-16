@@ -94,7 +94,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `keyboard_layout.py` | Where a letter is on the active keyboard layout (AZERTY, Dvorak…), for the virtual keyboard |
 | `display_server.py` | Whether the session is Wayland |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
-| `game_api.py` | Downloading the recipes and the game's catalogue from the API |
+| `game_api.py` | Downloading the recipes and the game's catalogue from the API. A recipe with an ingredient missing from the catalogue, or without a positive whole quantity, is left out whole: the item is then incomplete, never too cheap |
 | `item_icons.py` | The items' pictures: one downloaded from the API and kept in `data/icons/` |
 | `https.py` | HTTP sessions that refuse unencrypted connections, even by a redirect |
 | `notifier.py` | Notifications on the player's phone through ntfy, sent in the background |
@@ -136,7 +136,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ### The recipe API's cooldown
 
-One download asks the API for every game language's catalogue, page by page, so the player cannot make it run often:
+One download asks the API for every game language's catalogue, each category whole in one request (15 in all), so the player cannot make it run often:
 
 - `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field refuses less.
 - A download the player asks for (Settings) is refused within `API_COOLDOWN_HOURS` of the last download that ended well, and within `API_RETRY_MINUTES` (30) of a failed one: the API may be refusing too many requests. The refusal says how long is left, and the window's menu entry is off until then.
@@ -176,7 +176,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 Automated input only runs inside `automation.Session`, which enforces, on every platform:
 
 - a capability check first. If the screen, mouse, keyboard, OCR or clipboard is missing, nothing is sent and the prices are typed instead;
-- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On any other Wayland desktop nothing is sent and the prices are typed; elsewhere (macOS) it asks the player to confirm;
+- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On any other Wayland desktop, and wherever the focus should be known but stays unknown for a second as the session starts, nothing is sent and the prices are typed. Only on macOS, which never tells it, is the player asked to confirm;
 - a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8 unless the player chose another function key), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
 - the clipboard put back as it was at the end.
 

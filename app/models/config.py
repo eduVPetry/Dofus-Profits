@@ -54,8 +54,8 @@ class Thresholds:
 
 
 # The recipes come from a free public API, and one download asks it for every game language's
-# catalogue, page by page. It is never asked again within this many hours of the last download,
-# whether the player asks for it or sets a shorter threshold.
+# catalogue, each category whole in one request. It is never asked again within this many hours of
+# the last download, whether the player asks for it or sets a shorter threshold.
 API_COOLDOWN_HOURS = 12
 # A request after a failed download waits this long: the API may be refusing too many requests
 API_RETRY_MINUTES = 30

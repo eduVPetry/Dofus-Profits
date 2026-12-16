@@ -7,8 +7,10 @@ Rules enforced here, independently of the platform:
   manual entry.
 * No input is sent until the game window has the focus. Where the focused
   window can be identified (Windows; an X11 session; a KDE or GNOME Wayland
-  session), the session waits for the user to click the game. Where it cannot,
-  the user must confirm first, or on Wayland no input is sent at all.
+  session), the session waits for the user to click the game; if that fails as
+  the session starts, even when asked again, no input is sent. Only where no
+  focused window can ever be identified (macOS) may the user confirm instead,
+  and the checks start as soon as a focused window is known after all.
 * Where the focused window can be identified, the game is recognised by its process name alone, so another
   window with "Dofus" in its title (a terminal, a browser tab) is never taken for it. A window whose
   process is unknown is not the game.
@@ -36,6 +38,7 @@ from ..models.i18n import _
 CORNER_MARGIN_PX = 5
 FOCUS_WAIT_SECONDS = 30
 UNVERIFIED_START_DELAY_SECONDS = 5
+FOCUS_RETRY_SECONDS = 1.0  # how long a system that can tell the focus may fail to, e.g. as a dialog closes
 POLL_SECONDS = 0.05
 # The game's process name, in lower case: Dofus.exe on Windows (without the extension), Dofus.x64 on
 # Linux, Dofus.exe under Wine
@@ -91,8 +94,12 @@ class Backend(Protocol):
         """Capability probe: empty when input, screenshots, OCR and the clipboard are usable."""
         ...
 
+    def can_tell_focus(self) -> bool:
+        """Whether this system can tell the focused window, even if a query may fail."""
+        ...
+
     def active_window(self) -> Window | None:
-        """The focused window, or None when this system cannot tell."""
+        """The focused window, or None when this system cannot tell, or failed to this time."""
         ...
 
     def pointer(self) -> tuple[int, int] | None:
@@ -161,9 +168,12 @@ class Session:
         if problems:
             raise AutomationUnavailable(problems)
 
-        self.focus_verifiable = program is not None
-        if program is None and not confirm_unverifiable():
-            raise AutomationUnavailable([_("the window in focus cannot be checked and its use was not confirmed")])
+        self.focus_verifiable = program is not None or self._focus_found_on_retry()
+        if not self.focus_verifiable:
+            if self._backend.can_tell_focus():  # an error, not a limit of the system: never go on unchecked
+                raise AutomationUnavailable([_("the window in focus could not be checked")])
+            if not confirm_unverifiable():
+                raise AutomationUnavailable([_("the window in focus cannot be checked and its use was not confirmed")])
 
         self._saved_clipboard = self._backend.read_clipboard()
         self._stop_listener = self._backend.listen_for_abort_key(self._abort_key, self._abort_key_pressed)
@@ -172,17 +182,38 @@ class Session:
 
         self._hand_back_to_game()
 
+    def _focus_found_on_retry(self) -> bool:
+        """Ask for the focused window again for a moment, where the system can tell it."""
+        if not self._backend.can_tell_focus():
+            return False
+        deadline = self._monotonic() + FOCUS_RETRY_SECONDS
+        while self._backend.active_window() is None:
+            if self._monotonic() >= deadline:
+                return False
+            self._sleep(POLL_SECONDS)
+        return True
+
     def _hand_back_to_game(self) -> None:
         """Have the user click the game: waited for when the focus can be seen, else a short countdown."""
-        if self.focus_verifiable:
-            self._wait_for_game()
-        else:
+        if not self.focus_verifiable:
             self._say(
                 _("Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}.").format(
                     seconds=UNVERIFIED_START_DELAY_SECONDS, how_to_stop=self._how_to_stop()
                 )
             )
-            self.pause(UNVERIFIED_START_DELAY_SECONDS)
+            self._count_down()
+        if self.focus_verifiable:
+            self._wait_for_game()
+
+    def _count_down(self) -> None:
+        """Give the user time to click the game; ends early if the focused window becomes known."""
+        deadline = self._monotonic() + UNVERIFIED_START_DELAY_SECONDS
+        while self._monotonic() < deadline:
+            self._check_abort_signals()
+            if self._backend.active_window() is not None:
+                self.focus_verifiable = True
+                return
+            self._sleep(POLL_SECONDS)
 
     def _how_to_stop(self) -> str:
         """The ways to stop that work here: the mouse corner needs the cursor's position."""
@@ -242,10 +273,16 @@ class Session:
     def checkpoint(self) -> None:
         """Call before every mouse or keyboard action."""
         self._check_abort_signals()
-        if self._game is not None:
-            active = self._backend.active_window()
-            if active is None or active.handle != self._game.handle:
-                raise AutomationAborted(_("the Dofus window lost the focus"), StopCause.FOCUS_LOST)
+        active = self._backend.active_window()
+        if self._game is None:
+            if active is None:
+                return  # the user confirmed going on without this check
+            self.focus_verifiable = True  # known after all: checked from now on
+            if is_game_window(active):
+                self._game = active
+                return
+        if active is None or self._game is None or active.handle != self._game.handle:
+            raise AutomationAborted(_("the Dofus window lost the focus"), StopCause.FOCUS_LOST)
 
     def pause(self, seconds: float) -> None:
         """Sleep while still honouring the abort signals."""

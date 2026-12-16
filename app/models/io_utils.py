@@ -18,6 +18,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import shutil
 import stat
 import tempfile
 import time
@@ -136,6 +137,57 @@ def atomic_write(path: Path, content: str | bytes, *, private: bool = False) -> 
     _fsync_directory(path.parent)
 
 
+def _restore(path: Path, backup: Path | None) -> None:
+    """Put ``path`` back as it was: its ``backup``, or no file when there was none. Best effort."""
+    with contextlib.suppress(OSError):
+        if backup is None:
+            path.unlink(missing_ok=True)
+        else:
+            _replace(str(backup), path)
+
+
+def atomic_write_together(folder: Path, contents: Mapping[Path, str]) -> None:
+    """Replace every file of ``contents`` (path -> text), all inside ``folder``, or none of them.
+
+    Everything that needs disk space, the new files and copies of the old ones, is first written to
+    a temporary folder beside them; only then are the files replaced, one quick rename each. If a
+    rename fails, those already replaced are put back. Raises ``DataFileWriteError`` on failure.
+    Only the program being killed during the renames can leave new files beside old ones.
+    """
+    current = folder  # the file an error is about
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=folder, prefix=".new.", ignore_cleanup_errors=True) as staging:
+            staged: list[tuple[Path, Path, Path | None]] = []  # destination, new content, copy of the old
+            for number, (path, text) in enumerate(contents.items()):
+                current = path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                new, backup = Path(staging, f"{number}.new"), None
+                atomic_write_text(new, text)
+                if path.exists():
+                    backup = Path(staging, f"{number}.old")
+                    shutil.copy2(path, backup)
+                    shutil.copymode(path, new)
+                staged.append((path, new, backup))
+
+            replaced: list[tuple[Path, Path | None]] = []
+            try:
+                for path, new, backup in staged:
+                    current = path
+                    _replace(str(new), path)
+                    replaced.append((path, backup))
+            except BaseException:
+                for path, backup in reversed(replaced):
+                    _restore(path, backup)
+                raise
+    except DataFileWriteError as exc:  # names the temporary file: name the real one
+        raise DataFileWriteError(current, exc.detail) from exc
+    except OSError as exc:
+        raise DataFileWriteError(current, _("the file could not be written ({error})").format(error=exc)) from exc
+    for directory in {path.parent for path in contents}:
+        _fsync_directory(directory)
+
+
 # ------------ Reading helpers ------------
 def _read_text(path: Path) -> str | None:
     """Return the file content, or ``None`` if the file does not exist."""
@@ -178,13 +230,28 @@ def load_data(filename: Path) -> dict[str, Any]:
 
 def save_data(data: dict[str, Any], filename: Path) -> None:
     """Atomically save ``data`` as JSON. Serialisation happens before the file is touched."""
-    text = json.dumps(data, indent=4, ensure_ascii=False)
-    atomic_write_text(Path(filename), text)
+    atomic_write_text(Path(filename), _json_text(data))
+
+
+def _json_text(data: dict[str, Any]) -> str:
+    """``data`` as the JSON text the files hold."""
+    return json.dumps(data, indent=4, ensure_ascii=False)
+
+
+def _by_id_text(data: Mapping[ItemId, object]) -> str:
+    """Records keyed by item id as JSON text, in id order; JSON writes the ids as text."""
+    return _json_text({str(item_id): data[item_id] for item_id in sorted(data)})
 
 
 def save_by_id(data: Mapping[ItemId, object], filename: Path) -> None:
     """Atomically save records keyed by item id, in id order; JSON writes the ids as text."""
-    save_data({str(item_id): data[item_id] for item_id in sorted(data)}, filename)
+    atomic_write_text(Path(filename), _by_id_text(data))
+
+
+def save_all_by_id(folder: Path, files: Mapping[Path, Mapping[ItemId, object]]) -> None:
+    """Save several files of records keyed by item id, all inside ``folder``: every one, or none when
+    one fails (``atomic_write_together``)."""
+    atomic_write_together(folder, {path: _by_id_text(data) for path, data in files.items()})
 
 
 # ------------ Validation of the typed stores ------------
