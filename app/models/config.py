@@ -558,7 +558,8 @@ def saved_interface_language() -> str:
 
 # ---------------------------------------------------------------- writing (state only)
 def save_state(config: Config) -> None:
-    """Write the program's own state to state.yaml. config.yaml and local.yaml are never written."""
+    """Write the program's own state to state.yaml, which only the player can read: it may hold the
+    ntfy topic. config.yaml and local.yaml are never written."""
     yaml = YAML()
     yaml.default_flow_style = False
     stream = StringIO()
@@ -603,4 +604,4 @@ def save_state(config: Config) -> None:
     if config.thresholds != config.default_thresholds:
         state["thresholds"] = {key: getattr(config.thresholds, key) for key in _THRESHOLD_KEYS}
     yaml.dump(state, stream)
-    atomic_write_text(get_state_path(), stream.getvalue())
+    atomic_write_text(get_state_path(), stream.getvalue(), private=True)

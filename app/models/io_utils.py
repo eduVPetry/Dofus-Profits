@@ -99,13 +99,15 @@ def _fsync_directory(directory: Path) -> None:
             os.close(fd)
 
 
-def atomic_write_text(path: Path, text: str) -> None:
+def atomic_write_text(path: Path, text: str, *, private: bool = False) -> None:
     """Atomically replace ``path`` with ``text`` (UTF-8), as ``atomic_write`` does."""
-    atomic_write(path, text)
+    atomic_write(path, text, private=private)
 
 
-def atomic_write(path: Path, content: str | bytes) -> None:
+def atomic_write(path: Path, content: str | bytes, *, private: bool = False) -> None:
     """Atomically replace ``path`` with ``content``: text in UTF-8, or bytes exactly as given.
+    A ``private`` file can be read only by the player, even if it could be read by others before
+    (on Windows, the folder's permissions decide).
 
     Raises ``DataFileWriteError`` on failure; the previous content of ``path`` is never truncated.
     """
@@ -119,9 +121,10 @@ def atomic_write(path: Path, content: str | bytes) -> None:
             f.write(content if isinstance(content, bytes) else content.replace("\n", os.linesep).encode("utf-8"))
             f.flush()
             os.fsync(f.fileno())
-        # mkstemp creates the file with mode 0600; keep the permissions users expect.
-        mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
-        os.chmod(tmp_name, mode)
+        # mkstemp creates the file with mode 0600, as a private one stays; others keep the permissions users expect.
+        if not private:
+            mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644
+            os.chmod(tmp_name, mode)
         _replace(tmp_name, path)
         tmp_name = None
     except OSError as exc:
