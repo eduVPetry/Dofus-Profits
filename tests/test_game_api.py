@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 import requests
 
+from app.models import io_utils
 from app.models.io_utils import load_game_items, load_game_recipes
 from app.models.path_utils import get_game_items_path
 from app.models.professions import PROFESSION_TO_ITEM_TYPE
@@ -198,7 +199,7 @@ def test_runes_and_soul_stones_are_sold_in_markets_of_their_own() -> None:
     assert markets == {1519: "runes", 303: "resources", 7508: "runes", 7010: "souls", 7011: "consumables"}
 
 
-def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_known_ingredients() -> None:
+def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_ingredients() -> None:
     equipments = {
         "items": [
             {
@@ -207,8 +208,7 @@ def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_known_ingredi
                 "type": {"name": "Espada", "id": 80},
                 "recipe": [
                     {"item_ankama_id": 303, "quantity": 3},
-                    {"item_ankama_id": 999, "quantity": 1},  # not in the catalogue: left out, as an unnamed one is
-                    {"item_ankama_id": 900},  # no quantity: counts 0
+                    {"item_ankama_id": 900, "quantity": 1},
                 ],
             },
             # The same name in one profession: both kept, where by name the last replaced the first
@@ -241,14 +241,14 @@ def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_known_ingredi
                 "ankama_id": 7,
                 "name": "Tipo só por nome",
                 "type": {"name": "Espada"},
-                "recipe": [{"item_ankama_id": 303}],
+                "recipe": [{"item_ankama_id": 303, "quantity": 1}],
             },
             # After every item left out, the next is still read
             {
                 "ankama_id": 6,
                 "name": "Machado",
                 "type": {"name": "Machado", "id": 73},
-                "recipe": [{"item_ankama_id": 303}],
+                "recipe": [{"item_ankama_id": 303, "quantity": 2}],
             },
         ]
     }
@@ -259,7 +259,7 @@ def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_known_ingredi
     recipes = game_api.build_recipes_by_id(items, equipments, resources, consumables)
 
     assert set(recipes) == set(PROFESSION_TO_ITEM_TYPE)
-    assert recipes["smith"] == {1: {"recipe": {303: 3, 900: 0}}, 2: {"recipe": {303: 5}}, 6: {"recipe": {303: 0}}}
+    assert recipes["smith"] == {1: {"recipe": {303: 3, 900: 1}}, 2: {"recipe": {303: 5}}, 6: {"recipe": {303: 2}}}
     assert not any(recipes[p] for p in recipes if p != "smith")
 
 
@@ -408,6 +408,41 @@ def test_failed_or_invalid_refresh_keeps_local_data(
     assert _snapshot() == before  # nothing written, nothing deleted
 
 
+# Each of the files is written once to the temporary folder, then moved to its place: both are renames
+FILES = len(PROFESSION_TO_ITEM_TYPE) + 5  # a file per profession, and one per language
+
+
+@pytest.mark.parametrize("failing", [1, 6, FILES, FILES + 1, FILES + 6, 2 * FILES])
+@pytest.mark.parametrize("first_download", [True, False])
+def test_a_save_that_fails_midway_keeps_the_old_set(
+    monkeypatch: pytest.MonkeyPatch, failing: int, first_download: bool
+) -> None:
+    _fake_api(monkeypatch, GOOD_API)
+    if not first_download:
+        game_api.download_from_api()
+    before = _snapshot()
+    renamed = {"items": [{**item, "name": f"{item['name']} novo"} for item in GOOD_API["equipments"]["items"]]}
+    _fake_api(monkeypatch, {**GOOD_API, "equipments": renamed})
+    real, calls = io_utils._replace, 0
+
+    def replace(src: str, dst: Path) -> None:
+        nonlocal calls
+        calls += 1
+        if calls == failing:
+            raise OSError(28, "No space left on device")
+        real(src, dst)
+
+    monkeypatch.setattr(io_utils, "_replace", replace)
+    with pytest.raises(io_utils.DataFileWriteError, match="No space left") as error:
+        game_api.download_from_api()
+
+    assert _snapshot() == before  # no new file beside the old ones, and nothing temporary left
+    assert error.value.path.suffix == ".json"  # the file itself, not its temporary copy
+
+    game_api.download_from_api()  # the next one works
+    assert load_game_items(Path("data/game/items.pt.json"))[1]["name"] == "Espada novo"
+
+
 def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     no_recipes = {**GOOD_API, "equipments": {"items": [{"ankama_id": 1, "name": "Espada", "recipe": None}]}}
     _fake_api(monkeypatch, no_recipes)
@@ -416,6 +451,85 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
         game_api.download_from_api()
 
     assert not Path("data/game").exists()
+
+
+IRON = {"item_ankama_id": 2, "quantity": 3}
+
+
+@pytest.mark.parametrize(
+    "recipe",
+    [
+        [IRON, {"item_ankama_id": 3}],
+        [IRON, {"item_ankama_id": 3, "quantity": None}],
+        [IRON, {"item_ankama_id": 3, "quantity": "2"}],
+        [IRON, {"item_ankama_id": 3, "quantity": 1.5}],
+        [IRON, {"item_ankama_id": 3, "quantity": True}],
+        [IRON, {"item_ankama_id": 3, "quantity": 0}],
+        [IRON, {"item_ankama_id": 3, "quantity": -1}],
+        [IRON, {"item_ankama_id": 999, "quantity": 1}],
+        [IRON, {"item_ankama_id": -3, "quantity": 1}],
+        [IRON, {"quantity": 1}],
+        [IRON, "Pão"],
+        [IRON, None],
+        {"item_ankama_id": 2, "quantity": 3},
+        "Ferro",
+    ],
+    ids=[
+        "quantity-missing",
+        "quantity-null",
+        "quantity-text",
+        "quantity-fraction",
+        "quantity-boolean",
+        "quantity-zero",
+        "quantity-negative",
+        "ingredient-unknown",
+        "ingredient-negative",
+        "ingredient-without-id",
+        "ingredient-text",
+        "ingredient-null",
+        "recipe-object",
+        "recipe-text",
+    ],
+)
+def test_a_recipe_with_a_bad_ingredient_is_left_out_whole(monkeypatch: pytest.MonkeyPatch, recipe: object) -> None:
+    # Without that ingredient, or with it counted 0, the item would look cheaper to manufacture than it is
+    sword = GOOD_API["equipments"]["items"][0]
+    axe = {**sword, "ankama_id": 4, "name": "Machado", "recipe": recipe}
+    _fake_api(monkeypatch, {**GOOD_API, "equipments": {"items": [axe, sword]}})
+
+    game_api.download_from_api()
+
+    assert load_game_recipes(Path("data/game/recipes/smith.json")) == {1: {"recipe": {2: 3}}}
+    assert load_game_items(Path("data/game/items.pt.json"))[4]["name"] == "Machado"  # the item itself is known
+
+
+def test_an_item_with_a_negative_id_does_not_make_the_catalogue_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    bad = {**GOOD_API["equipments"]["items"][0], "ankama_id": -5}
+    _fake_api(monkeypatch, {**GOOD_API, "equipments": {"items": [bad, *GOOD_API["equipments"]["items"]]}})
+
+    game_api.download_from_api()
+
+    assert set(load_game_items(Path("data/game/items.pt.json"))) == {1, 2, 3}
+    assert set(load_game_recipes(Path("data/game/recipes/smith.json"))) == {1}
+
+
+@pytest.mark.parametrize(
+    "wrong", ["Espada", 80, [80], {"id": [80], "name": 5}], ids=["text", "number", "list", "inside"]
+)
+def test_details_of_the_wrong_shape_count_as_not_given(monkeypatch: pytest.MonkeyPatch, wrong: object) -> None:
+    sword = GOOD_API["equipments"]["items"][0]
+    odd = {**sword, "ankama_id": 4, "name": "Estranha", "type": wrong, "parent_set": wrong, "image_urls": wrong}
+    _fake_api(monkeypatch, {**GOOD_API, "equipments": {"items": [odd, sword]}})
+
+    game_api.download_from_api()
+
+    # Without a type its profession is unknown, so its recipe is left out
+    assert load_game_items(Path("data/game/items.pt.json"))[4] == {
+        "name": "Estranha",
+        "market": "equipment",
+        "level": 10,
+    }
+    assert set(load_game_recipes(Path("data/game/recipes/smith.json"))) == {1}
 
 
 def test_the_recipes_are_sorted_alike_whatever_the_language_of_the_download() -> None:

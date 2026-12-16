@@ -2,13 +2,15 @@
 
 Each download fetches every game language at once (the same items and ids in each, their names in
 that language), so changing the game's language later needs no download. Every category of every
-language is fetched and checked before anything is written, so a failed download leaves the files
-on disk as they were.
+language is fetched and checked before anything is written, and the files are then replaced all
+together, so a download or a save that fails leaves the files on disk as they were.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from pathlib import Path
 from types import TracebackType
 from typing import Any, Self
 
@@ -21,9 +23,9 @@ from urllib3.util.retry import Retry
 
 from ..models.dofus_types import GameItem, IdRecipeEntry, ItemId
 from ..models.i18n import _
-from ..models.io_utils import save_by_id
+from ..models.io_utils import save_all_by_id
 from ..models.languages import DEFAULT_LANGUAGE, LANGUAGES
-from ..models.path_utils import get_game_items_path, get_game_recipes_path
+from ..models.path_utils import get_game_dir, get_game_items_path, get_game_recipes_path
 from ..models.professions import ITEM_TYPE_TO_PROFESSION, PROFESSION_TO_ITEM_TYPE
 from .https import HttpsSession
 
@@ -79,7 +81,7 @@ TYPE_MARKETS: dict[int, str] = {
 
 def item_market(category: str, item: dict[str, Any]) -> str:
     """The market that sells ``item``: its type's own market, else its category's."""
-    type_id = _item_id((item.get("type") or {}).get("id"))
+    type_id = _item_id(_fields(item.get("type")).get("id"))
     own = TYPE_MARKETS.get(type_id) if type_id is not None else None
     return own or CATEGORY_MARKETS[category]
 
@@ -178,8 +180,14 @@ def download_all(session: requests.Session, language: str) -> dict[str, dict[str
 
 
 def _item_id(value: object) -> ItemId | None:
-    """The item id the API gives, or None when it gives none usable."""
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
+    """The id the API gives (an item's or a type's), or None when it gives none usable. A negative
+    one is not: the saved files could not be read back (``io_utils._is_id``)."""
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def _fields(value: object) -> dict[str, Any]:
+    """The fields of an object inside an item; none when the API gives anything else in its place."""
+    return value if isinstance(value, dict) else {}
 
 
 # The address of an item's picture, as the API gives it (``image_urls``): its id, then its size
@@ -189,7 +197,7 @@ _ICON_URL = re.compile(r"/img/item/(\d+)-\d+\.png$")
 def icon_id(item: dict[str, Any]) -> int | None:
     """The id of the item's picture: not the item's own id, since several items may share a picture.
     The API gives only the picture's address, which holds it; None when it gives none."""
-    url = (item.get("image_urls") or {}).get("icon")
+    url = _fields(item.get("image_urls")).get("icon")
     found = _ICON_URL.search(url) if isinstance(url, str) else None
     return int(found.group(1)) if found else None
 
@@ -208,10 +216,10 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
             level = item.get("level")
             if isinstance(level, int) and not isinstance(level, bool):
                 entry["level"] = level
-            item_type = (item.get("type") or {}).get("name")
+            item_type = _fields(item.get("type")).get("name")
             if isinstance(item_type, str) and item_type:
                 entry["type"] = item_type
-            item_set = (item.get("parent_set") or {}).get("name")  # only equipment belongs to sets
+            item_set = _fields(item.get("parent_set")).get("name")  # only equipment belongs to sets
             if isinstance(item_set, str) and item_set:
                 entry["set"] = item_set
             icon = icon_id(item)
@@ -221,29 +229,41 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
     return items
 
 
+def _ingredients(recipe: object, items: dict[ItemId, GameItem]) -> dict[ItemId, int] | None:
+    """The ingredients' ids with their quantities, or None when any of them cannot be relied on: not in
+    the catalogue, or without a positive whole quantity. Leaving out only that ingredient, or counting
+    it 0, would make the item look cheaper to manufacture than it is."""
+    if not isinstance(recipe, list) or not recipe:
+        return None
+    ingredients: dict[ItemId, int] = {}
+    for component in map(_fields, recipe):
+        ingredient, quantity = _item_id(component.get("item_ankama_id")), component.get("quantity")
+        if ingredient is None or ingredient not in items:
+            return None
+        if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1:
+            return None
+        ingredients[ingredient] = quantity
+    return ingredients
+
+
 def build_recipes_by_id(
     items: dict[ItemId, GameItem], *collections: dict[str, Any]
 ) -> dict[str, dict[ItemId, IdRecipeEntry]]:
     """The recipes per profession by item id; every profession is a key. An item's profession comes
     from its type's id, so a download in any language sorts alike. An item without a recipe,
-    of no known profession, or missing from the catalogue is left out, and so is an ingredient the
-    catalogue does not have (an item left with none is left out too). An ingredient listed without a
-    quantity counts 0."""
+    of no known profession, or missing from the catalogue is left out, and so is one with an
+    ingredient that cannot be relied on (``_ingredients``): its cost is then unknown, never too low."""
     recipes: dict[str, dict[ItemId, IdRecipeEntry]] = {p: {} for p in PROFESSION_TO_ITEM_TYPE}
     for coll in collections:
         for item in coll.get("items", []):
             item_id = _item_id(item.get("ankama_id"))
             # By the type's id, the same in every language (a type's name is in the game's)
-            kind: dict[str, Any] = item.get("type") or {}
-            profession = ITEM_TYPE_TO_PROFESSION.get(kind.get("id", -1))  # -1: no type has it
-            if not item.get("recipe") or item_id not in items or not profession:
+            type_id = _item_id(_fields(item.get("type")).get("id"))
+            profession = ITEM_TYPE_TO_PROFESSION.get(type_id) if type_id is not None else None
+            if item_id is None or item_id not in items or not profession:
                 continue
-            ingredients: dict[ItemId, int] = {}
-            for component in item["recipe"]:
-                ingredient = _item_id(component.get("item_ankama_id"))
-                if ingredient in items:
-                    ingredients[ingredient] = component.get("quantity", 0)
-            if ingredients:
+            ingredients = _ingredients(item.get("recipe"), items)
+            if ingredients is not None:
                 recipes[profession][item_id] = {"recipe": ingredients}
     return recipes
 
@@ -269,10 +289,9 @@ def download_from_api() -> None:  # pragma: no mutate
         raise ApiError(_("the API returned no recipe it could read"))
 
     print(_("→ Saving files..."))
-    for profession, by_id in recipes.items():
-        save_by_id(by_id, get_game_recipes_path(profession))
-    for language, items in catalogues.items():
-        save_by_id(items, get_game_items_path(language))
+    files: dict[Path, Mapping[ItemId, object]] = {get_game_recipes_path(p): by_id for p, by_id in recipes.items()}
+    files.update({get_game_items_path(language): items for language, items in catalogues.items()})
+    save_all_by_id(get_game_dir(), files)  # a mix of new recipes and an old catalogue would not match
 
     print(_("Recipes updated from the API."), end="\n\n")
 
