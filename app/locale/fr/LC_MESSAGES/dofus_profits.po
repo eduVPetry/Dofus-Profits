@@ -30,7 +30,7 @@ msgstr " %"
 msgid "%d notification(s) still being sent were dropped on closing."
 msgstr "%d notification(s) encore en cours d'envoi abandonnée(s) à la fermeture."
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "%v of %m"
 msgstr "%v sur %m"
 
@@ -185,6 +185,10 @@ msgstr ""
 msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr "Un sujet se compose de lettres, de chiffres, de '-' et de '_', 64 au plus."
 
+#: app/views/questions.py
+msgid "Add"
+msgstr "Ajouter"
+
 #: scripts/install_desktop_entry.py
 msgid ""
 "Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
@@ -193,7 +197,7 @@ msgstr ""
 "Ajoute la fenêtre de Dofus Profits au menu des applications et au lanceur, ouverte avec le Python qui exécute ce "
 "script : lancez-le avec l'environnement du programme activé."
 
-#: app/views/window.py
+#: app/views/questions.py app/views/window.py
 msgid "Add server"
 msgstr "Ajouter un serveur"
 
@@ -251,7 +255,7 @@ msgstr "La lecture automatique est désactivée : vous saisissez les prix."
 msgid "Automation stopped: {0}. {1}"
 msgstr "Automatisation arrêtée : {0}. {1}"
 
-#: app/views/preferences_dialog.py app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/questions.py app/views/settings_dialog.py
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -497,7 +501,7 @@ msgstr "Niveaux sous le vôtre"
 msgid "Light"
 msgstr "Clair"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Log"
 msgstr "Journal"
 
@@ -542,6 +546,23 @@ msgstr "Nécessite votre niveau dans un métier : choisissez un seul métier"
 msgid "No click or key was sent. The prices can be typed."
 msgstr "Aucun clic ni touche n'a été envoyé. Les prix peuvent être saisis."
 
+#: app/views/window.py
+msgid ""
+"No item at these levels.\n"
+"Choose other levels, or another profession."
+msgstr ""
+"Aucun objet à ces niveaux.\n"
+"Choisissez d'autres niveaux ou un autre métier."
+
+#: app/views/window.py
+#, python-brace-format
+msgid ""
+"No item here has a price yet.\n"
+"Tick {every_item} to list them all."
+msgstr ""
+"Aucun objet ici n'a encore de prix.\n"
+"Cochez {every_item} pour tous les afficher."
+
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr "Aucun objet n'est rentable aux prix actuels."
@@ -553,6 +574,14 @@ msgstr "Aucun serveur ni métier dans config/config.yaml."
 #: app/views/window.py
 msgid "None of the professions in config/config.yaml has items of this kind."
 msgstr "Aucun métier de config/config.yaml n'a d'objets de ce type."
+
+#: app/views/window.py
+msgid ""
+"Nothing matches the search.\n"
+"Clear it to see every item again."
+msgstr ""
+"Rien ne correspond à la recherche.\n"
+"Effacez-la pour revoir tous les objets."
 
 #: app/services/notifier.py
 #, python-format
@@ -677,7 +706,7 @@ msgstr "Classés : {0} · Calcul incomplet : {1} · Niveau inconnu : {2}"
 msgid "Ranking"
 msgstr "Classement"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Read prices from the game automatically"
 msgstr "Lire les prix dans le jeu automatiquement"
 
@@ -713,6 +742,10 @@ msgid "Recipes updated from the API."
 msgstr "Recettes mises à jour depuis l'API."
 
 #: app/views/window.py
+msgid "Remove"
+msgstr "Retirer"
+
+#: app/views/window.py
 msgid "Remove server"
 msgstr "Retirer un serveur"
 
@@ -722,10 +755,14 @@ msgstr "Retirer le serveur choisi de la liste ; ses prix ne sont pas supprimés
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again."
+msgid ""
+"Remove {0} from the list?\n"
+"\n"
+"Its prices are not deleted: they stay in {1}, and come back if it is added again."
 msgstr ""
-"Retirer {0} de la liste ? Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à "
-"nouveau."
+"Retirer {0} de la liste ?\n"
+"\n"
+"Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à nouveau."
 
 #: scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
@@ -783,7 +820,7 @@ msgstr "Serveur"
 msgid "Server (optional)"
 msgstr "Serveur (facultatif)"
 
-#: app/views/window.py
+#: app/views/questions.py
 msgid "Server name:"
 msgstr "Nom du serveur :"
 
@@ -805,6 +842,14 @@ msgstr "Paramètres"
 msgid "Settings saved."
 msgstr "Paramètres enregistrés."
 
+#: app/views/tips_dialog.py
+msgid ""
+"Shortcuts: Ctrl+F searches, Ctrl+R updates the prices, Ctrl+Shift+R updates what is selected, Enter edits the prices "
+"of the selected item, Ctrl+1 to Ctrl+3 change tabs and Ctrl+L shows the log."
+msgstr ""
+"Raccourcis : Ctrl+F recherche, Ctrl+R met à jour les prix, Ctrl+Maj+R met à jour la sélection, Entrée modifie les "
+"prix de l'objet sélectionné, Ctrl+1 à Ctrl+3 changent d'onglet et Ctrl+L affiche le journal."
+
 #: app/views/market_tab.py
 msgid "Show only manufacturable"
 msgstr "Afficher seulement les craftables"
@@ -812,6 +857,10 @@ msgstr "Afficher seulement les craftables"
 #: app/views/window.py
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Affiche ou masque l'avancement des mises à jour des prix et les erreurs"
+
+#: app/views/window.py
+msgid "Skip"
+msgstr "Passer"
 
 #: app/views/update_log.py
 #, python-brace-format
@@ -830,7 +879,7 @@ msgstr "Début de la lecture des prix des objets craftables."
 msgid "Starting to read the prices of resources for manufacturing."
 msgstr "Début de la lecture des prix des ressources pour le craft."
 
-#: app/views/window.py
+#: app/views/update_panel.py app/views/window.py
 msgid "Stop"
 msgstr "Arrêter"
 
@@ -977,7 +1026,7 @@ msgstr "Les prix de {0} ingrédient(s) sélectionné(s) sont aussi mis à jour."
 msgid "The program says which market to open in the game."
 msgstr "Le programme indique quel hôtel de vente ouvrir dans le jeu."
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "The progress of price updates shows here."
 msgstr "L'avancement des mises à jour des prix s'affiche ici."
 
@@ -1114,9 +1163,17 @@ msgstr "Sujet"
 msgid "Type the prices. Empty keeps the current price. Each field copies the name for the market's search."
 msgstr "Saisissez les prix. Vide garde le prix actuel. Chaque champ copie le nom pour la recherche de l'hôtel de vente."
 
+#: app/views/window.py
+msgid "Type them"
+msgstr "Les saisir"
+
 #: app/views/ranking_table.py
 msgid "Unknown level (not ranked, not filtered by level)"
 msgstr "Niveau inconnu (hors classement et hors filtre de niveau)"
+
+#: app/views/window.py
+msgid "Update"
+msgstr "Mettre à jour"
 
 #: app/controllers/window_update.py
 msgid "Update finished."
@@ -1132,11 +1189,11 @@ msgstr "Mise à jour interrompue par une erreur. {0}"
 msgid "Update interrupted. {0}"
 msgstr "Mise à jour interrompue. {0}"
 
-#: app/views/window.py
+#: app/views/update_panel.py app/views/window.py
 msgid "Update prices"
 msgstr "Mettre à jour les prix"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Update prices…"
 msgstr "Mettre à jour les prix…"
 
@@ -1144,7 +1201,7 @@ msgstr "Mettre à jour les prix…"
 msgid "Update selected"
 msgstr "Mettre à jour la sélection"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Update the ingredients of ingredients"
 msgstr "Mettre à jour les ingrédients des ingrédients"
 
@@ -1283,6 +1340,11 @@ msgstr "[{name}] : objet attendu, trouvé {kind}"
 #, python-brace-format
 msgid "[{name}]: field '{key}' missing"
 msgstr "[{name}] : champ '{key}' absent"
+
+#: app/views/update_panel.py
+#, python-brace-format
+msgid "about {time} left in this market"
+msgstr "encore {time} environ dans cet hôtel de vente"
 
 #: app/models/professions.py
 msgid "alchemist"

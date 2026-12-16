@@ -95,7 +95,7 @@ When the dialog closes, the ranking and the resources update.
 - The window says which market to open in the game; click **Ready** when it is open, or **Stop**.
 - With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
 - The prices to type come in **one list per market**, with a field per item: the [names two items share](#-names-two-items-share) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; each price is saved when you press Enter or move to another field, and closing the list keeps what was typed.
-- The progress appears below the table, one line per name.
+- While it runs, a progress bar below the table says how many names of the market are done, which one is being read and, after some ten seconds, about how long is left in that market; the log under it has one line per name.
 - **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 (or the stop key you chose) and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
 
@@ -109,7 +109,7 @@ At start, the window updates the recipes from the API (at most once every `api_u
 
 The menu bar's **Settings**: **Freshness thresholds…** (how many hours an item's price, a resource's price and the recipes stay recent; the recipes at least 12) **Notifications…** (see [Notifications on your phone](#notifications-on-your-phone-optional)) **Sale tax…** (the tax the profits are computed with, 2 % by default) **XP sorts…** (how many levels below yours the XP sorts reach, 24 by default) and **Reading from the game…** (the key that stops the reading, F8 by default, any of F1 to F12; and the longest waits for the search results, 3 s, and for an item's price window, 2 s, each 1 to 30 s: raise them on a slow computer or connection) open one dialog (**Restore defaults** puts `config.yaml`'s thresholds, the game's tax, the 24-level window, the F8 key and the usual waits back; nothing is saved before **Save**), and **Update the recipes from the API now** downloads the recipes as at start, after a game update: at most once every 12 hours, since the API is free and shared by every player. While the last download is recent, that entry is off and says how long is left.
 
-The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. Large sizes need a wide screen. Preferences is locked while prices are updated.
+The menu bar's **View**: **Theme** (light, dark or as the system is), a quick switch, and **Preferences…** (**Ctrl+,**; **Cmd+,** on macOS), with the **Theme** (shown as you choose it, and put back on **Cancel**), the **Font size** of the window's text, from 80% to 160%, the **Program language** and the **Game language**. **Restore defaults** puts the theme and the size back, not the languages; apart from the theme's preview, nothing changes before **Save**. All are kept in `config/state.yaml` for the next runs. At large sizes the rows of choices wrap onto more lines. Preferences is locked while prices are updated.
 
 The menu bar's **Help > Tips…** gathers advice for players; see [Tips](#-tips).
 
@@ -128,6 +128,7 @@ Also in the window, in **Help > Tips…**.
 - When leveling a manufacturing profession, sort by the lowest **Manufacturing cost/XP** or the highest **Profit/XP**.
 - When choosing items to level a smithmagic profession, sort by **min(Price, Manufacturing cost)**.
 - Freshness thresholds set too high (**Settings > Freshness thresholds…**) make the profits unreliable: they are computed from prices that are too old.
+- Shortcuts: **Ctrl+F** searches, **Ctrl+R** updates the prices, **Ctrl+Shift+R** updates what is selected, **Enter** edits the prices of the selected item, **Ctrl+1** to **Ctrl+3** change tabs and **Ctrl+L** shows the log.
 - Enjoy a cup of coffee while you wait for your results.
 
 ---
@@ -136,7 +137,7 @@ Also in the window, in **Help > Tips…**.
 
 - **Sale tax:** 2 % of the price, rounded up. If the game changes it, set the new one in **Settings > Sale tax…** (a whole percentage).
   `profit = (price − tax) − manufacturing cost`; `ROI = profit / cost × 100`.
-- **Manufacturing cost:** the sum of `quantity × price` over the recipe's resources. With **Update the ingredients of ingredients** on, an ingredient that any profession manufactures (a trophy's lesser trophy, a smith's plank) counts at the cheaper of its price and its own manufacturing cost, and so on down every recipe, whether you chose one profession or **All professions**; the window marks that manufacturing cost with ⚒ and names those ingredients when you point at it. The price update then reads the ingredients' own ingredients too. With the switch off, every ingredient counts at its price, and only the recipes' own ingredients are read. The switch is not saved: at start, and whenever you turn **Read prices from the game automatically** on or off, it goes back to on when prices are read from the game and off when you type them. The price update reads an ingredient sold in the items' market while that market is open. An item sells for what it costs to buy, so the price read or typed for an ingredient that any profession manufactures is saved as its price too, in that profession's prices, whether manufacturing it is cheaper or not.
+- **Manufacturing cost:** the sum of `quantity × price` over the recipe's resources. With **Update the ingredients of ingredients** on, an ingredient that any profession manufactures (a trophy's lesser trophy, a smith's plank) counts at the cheaper of its price and its own manufacturing cost, and so on down every recipe, whether you chose one profession or **All professions**; the window marks that manufacturing cost with a hammer and names those ingredients when you point at it. The price update then reads the ingredients' own ingredients too. With the switch off, every ingredient counts at its price, and only the recipes' own ingredients are read. The switch is not saved: at start, and whenever you turn **Read prices from the game automatically** on or off, it goes back to on when prices are read from the game and off when you type them. The price update reads an ingredient sold in the items' market while that market is open. An item sells for what it costs to buy, so the price read or typed for an ingredient that any profession manufactures is saved as its price too, in that profession's prices, whether manufacturing it is cheaper or not.
 - **Resource, consumable, rune and soul stone prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used: rounded up when you buy, so manufacturing never looks cheaper than it is, and to the nearest kama when you sell.
 - **An unknown price is not zero.** If the item's price, a resource's price or the recipe is missing, the item is shown as **"incomplete calculation"**, with a list of what is missing. No misleading cost, profit or ROI is shown.
   - In the ranking, incomplete items are in a separate group ("Incomplete calculation") and stay out of the sorts that depend on the missing value. In the sort by level they appear in their usual place.
@@ -369,6 +370,12 @@ Dofus-Profits/
 │       ├── settings_dialog.py # The window's settings: thresholds, notifications
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── tips_dialog.py     # Help > Tips: advice for players
+│       ├── update_panel.py  # Under the tables: what starts an update, its progress and the log
+│       ├── status_bar.py    # The status bar, its errors marked as such
+│       ├── questions.py     # The questions asked, and a new server's name
+│       ├── parts.py         # What dialogs and rows are built from: forms, notes, main buttons
+│       ├── flow.py          # A row that wraps when the window is narrow
+│       ├── icons.py         # The window's icons, in the theme's colours
 │       ├── theme.py         # The window's look: the Ivory and Ebony palettes, the fonts and the text's size
 │       ├── header_band.py   # The band on top: the program's name and the server
 │       ├── switch.py        # A check box drawn as a switch
@@ -377,7 +384,7 @@ Dofus-Profits/
 │       └── texts.py         # How prices, names and missing values are worded
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)
-├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
+├── docs/                # ARCHITECTURE.md (how the code fits together), DESIGN.md (how the window is designed) and ROADMAP.md (what is still open)
 ├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
 ├── packaging/           # Builds the program as a folder for players, with PyInstaller and Tesseract, and the licences of all it holds (see its README)
 ├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), check_updates.py (lists dependency updates), translations.py (updates the translation files)

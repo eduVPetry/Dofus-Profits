@@ -2959,6 +2959,194 @@ def test_update_prices_is_the_main_action_and_the_band_holds_the_server(qt: QApp
         assert widget.parentWidget() is band
 
 
+# ---- reading the table, and the window with the keyboard
+def _keys(window: RankingWindow, keys: str, qt: QApplication) -> None:
+    """Press ``keys`` (as Ctrl+F) in the window, on what has the focus."""
+    QTest.keySequence(window, QKeySequence(keys))
+    qt.processEvents()
+
+
+def test_the_window_opens_ready_to_search_and_its_keys_do_the_rest(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    window.show()
+    window.activateWindow()
+    qt.processEvents()
+    assert window.focusWidget() is window.tab.item_search
+
+    _keys(window, "Ctrl+3", qt)
+    assert window.tab.kind == "resources"
+    _keys(window, "Ctrl+1", qt)
+    assert window.tab.kind == "equipment"
+    window.tab.item_search.setText("A")
+    window.tab.table.setFocus()
+    _keys(window, "Ctrl+F", qt)
+    assert window.focusWidget() is window.tab.item_search and window.tab.item_search.selectedText() == "A"
+    _keys(window, "Ctrl+L", qt)
+    QTest.qWait(200)  # the button shows itself pressed for a moment, as a click on it would
+    assert window.log.isVisible()
+    for button in (window.update_prices, window.tab.update_selected):
+        assert button.shortcut().toString() in button.toolTip()  # the keys are said where the button is
+
+
+def test_enter_on_an_item_edits_its_prices(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    window.show()
+    opened: list[str] = []
+
+    def record(dialog: PriceDialog) -> int:
+        opened.append(dialog.windowTitle())
+        return QDialog.DialogCode.Rejected
+
+    monkeypatch.setattr(PriceDialog, "exec", record)
+    window.activateWindow()
+    _select(window, "A")
+    window.tab.table.setFocus()
+    qt.processEvents()
+    QTest.keyClick(window.tab.table, Qt.Key.Key_Return)
+
+    assert len(opened) == 1
+
+
+def test_the_price_dialog_opens_on_the_first_price_and_ends_on_close(
+    qt: QApplication, app: App, copied: list[str]
+) -> None:
+    dialog = _dialog(qt, app)
+
+    first = dialog.fields[0].edit
+    assert dialog.focusWidget() is first and copied == ["E"]
+    for _field in dialog.fields:  # Tab: each price, then Close
+        QTest.keyClick(dialog.focusWidget(), Qt.Key.Key_Tab)
+    last = dialog.focusWidget()
+    assert isinstance(last, QPushButton) and last.text() == "Close"
+
+
+def _explained(window: RankingWindow) -> str:
+    """What the table says in the place of its rows: "" when it has some."""
+    table = window.tab.table
+    table.grab()  # drawn without an error
+    return table.accessibleDescription()
+
+
+def test_an_empty_table_says_why(qt: QApplication, app: App) -> None:
+    app.write_recipes("smith", {n: {"level": lvl, "recipe": {"Ferro": cost}} for n, (lvl, _, cost) in ITEMS.items()})
+    app.write_items("smith", {n: {"price": price, "time_updated": ts(1)} for n, (_, price, _) in ITEMS.items()})
+    window = _window(app)
+    window.show()
+    assert _explained(window) == ""
+
+    window.tab.item_search.setText("no such item")
+    assert _explained(window).startswith("Nothing matches the search.")
+    window.tab.item_search.clear()
+    assert _explained(window) == ""
+
+    window.tab.first_level.setValue(199)
+    window.tab.last_level.setValue(200)
+    assert _explained(window) == "No item at these levels.\nChoose other levels, or another profession."
+    window.tab.first_level.setValue(200)
+    window.tab.last_level.setValue(1)
+    assert _explained(window) == window.status.currentMessage() != ""
+
+
+def test_hiding_the_items_without_a_price_says_how_to_list_them(qt: QApplication, app: App) -> None:
+    app.write_items("smith", {})
+    window = _window(app)
+    window.show()
+
+    window.tab.every_item.setChecked(False)
+
+    assert _explained(window) == ("No item here has a price yet.\nTick Every item of the profession to list them all.")
+
+
+def test_the_table_is_sorted_by_a_title_with_the_keyboard(shown_window: RankingWindow, qt: QApplication) -> None:
+    shown_window.activateWindow()
+    table = shown_window.tab.table
+    table.setFocus()
+    qt.processEvents()
+    QTest.keyClick(table, Qt.Key.Key_Tab)
+    header = table.header()
+    assert shown_window.focusWidget() is header  # on the title sorted by
+    assert table.accessibleName() == "Ranking"
+
+    QTest.keyClick(header, Qt.Key.Key_Return)
+    assert _arrow(shown_window) == (PROFIT, Qt.SortOrder.AscendingOrder)  # again: turned around
+    QTest.keyClick(header, Qt.Key.Key_Left)
+    QTest.keyClick(header, Qt.Key.Key_Left)
+    QTest.keyClick(header, Qt.Key.Key_Space)
+    assert shown_window.tab.chosen_sort().id == SORT_COLUMNS[PRICE]
+
+    framed = header.grab().toImage()
+    QTest.keyClick(header, Qt.Key.Key_Right)
+    assert header.grab().toImage() != framed  # the frame moved
+    for _press in range(9):  # it stops at the last title
+        QTest.keyClick(header, Qt.Key.Key_Right)
+    QTest.keyClick(header, Qt.Key.Key_Return)
+    assert shown_window.tab.chosen_sort().id == SORT_COLUMNS[PRICE]  # Missing has no sort
+    QTest.keyClick(header, Qt.Key.Key_Tab)
+    assert shown_window.focusWidget() is not header
+
+
+def test_the_sort_box_names_the_header_sorted_by(shown_window: RankingWindow) -> None:
+    tab = shown_window.tab
+    assert tab.sort.placeholderText() == "Profit"
+    _click_header(shown_window, PROFIT)
+    assert tab.sort.placeholderText() == "Profit (reversed)"
+    _click_header(shown_window, PRICE)
+    assert tab.sort.placeholderText() == "Price"
+
+
+def test_numbers_line_up_under_their_titles_and_what_is_unknown_is_muted(shown_window: RankingWindow) -> None:
+    table = shown_window.tab.table
+    right = Qt.AlignmentFlag.AlignRight
+    muted = theme.current().ink_muted
+    for row in _table_rows(table):
+        for column in (LEVEL, PRICE, COST, PROFIT, ROI):
+            assert table.headerItem().textAlignment(column) & right and row.textAlignment(column) & right
+        if row.text(PRICE) == "unknown":
+            assert row.foreground(PRICE).color().name().upper() == muted
+
+
+@pytest.mark.parametrize("width", [900, 1200, 1900])
+def test_the_table_fills_its_width_without_cutting_a_number(
+    shown_window: RankingWindow, qt: QApplication, width: int
+) -> None:
+    shown_window.resize(width, 600)
+    qt.processEvents()
+    table = shown_window.tab.table
+
+    assert table.horizontalScrollBar().maximum() == 0
+    assert table.header().length() == table.viewport().width()
+    for column in (LEVEL, PRICE, COST, PROFIT, ROI):
+        assert table.columnWidth(column) >= max(table.sizeHintForColumn(column), table.header().sectionSizeHint(column))
+
+
+def test_the_window_fits_a_small_screen_in_every_language_at_the_largest_size(
+    qt: QApplication, app: App, dressed: QApplication
+) -> None:
+    theme.load_fonts(dressed)
+    theme.apply(dressed, "light", 160)
+    for language in LANGUAGES:
+        i18n.set_language(language)
+        window = _window(app)
+        assert window.minimumSizeHint().width() <= 1366, language
+        window.close()
+    i18n.set_language("en")
+
+
+def test_an_error_in_the_status_bar_is_marked(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    ordinary = window.status.shows_error
+
+    def full_disk(config: object) -> None:
+        raise DataFileWriteError(Path("config/state.yaml"), "disk full")
+
+    monkeypatch.setattr(server_controller, "save_state", full_disk)
+    monkeypatch.setattr(window, "ask_server_name", lambda problem: "Hell Mina")
+    window.add_server_button.click()
+
+    assert (ordinary, window.status.shows_error) == (False, True)
+    assert "disk full" in window.status.currentMessage()
+
+
 def test_a_new_sale_tax_changes_the_profits_shown_at_once(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
 ) -> None:

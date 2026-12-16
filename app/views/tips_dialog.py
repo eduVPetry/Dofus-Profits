@@ -7,10 +7,12 @@ import html
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextDocumentFragment
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QWidget
 
 from ..models.i18n import _
 from ..models.ranking import SORTS
+from . import theme
+from .parts import dialog_layout
 
 
 def _sort_label(sort_id: str) -> str:
@@ -36,6 +38,10 @@ def tips() -> list[str]:
             "Freshness thresholds set too high (Settings > Freshness thresholds…) make the profits unreliable: "
             "they are computed from prices that are too old."
         ),
+        _(
+            "Shortcuts: Ctrl+F searches, Ctrl+R updates the prices, Ctrl+Shift+R updates what is selected, Enter edits "
+            "the prices of the selected item, Ctrl+1 to Ctrl+3 change tabs and Ctrl+L shows the log."
+        ),
         _("Enjoy a cup of coffee while you wait for your results."),
     ]
 
@@ -48,18 +54,18 @@ class TipsDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(_("Tips"))
         items = "".join(f'<li style="margin-bottom: 8px">{html.escape(tip)}</li>' for tip in tips())
-        self.list = QLabel(f'<ul style="margin: 0">{items}</ul>')
+        self.list = QLabel(f'<ul style="margin: 0 0 0 -20px">{items}</ul>')
         self.list.setTextFormat(Qt.TextFormat.RichText)
         self.list.setWordWrap(True)
         self.list.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.button(QDialogButtonBox.StandardButton.Close).setText(_("Close"))
         buttons.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
+        layout = dialog_layout(self)
         layout.addWidget(self.list)
         layout.addStretch()
         layout.addWidget(buttons)
-        self.setMinimumWidth(520)
+        self.setMinimumWidth(theme.scaled(560))
 
     def shown_tips(self) -> list[str]:
         """The tips as the player reads them, without the list's markup."""

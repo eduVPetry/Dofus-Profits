@@ -2,10 +2,6 @@
 
 What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTURE.md); the history of how it got here is in the Git log and the pull requests.
 
-## Interface
-
-- In light mode, base the dragon scales of the header band on the ivory Dofus or dragon.
-
 ## Features and wording
 
 - Integrate with [DofusDB](https://dofusdb.fr/), [DofusBook](https://www.dofusbook.net/desktop/) and [DofusCreator](https://dofuscreator.com/): a player gives the link of an exported build, and the equipment shown is filtered to it.

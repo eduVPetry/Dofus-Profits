@@ -61,6 +61,9 @@ from ..models.i18n import _
 from ..models.pricing import SALE_TAX_PERCENT
 from ..models.ranking import XP_LEVEL_WINDOW
 from ..services.notifier import send_notification
+from . import theme
+from .parts import dialog_layout, form_layout, make_primary, note
+from .theme import set_tone
 
 # The dialog's tabs, for the menu entry that opens it on one
 THRESHOLDS_TAB, NOTIFICATIONS_TAB, SALE_TAX_TAB, XP_SORTS_TAB, READING_TAB = 0, 1, 2, 3, 4
@@ -93,6 +96,14 @@ class _Tab(QWidget):
         return super().heightForWidth(width) if not self.isHidden() else 0
 
 
+def _form_of(tab: _Tab) -> QFormLayout:
+    """A form that is all ``tab`` holds."""
+    form = form_layout()
+    form.setContentsMargins(0, theme.APART, 0, 0)
+    tab.setLayout(form)
+    return form
+
+
 class SettingsDialog(QDialog):
     """The freshness thresholds, the notifications, the sale tax, the XP sorts' level window
     and the reading from the game. ``thresholds``, ``notifications``, ``sale_tax_percent``, ``xp_level_window``,
@@ -123,6 +134,7 @@ class SettingsDialog(QDialog):
         self.tabs.currentChanged.connect(self._fit_tab)
         self.buttons = QDialogButtonBox()
         self.save = self.buttons.addButton(_("Save"), QDialogButtonBox.ButtonRole.AcceptRole)
+        make_primary(self.save)
         self.buttons.addButton(_("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         restore = self.buttons.addButton(_("Restore defaults"), QDialogButtonBox.ButtonRole.ResetRole)
         restore.setToolTip(
@@ -134,7 +146,7 @@ class SettingsDialog(QDialog):
         restore.clicked.connect(self.restore_defaults)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
-        layout = QVBoxLayout(self)
+        layout = dialog_layout(self)
         layout.addWidget(self.tabs)
         layout.addWidget(self.buttons)
 
@@ -152,7 +164,7 @@ class SettingsDialog(QDialog):
     def _thresholds_tab(self, thresholds: Thresholds) -> QWidget:
         """A field per threshold, each limited to what may be saved."""
         tab = _Tab()
-        form = QFormLayout(tab)
+        form = _form_of(tab)
         self.hours: dict[str, QSpinBox] = {}
         for key, low in THRESHOLD_MIN_HOURS.items():
             box = QSpinBox()
@@ -161,14 +173,13 @@ class SettingsDialog(QDialog):
             box.setValue(getattr(thresholds, key))
             self.hours[key] = box
             form.addRow(_(THRESHOLD_LABELS[key]), box)
-        note = QLabel(
+        explained = note(
             _(
                 "A price older than its threshold is read again in the next update. The recipes come from a "
                 "free API shared by every player: they are never downloaded more often than every {hours} hours."
             ).format(hours=API_COOLDOWN_HOURS)
         )
-        note.setWordWrap(True)
-        form.addRow(note)
+        form.addRow(explained)
         return tab
 
     @property
@@ -183,14 +194,13 @@ class SettingsDialog(QDialog):
         tab = _Tab()
         local = self._config.local_notifications
         shown = self._config.notifications
-        about = QLabel(
+        about = note(
             _(
                 "A long update notifies your phone through the ntfy app: subscribe there to the topic below. "
                 "Whoever knows the topic can read the notifications, so it should be hard to guess. "
                 "With an empty topic, nothing is sent."
             )
         )
-        about.setWordWrap(True)
         self.topic = QLineEdit(shown.topic if shown else "")
         self.server = QLineEdit(shown.server if shown and shown.server != DEFAULT_NTFY_SERVER else "")
         self.server.setPlaceholderText(DEFAULT_NTFY_SERVER)
@@ -200,7 +210,8 @@ class SettingsDialog(QDialog):
         self.test_button.clicked.connect(self.send_test)
         self.outcome = QLabel()
         self.outcome.setWordWrap(True)
-        form = QFormLayout()
+        self.outcome.hide()  # until there is something to say
+        form = form_layout()
         form.addRow(_("Topic"), self.topic)
         form.addRow(_("Server (optional)"), self.server)
         buttons = QHBoxLayout()
@@ -208,6 +219,8 @@ class SettingsDialog(QDialog):
         buttons.addWidget(self.test_button)
         buttons.addStretch()
         layout = QVBoxLayout(tab)
+        layout.setContentsMargins(0, theme.APART, 0, 0)
+        layout.setSpacing(theme.APART)
         layout.addWidget(about)
         layout.addLayout(form)
         layout.addLayout(buttons)
@@ -218,15 +231,14 @@ class SettingsDialog(QDialog):
             self.topic.setReadOnly(True)
             self.server.setReadOnly(True)
             self.generate_button.setEnabled(False)
-            note = QLabel(_("config/local.yaml names a topic: it is the one used, and it is changed there."))
-            note.setWordWrap(True)
-            layout.insertWidget(1, note)
+            explained = note(_("config/local.yaml names a topic: it is the one used, and it is changed there."))
+            layout.insertWidget(1, explained)
         return tab
 
     def _notification_options_form(self, options: NotificationOptions) -> QFormLayout:
         """When a price update notifies, and how many items its last notification names. Changed here
         even when local.yaml names the topic."""
-        form = QFormLayout()
+        form = form_layout()
         self.after_reads_box = QSpinBox()
         self.after_reads_box.setRange(NOTIFY_AFTER_READS_MIN, NOTIFY_AFTER_READS_MAX)
         self.after_reads_box.setValue(options.after_reads)
@@ -258,13 +270,13 @@ class SettingsDialog(QDialog):
         try:
             settings = self._config.local_notifications or self._typed_notifications()
         except SettingRefused as refused:
-            self.outcome.setText(str(refused))
+            self._say(str(refused), "loss")
             return
         if settings is None:
-            self.outcome.setText(_("Enter or generate a topic first."))
+            self._say(_("Enter or generate a topic first."), "loss")
             return
         self.test_button.setEnabled(False)
-        self.outcome.setText(_("Sending…"))
+        self._say(_("Sending…"), None)
         message = _("This is a test: the program's notifications arrive like this one.")
 
         def send() -> None:
@@ -279,29 +291,35 @@ class SettingsDialog(QDialog):
             return
         self.test_button.setEnabled(True)
         if sent:
-            self.outcome.setText(_("Sent. It should arrive on your phone."))
+            self._say(_("Sent. It should arrive on your phone."), "profit")
         else:
-            self.outcome.setText(_("It could not be sent; check the server and the internet connection."))
+            self._say(_("It could not be sent; check the server and the internet connection."), "loss")
+
+    def _say(self, text: str, tone: str | None) -> None:
+        """Say how the test or the saving went, coloured as ``tone`` says (``theme.set_tone``)."""
+        self.outcome.setText(text)
+        set_tone(self.outcome, tone)
+        self.outcome.show()
+        self._fit_tab()
 
     # ---- the sale tax
     def _sale_tax_tab(self, percent: int) -> QWidget:
         """The market's tax on a sale, which the profits are computed with."""
         tab = _Tab()
-        form = QFormLayout(tab)
+        form = _form_of(tab)
         self.tax_box = QSpinBox()
         self.tax_box.setRange(SALE_TAX_MIN, SALE_TAX_MAX)
         # TRANSLATORS: what follows the number in the sale tax's box; French puts a space before it
         self.tax_box.setSuffix(_("%"))
         self.tax_box.setValue(percent)
         form.addRow(_("Sale tax"), self.tax_box)
-        note = QLabel(
+        explained = note(
             _(
                 "Taken off the price, rounded up to a whole kama, when profit and ROI are worked out. "
                 "The game's tax is {percent}%."
             ).format(percent=SALE_TAX_PERCENT)
         )
-        note.setWordWrap(True)
-        form.addRow(note)
+        form.addRow(explained)
         return tab
 
     @property
@@ -313,19 +331,18 @@ class SettingsDialog(QDialog):
     def _xp_sorts_tab(self, window: int) -> QWidget:
         """How far below the player's level the XP sorts reach."""
         tab = _Tab()
-        form = QFormLayout(tab)
+        form = _form_of(tab)
         self.window_box = QSpinBox()
         self.window_box.setRange(XP_WINDOW_MIN, XP_WINDOW_MAX)
         self.window_box.setValue(window)
         form.addRow(_("Levels below yours"), self.window_box)
-        note = QLabel(
+        explained = note(
             _(
                 "The XP sorts list, and update the prices of, the items from your level in the profession "
                 "down to this many levels below it. The default is {levels}."
             ).format(levels=XP_LEVEL_WINDOW)
         )
-        note.setWordWrap(True)
-        form.addRow(note)
+        form.addRow(explained)
         return tab
 
     @property
@@ -337,7 +354,7 @@ class SettingsDialog(QDialog):
     def _reading_tab(self, options: ReadingOptions) -> QWidget:
         """The key that stops the reading, and how long it waits for the game."""
         tab = _Tab()
-        form = QFormLayout(tab)
+        form = _form_of(tab)
         self.abort_key_box = QComboBox()
         self.abort_key_box.addItems(ABORT_KEYS)
         self.abort_key_box.setCurrentText(options.abort_key)
@@ -351,14 +368,13 @@ class SettingsDialog(QDialog):
             box.setSuffix(" s")
             box.setValue(seconds)
             form.addRow(label, box)
-        note = QLabel(
+        explained = note(
             _(
                 "Choose a key the game and the desktop do not use. Raise the waits on a slow computer or "
                 "connection, when items that exist are reported as not found."
             )
         )
-        note.setWordWrap(True)
-        form.addRow(note)
+        form.addRow(explained)
         return tab
 
     @property
@@ -375,7 +391,7 @@ class SettingsDialog(QDialog):
             self.notifications  # noqa: B018 (read to check it)
         except SettingRefused as refused:
             self.tabs.setCurrentIndex(NOTIFICATIONS_TAB)
-            self.outcome.setText(str(refused))
+            self._say(str(refused), "loss")
             return
         super().accept()
 

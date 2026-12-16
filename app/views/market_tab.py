@@ -35,7 +35,9 @@ from ..models.names import name_order
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, Sort, sort_named
-from . import theme
+from . import icons, theme
+from .flow import FlowLayout
+from .parts import field_group, with_keys
 from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
 from .theme import set_tone
 
@@ -90,6 +92,7 @@ class MarketTab(QWidget):
         # Case, accents and punctuation do not count
         self.item_search = QLineEdit()
         self.item_search.setClearButtonEnabled(True)
+        self._search_icon = self.item_search.addAction(icons.icon("search"), QLineEdit.ActionPosition.LeadingPosition)
         # Every item, priced or not, unless the player hides them
         self.every_item = QCheckBox()
         self.every_item.setChecked(True)
@@ -100,6 +103,7 @@ class MarketTab(QWidget):
         self.update_selected = QPushButton()
         self.table = RankingTable(buying=self.buying)
         self.set_fonts()
+        self.set_icons()
 
     def set_fonts(self) -> None:
         """What follows the text's size: the table's font and the search field's width."""
@@ -108,36 +112,36 @@ class MarketTab(QWidget):
         # itself may not have been handed yet
         self.item_search.setFixedWidth(QFontMetrics(theme.text_font()).averageCharWidth() * 32)
 
+    def set_icons(self) -> None:
+        """The icons, in the theme's colours and at the text's size."""
+        self._search_icon.setIcon(icons.icon("search", theme.current().ink_muted))
+        icons.put(self.edit_prices, "edit")
+        icons.put(self.update_selected, "update")
+
     def _lay_out(self) -> None:
-        """The choices, then what to do with what is listed, then the table."""
-        filters = QHBoxLayout()
-        level_widgets: tuple[QWidget, ...] = (
-            self.profession_label,
-            self.profession,
-            self.sort_label,
-            self.sort,
-            self.levels_label,
-            self.first_level,
-            self.to_label,
-            self.last_level,
-            self.user_level_label,
-            self.user_level,
-        )
-        for widget in level_widgets:
-            filters.addWidget(widget)
-        filters.addStretch()
-        # A second row, so the window fits a 1366-pixel screen: what is listed, then what to do with it
+        """The choices, then what to do with what is listed, then the table. What does not fit in a
+        row goes to the next line."""
+        filters = FlowLayout()
+        self._levels = field_group(self.levels_label, self.first_level, self.to_label, self.last_level)
+        self._user_level = field_group(self.user_level_label, self.user_level)
+        filters.addWidget(field_group(self.profession_label, self.profession))
+        filters.addWidget(field_group(self.sort_label, self.sort))
+        filters.addWidget(self._levels)
+        filters.addWidget(self._user_level)
+        listed = FlowLayout()
+        for widget in (self.item_search, self.every_item, self.only_manufacturable):
+            listed.addWidget(widget)
         choosing = QHBoxLayout()
-        choosing.addWidget(self.item_search)
-        choosing.addWidget(self.every_item)
-        choosing.addWidget(self.only_manufacturable)
-        choosing.addStretch()
-        choosing.addWidget(self.edit_prices)
-        choosing.addWidget(self.update_selected)
+        choosing.setSpacing(theme.NEAR)
+        choosing.addLayout(listed, 1)
+        choosing.addWidget(self.edit_prices, 0, Qt.AlignmentFlag.AlignTop)  # on the first line
+        choosing.addWidget(self.update_selected, 0, Qt.AlignmentFlag.AlignTop)
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, theme.APART, 0, 0)
+        layout.setSpacing(theme.NEAR)
         layout.addLayout(filters)
         layout.addLayout(choosing)
-        layout.addWidget(self.table)
+        layout.addWidget(self.table, 1)
 
     def _connect(self) -> None:
         """Each choice ranks again; the window connects the buttons."""
@@ -164,10 +168,12 @@ class MarketTab(QWidget):
         self.user_level_label.setText(_("Your level in the profession"))
         self.edit_prices.setText(_("Edit prices…"))
         self.item_search.setPlaceholderText(_("Search item or set"))
+        self.item_search.setAccessibleName(_("Search item or set"))
         self.every_item.setText(_("Every item of the profession"))
         self.only_manufacturable.setText(_("Show only manufacturable"))
         self.only_manufacturable.setToolTip(_("Hides the ingredients nobody manufactures, which are bought"))
         self.update_selected.setText(_("Update selected"))
+        self.update_selected.setShortcut("Ctrl+Shift+R")  # after the text, which takes the keys away
         if self.buying:
             self.edit_prices.setToolTip(
                 _(
@@ -190,6 +196,7 @@ class MarketTab(QWidget):
             self.update_selected.setToolTip(
                 _("Updates the prices of the selected items and of their ingredients; recent ones are kept")
             )
+        self.update_selected.setToolTip(with_keys(self.update_selected.toolTip(), self.update_selected))
         self.table.retranslate()
         self.show_sort_arrow()  # the box's entries, one of them maybe marked as turned around
 
@@ -204,6 +211,11 @@ class MarketTab(QWidget):
             self.every_item,
             self.only_manufacturable,
         )
+
+    def start_search(self) -> None:
+        """Put the cursor in the search, on what it has, to be typed over (Ctrl+F)."""
+        self.item_search.setFocus()
+        self.item_search.selectAll()
 
     # ---- the professions
     def offer_professions(self, professions: Sequence[str], *, every: bool) -> None:
@@ -319,12 +331,14 @@ class MarketTab(QWidget):
         return self._turned
 
     def show_sort_arrow(self) -> None:
-        """The arrow on the header sorted by, pointing as the numbers go down the ranking; none for
-        the sorts of the box."""
+        """The arrow on the header sorted by, pointing up when the lowest is on top; none for the sorts
+        of the box. The box, empty while a header sorts, names the header instead."""
         header = self.table.header()
         for i, label in enumerate(self._box_labels):  # a box's sort has no arrow: its text says it
             turned = i == self.sort.currentIndex() and self._turned
             self.sort.setItemText(i, label + _(" (reversed)") if turned else label)
+        title = self.table.headerItem().text(self._column)
+        self.sort.setPlaceholderText(title + _(" (reversed)") if self._turned else title)
         if not self._by_column():
             header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
             return
@@ -353,10 +367,8 @@ class MarketTab(QWidget):
     def show_level_choices(self) -> None:
         """The level range, or with an XP sort the player's level; the range in red when backwards."""
         uses_xp = self.chosen_sort().uses_xp
-        for widget in (self.levels_label, self.first_level, self.to_label, self.last_level):
-            widget.setVisible(not uses_xp)
-        for widget in (self.user_level_label, self.user_level):
-            widget.setVisible(uses_xp)
+        self._levels.setVisible(not uses_xp)
+        self._user_level.setVisible(uses_xp)
         backwards = self.chosen_levels() is None and not uses_xp
         for box in (self.first_level, self.last_level):
             set_tone(box, "loss" if backwards else None)

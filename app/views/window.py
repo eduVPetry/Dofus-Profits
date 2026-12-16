@@ -63,19 +63,14 @@ from contextlib import contextmanager
 
 import shiboken6
 from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator
-from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QIcon, QKeySequence
+from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
-    QHBoxLayout,
-    QInputDialog,
     QLabel,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
-    QProgressBar,
-    QPushButton,
     QTabWidget,
     QToolButton,
     QVBoxLayout,
@@ -133,12 +128,14 @@ from ..services.desktop_entry import APP_ID
 from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_from_api
 from ..services.notifier import wait_for_pending_notifications
-from . import theme
+from . import icons, theme
 from .error_reports import ErrorReports, tell_startup_error
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
+from .parts import make_primary, name_button, with_keys
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
+from .questions import ServerNameDialog, confirm, question_box
 from .settings_dialog import (
     NOTIFICATIONS_TAB,
     READING_TAB,
@@ -147,10 +144,11 @@ from .settings_dialog import (
     XP_SORTS_TAB,
     SettingsDialog,
 )
-from .switch import Switch
+from .status_bar import StatusBar
 from .texts import theme_label
 from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
+from .update_panel import UpdatePanel
 from .window_lock import lock_single_window, window_lock_path
 
 logger = logging.getLogger(__name__)
@@ -244,6 +242,7 @@ class RankingWindow(QMainWindow):
         self._recipes_requested = False  # the download running is the player's request
         self._close_when_done = False
         self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
+        self._typed_server = ""  # the name refused, to be corrected rather than typed again
         self.setWindowTitle("Dofus Profits")
 
         self._make_widgets()
@@ -253,6 +252,7 @@ class RankingWindow(QMainWindow):
         self._restore_layout()
         self.load_data()
         self._enable_for_selection()
+        self.tab.item_search.setFocus()  # typing finds an item at once
 
     def _make_widgets(self) -> None:
         """Create the window's widgets: the choices at the top, the buttons, the tables and the log.
@@ -263,28 +263,17 @@ class RankingWindow(QMainWindow):
             self.server.addItem(server_label(server), server)
         self.server.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)  # a longer name added
         self.add_server_button = QToolButton()
-        self.add_server_button.setText("+")
         self.remove_server_button = QToolButton()
-        self.remove_server_button.setText("−")
         self.server_label = QLabel()
-        self.update_prices = QPushButton()
-        self.update_prices.setProperty("role", "primary")  # the window's main action, in amber or ebony
-        self.stop = QPushButton()
-        self.stop.setEnabled(False)
-        self.reading = Switch()  # the one choice that sends clicks and keys to the game
-        self.reading.setChecked(config.automation)
-        self.recursive = Switch()  # the ingredients' own ingredients too: on when read, off when typed, unless changed
-        self.recursive.setChecked(config.automation)
-        self.progress = QProgressBar()
-        self.progress.hide()
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        self.log.setMaximumHeight(140)
-        self.log.hide()  # folded away until something is written in it (``_reveal_log``)
-        self.log_toggle = QToolButton()
-        self.log_toggle.setCheckable(True)
-        self.log_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self.log_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.server_label.setObjectName("server")
+        self.server_label.setBuddy(self.server)
+        self.panel = UpdatePanel(automated=config.automation)
+        # The panel's widgets the window acts on
+        self.update_prices, self.stop = self.panel.update_prices, self.panel.stop
+        self.reading, self.recursive = self.panel.reading, self.panel.recursive
+        self.progress, self.log, self.log_toggle = self.panel.progress, self.panel.log, self.panel.log_toggle
+        self.status = StatusBar()
+        self.setStatusBar(self.status)
         # A tab for each kind of item, in the order the markets are visited
         self.pages = {kind: MarketTab(kind) for kind in KIND_MARKETS}
         self.tabs = QTabWidget()
@@ -334,19 +323,15 @@ class RankingWindow(QMainWindow):
         """Every text of the window in the interface's language: at start, and when it is changed.
         What the log already says stays as it was written."""
         self.server_label.setText(_("Server"))
-        self.add_server_button.setToolTip(_("Add server"))
-        self.remove_server_button.setToolTip(_("Remove the chosen server from the list; its prices are not deleted"))
-        self.update_prices.setText(_("Update prices…"))
+        name_button(self.add_server_button, _("Add server"))
+        name_button(self.remove_server_button, _("Remove the chosen server from the list; its prices are not deleted"))
+        self.panel.retranslate()
         self._explain_update()
-        self.stop.setText(_("Stop"))
-        self.reading.setText(_("Read prices from the game automatically"))
         self._explain_reading()
-        self.recursive.setText(_("Update the ingredients of ingredients"))
         self._explain_recursive()
-        self.progress.setFormat(_("%v of %m"))
-        self.log.setPlaceholderText(_("The progress of price updates shows here."))
-        self.log_toggle.setText(_("Log"))
-        self.log_toggle.setToolTip(_("Shows or hides the progress of price updates and the errors"))
+        self.log_toggle.setToolTip(
+            with_keys(_("Shows or hides the progress of price updates and the errors"), self.log_toggle)
+        )
         titles = {"equipment": _("Equipment"), "consumables": _("Consumables"), RESOURCES: _("Resources")}
         for index, kind in enumerate(self.pages):
             self.tabs.setTabText(index, titles[kind])
@@ -369,7 +354,7 @@ class RankingWindow(QMainWindow):
 
     def _lay_out(self) -> None:
         """Place the widgets: the band with the server on top, a tab for each
-        kind of item, then the update buttons and the log, folded away."""
+        kind of item, then the update's panel, with the log folded away."""
         self.header = HeaderBand(
             (
                 self.server_label,
@@ -382,21 +367,11 @@ class RankingWindow(QMainWindow):
         for page in self.pages.values():
             self.tabs.addTab(page, "")
 
-        updates = QHBoxLayout()
-        updates.addWidget(self.update_prices)
-        updates.addWidget(self.stop)
-        updates.addWidget(self.reading)
-        updates.addWidget(self.recursive)
-        updates.addSpacing(10)
-        updates.addWidget(self.progress, 1)
-        updates.addStretch()  # the buttons keep their size while the bar is hidden
-        updates.addWidget(self.log_toggle)
-
         body = QVBoxLayout()
-        body.setContentsMargins(14, 10, 14, 8)
-        body.addWidget(self.tabs)
-        body.addLayout(updates)
-        body.addWidget(self.log)
+        body.setContentsMargins(theme.MARGIN, theme.NEAR, theme.MARGIN, theme.NEAR)
+        body.setSpacing(theme.APART)
+        body.addWidget(self.tabs, 1)
+        body.addWidget(self.panel)
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)  # the band runs from edge to edge
         layout.setSpacing(0)
@@ -405,7 +380,13 @@ class RankingWindow(QMainWindow):
         central = QWidget()
         central.setLayout(layout)
         self.setCentralWidget(central)
-        self.resize(1200, 700)
+        self.resize(1200, 760)
+        self.set_icons()
+
+    def set_icons(self) -> None:
+        """The band's icons, in the theme's colours and at the text's size."""
+        for button, name in ((self.add_server_button, "plus"), (self.remove_server_button, "minus")):
+            icons.put(button, name, theme.current().band_ink)
 
     def _connect(self) -> None:
         """Connect each widget to what it does, and list the widgets locked while an update runs."""
@@ -431,8 +412,9 @@ class RankingWindow(QMainWindow):
         self.preferences_action.triggered.connect(self.open_preferences)
         self.tips_action.triggered.connect(self.open_tips)
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
-        self.log_toggle.toggled.connect(self._fold_log)
-        self.log.textChanged.connect(self._reveal_log)
+        QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
+        for index in range(self.tabs.count()):
+            QShortcut(f"Ctrl+{index + 1}", self, lambda index=index: self.tabs.setCurrentIndex(index))
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
             self.server,
@@ -451,6 +433,9 @@ class RankingWindow(QMainWindow):
         page.edit_prices.clicked.connect(lambda: self.open_price_dialog(page))
         page.table.itemSelectionChanged.connect(self._enable_for_selection)
         page.table.itemDoubleClicked.connect(lambda *_args: self.open_price_dialog(page))
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            enter = QShortcut(key, page.table, lambda: self.open_price_dialog(page))
+            enter.setContext(Qt.ShortcutContext.WidgetShortcut)
         page.item_search.textChanged.connect(lambda: self._search_items(page))
         page.update_selected.clicked.connect(lambda: self.start_selected_update(page))
 
@@ -504,7 +489,7 @@ class RankingWindow(QMainWindow):
         self._offer_professions()
         self.show_prices()
         if self._load_error:  # said last: the tables' counts do not hide it
-            self.statusBar().showMessage(self._load_error)
+            self.status.show_error(self._load_error)
 
     def _use_player_settings(self) -> None:
         """Rank the loaded professions with the player's sale tax, level window and ingredients of ingredients."""
@@ -572,7 +557,7 @@ class RankingWindow(QMainWindow):
             page.data = None  # empty until the new recipes are read
         self.show_prices()
         self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
-        self.progress.setRange(0, 0)  # busy: there is no count to show
+        self.panel.show_busy(text)
         self.log.appendPlainText(text)
         self.statusBar().showMessage(text)
         self._start(self._download_recipes)
@@ -619,7 +604,7 @@ class RankingWindow(QMainWindow):
         try:
             save_state(self._config)
         except DataFileError as error:
-            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
+            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
             return
         self.statusBar().showMessage(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
@@ -636,7 +621,7 @@ class RankingWindow(QMainWindow):
         try:
             save_state(self._config)
         except DataFileError as error:
-            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
+            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
             return
         self.statusBar().showMessage(_("Theme: {theme}.").format(theme=theme_label(choice)))
 
@@ -649,10 +634,11 @@ class RankingWindow(QMainWindow):
         self.header.set_fonts()
         for page in self.pages.values():
             page.set_fonts()
+            page.set_icons()
         self.show_prices()  # the profit column's colours are the rows' own
         self.header.update()
-        self.reading.update()
-        self.recursive.update()
+        self.set_icons()
+        self.panel.dress()
 
     def preview_theme(self, choice: str) -> None:
         """Dress the window in ``choice`` without saving it, as Preferences' theme box is changed."""
@@ -691,7 +677,7 @@ class RankingWindow(QMainWindow):
         try:
             save_state(self._config)
         except DataFileError as error:
-            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
+            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
             return
         # TRANSLATORS: a percentage; French puts a space before the sign
         self.statusBar().showMessage(_("Font size: {size}%.").format(size=font_size))
@@ -701,16 +687,6 @@ class RankingWindow(QMainWindow):
         wanted = theme.chosen_palette(self._shown_theme, theme.system_is_dark())
         if self._shown_theme == "system" and wanted is not theme.current():
             self.dress()
-
-    def _fold_log(self, shown: bool) -> None:
-        """Show or fold away the log, the toggle's arrow pointing as it is."""
-        self.log.setVisible(shown)
-        self.log_toggle.setArrowType(Qt.ArrowType.DownArrow if shown else Qt.ArrowType.RightArrow)
-
-    def _reveal_log(self) -> None:
-        """Something was written in the log: show it, so a step or an error is never missed."""
-        if self.log.toPlainText():
-            self.log_toggle.setChecked(True)
 
     def choose_new_server(self) -> None:
         """Add a server: a name asked until one can be added, or none is given;
@@ -726,7 +702,7 @@ class RankingWindow(QMainWindow):
                 problem = str(refused)
                 continue
             except DataFileError as error:
-                self.statusBar().showMessage(_("The server list was not saved: {0}").format(error))
+                self.status.show_error(_("The server list was not saved: {0}").format(error))
                 return
             break
         self.server.addItem(server_label(name), name)
@@ -743,7 +719,7 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(_("The only server on the list cannot be removed."))
             return
         question = _(
-            "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if "
+            "Remove {0} from the list?\n\nIts prices are not deleted: they stay in {1}, and come back if "
             "it is added again."
         ).format(server_label(server), server_prices_dir(server))
         if not self.confirm_server_removal(question):
@@ -751,24 +727,24 @@ class RankingWindow(QMainWindow):
         try:
             remove_server(self._config, server)
         except (ServerRefused, DataFileError) as error:
-            self.statusBar().showMessage(_("The server list was not saved: {0}").format(error))
+            self.status.show_error(_("The server list was not saved: {0}").format(error))
             return
         self.server.removeItem(self.server.currentIndex())  # the next one is chosen and shown
         self.statusBar().showMessage(_("Server {0} removed from the list.").format(server_label(server)))
 
     # ---- the servers' questions, as dialogs (tests answer them)
     def ask_server_name(self, problem: str | None) -> str | None:
-        """Ask a new server's name, saying first why the last one was refused; None when cancelled."""
-        label = _("Server name:")
-        if problem:
-            label = problem + "\n\n" + label
-        text, given = QInputDialog.getText(self, _("Add server"), label)
-        return text if given else None
+        """Ask a new server's name, with the last one and why it was refused; None when cancelled."""
+        typed = self._typed_server if problem else ""
+        with _destroyed_after(ServerNameDialog(typed, problem, parent=self)) as dialog:
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return None
+            self._typed_server = dialog.name
+            return dialog.name
 
     def confirm_server_removal(self, text: str) -> bool:
         """Ask the player to confirm taking a server off the list."""
-        answer = QMessageBox.question(self, _("Remove server"), text)
-        return answer == QMessageBox.StandardButton.Yes
+        return confirm(self, _("Remove server"), text, _("Remove"), safe=False)
 
     def _download_recipes(self) -> None:
         """The download, in the background; its outcome goes back to the window's thread."""
@@ -839,10 +815,10 @@ class RankingWindow(QMainWindow):
                 reading_options=reading,
             )
         except SettingRefused as refused:
-            self.statusBar().showMessage(str(refused))
+            self.status.show_error(str(refused))
             return
         except DataFileError as error:
-            self.statusBar().showMessage(_("The settings were not saved: {0}").format(error))
+            self.status.show_error(_("The settings were not saved: {0}").format(error))
             return
         self._show_recipes_wait()
         if (tax, window) != ranked_with:
@@ -892,6 +868,7 @@ class RankingWindow(QMainWindow):
         page.show_level_choices()
         page.table.clear_keeping_selection()
         page.summary = ""
+        page.table.explain_empty("")
         levels = page.chosen_levels()
         data = page.data
         if data is None:
@@ -920,8 +897,27 @@ class RankingWindow(QMainWindow):
             )
             if ranking.bought:
                 page.summary += " · " + _("Ingredients bought: {0}").format(len(ranking.bought))
+        self._explain_empty(page)
         if page is self.tab and page.summary:
             self.statusBar().showMessage(page.summary)
+
+    def _explain_empty(self, page: MarketTab) -> None:
+        """Say in ``page``'s table why it lists nothing, while it does."""
+        if self.updating_recipes:
+            text = _("Updating the recipes from the API…")
+        elif page.data is None:
+            text = page.summary or self._load_error or ""
+        elif page.table.topLevelItemCount():  # only the search can leave it empty
+            text = _("Nothing matches the search.\nClear it to see every item again.")
+        elif page.chosen_levels() is None and not page.chosen_sort().uses_xp:
+            text = page.summary
+        else:
+            text = _("No item at these levels.\nChoose other levels, or another profession.")
+            if not page.every_item.isChecked():
+                text = _("No item here has a price yet.\nTick {every_item} to list them all.").format(
+                    every_item=page.every_item.text()
+                )
+        page.table.explain_empty(text)
 
     def _tab_shown(self) -> None:
         """Another tab: what Update prices does there, and its counts."""
@@ -974,7 +970,7 @@ class RankingWindow(QMainWindow):
             tip = _("On: the program opens the market in the game and reads the prices on screen")
         else:
             tip = _("Off: no click or key is sent to the game; you type the prices")
-        self.reading.setToolTip(tip)
+        self.panel.explain_reading(tip)
 
     def switch_reading(self, on: bool) -> None:
         """Read prices from the game automatically, saved for the next runs (state.yaml)."""
@@ -984,7 +980,7 @@ class RankingWindow(QMainWindow):
         try:
             save_state(self._config)
         except DataFileError as error:
-            self.statusBar().showMessage(_("The choice was not saved for next time: {0}").format(error))
+            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
             return
         if on:
             self.statusBar().showMessage(_("Automatic price reading is on: the prices are read from the game."))
@@ -1039,7 +1035,7 @@ class RankingWindow(QMainWindow):
             )
         else:
             tip = _("Updates the prices of the profession's items at the chosen levels, and of their ingredients")
-        self.update_prices.setToolTip(tip)
+        self.update_prices.setToolTip(with_keys(tip, self.update_prices))
 
     def start_update(self) -> None:
         """Update prices, on the tab shown: confirm with the item count, as for a
@@ -1154,7 +1150,7 @@ class RankingWindow(QMainWindow):
             data.items.ensure_records(items)
         except DataFileError as error:
             self.log.appendPlainText(data_file_error_text(error, _("The update did not start")))
-            self.statusBar().showMessage(_("Error in a data file: {0}").format(error))
+            self.status.show_error(_("Error in a data file: {0}").format(error))
             return False
         return True
 
@@ -1231,14 +1227,11 @@ class RankingWindow(QMainWindow):
         else:
             self._show_recipes_wait()
         self._enable_for_selection()  # what needs a selection, only when idle
-        self.stop.setEnabled(locked and stoppable)
-        self.progress.setVisible(locked)
-        self.progress.reset()
+        self.panel.show_running(locked, stoppable=stoppable)
 
     def _show_progress(self, count: int, total: int, text: str) -> None:
         """Show how far the update is, and its current step."""
-        self.progress.setRange(0, total)
-        self.progress.setValue(count)
+        self.panel.show_step(count, total, text)
         self.statusBar().showMessage(text)
 
     def _update_finished(self, message: str) -> None:
@@ -1294,32 +1287,28 @@ class RankingWindow(QMainWindow):
     # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
     def confirm_update(self, text: str) -> bool:
         """Ask the user to confirm an update before it starts."""
-        answer = QMessageBox.question(self, _("Update prices"), text)
-        return answer == QMessageBox.StandardButton.Yes
+        return confirm(self, _("Update prices"), text, _("Update"))
 
     def ask_market_open(self, category: str) -> bool:
         """Ask the user to open a market in the game; False when they stop instead."""
         QApplication.alert(self)
-        box = QMessageBox(self)
-        box.setWindowTitle(_("Update prices"))
         text = _("Open the {0} market in the game and click Ready.").format(market_label(category))
         if self.running is not None and self.running.automated:
             text += " " + _("Then click the Dofus window: the reading starts.")
-        box.setText(text)
+        box = question_box(self, _("Update prices"), text)
         ready = box.addButton(_("Ready"), QMessageBox.ButtonRole.AcceptRole)
+        make_primary(ready)
         box.addButton(_("Stop"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
-        return box.clickedButton() is ready
+        clicked = box.clickedButton() is ready
+        box.deleteLater()
+        return clicked
 
     def offer_typing(self, category: str) -> bool:
         """Ask whether to type the prices that could not be read."""
         QApplication.alert(self)
-        answer = QMessageBox.question(
-            self,
-            _("Update prices"),
-            _("The prices of some {0} were not read. Type them?").format(market_label(category)),
-        )
-        return answer == QMessageBox.StandardButton.Yes
+        text = _("The prices of some {0} were not read. Type them?").format(market_label(category))
+        return confirm(self, _("Update prices"), text, _("Type them"), no=_("Skip"))
 
     def ask_price_list(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Ask for a list of prices in one form; None for each one left empty."""

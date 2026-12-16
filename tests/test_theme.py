@@ -17,7 +17,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QFontDatabase, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QTreeWidgetItem
 
-from app.models.path_utils import CHEVRONS
+from app.models.path_utils import CHEVRONS, ICONS_DIR
 from app.views import theme
 from app.views.header_band import HeaderBand, scales
 from app.views.ranking_table import PROFIT, RankingTable
@@ -55,7 +55,8 @@ def _text_pairs(p: Palette) -> list[tuple[str, str]]:
         (text, ground) for text in ("ink", "ink_muted", "profit", "loss") for ground in ("page", "surface", "alternate")
     ]
     pairs += [(text, "sheen") for text in ("ink", "ink_muted", "profit", "loss")]  # a selected row keeps them
-    pairs += [("ink", "progress"), ("on_action", "action")]
+    pairs += [("ink", "progress")]
+    pairs += [("on_action", face) for face in ("action", "action_hover", "action_focused")]
     pairs += [(text, ground) for text in ("band_ink", "band_muted") for ground in ("band", "band_raised")]
     return pairs
 
@@ -76,12 +77,31 @@ def test_the_focus_ring_and_the_arrows_stand_out(palette: Palette) -> None:
         assert contrast(palette.eye, ground) >= AA_SHAPE
         assert contrast(theme.CHEVRON_COLOUR, ground) >= AA_SHAPE
     assert contrast(theme.CHEVRON_COLOUR, palette.band_raised) >= AA_SHAPE
-    assert contrast(EBONY.eye, palette.band_raised) >= AA_SHAPE  # the band's focus ring, in both modes
+    for ground in (palette.band, palette.band_raised):
+        assert contrast(palette.eye, ground) >= AA_SHAPE  # the band's focus ring
+    for ground in (palette.page, palette.action_focused):
+        assert contrast(palette.action_ring, ground) >= AA_SHAPE  # the main button's, around its own face
+
+
+@pytest.mark.parametrize("palette", [IVORY, EBONY], ids=lambda p: p.name)
+def test_the_edges_that_show_where_a_field_is_stand_out(palette: Palette) -> None:
+    for ground in (palette.page, palette.surface):
+        assert contrast(palette.outline, ground) >= AA_SHAPE
+    for ground in (palette.band, palette.band_raised):
+        assert contrast(palette.band_edge, ground) >= AA_SHAPE
 
 
 def test_the_arrows_are_drawn_in_the_colour_checked() -> None:
     for path in CHEVRONS.values():
         assert f'stroke="{theme.CHEVRON_COLOUR}"' in path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("palette", [IVORY, EBONY], ids=lambda p: p.name)
+def test_a_ticked_boxs_mark_is_drawn_in_its_palettes_colour(palette: Palette) -> None:
+    # The stylesheet shows this file as it is: its colour is written in it
+    drawing = (ICONS_DIR / f"check-{palette.name}.svg").read_text(encoding="utf-8")
+    assert f'stroke="{palette.on_action}"' in drawing
+    assert contrast(palette.on_action, palette.action) >= AA_SHAPE
 
 
 def test_contrast_runs_from_one_to_twenty_one() -> None:
@@ -90,9 +110,12 @@ def test_contrast_runs_from_one_to_twenty_one() -> None:
     assert contrast("#FFFFFF", "#000000") == contrast("#000000", "#FFFFFF")
 
 
-def test_the_band_is_ebony_in_both_modes() -> None:
-    assert contrast(IVORY.band, IVORY.page) > 10  # the egg set on ivory
-    assert contrast(EBONY.band, EBONY.ink) > 10
+def test_each_modes_band_is_its_own_dragons_hide() -> None:
+    assert contrast(IVORY.band, "#000000") > 15  # ivory: the white dragon's, under a dark text
+    assert contrast(EBONY.band, "#FFFFFF") > 15  # ebony: the black dragon's, under a light one
+    for palette in (IVORY, EBONY):
+        assert contrast(palette.band_ink, palette.band) > 10
+        assert 1.1 < contrast(palette.band_scale, palette.band) < AA_SHAPE  # seen, and quieter than any text
 
 
 def test_the_stylesheet_fills_every_colour() -> None:
@@ -132,7 +155,7 @@ def test_the_texts_size_scales_every_font(plain: QApplication) -> None:
     assert theme.table_font().pointSizeF() == theme.TEXT_PT * 1.5
     assert theme.title_font(theme.WORDMARK_PT).pointSizeF() == theme.WORDMARK_PT * 1.5
     assert f"font-size: {theme.TAB_PT * 1.5}pt" in plain.styleSheet()
-    assert "max-height: 27px" in plain.styleSheet()  # the progress bar holds its text
+    assert "max-height: 30px" in plain.styleSheet()  # the progress bar holds its text
 
 
 def test_a_tone_colours_a_text_and_is_taken_away(plain: QApplication) -> None:
@@ -213,13 +236,20 @@ def test_scales_cover_the_band_row_by_row() -> None:
     assert covered.left() <= 0 and covered.right() >= 100 and covered.bottom() >= 30
 
 
-def test_the_band_draws(plain: QApplication) -> None:
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_the_band_draws_its_scales_between_the_name_and_the_choices(plain: QApplication, mode: str) -> None:
+    palette = theme.apply(plain, mode, 100)
     band = HeaderBand([QLabel("Server"), 18, QLabel("Language")])
-    band.resize(600, 60)
+    band.resize(900, 60)
 
     image = band.grab().toImage()
 
-    assert image.pixelColor(5, 5).name().upper() == IVORY.band  # the left: the band's ebony, the scales faded out
+    def colours(left: int, right: int) -> set[str]:
+        return {image.pixelColor(x, y).name().upper() for x in range(left, right) for y in range(3, 12)}
+
+    assert colours(2, band.wordmark.geometry().right()) == {palette.band}  # no scale behind the name
+    assert colours(890, 899) == {palette.band}  # nor behind the choices
+    assert len(colours(400, 450)) > 5  # shaded scales between them
     assert band.objectName() == "band" and band.wordmark.objectName() == "wordmark"
 
 
