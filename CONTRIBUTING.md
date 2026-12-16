@@ -53,6 +53,12 @@ python scripts/translations.py  # after changing an interface text: the translat
 
 `mutmut run` (mutation testing) is not part of CI. It is worth running on a change to pricing, ranking or market reading: it checks that the tests would notice a broken rule. It mutates only the critical code, listed in `only_mutate` in `pyproject.toml` (about 7 minutes); empty that list for a run on the whole of `app/`.
 
+## Updating dependencies
+
+`python scripts/check_updates.py` lists the newer versions of the packages pinned in `constraints.txt`, and changes nothing. The pre-push hook runs it once a week; it never stops a push. It does not say which updates fix a vulnerability.
+
+To apply them, run the *Regenerate* command at the top of `constraints.txt` with `--upgrade` added (or `--upgrade-package <name>` for a single one), and put the file's first three lines back, as uv removes them. Install the new versions with the *Install* command below it, then run the checks. If ruff changed, give its version to `.pre-commit-config.yaml` too; if Qt did, update `THIRD_PARTY_NOTICES.md`. The tests fail if either is forgotten.
+
 ## Rules the code follows
 
 - **Four layers, one direction.** `app/models` imports no other package of the app; `app/services` imports only models; `app/controllers` imports models and services; `app/views` may import any of them. `tests/test_layers.py` fails on an import that goes the other way. See [Layers](docs/ARCHITECTURE.md#layers).

@@ -305,6 +305,7 @@ mypy --platform win32 . # the same, as on Windows (each system's code is only ch
 deptry .               # dependencies declared vs. used
 python scripts/check_stubs.py  # typings/ vs. the installed libraries
 pre-commit install     # ruff, mypy, deptry, stub check before each commit; pytest before each push
+python scripts/check_updates.py  # newer versions of the pinned packages (a push runs it once a week)
 ```
 
 The tests never touch real data: the data folder (`DOFUS_PROFITS_DATA`) is a temporary one from the moment they load, each test has its own, and the run fails if any real file was changed.
@@ -379,7 +380,7 @@ Dofus-Profits/
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
 ├── packaging/           # Builds the program as a folder for players, with PyInstaller and Tesseract, and the licences of all it holds (see its README)
-├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
+├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), check_updates.py (lists dependency updates), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template

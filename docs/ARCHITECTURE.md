@@ -26,7 +26,7 @@ config/             config.yaml (shared settings, in git); local.yaml and state.
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
-scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
+scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, check_updates.py (lists dependency updates), translations.py (keeps the translation files in step)
 docs/               This file, the roadmap (what is still open) and the codebase audit (AUDIT.md)
 licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTICES.md)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,

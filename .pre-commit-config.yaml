@@ -1,6 +1,7 @@
-# `pre-commit install` sets up both: ruff and mypy before each commit, pytest before each push
+# `pre-commit install` sets up both: ruff and mypy before each commit, pytest and
+# the weekly look for dependency updates before each push
 default_install_hook_types: [pre-commit, pre-push]
-# Hooks run before a commit unless they name their stage: only pytest runs before a push
+# Hooks run before a commit unless they name their stage: only those two run before a push
 default_stages: [pre-commit]
 
 repos:
@@ -50,6 +51,14 @@ repos:
 
   - repo: local
     hooks:
+      # Only tells: it never stops a push. verbose: pre-commit hides what a passing hook prints
+      - id: check-updates
+        name: dependency updates (once a week)
+        entry: python scripts/check_updates.py --weekly
+        language: system
+        pass_filenames: false
+        verbose: true
+        stages: [pre-push]
       - id: pytest
         name: Run pytest (push)
         entry: pytest
