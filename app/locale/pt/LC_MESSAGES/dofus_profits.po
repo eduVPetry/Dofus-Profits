@@ -1669,6 +1669,10 @@ msgid "whole number"
 msgstr "inteiro"
 
 #: app/services/clipboard.py
+msgid "xclip could not copy the text"
+msgstr "o xclip não conseguiu copiar o texto"
+
+#: app/services/clipboard.py
 msgid "xclip did not answer in time"
 msgstr "o xclip não respondeu a tempo"
 

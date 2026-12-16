@@ -263,6 +263,31 @@ def test_session_cleans_up_after_an_abort() -> None:
         automation.checkpoint()
 
 
+@pytest.mark.parametrize("failing", ["listener", "clipboard"])
+def test_a_cleanup_step_that_fails_does_not_skip_the_others(failing: str) -> None:
+    class Failing(FakeDesktop):
+        def listen_for_abort_key(self, key: str, on_press: Callable[[], None]) -> Callable[[], None] | None:
+            stop = super().listen_for_abort_key(key, on_press)
+
+            def fail() -> None:
+                raise OSError("listener")
+
+            return fail if failing == "listener" else stop
+
+        def write_clipboard(self, text: str) -> None:
+            super().write_clipboard(text)
+            if failing == "clipboard":
+                raise OSError("clipboard")
+
+    desktop = Failing(clipboard="anotação do usuário")
+
+    with pytest.raises(OSError, match=failing), automation.session(desktop, _never):
+        pass
+
+    assert desktop.clipboard_writes == ["anotação do usuário"]
+    assert desktop.closed == 1
+
+
 def test_the_backend_is_released_after_every_session() -> None:
     desktop = FakeDesktop()
     with automation.session(desktop, _never):

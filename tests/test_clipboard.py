@@ -84,6 +84,14 @@ def test_an_empty_clipboard_is_no_error(monkeypatch: pytest.MonkeyPatch, tmp_pat
 
 
 @LINUX_ONLY
+def test_a_copy_that_xclip_fails_is_an_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _session(monkeypatch, wayland=True, display=True)
+    _fake_xclip(monkeypatch, tmp_path, "cat > /dev/null; exit 1")
+    with pytest.raises(pyperclip.PyperclipException, match="could not copy"):
+        clipboard.copy("x")
+
+
+@LINUX_ONLY
 def test_a_copy_does_not_wait_for_the_xclip_left_serving_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     _session(monkeypatch, wayland=True, display=True)
     _fake_xclip(monkeypatch, tmp_path, "cat > /dev/null; sleep 5 &")

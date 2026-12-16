@@ -1687,6 +1687,10 @@ msgid "whole number"
 msgstr "ganze Zahl"
 
 #: app/services/clipboard.py
+msgid "xclip could not copy the text"
+msgstr "xclip konnte den Text nicht kopieren"
+
+#: app/services/clipboard.py
 msgid "xclip did not answer in time"
 msgstr "xclip hat nicht rechtzeitig geantwortet"
 

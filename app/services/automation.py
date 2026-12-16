@@ -189,14 +189,19 @@ class Session:
         return abort_help(self._abort_key, corner=self._backend.pointer() is not None)
 
     def close(self) -> None:
-        """Stop listening for the abort key and put back the clipboard's earlier content."""
-        if self._stop_listener is not None:
-            self._stop_listener()
-            self._stop_listener = None
-        if self._saved_clipboard is not None:
-            self._backend.write_clipboard(self._saved_clipboard)
-            self._saved_clipboard = None
-        self._backend.close()
+        """Stop listening for the abort key, put back the clipboard's earlier content and release the
+        backend. Each step runs even when an earlier one fails; the error is raised after the last."""
+        stop_listener, self._stop_listener = self._stop_listener, None
+        saved_clipboard, self._saved_clipboard = self._saved_clipboard, None
+        try:
+            if stop_listener is not None:
+                stop_listener()
+        finally:
+            try:
+                if saved_clipboard is not None:
+                    self._backend.write_clipboard(saved_clipboard)
+            finally:
+                self._backend.close()
 
     def _wait_for_game(self) -> None:
         """Wait until the user clicks the game window, or raise when it takes too long."""
