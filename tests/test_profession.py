@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ from app.models.path_utils import (
     get_item_prices_path,
     get_resource_prices_path,
 )
-from app.models.profession import AllProfessions, Profession, Row
+from app.models.profession import AllProfessions, OldestPrice, Profession, Row
 from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import Entry, sort_named
 
@@ -186,7 +187,7 @@ def test_ranking_entries_list_stored_items_and_set_apart_unknown_levels() -> Non
     entries, unknown_level = data.ranking_entries()
 
     assert entries == [Entry(ESPADA, "Espada", 10, data.valuation(ESPADA))]
-    assert unknown_level == [Row(FACA, "Faca", None, data.valuation(FACA))]
+    assert unknown_level == [data.row(FACA)]
 
 
 def test_the_ranking_lists_only_the_items_with_a_price_record_unless_asked_for_every_recipe() -> None:
@@ -444,3 +445,40 @@ def test_the_ingredients_bought_follow_the_level_and_price_sorts() -> None:
     assert names("profit", levels=(5, 10)) == ["Couro"]
     assert names("profit", levels=(9, 10)) == ["Couro"]  # both limits are in the range
     assert names("profit", levels=(5, 9)) == ["Couro"]
+
+
+def test_a_cost_is_as_old_as_the_oldest_price_it_uses() -> None:
+    old, recent = "2026-03-01T10:00:00", "2026-03-09T10:00:00"
+    data = _setup(
+        {ESPADA: {"recipe": {MACHADO: 1}}, MACHADO: {"recipe": {FERRO: 2}}},
+        {},
+        {MACHADO: {"price": 500, "time_updated": old}, FERRO: {"price": 100, "time_updated": recent}},
+    )
+
+    # Manufacturing the axe is cheaper than buying it: its own, older price is not used
+    assert data.oldest_price(ESPADA) == OldestPrice("Ferro", datetime.fromisoformat(recent))
+    data.recursive = False  # bought
+    assert data.oldest_price(ESPADA) == OldestPrice("Machado", datetime.fromisoformat(old))
+
+
+def test_a_price_of_unknown_time_counts_as_the_oldest() -> None:
+    recipe = {"recipe": {FERRO: 1, MACHADO: 1}}
+    time = "2026-03-01T10:00:00+02:00"
+    data = _setup({ESPADA: recipe}, {}, {FERRO: {"price": 1, "time_updated": time}, MACHADO: {"price": 1}})
+    assert data.oldest_price(ESPADA) == OldestPrice("Machado", None)
+
+
+def test_an_unknown_cost_has_no_oldest_price() -> None:
+    assert _setup({ESPADA: {"recipe": {FERRO: 1}}}, {}, {}).row(ESPADA).cost_oldest is None
+
+
+def test_the_ingredients_bought_follow_the_age_of_their_price() -> None:
+    prices = {
+        FERRO: {"price": 1, "time_updated": "2026-03-09T10:00:00"},
+        MADEIRA: {"price": 1, "time_updated": "2026-03-01T10:00:00"},
+    }
+    data = _setup({}, {}, prices)
+    sort, items = sort_named("price_age"), [FERRO, MADEIRA, COURO]
+
+    assert [row.item for row in data.bought_rows(items, sort)] == [MADEIRA, FERRO, COURO]  # the oldest first
+    assert [row.item for row in data.bought_rows(items, sort, turned=True)] == [FERRO, MADEIRA, COURO]

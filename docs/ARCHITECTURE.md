@@ -62,7 +62,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 |---|---|
 | `pricing.py` | The money rules: sale tax, what counts as a known price, freshness, `value_item` → `Valuation` (manufacturing cost, profit, ROI, or *incomplete* with what is missing) |
 | `numbers.py` | Numbers as each language writes them: `format_kamas` and `format_decimal` in the interface's language (`1.500`, `1,500`, `1 500`), and `parse_price`, a typed price written as the interface's language or the game's writes it |
-| `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, manufacturing cost, the two experience-based sorts, name, price. `rank` puts the best item first |
+| `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, manufacturing cost, the two experience-based sorts, name, price, and the ages of the price and of the cost (the oldest first). `rank` puts the best item first |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, and the catalogue that names them, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
 | `professions.py` | Which item types each profession manufactures, by the type's id in the API (the same in every language) |
@@ -123,7 +123,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
 | `tips_dialog.py` | `TipsDialog`: Help > Tips, advice for players; the sorts it names come from `ranking.SORTS` |
-| `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
+| `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; how old each price and each cost's oldest ingredient price are, counted again every minute; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |

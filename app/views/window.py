@@ -823,6 +823,7 @@ class RankingWindow(QMainWindow):
         self._show_recipes_wait()
         if (tax, window) != ranked_with:
             self._use_player_settings()
+        if (thresholds, tax, window) != (saved[0], *ranked_with):  # the thresholds say which ages are old
             self.show_prices()
         self.statusBar().showMessage(_("Settings saved."))
 
@@ -890,7 +891,9 @@ class RankingWindow(QMainWindow):
                 bought=bought,
                 turned=turned,
             )
-            page.table.fill(ranking, turned=turned)
+            thresholds = self._config.thresholds
+            old_after = (thresholds.item_update_hours, thresholds.resource_update_hours)
+            page.table.fill(ranking, turned=turned, old_after=old_after)
             self._search_items(page)
             page.summary = _("Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}").format(
                 len(ranking.ranked), len(ranking.incomplete), len(ranking.unknown_level)

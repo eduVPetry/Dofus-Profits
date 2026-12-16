@@ -205,6 +205,18 @@ msgstr "Adicionar servidor"
 msgid "Added to the application menu: {entry}"
 msgstr "Adicionado ao menu de aplicativos: {entry}"
 
+#: app/views/ranking_table.py
+msgid "Age"
+msgstr "Idade"
+
+#: app/models/ranking.py
+msgid "Age of the manufacturing cost"
+msgstr "Idade do custo de manufatura"
+
+#: app/models/ranking.py
+msgid "Age of the price"
+msgstr "Idade do preço"
+
 #: app/views/market_tab.py
 msgid "Also lists the items with a recipe and the profession's ingredients that have no price yet"
 msgstr "Lista também os itens com receita e os ingredientes da profissão que ainda não têm preço"
@@ -280,6 +292,10 @@ msgstr "Consumíveis"
 #: app/views/texts.py
 msgid "Dark"
 msgstr "Escuro"
+
+#: app/views/ranking_table.py
+msgid "Date not known"
+msgstr "Data desconhecida"
 
 #: app/views/window.py
 msgid "Dofus Profits is already open."
@@ -411,6 +427,14 @@ msgstr "Horas até o preço de um item ser atualizado de novo"
 #: app/controllers/settings.py
 msgid "Hours before the recipes are downloaded again at start"
 msgstr "Horas até as receitas serem baixadas de novo ao iniciar"
+
+#: app/views/ranking_table.py
+msgid "How long ago the price was read or typed"
+msgstr "Há quanto tempo o preço foi lido ou digitado"
+
+#: app/views/ranking_table.py
+msgid "How old the oldest ingredient price in the manufacturing cost is"
+msgstr "Idade do preço de ingrediente mais antigo no custo de manufatura"
 
 #: app/models/io_utils.py
 msgid "ISO 8601 date"
@@ -600,6 +624,16 @@ msgstr "Desligado: nenhum clique ou tecla é enviado ao jogo; você digita os pr
 #: app/views/window.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
 msgstr "Desligado: só os ingredientes dos próprios itens são atualizados, e cada ingrediente custa o seu preço"
+
+#: app/views/ranking_table.py
+#, python-brace-format
+msgid "Older than your freshness threshold of {hours} h"
+msgstr "Mais antigo que o seu limite de validade de {hours} h"
+
+#: app/views/ranking_table.py
+#, python-brace-format
+msgid "Oldest price: {name}, {when}"
+msgstr "Preço mais antigo: {name}, {when}"
 
 #: app/views/window.py
 msgid ""
@@ -1793,6 +1827,18 @@ msgstr[0] "{minutes} minuto"
 msgstr[1] "{minutes} minutos"
 msgstr[2] "{minutes} minutos"
 
+#. how old a price is, in days; abbreviated, as it stands in a narrow column
+#: app/views/texts.py
+#, python-brace-format
+msgid "{n} d"
+msgstr "{n} d"
+
+#. how old a price is, in hours; abbreviated, as it stands in a narrow column
+#: app/views/texts.py
+#, python-brace-format
+msgid "{n} h"
+msgstr "{n} h"
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "{n} item with an incomplete calculation."
@@ -1800,6 +1846,12 @@ msgid_plural "{n} items with an incomplete calculation."
 msgstr[0] "{n} item com cálculo incompleto."
 msgstr[1] "{n} itens com cálculo incompleto."
 msgstr[2] "{n} itens com cálculo incompleto."
+
+#. how old a price is, in minutes; abbreviated, as it stands in a narrow column
+#: app/views/texts.py
+#, python-brace-format
+msgid "{n} min"
+msgstr "{n} min"
 
 #: app/controllers/updates.py
 #, python-brace-format
