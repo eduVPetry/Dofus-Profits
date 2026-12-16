@@ -35,18 +35,13 @@ def _session(desktop: FakeDesktop, time: FakeTime | None = None) -> tuple[Sessio
     return Session(desktop, say=said.append, sleep=time.sleep, monotonic=time.monotonic), said
 
 
-def _never() -> bool:
-    """A confirmation that fails the test if asked."""
-    raise AssertionError("confirmation must not be asked when the focus can be verified")
-
-
 # ---------------------------------------------------------------- start
 def test_unavailable_system_sends_nothing_and_touches_nothing() -> None:
     desktop = FakeDesktop(problem_list=["Tesseract OCR not found", "sem DISPLAY"])
     session, _ = _session(desktop)
 
     with pytest.raises(AutomationUnavailable) as excinfo:
-        session.start(_never)
+        session.start()
 
     assert excinfo.value.problems == ["Tesseract OCR not found", "sem DISPLAY"]
     assert str(excinfo.value) == "Tesseract OCR not found; sem DISPLAY"  # as a traceback shows it
@@ -57,9 +52,8 @@ def test_waits_until_the_user_clicks_the_game() -> None:
     desktop = FakeDesktop(focus_script=[PROGRAM, PROGRAM, OTHER, PROGRAM])  # then GAME
     session, said = _session(desktop)
 
-    session.start(_never)
+    session.start()
 
-    assert session.focus_verifiable
     assert "Click the Dofus window" in said[0]
     session.checkpoint()  # game focused: input allowed
 
@@ -100,7 +94,7 @@ def test_a_window_titled_dofus_of_an_unknown_process_never_starts_the_session() 
     session, _ = _session(desktop)
 
     with pytest.raises(AutomationAborted) as stopped:
-        session.start(_never)
+        session.start()
     assert stopped.value.cause is StopCause.FOCUS_NOT_GIVEN
 
 
@@ -112,7 +106,7 @@ def test_a_game_clicked_before_the_session_looked_starts_it_at_once() -> None:
     time = FakeTime()
     session, _ = _session(desktop, time)
 
-    session.start(_never)
+    session.start()
 
     session.checkpoint()  # input allowed
     assert time.now < 1
@@ -131,7 +125,7 @@ def test_the_programs_window_is_read_before_the_slow_checks() -> None:
     time = FakeTime()
     session, _ = _session(desktop, time)
 
-    session.start(_never)
+    session.start()
 
     session.checkpoint()
     assert time.now < 1
@@ -143,31 +137,9 @@ def test_gives_up_when_the_game_never_gets_the_focus() -> None:
     session, _ = _session(desktop, time)
 
     with pytest.raises(AutomationAborted, match="did not get the focus") as stopped:
-        session.start(_never)
+        session.start()
     assert stopped.value.cause is StopCause.FOCUS_NOT_GIVEN
     assert time.now >= automation.FOCUS_WAIT_SECONDS
-
-
-def test_unverifiable_focus_needs_confirmation() -> None:
-    desktop = FakeDesktop(focus_script=[None], focused=None, tells_focus=False)  # macOS
-    session, _ = _session(desktop)
-
-    with pytest.raises(AutomationUnavailable, match="was not confirmed"):
-        session.start(lambda: False)
-    assert not desktop.listening
-
-
-def test_unverifiable_focus_confirmed_gives_time_to_switch_windows() -> None:
-    desktop = FakeDesktop(focus_script=[None], focused=None, tells_focus=False)
-    time = FakeTime()
-    session, said = _session(desktop, time)
-
-    session.start(lambda: True)
-
-    assert not session.focus_verifiable
-    assert time.now >= automation.UNVERIFIED_START_DELAY_SECONDS
-    assert "starts in" in said[-1]
-    session.checkpoint()  # no focus check possible; the abort signals still apply
 
 
 @pytest.mark.parametrize("failures", [1, 2, 5])
@@ -176,56 +148,24 @@ def test_a_focus_query_that_fails_at_first_is_asked_again(failures: int) -> None
     desktop = FakeDesktop(focus_script=[None] * failures + [PROGRAM])
     session, _ = _session(desktop)
 
-    session.start(_never)
+    session.start()
 
-    assert session.focus_verifiable
     desktop.focused = OTHER
     with pytest.raises(AutomationAborted) as stopped:
         session.checkpoint()
     assert stopped.value.cause is StopCause.FOCUS_LOST
 
 
-def test_a_focus_that_stays_unknown_where_it_can_be_told_sends_nothing() -> None:
+def test_a_focus_that_stays_unknown_sends_nothing() -> None:
     desktop = FakeDesktop(focus_script=[None], focused=None)
     time = FakeTime()
     session, _ = _session(desktop, time)
 
     with pytest.raises(AutomationUnavailable, match="could not be checked"):
-        session.start(_never)  # the player is not asked to go on unchecked
+        session.start()
 
     assert not desktop.listening
     assert automation.FOCUS_RETRY_SECONDS <= time.now < automation.FOCUS_RETRY_SECONDS + 1
-
-
-def test_a_focus_known_during_the_countdown_waits_for_the_game() -> None:
-    desktop = FakeDesktop(focus_script=[None, None, None, OTHER, OTHER], tells_focus=False)  # then GAME
-    time = FakeTime()
-    session, said = _session(desktop, time)
-
-    session.start(lambda: True)
-
-    assert session.focus_verifiable
-    assert time.now < automation.UNVERIFIED_START_DELAY_SECONDS
-    assert "to start (waiting" in said[-1]
-    desktop.focused = OTHER
-    with pytest.raises(AutomationAborted):
-        session.checkpoint()
-
-
-@pytest.mark.parametrize("first", [GAME, OTHER], ids=["game", "other"])
-def test_a_focus_known_during_an_unchecked_run_turns_the_checks_on(first: Window) -> None:
-    desktop = FakeDesktop(focus_script=[None], focused=None, tells_focus=False)
-    session, _ = _session(desktop)
-    session.start(lambda: True)
-    session.checkpoint()
-
-    desktop.focused = first
-    if first is GAME:
-        session.checkpoint()
-        desktop.focused = None  # unknown again: no longer good enough
-    with pytest.raises(AutomationAborted) as stopped:
-        session.checkpoint()
-    assert stopped.value.cause is StopCause.FOCUS_LOST
 
 
 # ---------------------------------------------------------------- abort signals
@@ -234,7 +174,7 @@ def running() -> tuple[Session, FakeDesktop]:
     """A session already started, with the game focused."""
     desktop = FakeDesktop()
     session, _ = _session(desktop)
-    session.start(_never)
+    session.start()
     return session, desktop
 
 
@@ -274,7 +214,7 @@ def test_pause_honours_the_abort_signals() -> None:
     desktop = FakeDesktop()
     time = FakeTime()
     session, _ = _session(desktop, time)
-    session.start(_never)
+    session.start()
 
     session.pause(0.2)
     assert time.now == pytest.approx(0.2)
@@ -288,7 +228,7 @@ def test_pause_honours_the_abort_signals() -> None:
 def test_session_restores_the_clipboard_and_stops_listening() -> None:
     desktop = FakeDesktop(clipboard="anotação do usuário")
 
-    with automation.session(desktop, _never):
+    with automation.session(desktop):
         listening_during = desktop.listening
 
     assert listening_during
@@ -299,7 +239,7 @@ def test_session_restores_the_clipboard_and_stops_listening() -> None:
 def test_closing_a_session_again_changes_nothing() -> None:
     desktop = FakeDesktop(clipboard="anotação do usuário")
     session, _ = _session(desktop)
-    session.start(_never)
+    session.start()
 
     session.close()
     session.close()
@@ -311,7 +251,7 @@ def test_closing_a_session_again_changes_nothing() -> None:
 def test_session_cleans_up_after_an_abort() -> None:
     desktop = FakeDesktop()
 
-    with pytest.raises(AutomationAborted), automation.session(desktop, _never):
+    with pytest.raises(AutomationAborted), automation.session(desktop):
         desktop.press_abort_key()
         automation.checkpoint()
 
@@ -339,7 +279,7 @@ def test_a_cleanup_step_that_fails_does_not_skip_the_others(failing: str) -> Non
 
     desktop = Failing(clipboard="anotação do usuário")
 
-    with pytest.raises(OSError, match=failing), automation.session(desktop, _never):
+    with pytest.raises(OSError, match=failing), automation.session(desktop):
         pass
 
     assert desktop.clipboard_writes == ["anotação do usuário"]
@@ -348,23 +288,23 @@ def test_a_cleanup_step_that_fails_does_not_skip_the_others(failing: str) -> Non
 
 def test_the_backend_is_released_after_every_session() -> None:
     desktop = FakeDesktop()
-    with automation.session(desktop, _never):
+    with automation.session(desktop):
         assert desktop.closed == 0
     assert desktop.closed == 1
 
     unavailable = FakeDesktop(problem_list=["Tesseract OCR not found"])
-    with pytest.raises(AutomationUnavailable), automation.session(unavailable, _never):
+    with pytest.raises(AutomationUnavailable), automation.session(unavailable):
         pass
     assert unavailable.closed == 1  # also when it could not start
 
 
 @pytest.mark.parametrize(
     "desktop",
-    [FakeDesktop(problem_list=["sem DISPLAY"]), FakeDesktop(focus_script=[None], tells_focus=False)],
-    ids=["unavailable", "confirmation-declined"],
+    [FakeDesktop(problem_list=["sem DISPLAY"]), FakeDesktop(focus_script=[None], focused=None)],
+    ids=["unavailable", "focus-unknown"],
 )
 def test_a_session_that_cannot_start_leaves_the_clipboard_alone(desktop: FakeDesktop) -> None:
-    with pytest.raises(AutomationUnavailable), automation.session(desktop, lambda: False):
+    with pytest.raises(AutomationUnavailable), automation.session(desktop):
         pass
 
     assert desktop.clipboard_writes == []  # nothing was copied, so nothing is restored over the user's text
@@ -372,7 +312,7 @@ def test_a_session_that_cannot_start_leaves_the_clipboard_alone(desktop: FakeDes
 
 def test_unreadable_clipboard_is_not_overwritten() -> None:
     desktop = FakeDesktop(clipboard=None)
-    with automation.session(desktop, _never):
+    with automation.session(desktop):
         pass
     assert desktop.clipboard_writes == []
 
@@ -383,7 +323,7 @@ def test_unsupported_abort_key_is_announced() -> None:
             return None
 
     session, said = _session(NoKey())
-    session.start(_never)
+    session.start()
     assert any("F8 key cannot be watched" in line for line in said)
 
 
@@ -395,15 +335,15 @@ def test_input_outside_a_session_is_refused() -> None:
 
 
 def test_sessions_cannot_be_nested() -> None:
-    with automation.session(FakeDesktop(), _never):
-        with pytest.raises(RuntimeError, match="nested"), automation.session(FakeDesktop(), _never):
+    with automation.session(FakeDesktop()):
+        with pytest.raises(RuntimeError, match="nested"), automation.session(FakeDesktop()):
             pass
 
 
 def test_the_abort_key_chosen_is_the_one_watched_and_named() -> None:
     desktop = FakeDesktop()
     with pytest.raises(AutomationAborted, match="F12"):
-        with automation.session(desktop, _never, abort_key="F12") as session:
+        with automation.session(desktop, abort_key="F12") as session:
             assert desktop.watched_key == "F12"
             desktop.press_abort_key()
             session.checkpoint()

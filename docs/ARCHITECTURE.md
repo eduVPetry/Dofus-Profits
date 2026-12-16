@@ -26,7 +26,7 @@ config/             config.yaml (shared settings, in git); local.yaml and state.
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
-scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, translations.py (keeps the translation files in step)
+scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, check_updates.py (lists dependency updates), translations.py (keeps the translation files in step)
 docs/               This file, the roadmap (what is still open) and the codebase audit (AUDIT.md)
 licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTICES.md)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
@@ -176,7 +176,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 Automated input only runs inside `automation.Session`, which enforces, on every platform:
 
 - a capability check first. If the screen, mouse, keyboard, OCR or clipboard is missing, nothing is sent and the prices are typed instead;
-- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On any other Wayland desktop, and wherever the focus should be known but stays unknown for a second as the session starts, nothing is sent and the prices are typed. Only on macOS, which never tells it, is the player asked to confirm;
+- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On macOS, on any other Wayland desktop, and wherever the focus stays unknown for a second as the session starts, nothing is sent and the prices are typed;
 - a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8 unless the player chose another function key), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
 - the clipboard put back as it was at the end.
 

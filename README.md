@@ -17,6 +17,7 @@ The program speaks English, Portuguese, French, Spanish and German (**Program la
 ## ⚙️ Requirements
 
 - **Python 3.15.** CI tests only 3.15, on Linux and Windows; older versions are not supported.
+  - macOS is not supported: the program is not tested there. Started from the source code it may work with prices typed by hand, but it does not read them from the game.
   - Fedora: the system Python is already 3.15. Also run `sudo dnf install python3-devel gcc`: `evdev` (the keyboard on Linux, used by `pynput`) is compiled when it is installed.
   - Windows: the [python.org](https://www.python.org/downloads/) installer (3.15). If other versions are installed, create the environment with `py -3.15` (below).
 - **Tesseract OCR**, only to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa`, for German `deu` (English comes with Tesseract):
@@ -39,9 +40,9 @@ uv venv --python 3.15 .venv
 uv pip install -r requirements.txt -c constraints.txt --override overrides.txt
 
 # Or with pip
-python3 -m venv .venv          # Linux/macOS
+python3 -m venv .venv          # Linux
 py -3.15 -m venv .venv         # Windows
-source .venv/bin/activate      # Linux/macOS
+source .venv/bin/activate      # Linux
 .venv\Scripts\activate         # Windows
 pip install -r requirements.txt -c constraints.txt    # Windows
 pip install --no-deps -r constraints.txt               # Linux (see below)
@@ -182,8 +183,7 @@ The clipboard is put back as it was at the end.
 | Windows | **Tested with the game** (Windows 11, 2560 × 1440). The game is recognised by its process, `Dofus.exe`, because the Dofus 3 window's title does not contain "Dofus". F8, the mouse corner and stopping when the focus is lost all worked |
 | Linux X11 | Supported: the focused window is found with python-xlib. **Not yet tested with the game** |
 | Linux Wayland | The game must run through **XWayland** (on Fedora/KDE it does). X keeps reporting the game as active even while a native Wayland window has the focus, so **on KDE the focus is asked of the window manager (KWin)**. During automation, a small KWin script reports each change of focus and the cursor's position to the program over D-Bus, and it is removed at the end. So the program starts as soon as you click the game and **stops if the game loses the focus**, as on Windows (the game's process is `Dofus.x64`). **On GNOME** the focus is asked of X, after checking that X notices when a Wayland window has it: click the game only when the program asks, or the check fails and nothing is sent. F8 and losing the focus stop the reading; the mouse corner does not. **Not yet tested on GNOME.** **On other Wayland desktops** the focus cannot be checked, so the program sends nothing and asks you to type the prices. On GNOME the cursor may jump to another spot on the screen at the start of a movement. The mouse and the keyboard are simulated with the kernel's virtual devices (`/dev/uinput`; on Fedora the user already has access), because the mouse simulated through X does not move the real cursor on Wayland. **Price reading tested with the game** on Fedora/KDE; F8 and the mouse corner worked |
-
-Outside Wayland, where there is no way to know which window has the focus (macOS), the program asks for confirmation and gives you 5 seconds to click the game.
+| macOS | **Not supported**: the program sends nothing and asks you to type the prices |
 
 **How the prices are found on the screen.** Leave the market open. The program finds the market's list of results and the price rows by their colour, instead of using fixed screen positions: the game draws its interface at different sizes depending on the system (at 2560 × 1440 with 125 % scaling, it is 1.25 times larger on Windows than on Fedora). After searching, the program waits for the result to appear; if nothing appears within a few seconds, no click is made. If the item opens with the game's notice that it is not for sale at the moment ("This item is not currently for sale" in an English game), that is the reason given and the item's window is closed.
 
@@ -305,6 +305,7 @@ mypy --platform win32 . # the same, as on Windows (each system's code is only ch
 deptry .               # dependencies declared vs. used
 python scripts/check_stubs.py  # typings/ vs. the installed libraries
 pre-commit install     # ruff, mypy, deptry, stub check before each commit; pytest before each push
+python scripts/check_updates.py  # newer versions of the pinned packages (a push runs it once a week)
 ```
 
 The tests never touch real data: the data folder (`DOFUS_PROFITS_DATA`) is a temporary one from the moment they load, each test has its own, and the run fails if any real file was changed.
@@ -379,7 +380,7 @@ Dofus-Profits/
 ├── docs/                # ARCHITECTURE.md (how the code fits together) and ROADMAP.md (what is still open)
 ├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
 ├── packaging/           # Builds the program as a folder for players, with PyInstaller and Tesseract, and the licences of all it holds (see its README)
-├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), translations.py (updates the translation files)
+├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), check_updates.py (lists dependency updates), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template

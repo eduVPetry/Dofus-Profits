@@ -93,7 +93,7 @@ class FakeIO:
 
     def session(self) -> AbstractContextManager[Session]:
         """A real automation session on the fake desktop."""
-        return automation.session(self.desktop, lambda: True)
+        return automation.session(self.desktop)
 
     def ask_prices(self, label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Answer a price list from the queued answers, each name copied as the window does."""

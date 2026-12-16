@@ -133,11 +133,6 @@ class FakePrompts:
         self._note("list", label, category, [(r.shown, r.current) for r in requests])  # as the form shows them
         return [self.typed.get(r.name) for r in requests]
 
-    def confirm_unverifiable(self) -> bool:
-        """Confirm the focus that cannot be checked."""
-        self._note("unverifiable")
-        return True
-
     def prompts(self) -> Prompts:
         """These answers as the window's ``Prompts``."""
         return Prompts(
@@ -145,7 +140,6 @@ class FakePrompts:
             go_to_market=self.go_to_market,
             offer_manual_entry=self.offer,
             ask_prices=self.ask_prices,
-            confirm_unverifiable=self.confirm_unverifiable,
         )
 
 
@@ -343,20 +337,6 @@ def test_without_automation_the_problems_are_shown_and_the_prices_can_be_typed(a
     ]
     assert ("offer", "equipment") in prompts.asked
     assert app.items("smith")["Espada"]["price"] == 1200
-
-
-def test_an_unverifiable_focus_is_confirmed_in_the_window(app: App, qt: QApplication) -> None:
-    app.desktop.focus_script = [None]
-    app.desktop.focused = None
-    app.desktop.tells_focus = False  # as on macOS: nothing can be checked, the start waits, then reads
-    app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100, "Madeira": 50}
-    prompts = FakePrompts()
-    window = _window(app, prompts)
-
-    window.update_prices.click()
-
-    assert prompts.asked[:2] == [("market", "equipment"), ("unverifiable",)]
-    assert _log(window)[-1] == DONE
 
 
 def test_on_gnome_under_wayland_the_mouse_corner_is_not_promised(
@@ -1377,8 +1357,6 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
 
     _answer_next_dialog(_standard(QMessageBox.StandardButton.Yes))
     assert window.offer_typing("resources") is True
-    _answer_next_dialog(_standard(QMessageBox.StandardButton.Yes))
-    assert window.confirm_unverifiable_focus() is True
     _answer_next_dialog(_standard(QMessageBox.StandardButton.No))
     assert window.confirm_update("Atualizar?") is False
 

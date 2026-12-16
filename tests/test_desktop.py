@@ -151,11 +151,6 @@ def gnome(monkeypatch: pytest.MonkeyPatch) -> tuple[desktop.DesktopBackend, list
     return backend, reports
 
 
-def _refuse() -> bool:
-    """A confirmation that fails the test: Wayland never asks to go on unchecked."""
-    pytest.fail("the player must not be asked to go on unchecked")
-
-
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
 def test_on_gnome_x_tells_the_focus_and_losing_it_stops_the_run(
     gnome: tuple[desktop.DesktopBackend, list[Window | None]],
@@ -165,7 +160,7 @@ def test_on_gnome_x_tells_the_focus_and_losing_it_stops_the_run(
     session = Session(backend, say=said.append, sleep=lambda seconds: None)
     reports[:] = [NO_X_WINDOW, NO_X_WINDOW, NO_X_WINDOW, X_GAME]
 
-    session.start(_refuse)
+    session.start()
 
     session.checkpoint()  # the game has the focus: input allowed
     assert "F8" in said[0] and "corner" not in said[0]  # only the ways to stop that work there
@@ -185,7 +180,7 @@ def test_on_gnome_nothing_is_sent_when_x_fails_the_check(
     session = Session(backend, say=lambda text: None, sleep=lambda seconds: None)
 
     with pytest.raises(AutomationUnavailable, match="could not be checked"):
-        session.start(_refuse)
+        session.start()
 
     reports[:] = [NO_X_WINDOW]
     assert backend.active_window() is None  # the check is made once, as the session starts
@@ -203,7 +198,7 @@ def test_on_other_wayland_desktops_nothing_is_sent(
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", name)
 
     with pytest.raises(AutomationUnavailable, match="could not be checked"):
-        Session(backend, say=lambda text: None).start(_refuse)
+        Session(backend, say=lambda text: None).start()
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
@@ -356,3 +351,15 @@ def test_the_jeepney_bus_answers_and_returns_each_report(jeepney_bus: tuple[Any,
     assert bus.next_call(0.1) is None  # nothing came in time
     bus.close()
     assert connection.closed
+
+
+# ---------------------------------------------------------------- macOS
+def test_on_macos_nothing_is_sent_nor_the_screen_asked_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(auto, "_get_gui", lambda: pytest.fail("the screen, mouse and keyboard must not be used"))
+    monkeypatch.setattr(clipboard, "paste", lambda: pytest.fail("the clipboard must not be read"))
+
+    with pytest.raises(AutomationUnavailable) as excinfo:
+        Session(desktop.DesktopBackend(), say=lambda text: None).start()
+
+    assert excinfo.value.problems == ["prices can be read from the game only on Windows and Linux"]
