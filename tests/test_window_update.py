@@ -36,7 +36,7 @@ from app.controllers.refresh import PriceRequest
 from app.controllers.window_update import Bridge, Prompts
 from app.models.config import NotificationOptions, ReadingOptions
 from app.models.dofus_types import MARKETS
-from app.models.io_utils import DataFileWriteError
+from app.models.io_utils import DataFileError, DataFileWriteError
 from app.models.path_utils import get_state_path
 from app.models.price_book import AnyPriceBook, PriceBook
 from app.models.professions import ALL_PROFESSIONS
@@ -1236,6 +1236,56 @@ def test_enter_goes_to_the_next_price_and_in_the_last_one_saves(qt: QApplication
 
     assert not dialog.isVisible() and dialog.result() == QDialog.DialogCode.Accepted
     assert dialog.answers == [1600, 70]
+
+
+def test_each_price_of_the_list_is_saved_as_it_is_confirmed(qt: QApplication, copied: list[str]) -> None:
+    saved: list[tuple[str, int]] = []
+
+    def save(name: str, price: int) -> None:
+        saved.append((name, price))
+
+    requests = [PriceRequest(name, name, None, partial(save, name)) for name in ("Ferro", "Madeira")]
+    dialog = PriceListDialog("Price", "resources", requests, game_language="pt")
+    dialog.show()
+    first, second = dialog.edits
+    first.setFocus()
+    qt.processEvents()
+
+    QTest.keyClicks(first, "1600")
+    assert saved == []  # not while it is being typed
+    QTest.keyClick(first, Qt.Key.Key_Return)
+    assert saved == [("Ferro", 1600)]  # once, though Enter also leaves the field
+    assert first.placeholderText() == "current: 1,600\u00a0₭"
+    QTest.keyClicks(second, "abc")
+    first.setFocus()  # an invalid price is not saved
+    first.clear()  # the price saved is now the current one, which an empty field keeps
+    second.clear()
+    second.setFocus()
+    dialog.save.click()
+
+    assert saved == [("Ferro", 1600)]
+    assert dialog.answers == [1600, None]
+
+
+def test_a_price_of_the_list_that_cannot_be_saved_is_said_and_still_answered(qt: QApplication) -> None:
+    failing = [True]
+
+    def save(price: int) -> None:
+        if failing[0]:
+            raise DataFileError(Path("resources.json"), "disk full")
+
+    dialog = PriceListDialog("Price", "resources", [PriceRequest("Ferro", "Ferro", None, save)], game_language="pt")
+    dialog.show()
+    dialog.edits[0].setText("70")
+    dialog.edits[0].editingFinished.emit()
+
+    assert dialog.error.text().startswith("The price of [Ferro] could not be saved.")
+    assert "disk full" in dialog.error.text()
+    failing[0] = False
+    dialog.edits[0].editingFinished.emit()  # confirmed again: tried again
+    assert dialog.error.isHidden()
+    dialog.save.click()
+    assert dialog.answers == [70]
 
 
 def test_a_long_list_scrolls(qt: QApplication, copied: list[str]) -> None:

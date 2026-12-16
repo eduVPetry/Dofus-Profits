@@ -286,6 +286,17 @@ def test_each_typed_step_is_one_list_with_the_current_prices(book: PriceBook[Res
     assert (book.price(BLOQUEADO), book.price(VELHO), book.price(RARO)) == (30, 20, 9)
 
 
+def test_a_price_confirmed_in_the_list_is_saved_before_the_list_is_answered(book: PriceBook[ResourceEntry]) -> None:
+    def crash(label: str, requests: Sequence[PriceRequest]) -> list[int | None]:
+        requests[0].save(33)
+        raise RuntimeError("the program crashed with the list open")
+
+    with pytest.raises(RuntimeError):
+        _manually(book, [NOVO, VELHO], replace(FakeIO({}).io(), ask_prices=crash), RefreshReport())
+
+    assert (book.price(NOVO), book.price(VELHO)) == (33, 20)
+
+
 def test_answers_given_all_at_once_are_stored_by_name(book: PriceBook[ResourceEntry]) -> None:
     ask = AllAtOnce({"Fresco": 11, "Velho": 40, "Novo": None})
     io = FakeIO({}, automated=False)

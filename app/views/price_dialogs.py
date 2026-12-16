@@ -2,7 +2,8 @@
 
 ``PriceDialog`` types one item's price and its ingredients' prices, and ``ResourcePriceDialog``
 the prices of the resources selected, each saved as soon as it is confirmed. ``PriceListDialog``
-types a list of prices an update asks for, in one form; the update saves the answers. All put the
+types a list of prices an update asks for, in one form, each saved as it is confirmed too; the
+update saves the answers when it closes. All put the
 name whose turn it is on the clipboard, for the market search, and say so. All show each item as
 the player sees it, in brackets: with its level when another item has the same
 name. In all, more prices than fit scroll, and Enter in the last price closes the dialog.
@@ -99,6 +100,16 @@ def _copy(name: str, said: QLabel) -> PyperclipException | None:
     said.setText(_("{0} copied to the clipboard").format(bracketed(name)))
     said.show()
     return None
+
+
+def _not_saved_text(shown: str, error: DataFileError) -> str:
+    """What a dialog says when the price of the item ``shown`` could not be saved."""
+    return _(
+        "The price of {0} could not be saved. The file below was not changed.\n"
+        "File: {1}\n"
+        "Problem: {2}\n"
+        "Fix the file, or put back a copy of it if you kept one."
+    ).format(bracketed(shown), error.path, error.detail)
 
 
 class _PriceEdit(QLineEdit):
@@ -253,15 +264,7 @@ class _PriceForm(QDialog):
         except DataFileError as error:
             field.unsaved = True
             self._say(field, _("not saved"), "loss")
-            self._show_error(
-                field,
-                _(
-                    "The price of {0} could not be saved. The file below was not changed.\n"
-                    "File: {1}\n"
-                    "Problem: {2}\n"
-                    "Fix the file, or put back a copy of it if you kept one."
-                ).format(bracketed(field.shown), error.path, error.detail),
-            )
+            self._show_error(field, _not_saved_text(field.shown, error))
             return False
         self.saved.append(field.shown)
         self._say(field, _("saved"), "profit")
@@ -353,8 +356,10 @@ class PriceListDialog(QDialog):
     A field per name, its current price shown; clicking a field (or reaching it with Enter or Tab)
     puts its name on the clipboard for the market search, and the dialog says so. Empty keeps the
     price. More prices than fit scroll. Enter goes to the next price; in the last one it saves, as
-    Salvar does. Salvar, Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid
-    price is refused with a message and the dialog stays open. The update saves the answers."""
+    Salvar does. Each valid price is saved as soon as it is confirmed, with Enter or by leaving its
+    field, so a crash loses none of them; emptying the field afterwards keeps the price saved. Salvar,
+    Esc and closing the dialog all keep what was typed: nothing typed is thrown away. An invalid price
+    is refused then, with a message, and the dialog stays open. The update saves the answers."""
 
     def __init__(
         self,
@@ -371,13 +376,14 @@ class PriceListDialog(QDialog):
         self.requests = list(requests)
         self.answers: list[int | None] = [None] * len(self.requests)
         self.edits: list[QLineEdit] = []
+        self._saved: dict[QLineEdit, int] = {}  # the price last saved from each field
         self._copied: str | None = None
         form = QFormLayout()
         prices = QWidget()
         prices.setLayout(form)
         self._scroll = _PriceScroll(prices)
         for request in self.requests:
-            edit = self._field(request.name)
+            edit = self._field(request)
             edit.setPlaceholderText(_("current: {0}").format(format_price(request.current)))
             edit.returnPressed.connect(self.focusNextChild)  # Enter: the next price
             form.addRow(bracketed(request.shown), edit)
@@ -408,10 +414,29 @@ class PriceListDialog(QDialog):
         layout.addWidget(self.error)
         layout.addLayout(buttons)
 
-    def _field(self, name: str) -> QLineEdit:
-        """The field for the price of ``name``, which says when its turn comes."""
-        edit = _PriceEdit(lambda: self._turn_of(edit, name))
+    def _field(self, request: PriceRequest) -> QLineEdit:
+        """The field for the price of ``request``, which says when its turn comes and when it is confirmed."""
+        edit = _PriceEdit(lambda: self._turn_of(edit, request.name))
+        edit.editingFinished.connect(lambda: self._confirm(request, edit))
         return edit
+
+    def _confirm(self, request: PriceRequest, edit: QLineEdit) -> None:
+        """Save the price typed in ``edit``, unless it is empty, invalid (refused on closing) or saved
+        already. One that could not be saved is said, and tried again by the update on closing."""
+        try:
+            price = parse_price(edit.text(), self._game_language)
+        except ValueError:
+            return
+        if self._saved.get(edit) == price:
+            return
+        try:
+            request.save(price)
+        except DataFileError as error:
+            self._show_error(_not_saved_text(request.shown, error))
+            return
+        self._saved[edit] = price
+        edit.setPlaceholderText(_("current: {0}").format(format_price(price)))
+        self.error.hide()
 
     def _turn_of(self, edit: QLineEdit, name: str) -> None:
         """A field's turn has come: scrolled into view, and its name put on the clipboard for the
@@ -430,7 +455,7 @@ class PriceListDialog(QDialog):
         for request, edit in zip(self.requests, self.edits, strict=True):
             text = edit.text()
             if not text.strip():
-                answers.append(None)
+                answers.append(self._saved.get(edit))  # a price saved and then emptied is kept
                 continue
             try:
                 answers.append(parse_price(text, self._game_language))
