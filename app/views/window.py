@@ -58,7 +58,8 @@ import logging
 import os
 import sys
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 
 import shiboken6
 from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator
@@ -186,6 +187,20 @@ def translate_qt(language: str) -> None:
 def in_background(work: Callable[[], None]) -> None:
     """Run a price update in a background thread, so the window keeps answering."""
     threading.Thread(target=work, name="price-update", daemon=True).start()
+
+
+@contextmanager
+def _destroyed_after[D: QDialog](dialog: D) -> Iterator[D]:
+    """Destroy ``dialog`` at the end of the block, also when it raises: read its answers inside.
+
+    Now, not when Python's garbage collector finds it: exec() leaves the dialog to Python, and its
+    fields may refer back to it. Collected while Qt goes through the window's children, as when the
+    player clicks the game, it crashes the program; never collected, it takes memory and is dressed
+    again at each theme change."""
+    try:
+        yield dialog
+    finally:
+        shiboken6.delete(dialog)
 
 
 class RankingWindow(QMainWindow):
@@ -650,21 +665,23 @@ class RankingWindow(QMainWindow):
         """View > Preferences: the theme, shown as it is chosen and put back on Cancel; the text's
         size and the two languages, at once once saved. All kept for the next runs (state.yaml)."""
         config = self._config
-        dialog = PreferencesDialog(
+        preferences = PreferencesDialog(
             config.theme, config.font_size, config.interface_language, config.game_language, parent=self
         )
-        dialog.theme_previewed.connect(self.preview_theme)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            self.preview_theme(config.theme)
-            return
-        self.choose_theme(dialog.theme)
-        self.choose_font_size(dialog.font_size)
-        self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
-        self.choose_game_language(dialog.game_language)
+        with _destroyed_after(preferences) as dialog:
+            dialog.theme_previewed.connect(self.preview_theme)
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                self.preview_theme(config.theme)
+                return
+            self.choose_theme(dialog.theme)
+            self.choose_font_size(dialog.font_size)
+            self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
+            self.choose_game_language(dialog.game_language)
 
     def open_tips(self) -> None:
         """Help > Tips: advice for players, in the interface's language."""
-        TipsDialog(parent=self).exec()
+        with _destroyed_after(TipsDialog(parent=self)) as dialog:
+            dialog.exec()
 
     def choose_font_size(self, font_size: int) -> None:
         """The window's text at ``font_size`` percent, saved for the next runs (state.yaml)."""
@@ -839,17 +856,17 @@ class RankingWindow(QMainWindow):
     ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None:
         """The settings dialog, opened on ``tab``: the thresholds, the notifications, the
         sale tax, the level window, the notifications' numbers and the reading's options chosen, or None when cancelled."""
-        dialog = SettingsDialog(self._config, tab=tab, start=self._start, parent=self)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return None
-        return (
-            dialog.thresholds,
-            dialog.notifications,
-            dialog.sale_tax_percent,
-            dialog.xp_level_window,
-            dialog.notification_options,
-            dialog.reading_options,
-        )
+        with _destroyed_after(SettingsDialog(self._config, tab=tab, start=self._start, parent=self)) as dialog:
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return None
+            return (
+                dialog.thresholds,
+                dialog.notifications,
+                dialog.sale_tax_percent,
+                dialog.xp_level_window,
+                dialog.notification_options,
+                dialog.reading_options,
+            )
 
     def show_prices(self) -> None:
         """Show every tab's ranking again: prices were read, saved or typed."""
@@ -944,8 +961,10 @@ class RankingWindow(QMainWindow):
             dialog = ResourcePriceDialog(data, bought, game_language=language, parent=self)
         else:
             return
-        dialog.exec()
-        if dialog.saved:
+        with _destroyed_after(dialog):
+            dialog.exec()
+            saved = bool(dialog.saved)
+        if saved:
             self.show_prices()  # prices were saved: rank again, the items that use them too
 
     # ---- reading prices from the game (the player's choice)
@@ -1306,15 +1325,10 @@ class RankingWindow(QMainWindow):
     def ask_price_list(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
         """Ask for a list of prices in one form; None for each one left empty."""
         QApplication.alert(self)
-        dialog = PriceListDialog(label, category, requests, game_language=self._config.game_language, parent=self)
-        try:
+        price_list = PriceListDialog(label, category, requests, game_language=self._config.game_language, parent=self)
+        with _destroyed_after(price_list) as dialog:
             dialog.exec()
             return dialog.answers
-        finally:
-            # Now, not when Python's garbage collector finds it: exec() leaves the dialog to Python, and its
-            # fields refer back to it. Collected while Qt goes through the window's children, as when the
-            # player clicks the game, it crashes the program
-            shiboken6.delete(dialog)
 
     def confirm_unverifiable_focus(self) -> bool:
         """Warn that the focused window cannot be checked here, and ask whether to go on."""
