@@ -175,12 +175,14 @@ def title_cell(first_row: Box, extra_lines: int = 0, chart_button: bool = True) 
 
 def title_cells(first_row: Box) -> list[Box]:
     """Where the title can be: with no, one or two extra lines under it, then the same for an
-    item never sold (no chart button). The most common first: each is read until one matches."""
-    return [
+    item never sold (no chart button). The most common first: each is read until one matches.
+    Places that start above the screen are left out: a negative position would cut another part of it."""
+    cells = [
         title_cell(first_row, lines, chart_button)
         for chart_button in (True, False)
         for lines in range(MAX_EXTRA_LINES + 1)
     ]
+    return [cell for cell in cells if cell.y >= 0]
 
 
 def prepare_for_ocr(cell: Img, scale: int = 3) -> Img:

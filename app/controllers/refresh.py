@@ -26,7 +26,8 @@ Rules common to all of them:
 
 Typed prices are asked a list at a time (``RefreshIO.ask_prices``): the shared
 names of a market, the names that could not be read, or the whole market with reading
-off. The window shows the list as one form.
+off. The window shows the list as one form, and saves each price as it is confirmed
+(``PriceRequest.save``); the answers are saved when the list closes.
 
 Items are known by their id; the catalogue gives the name searched for in the market
 and the name shown to the player (with its level when another item has that name too).
@@ -42,6 +43,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
+from functools import partial
 
 from ..models.dofus_types import ItemId
 from ..models.game_items import GameItems
@@ -117,6 +119,8 @@ class PriceRequest:
     name: str  # the item's name in the game: put on the clipboard for the market's search
     shown: str  # the item as the player sees it (with its level when another item has the name)
     current: int | None
+    # Saves a price at once, as the player confirms it, so a crash before the list is answered keeps it
+    save: Callable[[int], None] = field(default=lambda price: None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -181,7 +185,10 @@ def _ask(
     book: AnyPriceBook, items: list[ItemId], label: str, io: RefreshIO, catalogue: GameItems
 ) -> dict[ItemId, int | None]:
     """The answer typed for each of ``items``, asked as one list."""
-    requests = [PriceRequest(catalogue.name(item), catalogue.label(item), book.price(item)) for item in items]
+    requests = [
+        PriceRequest(catalogue.name(item), catalogue.label(item), book.price(item), partial(book.set_price, item))
+        for item in items
+    ]
     return dict(zip(items, io.ask_prices(label, requests), strict=True))
 
 

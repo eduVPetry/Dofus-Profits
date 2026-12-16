@@ -146,6 +146,17 @@ def test_bank_quantity_line_puts_the_title_one_more_line_higher() -> None:
     assert set_and_bank == ms.Box(521, 360, 343, 35)
 
 
+def test_title_places_above_the_screen_are_left_out() -> None:
+    # Rows near the top: a title with more lines under it would start above the screen, and a
+    # negative position would cut another part of it
+    every = ms.title_cells(ms.Box(449, 540, 399, 36))
+    near_top = ms.title_cells(ms.Box(449, 170, 399, 36))
+
+    assert len(every) == 6
+    assert near_top == [ms.Box(521, 4, 343, 36), ms.Box(521, 13, 343, 36)]  # no extra line, with and without the chart
+    assert ms.title_cells(ms.Box(449, 100, 399, 36)) == []
+
+
 def test_prepare_for_ocr_gives_dark_text_on_white() -> None:
     cell = np.zeros((20, 40, 3), np.uint8)
     cell[:] = PANEL_BGR

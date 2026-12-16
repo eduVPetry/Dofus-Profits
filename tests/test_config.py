@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -214,6 +215,19 @@ def test_save_state_never_touches_the_shared_config(tmp_path: Path) -> None:
 
     assert shared.read_bytes() == before  # tracked file unchanged: no dirty working tree
     assert load_config().last_api_update == datetime(2026, 12, 7, 12, 0)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_only_the_player_can_read_the_state(tmp_path: Path) -> None:
+    # It may hold the ntfy topic. One that others could read, from an earlier version, is closed to them
+    _write(tmp_path, "config.yaml", SHARED)
+    save_state(load_config())
+    state = tmp_path / "config" / "state.yaml"
+    assert state.stat().st_mode & 0o777 == 0o600
+
+    state.chmod(0o644)
+    save_state(load_config())
+    assert state.stat().st_mode & 0o777 == 0o600
 
 
 def test_save_state_is_atomic(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

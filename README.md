@@ -93,7 +93,7 @@ When the dialog closes, the ranking and the resources update.
 
 - The window says which market to open in the game; click **Ready** when it is open, or **Stop**.
 - With **Read prices from the game automatically** unticked, as it is at first, no click or key is sent and you type the prices. Ticked, reading starts when you click the Dofus window (see [Automation](#-automation)). The choice is saved for next time.
-- The prices to type come in **one list per market**, with a field per item: the [names two items share](#-names-two-items-share) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; closing the list keeps what was typed.
+- The prices to type come in **one list per market**, with a field per item: the [names two items share](#-names-two-items-share) (before reading), the items that could not be read (at the end of the market, if you want), or every item when reading is off. Each field copies its name for the market's search; an empty field keeps the current price; each price is saved when you press Enter or move to another field, and closing the list keeps what was typed.
 - The progress appears below the table, one line per name.
 - **Stop** stops before the next reading, market or question. Clicking the window during reading also stops it (the game loses the focus), as do F8 (or the stop key you chose) and the screen corner. The prices already obtained stay saved. Closing the window during an update stops the update first.
 - While the update runs, the rest of the window is locked; at the end, the ranking updates.
