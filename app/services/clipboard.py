@@ -50,7 +50,9 @@ def _uses_xclip() -> bool:
 
 
 def _xclip(*arguments: str, text: str | None = None) -> str:
-    """Run xclip, sending it ``text`` (a copy) or returning what it prints (a paste)."""
+    """Run xclip, sending it ``text`` (a copy) or returning what it prints (a paste).
+
+    Raises PyperclipException when it does not answer in time, or when a copy fails."""
     copying = text is not None
     try:
         done = subprocess.run(
@@ -63,6 +65,10 @@ def _xclip(*arguments: str, text: str | None = None) -> str:
         )
     except subprocess.TimeoutExpired:
         raise pyperclip.PyperclipException(_("xclip did not answer in time")) from None
+    # Only for a copy: the clipboard would keep its earlier text, and that would be searched in the market.
+    # A paste also fails when the clipboard is empty, which is no error.
+    if copying and done.returncode != 0:
+        raise pyperclip.PyperclipException(_("xclip could not copy the text"))
     return (done.stdout or b"").decode()
 
 
