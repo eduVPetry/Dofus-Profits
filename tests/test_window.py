@@ -1462,6 +1462,63 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
     assert len(opened) == 1 and not shiboken6.isValid(opened[0])
 
 
+@pytest.mark.parametrize("accepted", [True, False])
+@pytest.mark.parametrize(
+    ("dialog_class", "open_it"),
+    [
+        (PreferencesDialog, lambda window: window.preferences_action.trigger()),
+        (SettingsDialog, lambda window: window.ask_settings(THRESHOLDS_TAB)),
+        (TipsDialog, lambda window: window.tips_action.trigger()),
+        (PriceDialog, lambda window: window.tab.edit_prices.click()),
+        (ResourcePriceDialog, lambda window: _resource_tab(window).edit_prices.click()),
+    ],
+)
+def test_no_dialog_is_left_after_closing(
+    qt: QApplication,
+    app: App,
+    monkeypatch: pytest.MonkeyPatch,
+    dialog_class: type[QDialog],
+    open_it: Callable[[RankingWindow], object],
+    accepted: bool,
+) -> None:
+    # Left in the window, each one took memory and was dressed again at every theme change
+    app.write_config()
+    app.write_resources(RESOURCES)
+    window = _window(app)
+    _select(window, "E")
+    _select_resources(window, ["Ferro"])
+    opened: list[QDialog] = []
+    real_exec = dialog_class.exec
+
+    def close(dialog: QDialog) -> int:
+        opened.append(dialog)
+        QTimer.singleShot(0, dialog.accept if accepted else dialog.reject)
+        return real_exec(dialog)  # the real one: it is what leaves the dialog to Python
+
+    monkeypatch.setattr(dialog_class, "exec", close)
+
+    open_it(window)
+
+    assert len(opened) == 1 and not shiboken6.isValid(opened[0])
+    assert window.findChildren(QDialog) == []
+
+
+def test_a_test_notification_answered_after_the_settings_closed_is_ignored(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    app.config.local_notifications = None
+    monkeypatch.setattr(settings_dialog_module, "send_notification", lambda **_kwargs: True)
+    sending: list[Callable[[], None]] = []
+    dialog = SettingsDialog(app.config, start=sending.append)
+    dialog.topic.setText("abc")
+    dialog.test_button.click()
+    shiboken6.delete(dialog)  # closed while the server had not answered yet
+
+    sending[0]()
+
+    assert not caplog.records
+
+
 def test_a_clipboard_that_cannot_be_used_is_said_and_typing_goes_on(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
 ) -> None:

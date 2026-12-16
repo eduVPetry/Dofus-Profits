@@ -11,6 +11,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
+import shiboken6
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
     QComboBox,
@@ -273,7 +274,9 @@ class SettingsDialog(QDialog):
         self._start(send)
 
     def _test_sent(self, sent: bool) -> None:
-        """Say whether the server took the test notification."""
+        """Say whether the server took the test notification, unless the dialog was closed meanwhile."""
+        if not shiboken6.isValid(self):  # the window destroys it when it closes
+            return
         self.test_button.setEnabled(True)
         if sent:
             self.outcome.setText(_("Sent. It should arrive on your phone."))
