@@ -10,8 +10,8 @@ from PySide6.QtWidgets import QCheckBox
 
 from . import theme
 
-TRACK_WIDTH, TRACK_HEIGHT = 32, 18
-KNOB_MARGIN = 3  # between the knob and the track's edge
+TRACK_WIDTH, TRACK_HEIGHT = 36, 20
+KNOB_MARGIN = 4  # between the knob and the track's edge
 TEXT_GAP = 8  # between the track and the text
 FOCUS_GAP = 2  # between the track and the focus ring
 
@@ -49,9 +49,11 @@ class Switch(QCheckBox):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             ring = track.adjusted(-FOCUS_GAP, -FOCUS_GAP, FOCUS_GAP, FOCUS_GAP)
             painter.drawRoundedRect(ring, radius + FOCUS_GAP, radius + FOCUS_GAP)
-        painter.setPen(Qt.PenStyle.NoPen)
+        # Off, the track is as pale as the page: its outline says where it is, as a field's does
+        painter.setPen(QPen(QColor(palette.eye if on else palette.outline), 1.0))
         painter.setBrush(QColor(palette.eye if on else palette.edge))
-        painter.drawRoundedRect(track, radius, radius)
+        painter.drawRoundedRect(track.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        painter.setPen(Qt.PenStyle.NoPen)
         knob = TRACK_HEIGHT - 2 * KNOB_MARGIN
         x = track.right() - KNOB_MARGIN - knob if on else track.left() + KNOB_MARGIN
         painter.setBrush(QColor(palette.page if on else palette.ink_muted))

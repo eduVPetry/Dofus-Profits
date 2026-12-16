@@ -26,7 +26,7 @@ msgstr ""
 msgid "%d notification(s) still being sent were dropped on closing."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "%v of %m"
 msgstr ""
 
@@ -176,13 +176,17 @@ msgstr ""
 msgid "A topic is made of letters, digits, '-' and '_', up to 64."
 msgstr ""
 
+#: app/views/questions.py
+msgid "Add"
+msgstr ""
+
 #: scripts/install_desktop_entry.py
 msgid ""
 "Add Dofus Profits' window to the application menu and launcher, started with the Python running this script: run it "
 "with the program's environment active."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/questions.py app/views/window.py
 msgid "Add server"
 msgstr ""
 
@@ -238,7 +242,7 @@ msgstr ""
 msgid "Automation stopped: {0}. {1}"
 msgstr ""
 
-#: app/views/preferences_dialog.py app/views/settings_dialog.py
+#: app/views/preferences_dialog.py app/views/questions.py app/views/settings_dialog.py
 msgid "Cancel"
 msgstr ""
 
@@ -472,7 +476,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Log"
 msgstr ""
 
@@ -517,6 +521,19 @@ msgstr ""
 msgid "No click or key was sent. The prices can be typed."
 msgstr ""
 
+#: app/views/window.py
+msgid ""
+"No item at these levels.\n"
+"Choose other levels, or another profession."
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid ""
+"No item here has a price yet.\n"
+"Tick {every_item} to list them all."
+msgstr ""
+
 #: app/controllers/updates.py
 msgid "No item makes a profit at the current prices."
 msgstr ""
@@ -527,6 +544,12 @@ msgstr ""
 
 #: app/views/window.py
 msgid "None of the professions in config/config.yaml has items of this kind."
+msgstr ""
+
+#: app/views/window.py
+msgid ""
+"Nothing matches the search.\n"
+"Clear it to see every item again."
 msgstr ""
 
 #: app/services/notifier.py
@@ -650,7 +673,7 @@ msgstr ""
 msgid "Ranking"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Read prices from the game automatically"
 msgstr ""
 
@@ -683,6 +706,10 @@ msgid "Recipes updated from the API."
 msgstr ""
 
 #: app/views/window.py
+msgid "Remove"
+msgstr ""
+
+#: app/views/window.py
 msgid "Remove server"
 msgstr ""
 
@@ -692,7 +719,10 @@ msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
-msgid "Remove {0} from the list? Its prices are not deleted: they stay in {1}, and come back if it is added again."
+msgid ""
+"Remove {0} from the list?\n"
+"\n"
+"Its prices are not deleted: they stay in {1}, and come back if it is added again."
 msgstr ""
 
 #: scripts/install_desktop_entry.py
@@ -751,7 +781,7 @@ msgstr ""
 msgid "Server (optional)"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/questions.py
 msgid "Server name:"
 msgstr ""
 
@@ -773,12 +803,22 @@ msgstr ""
 msgid "Settings saved."
 msgstr ""
 
+#: app/views/tips_dialog.py
+msgid ""
+"Shortcuts: Ctrl+F searches, Ctrl+R updates the prices, Ctrl+Shift+R updates what is selected, Enter edits the prices "
+"of the selected item, Ctrl+1 to Ctrl+3 change tabs and Ctrl+L shows the log."
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "Show only manufacturable"
 msgstr ""
 
 #: app/views/window.py
 msgid "Shows or hides the progress of price updates and the errors"
+msgstr ""
+
+#: app/views/window.py
+msgid "Skip"
 msgstr ""
 
 #: app/views/update_log.py
@@ -798,7 +838,7 @@ msgstr ""
 msgid "Starting to read the prices of resources for manufacturing."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py app/views/window.py
 msgid "Stop"
 msgstr ""
 
@@ -931,7 +971,7 @@ msgstr ""
 msgid "The program says which market to open in the game."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "The progress of price updates shows here."
 msgstr ""
 
@@ -1064,8 +1104,16 @@ msgstr ""
 msgid "Type the prices. Empty keeps the current price. Each field copies the name for the market's search."
 msgstr ""
 
+#: app/views/window.py
+msgid "Type them"
+msgstr ""
+
 #: app/views/ranking_table.py
 msgid "Unknown level (not ranked, not filtered by level)"
+msgstr ""
+
+#: app/views/window.py
+msgid "Update"
 msgstr ""
 
 #: app/controllers/window_update.py
@@ -1082,11 +1130,11 @@ msgstr ""
 msgid "Update interrupted. {0}"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py app/views/window.py
 msgid "Update prices"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Update prices…"
 msgstr ""
 
@@ -1094,7 +1142,7 @@ msgstr ""
 msgid "Update selected"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Update the ingredients of ingredients"
 msgstr ""
 
@@ -1225,6 +1273,11 @@ msgstr ""
 #: app/models/io_utils.py
 #, python-brace-format
 msgid "[{name}]: field '{key}' missing"
+msgstr ""
+
+#: app/views/update_panel.py
+#, python-brace-format
+msgid "about {time} left in this market"
 msgstr ""
 
 #: app/models/professions.py

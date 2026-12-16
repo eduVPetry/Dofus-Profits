@@ -19,14 +19,12 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtWidgets import (
     QDialog,
-    QFormLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -39,6 +37,8 @@ from ..models.numbers import parse_price
 from ..models.price_book import AnyPriceBook
 from ..models.profession import Profession
 from ..services import clipboard
+from . import theme
+from .parts import dialog_layout, form_layout, heading, make_primary, note
 from .texts import bracketed, format_price, price_example
 from .theme import set_tone
 
@@ -161,33 +161,35 @@ class _PriceForm(QDialog):
         self.saved: list[str] = []  # the items whose price was saved, as shown, in order
         self._copied: PriceField | None = None
         self._error_of: PriceField | None = None
-        self._form = QFormLayout()
+        self._form = form_layout()
         self._prices = QWidget()
         self._prices.setLayout(self._form)
+        self._form.setContentsMargins(0, 0, theme.NEAR, 0)  # the room beside the scroll bar
         self._scroll = _PriceScroll(self._prices)
         self.copied = _copied_label()
         self.error = QLabel()
         set_tone(self.error, "loss")
         self.error.setWordWrap(True)
         self.error.hide()
+        self._rows = dialog_layout(self)
+        self._rows.addWidget(
+            note(_("Enter (or moving to another field) saves the price. Empty keeps the current price."))
+        )
+        self._rows.addWidget(self._scroll)
+        self._rows.addWidget(self.copied)
+        self._rows.addWidget(self.error)
+
+    def _end(self) -> None:
+        """Close, once every price is in the form: made last, it comes last with Tab, and the dialog opens
+        on the first price."""
         close = QPushButton(_("Close"))
         close.setAutoDefault(False)  # Enter confirms a price; it does not close the dialog
         close.clicked.connect(self.reject)
-        buttons = QHBoxLayout()
-        buttons.addStretch()
-        buttons.addWidget(close)
-        layout = QVBoxLayout(self)
-        layout.addWidget(
-            QLabel(_("Enter (or moving to another field) saves the price. Empty keeps the current price."))
-        )
-        layout.addWidget(self._scroll)
-        layout.addWidget(self.copied)
-        layout.addWidget(self.error)
-        layout.addLayout(buttons)
+        self._rows.addWidget(close, 0, Qt.AlignmentFlag.AlignRight)
 
     def _section(self, title: str) -> None:
         """A title over the prices that follow."""
-        self._form.addRow(QLabel(title))
+        self._form.addRow(heading(title))
 
     def _add(self, book: AnyPriceBook, item: ItemId, label: str) -> None:
         """Add a price field for ``item`` to the form, with its current price and status."""
@@ -300,6 +302,7 @@ class _PriceForm(QDialog):
         """Set the status next to a field (saved, refused…), coloured as ``tone`` says (``theme.set_tone``)."""
         field.status.setText(text)
         set_tone(field.status, tone)
+        set_tone(field.edit, "loss" if tone == "loss" else None)
 
     def _show_error(self, field: PriceField, text: str) -> None:
         """Show an error under the form, belonging to ``field``."""
@@ -330,6 +333,7 @@ class PriceDialog(_PriceForm):
             self._section(_("Ingredients (price per unit)"))
         for resource, quantity in recipe.items():
             self._add(data.resources, resource, f"{bracketed(data.label(resource))} ×{quantity}")
+        self._end()
 
 
 class ResourcePriceDialog(_PriceForm):
@@ -347,6 +351,7 @@ class ResourcePriceDialog(_PriceForm):
         self._section(_("Price per unit"))
         for resource in resources:
             self._add(data.resources, resource, bracketed(data.label(resource)))
+        self._end()
 
 
 class PriceListDialog(QDialog):
@@ -378,9 +383,10 @@ class PriceListDialog(QDialog):
         self.edits: list[QLineEdit] = []
         self._saved: dict[QLineEdit, int] = {}  # the price last saved from each field
         self._copied: str | None = None
-        form = QFormLayout()
+        form = form_layout()
         prices = QWidget()
         prices.setLayout(form)
+        form.setContentsMargins(0, 0, theme.NEAR, 0)  # the room beside the scroll bar
         self._scroll = _PriceScroll(prices)
         for request in self.requests:
             edit = self._field(request)
@@ -398,14 +404,15 @@ class PriceListDialog(QDialog):
         self.error.setWordWrap(True)
         self.error.hide()
         self.save = QPushButton(_("Save"))
+        make_primary(self.save)
         self.save.setAutoDefault(False)  # Enter goes to the next price; it does not close the dialog
         self.save.clicked.connect(self.accept)
         buttons = QHBoxLayout()
         buttons.addStretch()
         buttons.addWidget(self.save)
-        layout = QVBoxLayout(self)
+        layout = dialog_layout(self)
         layout.addWidget(
-            QLabel(
+            note(
                 _("Type the prices. Empty keeps the current price. Each field copies the name for the market's search.")
             )
         )
@@ -417,6 +424,7 @@ class PriceListDialog(QDialog):
     def _field(self, request: PriceRequest) -> QLineEdit:
         """The field for the price of ``request``, which says when its turn comes and when it is confirmed."""
         edit = _PriceEdit(lambda: self._turn_of(edit, request.name))
+        edit.textEdited.connect(lambda: set_tone(edit, None))  # refused before, maybe: it is being changed
         edit.editingFinished.connect(lambda: self._confirm(request, edit))
         return edit
 
@@ -461,6 +469,7 @@ class PriceListDialog(QDialog):
                 answers.append(parse_price(text, self._game_language))
             except ValueError:
                 edit.setFocus()
+                set_tone(edit, "loss")
                 self._show_error(
                     _(
                         "Invalid price for {0}: enter a positive whole number (e.g. {1}) or leave it empty to keep "

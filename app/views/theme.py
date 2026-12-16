@@ -1,14 +1,16 @@
-"""The window's look: the Ivory (light) and Ebony (dark) palettes, the stylesheet made from them,
-the program's fonts, and the player's choice between them (``Config.theme``) and of the text's size (``Config.font_size``).
+"""The window's look: the Ivory (light) and Ebony (dark) palettes, the stylesheet made from them, the
+scales of sizes and spaces, the program's fonts, and the player's choice between the palettes
+(``Config.theme``) and of the text's size (``Config.font_size``). ``docs/DESIGN.md`` says how to use them.
 
 Ebony is the Ebony Dofus, "as dark as darkness can be and as solid as a rock", the egg the black
-dragon Grougalorasalar made to keep him company. Ivory is the Ivory Dofus it clashed with. The
-header band at the top of the window (``header_band.py``) stays ebony in both, like the egg set on
-ivory.
+dragon Grougalorasalar made to keep him company. Ivory is the Ivory Dofus it clashed with, the egg of
+Dardondakal, the white dragon. Each mode's header band (``header_band.py``) wears its own dragon's
+scales: ebony with a violet sheen, or ivory shaded in the egg's olive gold.
 
 Colour says something, never decorates: amber, the dragon's eye, marks the main action, the focus,
-the tab shown and the progress; green and red only money; the muted ink what is unknown. Every text
-colour is checked against its background (``tests/test_theme.py``, WCAG AA).
+the tab shown, the sort and the progress; green and red money, and what was saved or refused; the muted
+ink what is unknown or secondary. Every text colour is checked against its background, and every edge
+that shows where a field is (``tests/test_theme.py``, WCAG AA).
 
 Grenze, carved and angular, sets the titles; Alegreya Sans everything else, its figures tabular in
 the tables so the kamas line up. Both come with the program (``app/fonts``, SIL Open Font Licence).
@@ -23,7 +25,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication, QWidget
 
-from ..models.path_utils import CHEVRONS, FONTS_DIR
+from ..models.path_utils import CHEVRONS, FONTS_DIR, ICONS_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -33,8 +35,15 @@ CHEVRON_COLOUR = "#8A8296"
 
 TITLE_FAMILY = "Grenze"
 TEXT_FAMILY = "Alegreya Sans"
-# The type scale at 100 %, in points: text, the table's group rows, tab titles, the wordmark
-TEXT_PT, GROUP_PT, TAB_PT, WORDMARK_PT = 10.5, 11.5, 13, 21
+# The type scale at 100 %, in points: 12 (16 pixels at 96 dpi), each step 1.2 times the one below.
+# Notes and the log; text; titles (tabs, the parts of a dialog); the wordmark, three steps up.
+# The table's group rows are as tall as its other rows: the text's size, in the titles' font
+CAPTION_PT, TEXT_PT, TAB_PT, WORDMARK_PT = 10, 12, 14.4, 20.7
+GROUP_PT = TEXT_PT
+
+# The spaces between things, in pixels: inside a group, between two that go together, between groups,
+# around a dialog's or the window's contents
+TIGHT, NEAR, APART, MARGIN = 4, 8, 16, 16
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +54,8 @@ class Palette:
     page: str  # the window's background
     surface: str  # tables, fields, buttons
     alternate: str  # every other row of a table
-    edge: str  # borders and hairlines
+    edge: str  # hairlines, and the borders of buttons and tables
+    outline: str  # the borders that show where a field, a check box or a switch is: 3:1 at least
     ink: str  # text
     ink_muted: str  # secondary text, and what is unknown
     sheen: str  # what is selected: the scales' violet sheen
@@ -53,16 +63,19 @@ class Palette:
     action: str  # the main button's face
     on_action: str  # its text
     action_hover: str
+    action_focused: str  # its face while it has the focus: no ring stands out from both the amber and the page
+    action_ring: str  # the ring around that face
     progress: str  # the progress bar's fill, under its text in ``ink``
     profit: str
     loss: str
-    # The header band, ebony in both modes
+    # The header band, in the hide of the mode's dragon
     band: str
     band_raised: str  # its fields
-    band_edge: str
+    band_edge: str  # their borders
     band_ink: str
     band_muted: str
-    band_scale: str  # the scales' lines, drawn faint
+    band_scale: str  # the scales' lines
+    band_glint: str  # the light on each scale's tip
 
 
 EBONY = Palette(
@@ -71,6 +84,7 @@ EBONY = Palette(
     surface="#221C29",
     alternate="#271F2F",
     edge="#3A3145",
+    outline="#756A88",
     ink="#E6E0D4",
     ink_muted="#A39AB1",
     sheen="#3B2F52",
@@ -78,15 +92,18 @@ EBONY = Palette(
     action="#E3A63B",
     on_action="#16121B",
     action_hover="#EDB858",
+    action_focused="#B57A1A",
+    action_ring="#FFF7E6",
     progress="#74501A",
     profit="#62C27E",
     loss="#F47F70",
     band="#0F0C13",
     band_raised="#211A28",
-    band_edge="#3D3348",
+    band_edge="#756A88",
     band_ink="#E6E0D4",
     band_muted="#A79FB5",
-    band_scale="#8C6FC0",
+    band_scale="#33294A",
+    band_glint="#1B1523",
 )
 
 IVORY = Palette(
@@ -95,6 +112,7 @@ IVORY = Palette(
     surface="#F7F6F2",
     alternate="#EFEDE7",
     edge="#CFCBC1",
+    outline="#857F72",
     ink="#1D1724",
     ink_muted="#5E566A",
     sheen="#DCD2EA",
@@ -102,15 +120,18 @@ IVORY = Palette(
     action="#1D1724",
     on_action="#F7F6F2",
     action_hover="#3A3045",
+    action_focused="#1D1724",
+    action_ring="#B57A1A",
     progress="#DDB874",
     profit="#176B2F",
     loss="#AB2C26",
-    band="#16121B",
-    band_raised="#241D2B",
-    band_edge="#3D3348",
-    band_ink="#E6E0D4",
-    band_muted="#A79FB5",
-    band_scale="#8C6FC0",
+    band="#EFE6CB",
+    band_raised="#FBF7E9",
+    band_edge="#8A7B48",
+    band_ink="#1D1724",
+    band_muted="#5C5136",
+    band_scale="#CDBE8C",
+    band_glint="#FBF6E6",
 )
 
 PALETTES = {"light": IVORY, "dark": EBONY}
@@ -122,6 +143,11 @@ _scale = 1.0  # the text's size, as the player chose it: 1 is the type scale abo
 def current() -> Palette:
     """The palette in use: Ivory until ``apply`` chooses."""
     return _current
+
+
+def scaled(pixels: float) -> int:
+    """``pixels`` at the text's size: what must grow with the text it holds or stands beside."""
+    return round(pixels * _scale)
 
 
 def contrast(a: str, b: str) -> float:
@@ -182,15 +208,15 @@ def qt_palette(p: Palette) -> QPalette:
         QPalette.ColorRole.ButtonText: p.ink,
         QPalette.ColorRole.Highlight: p.sheen,
         QPalette.ColorRole.HighlightedText: p.ink,
-        QPalette.ColorRole.ToolTipBase: p.band,
-        QPalette.ColorRole.ToolTipText: p.band_ink,
+        QPalette.ColorRole.ToolTipBase: p.surface,
+        QPalette.ColorRole.ToolTipText: p.ink,
         QPalette.ColorRole.Link: p.eye,
         QPalette.ColorRole.BrightText: p.loss,
         QPalette.ColorRole.Light: p.surface,
         QPalette.ColorRole.Midlight: p.alternate,
         QPalette.ColorRole.Mid: p.edge,
         QPalette.ColorRole.Dark: p.edge,
-        QPalette.ColorRole.Shadow: p.band,
+        QPalette.ColorRole.Shadow: p.edge,
         QPalette.ColorRole.Accent: p.eye,
     }
     for role, colour in roles.items():
@@ -204,90 +230,129 @@ def qt_palette(p: Palette) -> QPalette:
 # here would replace the table's tabular figures (``table_font``)
 _STYLESHEET = """
 QMainWindow, QDialog {{ background: {page}; }}
-QToolTip {{ background: {band}; color: {band_ink}; border: 1px solid {band_edge}; padding: 4px 6px; }}
+QToolTip {{ background: {surface}; color: {ink}; border: 1px solid {outline}; padding: 4px 8px; }}
 
 QMenuBar {{ background: {page}; color: {ink}; border-bottom: 1px solid {edge}; }}
-QMenuBar::item {{ background: transparent; padding: 4px 10px; }}
+QMenuBar::item {{ background: transparent; padding: 4px 12px; }}
 QMenuBar::item:selected, QMenuBar::item:pressed {{ background: {sheen}; }}
 QMenu {{ background: {surface}; color: {ink}; border: 1px solid {edge}; padding: 4px 0; }}
-QMenu::item {{ padding: 5px 24px 5px 26px; }}
+QMenu::item {{ padding: 6px 24px 6px 28px; }}
 QMenu::item:selected {{ background: {sheen}; }}
 QMenu::item:disabled {{ color: {ink_muted}; }}
-QMenu::separator {{ height: 1px; background: {edge}; margin: 4px 10px; }}
+QMenu::separator {{ height: 1px; background: {edge}; margin: 4px 12px; }}
 
 QTabWidget::pane {{ border: none; border-top: 1px solid {edge}; top: -1px; }}
 QTabBar {{ qproperty-drawBase: 0; }}
 QTabBar::tab {{
     font-family: "{title_family}"; font-size: {tab_pt}pt;
     color: {ink_muted}; background: transparent;
-    padding: 4px 16px 6px 16px; margin-right: 2px;
+    padding: 4px 16px 4px 16px; margin-right: 4px;
     border: none; border-bottom: 3px solid transparent;
 }}
 QTabBar::tab:selected {{ color: {ink}; border-bottom-color: {eye}; }}
 QTabBar::tab:hover:!selected {{ color: {ink}; border-bottom-color: {edge}; }}
+QTabBar::tab:selected:focus {{
+    border: 2px solid {eye}; border-bottom-width: 3px; border-radius: 4px; padding: 2px 14px 4px 14px;
+}}
 QTabBar::tab:disabled {{ color: {edge}; }}
 
 QPushButton {{
     background: {surface}; color: {ink};
-    border: 1px solid {edge}; border-radius: 4px; padding: 5px 12px;
+    border: 1px solid {edge}; border-radius: 4px; padding: 4px 12px; min-height: {control_px}px;
 }}
-QPushButton:hover {{ border-color: {ink_muted}; }}
+QPushButton:hover {{ border-color: {outline}; }}
 QPushButton:pressed {{ background: {sheen}; }}
-QPushButton:focus {{ border-color: {eye}; }}
+QPushButton:focus {{ border: 2px solid {eye}; padding: 3px 11px; }}
 QPushButton:disabled {{ color: {ink_muted}; background: {page}; border-color: {edge}; }}
 QPushButton[role="primary"] {{ background: {action}; color: {on_action}; border-color: {action}; font-weight: 600; }}
 QPushButton[role="primary"]:hover {{ background: {action_hover}; border-color: {action_hover}; }}
-QPushButton[role="primary"]:focus {{ border: 2px solid {ink}; padding: 4px 11px; }}
+QPushButton[role="primary"]:focus {{ background: {action_focused}; border: 2px solid {action_ring}; }}
 QPushButton[role="primary"]:disabled {{ background: {edge}; color: {ink_muted}; border-color: {edge}; }}
 
-QToolButton {{ background: transparent; color: {ink}; border: 1px solid transparent; border-radius: 4px; padding: 3px 6px; }}
+QToolButton {{
+    background: transparent; color: {ink}; border: 1px solid transparent; border-radius: 4px;
+    padding: 4px 8px; min-height: {control_px}px;
+}}
 QToolButton:hover {{ border-color: {edge}; }}
 QToolButton:focus {{ border-color: {eye}; }}
 QToolButton:checked {{ background: transparent; }}
 
 QLineEdit, QComboBox, QSpinBox, QPlainTextEdit {{
     background: {surface}; color: {ink};
-    border: 1px solid {edge}; border-radius: 4px; padding: 3px 6px;
+    border: 1px solid {outline}; border-radius: 4px; padding: 4px 8px;
     selection-background-color: {sheen}; selection-color: {ink};
 }}
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {{ border-color: {eye}; }}
-QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled {{ color: {ink_muted}; background: {page}; }}
+QLineEdit, QComboBox, QSpinBox {{ min-height: {control_px}px; }}
+/* Less padding, as the field inside brings its own: as tall as the others in the end */
+QSpinBox {{ min-width: {number_px}px; min-height: {spin_px}px; max-height: {spin_px}px;
+    padding-top: 2px; padding-bottom: 2px; }}
+QSpinBox:focus {{ padding-top: 1px; padding-bottom: 1px; }}
+/* The field inside a level field, and the buttons inside a search: their own box is the one around them */
+QSpinBox QLineEdit, QSpinBox QLineEdit:focus, QSpinBox QLineEdit:disabled {{
+    border: none; padding: 0; min-height: 0; background: transparent;
+}}
+QLineEdit QToolButton, QLineEdit QToolButton:hover, QLineEdit QToolButton:focus {{ border: none; padding: 0; min-height: 0; }}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {{
+    border: 2px solid {eye}; padding: 3px 7px;
+}}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QLineEdit:read-only {{
+    color: {ink_muted}; background: {page}; border-color: {edge};
+}}
 QComboBox QAbstractItemView {{
     background: {surface}; color: {ink}; border: 1px solid {edge};
     selection-background-color: {sheen}; selection-color: {ink}; outline: 0;
 }}
-QComboBox {{ padding-right: 22px; }}
-QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 20px; border: none; }}
+QComboBox, QSpinBox {{ padding-right: 24px; }}
+QComboBox:focus, QSpinBox:focus {{ padding-right: 23px; }}
+QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 22px; border: none; }}
 QComboBox::down-arrow {{ image: url("{chevron_down}"); width: 10px; height: 10px; }}
-QSpinBox {{ padding-right: 22px; }}
 QSpinBox::up-button, QSpinBox::down-button {{
-    subcontrol-origin: border; width: 18px; border: none; border-left: 1px solid {edge}; background: transparent;
+    subcontrol-origin: border; width: 20px; border: none; border-left: 1px solid {edge}; background: transparent;
 }}
 QSpinBox::up-button {{ subcontrol-position: top right; border-top-right-radius: 4px; }}
 QSpinBox::down-button {{ subcontrol-position: bottom right; border-bottom-right-radius: 4px; }}
 QSpinBox::up-button:hover, QSpinBox::down-button:hover {{ background: {sheen}; }}
 QSpinBox::up-arrow {{ image: url("{chevron_up}"); width: 8px; height: 8px; }}
 QSpinBox::down-arrow {{ image: url("{chevron_down}"); width: 8px; height: 8px; }}
-QSpinBox[tone="loss"] {{ color: {loss}; border-color: {loss}; }}
-QPlainTextEdit {{ color: {ink_muted}; }}
+QSpinBox[tone="loss"], QLineEdit[tone="loss"] {{ color: {loss}; border-color: {loss}; }}
+QPlainTextEdit, QPlainTextEdit:focus {{ color: {ink_muted}; padding: 4px 8px; }}
+QPlainTextEdit {{ border-color: {edge}; }}
+
+QCheckBox {{ spacing: 8px; }}
+QCheckBox::indicator {{
+    width: {box_px}px; height: {box_px}px; background: {surface}; border: 1px solid {outline}; border-radius: 3px;
+}}
+QCheckBox::indicator:hover {{ border-color: {ink}; }}
+QCheckBox::indicator:focus {{ border: 2px solid {eye}; width: {box_focus_px}px; height: {box_focus_px}px; }}
+QCheckBox::indicator:checked {{ background: {action}; image: url("{check}"); }}
+QCheckBox::indicator:checked:!focus {{ border-color: {action}; }}
+QCheckBox::indicator:disabled {{ background: {page}; border-color: {edge}; }}
+QCheckBox::indicator:checked:disabled {{ background: {ink_muted}; border-color: {ink_muted}; }}
+QCheckBox:disabled {{ color: {ink_muted}; }}
 
 QLabel[tone="loss"] {{ color: {loss}; }}
 QLabel[tone="profit"] {{ color: {profit}; }}
+QLabel[role="note"] {{ color: {ink_muted}; }}
 
 QTreeView {{
     background: {surface}; alternate-background-color: {alternate}; color: {ink};
     border: 1px solid {edge}; border-radius: 4px; outline: 0;
     selection-background-color: {sheen}; selection-color: {ink};
 }}
+QTreeView::item {{ padding: 0 5px; }}
+QTreeView:focus {{ border-color: {eye}; }}
+QHeaderView {{ background: {page}; border: none; }}
 QHeaderView::section {{
     background: {page}; color: {ink_muted};
-    border: none; border-bottom: 1px solid {edge}; border-right: 1px solid {alternate};
-    padding: 5px 8px;
+    border: none; border-bottom: 1px solid {edge};
+    padding: 4px 8px; min-height: {control_px}px;
 }}
 QHeaderView::section:hover {{ color: {ink}; }}
+/* The table's header draws its own (ranking_table.py): these would cut the titles short */
+QHeaderView::up-arrow, QHeaderView::down-arrow {{ image: none; width: 0; height: 0; }}
 
 QProgressBar {{
-    background: {surface}; color: {ink}; border: 1px solid {edge}; border-radius: 4px;
+    background: {surface}; color: {ink}; border: 1px solid {outline}; border-radius: 4px;
     text-align: center; min-height: {bar_px}px; max-height: {bar_px}px;
 }}
 QProgressBar::chunk {{ background: {progress}; border-radius: 3px; }}
@@ -295,25 +360,26 @@ QProgressBar::chunk {{ background: {progress}; border-radius: 3px; }}
 QStatusBar {{ background: {page}; color: {ink_muted}; border-top: 1px solid {edge}; }}
 QStatusBar::item {{ border: none; }}
 
-QScrollBar:vertical {{ background: transparent; width: 11px; margin: 0; }}
-QScrollBar:horizontal {{ background: transparent; height: 11px; margin: 0; }}
-QScrollBar::handle {{ background: {edge}; border-radius: 4px; margin: 2px; }}
-QScrollBar::handle:vertical {{ min-height: 28px; }}
-QScrollBar::handle:horizontal {{ min-width: 28px; }}
+QScrollBar:vertical {{ background: transparent; width: 12px; margin: 0; }}
+QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 0; }}
+QScrollBar::handle {{ background: {outline}; border-radius: 4px; margin: 2px; }}
+QScrollBar::handle:vertical {{ min-height: 32px; }}
+QScrollBar::handle:horizontal {{ min-width: 32px; }}
 QScrollBar::handle:hover {{ background: {ink_muted}; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 
-#band QLabel {{ color: {band_muted}; background: transparent; }}
-#band QLabel#wordmark {{ color: {band_ink}; }}
+#band QLabel#wordmark {{ color: {band_ink}; background: transparent; }}
+#band QLabel#server {{ color: {band_muted}; background: transparent; }}
 #band QComboBox, #band QToolButton {{ background: {band_raised}; color: {band_ink}; border: 1px solid {band_edge}; }}
-#band QComboBox:focus, #band QToolButton:focus {{ border-color: {band_eye}; }}
-#band QToolButton {{ min-width: 18px; }}
-#band QToolButton:hover {{ border-color: {band_muted}; }}
+#band QComboBox:focus, #band QToolButton:focus {{ border: 2px solid {eye}; }}
+#band QToolButton {{ padding: 4px; min-width: {control_px}px; }}
+#band QToolButton:focus {{ padding: 3px; }}
+#band QToolButton:hover, #band QComboBox:hover {{ border-color: {band_ink}; }}
 #band QComboBox:disabled, #band QToolButton:disabled {{ color: {band_muted}; background: {band}; }}
 #band QComboBox QAbstractItemView {{
     background: {band_raised}; color: {band_ink}; border: 1px solid {band_edge};
-    selection-background-color: {band_sheen}; selection-color: {band_ink};
+    selection-background-color: {sheen}; selection-color: {ink};
 }}
 """
 
@@ -323,13 +389,17 @@ def stylesheet(p: Palette) -> str:
     colours = {field.name: getattr(p, field.name) for field in fields(p)}
     return _STYLESHEET.format(
         **colours,
-        band_eye=EBONY.eye,  # the band is ebony in both modes: its amber is Ebony's
-        band_sheen=EBONY.sheen,
         title_family=TITLE_FAMILY,
-        chevron_down=CHEVRONS["down"].as_posix(),  # forward slashes, as the stylesheet's url() wants on Windows too
+        chevron_down=CHEVRONS["down"].as_posix(),
         chevron_up=CHEVRONS["up"].as_posix(),
+        check=(ICONS_DIR / f"check-{p.name}.svg").as_posix(),  # drawn in the palette's colours
         tab_pt=TAB_PT * _scale,
-        bar_px=round(18 * _scale),
+        control_px=scaled(20),  # inside the padding and the border: every field and button as tall
+        spin_px=scaled(20) + 4,
+        number_px=scaled(40),  # room for the largest number asked, the same for all
+        box_px=scaled(16),
+        box_focus_px=scaled(16) - 2,  # its border is thicker, not the box
+        bar_px=scaled(20),
     )
 
 
@@ -362,7 +432,23 @@ def text_font(point_size: float = TEXT_PT) -> QFont:
 
 def table_font() -> QFont:
     """The tables' text: lining, tabular figures, so the numbers of a column line up."""
-    font = text_font()
+    return _tabular(text_font())
+
+
+def result_font() -> QFont:
+    """The tables' profits, what the player looks for: their text, a little bolder."""
+    font = table_font()
+    font.setWeight(QFont.Weight.Medium)
+    return font
+
+
+def note_font() -> QFont:
+    """What explains or comments: notes under fields, the log. Its figures line up too."""
+    return _tabular(text_font(CAPTION_PT))
+
+
+def _tabular(font: QFont) -> QFont:
+    """``font`` with lining figures, all as wide."""
     for feature in ("lnum", "tnum"):
         font.setFeature(QFont.Tag(feature), 1)
     return font

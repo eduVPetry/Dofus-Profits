@@ -4,29 +4,50 @@ in the resources tab, then the ingredients nobody manufactures, with their price
 The window decides what to rank (``Profession.ranking``); this table shows it, each item's name in
 brackets. It keeps the selection while it is filled again, hides what the
 search leaves out, and says which items are selected, by their id: two items may have the same name.
+With nothing to show, it says why (``explain_empty``) where the rows would be.
 """
 
 from __future__ import annotations
 
 import html
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QPersistentModelIndex, Qt, QUrl
-from PySide6.QtGui import QBrush, QColor, QCursor, QHelpEvent, QPalette
-from PySide6.QtWidgets import QStyledItemDelegate, QStyleOptionViewItem, QToolTip, QTreeWidget, QTreeWidgetItem
+from PySide6.QtCore import QEvent, QItemSelectionModel, QModelIndex, QPersistentModelIndex, QRect, QSize, Qt, QUrl
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QCursor,
+    QFocusEvent,
+    QHelpEvent,
+    QIcon,
+    QKeyEvent,
+    QPainter,
+    QPaintEvent,
+    QPalette,
+    QPen,
+    QResizeEvent,
+)
+from PySide6.QtWidgets import (
+    QHeaderView,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QToolTip,
+    QTreeWidget,
+    QTreeWidgetItem,
+)
 
 from ..models.dofus_types import ItemId
 from ..models.i18n import _
 from ..models.names import normalize_name
 from ..models.numbers import format_decimal, format_kamas
 from ..models.profession import Bought, Ranking, Row
-from . import theme
+from . import icons, theme
 from .item_icons import icon_loader
 from .texts import bracketed, format_price, manufactured_inputs, missing_inputs
 
 # After a manufacturing cost that counts some ingredients as manufactured, cheaper than buying them; pointing at the
-# cell names them
+# cell names them. It is drawn as a hammer at the cell's left, so that the costs still line up (``_CellDelegate``)
 MANUFACTURED_MARK = "⚒"
 
 # Columns of the table
@@ -42,6 +63,11 @@ ICON_ROLE = Qt.ItemDataRole.UserRole + 4
 # The size of an item's picture in its name's tooltip, in the screen's pixels (the API's are 64)
 TIP_ICON_SIZE = 48
 NUMBER_COLUMNS = (LEVEL, PRICE, COST, PROFIT, ROI)
+NUMBERS = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter  # their units over each other's, to be compared
+# How the table's width is shared (``RankingTable.fit_columns``): the least each number column takes and
+# the name gives way to, in letters, and what the name takes of the room left, the rest being Missing's
+NUMBER_LETTERS, NAME_LETTERS, MISSING_LETTERS = 9, 18, 16
+NAME_SHARE = 0.4
 # These sorts are chosen by clicking the column's header, the others in the window's box.
 # The first click shows the best on top; a second click on the same header turns it around.
 # Item and Price sort in the window only (COLUMN_ONLY_SORTS); Missing does not sort.
@@ -71,15 +97,97 @@ def name_tooltip(set_name: str | None, icon: Path | None) -> str:
     )
 
 
-class _OwnColourDelegate(QStyledItemDelegate):
+class _CellDelegate(QStyledItemDelegate):
     """Keeps a cell's own colour (profit, loss, unknown) when its row is selected, where Qt would
-    draw it as any selected text."""
+    draw it as any selected text; gives the rows room; and draws the mark of a cost that counts
+    ingredients as manufactured apart from its number."""
+
+    def __init__(self, parent: QTreeWidget) -> None:
+        super().__init__(parent)
+        self._drawn_for: tuple[str, int] | None = None
+        self._hammer = QIcon()
 
     def initStyleOption(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> None:
         super().initStyleOption(option, index)
         brush = index.data(Qt.ItemDataRole.ForegroundRole)
         if isinstance(brush, QBrush):
             option.palette.setBrush(QPalette.ColorRole.HighlightedText, brush)
+        if index.column() == COST and option.text.endswith(MANUFACTURED_MARK):
+            option.text = option.text.removesuffix(MANUFACTURED_MARK).rstrip()
+            option.icon = self._mark()
+            option.decorationSize = QSize(icons.icon_size(), icons.icon_size())
+            option.decorationPosition = QStyleOptionViewItem.Position.Left
+            option.features |= QStyleOptionViewItem.ViewItemFeature.HasDecoration
+
+    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex) -> QSize:
+        """The cell's text with room above and under it."""
+        size = super().sizeHint(option, index)
+        return QSize(size.width(), size.height() + theme.scaled(theme.NEAR))
+
+    def _mark(self) -> QIcon:
+        """The hammer, drawn again only when the theme or the text's size changed."""
+        wanted = (theme.current().ink_muted, icons.icon_size())
+        if self._drawn_for != wanted:
+            self._drawn_for = wanted
+            self._hammer = QIcon(icons.pixmap("hammer", wanted[0]))
+        return self._hammer
+
+
+class _Header(QHeaderView):
+    """The columns' titles, the one sorted by with an arrow beside it: before a number's title, which
+    ends over the numbers, and after a text's. The style's own arrow would cut the title short.
+
+    With the keyboard, Tab comes here after the table; Left and Right go from title to title, and Enter
+    or Space is a click on the one framed."""
+
+    def __init__(self, parent: QTreeWidget) -> None:
+        super().__init__(Qt.Orientation.Horizontal, parent)
+        self._at = PROFIT  # the title the keyboard is on
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """Another title, or a click on this one."""
+        steps = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1}
+        key = Qt.Key(event.key())
+        if key in steps:
+            self._at = min(max(self._at + steps[key], 0), self.count() - 1)
+            self.viewport().update()
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.sectionClicked.emit(self._at)
+        else:
+            super().keyPressEvent(event)
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        """The frame shows on the title sorted by, when there is one."""
+        super().focusInEvent(event)
+        if self.sortIndicatorSection() in range(self.count()):
+            self._at = self.sortIndicatorSection()
+        self.viewport().update()
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        """The frame goes with the keyboard."""
+        super().focusOutEvent(event)
+        self.viewport().update()
+
+    def paintSection(self, painter: QPainter, rect: QRect, logicalIndex: int) -> None:
+        """The title as the style draws it, then the arrow: up when the lowest is on top."""
+        painter.save()
+        super().paintSection(painter, rect, logicalIndex)
+        painter.restore()
+        if self.hasFocus() and logicalIndex == self._at:
+            painter.setPen(QPen(QColor(theme.current().eye), 2))
+            painter.drawRect(rect.adjusted(1, 1, -1, -1))
+        if logicalIndex != self.sortIndicatorSection():
+            return
+        up = self.sortIndicatorOrder() == Qt.SortOrder.AscendingOrder
+        side = theme.scaled(12)
+        arrow = icons.pixmap("chevron-up" if up else "chevron-down", theme.current().eye, side)
+        title = self.fontMetrics().horizontalAdvance(str(self.model().headerData(logicalIndex, self.orientation())))
+        x = rect.left() + theme.NEAR + title + theme.TIGHT
+        if logicalIndex in NUMBER_COLUMNS:
+            x = rect.right() - theme.NEAR - title - theme.TIGHT - side
+        painter.drawPixmap(x, rect.center().y() - side // 2 + 1, arrow)
 
 
 class RankingTable(QTreeWidget):
@@ -90,17 +198,24 @@ class RankingTable(QTreeWidget):
     def __init__(self, *, buying: bool = False) -> None:
         super().__init__()
         self._buying = buying
+        self.setHeader(_Header(self))
+        self.header().setSectionsClickable(True)  # after setHeader, which turns it off
+        self.header().setSortIndicatorShown(True)
+        self._wanted = dict.fromkeys(range(MISSING + 1), 0)  # the width each column's contents ask for
         self._kept: tuple[set[ItemId], ItemId | None] = (set(), None)  # the selection, while the table is refilled
         self.bought: set[ItemId] = set()  # the ingredients listed, bought rather than manufactured
+        self.empty_text = ""  # why there is nothing to show, said while there is nothing
         self.retranslate()
+        self.setIndentation(0)  # a group's items under its title, and under the column's
         self.setRootIsDecorated(False)
-        self.header().setSectionsClickable(True)
-        self.header().setSortIndicatorShown(True)
         self.setUniformRowHeights(True)
         self.setAlternatingRowColors(True)
-        self.setItemDelegate(_OwnColourDelegate(self))
+        self.setItemDelegate(_CellDelegate(self))
         self.set_fonts()
         self.setSelectionMode(QTreeWidget.SelectionMode.ExtendedSelection)  # Ctrl or Shift: several
+        header = self.header()
+        header.setSectionResizeMode(MISSING, QHeaderView.ResizeMode.Stretch)  # the width the others leave
+        header.setMinimumSectionSize(1)  # ``fit_columns`` says how narrow each may be
         icon_loader().ready.connect(self._icon_came)
 
     def set_fonts(self) -> None:
@@ -120,9 +235,10 @@ class RankingTable(QTreeWidget):
                 _("Missing"),
             ]
         )
+        self.setAccessibleName(_("Ranking"))
         header = self.headerItem()
         for column in NUMBER_COLUMNS:  # over their values
-            header.setTextAlignment(column, Qt.AlignmentFlag.AlignCenter)
+            header.setTextAlignment(column, NUMBERS)
 
     def clear_keeping_selection(self) -> None:
         """Empty the table; the items selected now are selected again when it is filled."""
@@ -142,8 +258,71 @@ class RankingTable(QTreeWidget):
             for bought in ranking.bought:
                 self._bought_row(header, bought)
         self.expandAll()
-        for column in range(self.columnCount()):
-            self.resizeColumnToContents(column)
+        self._measure_columns()
+        self.fit_columns()
+
+    def _measure_columns(self) -> None:
+        """Keep the width each column's contents ask for, the rows being filled."""
+        letter = self.fontMetrics().averageCharWidth()
+        arrow = theme.scaled(12) + theme.TIGHT  # the sort's, beside the title of the column sorted by
+        self._wanted = {}
+        for column in range(MISSING + 1):
+            least = letter * NUMBER_LETTERS if column in NUMBER_COLUMNS else 0
+            title = self.header().sectionSizeHint(column) + arrow
+            self._wanted[column] = max(self.sizeHintForColumn(column), title, least)
+
+    def fit_columns(self) -> None:
+        """Share the table's width: the numbers whole, then the names, then what is missing, which is
+        cut short when it must be (pointing at it shows it whole). What is left once both are whole, the
+        names take part of."""
+        if not any(self._wanted.values()):
+            return  # not filled yet: as Qt made them
+        letter = self.fontMetrics().averageCharWidth()
+        left = self.viewport().width() - sum(self._wanted[column] for column in NUMBER_COLUMNS)
+        names, missing = self._wanted[NAME], self._wanted[MISSING]
+        if left > names + missing:
+            names += round((left - names - missing) * NAME_SHARE)
+        else:
+            names = max(min(names, left - letter * MISSING_LETTERS), min(names, letter * NAME_LETTERS))
+        for column in NUMBER_COLUMNS:
+            self.setColumnWidth(column, self._wanted[column])
+        self.setColumnWidth(NAME, names)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Another width: shared again among the columns."""
+        super().resizeEvent(event)
+        self.fit_columns()
+
+    def explain_empty(self, text: str) -> None:
+        """What to say while there is no row to show: its first line is what, the others why or what to do."""
+        self.empty_text = text
+        self.setAccessibleDescription(text if self.is_empty() else "")
+        self.viewport().update()
+
+    def is_empty(self) -> bool:
+        """True when no row is in sight: none listed, or the search hides them all."""
+        tops = (self.topLevelItem(i) for i in range(self.topLevelItemCount()))
+        return all(top is None or top.isHidden() for top in tops)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        """The rows; with none, why, in the middle."""
+        super().paintEvent(event)
+        if not self.empty_text or not self.is_empty():
+            return
+        painter = QPainter(self.viewport())
+        palette = theme.current()
+        what, _break, why = self.empty_text.partition("\n")
+        side = theme.scaled(theme.MARGIN)
+        space = self.viewport().rect().adjusted(side, side, -side, -side)
+        half = space.height() // 2
+        flags = int(Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignHCenter)
+        painter.setFont(theme.title_font(theme.TAB_PT))
+        painter.setPen(QColor(palette.ink))
+        painter.drawText(space.adjusted(0, 0, 0, -half), flags | int(Qt.AlignmentFlag.AlignBottom), what)
+        painter.setFont(theme.text_font())
+        painter.setPen(QColor(palette.ink_muted))
+        painter.drawText(space.adjusted(0, half + theme.NEAR, 0, 0), flags | int(Qt.AlignmentFlag.AlignTop), why)
+        painter.end()
 
     def _group(self, title: str, rows: Sequence[Row]) -> None:
         """A group of rows under a title with its count; nothing when the group is empty."""
@@ -154,11 +333,13 @@ class RankingTable(QTreeWidget):
             self._row(header, row)
 
     def _header(self, title: str, count: int) -> QTreeWidgetItem:
-        """A group's title, in bold, with its count."""
+        """A group's title, in bold, with its count, on a band of its own."""
         header = QTreeWidgetItem(self, [f"{title} ({count})"])
         header.setData(NAME, TITLE_ROLE, title)  # the count changes with the search
         header.setFirstColumnSpanned(True)
         header.setFont(NAME, theme.title_font(theme.GROUP_PT, 600))  # carved, as the tabs' titles
+        for column in range(self.columnCount()):
+            header.setBackground(column, QBrush(QColor(theme.current().page)))
         return header
 
     def _keep_selected(self, item: QTreeWidgetItem, item_id: ItemId) -> None:
@@ -181,7 +362,8 @@ class RankingTable(QTreeWidget):
         self.bought.add(bought.item)
         self._keep_selected(item, bought.item)
         for column in (LEVEL, PRICE):
-            item.setTextAlignment(column, Qt.AlignmentFlag.AlignCenter)
+            item.setTextAlignment(column, NUMBERS)
+        self._mute_unknown(item, {LEVEL: bought.level, PRICE: bought.price})
 
     def _row(self, parent: QTreeWidgetItem, row: Row) -> None:
         """One item's row: level, prices, profit, ROI and what is missing."""
@@ -199,13 +381,15 @@ class RankingTable(QTreeWidget):
         cells[ROI] = "" if roi is None else _("{roi}%").format(roi=format_decimal(roi, 2))
         cells[MISSING] = ", ".join(missing_inputs(valuation))
         item = QTreeWidgetItem(parent, cells)
+        item.setToolTip(MISSING, cells[MISSING])  # the column may cut it short
         if manufactured := manufactured_inputs(valuation):
             item.setToolTip(COST, manufactured)  # which ingredients the mark stands for
         item.setData(NAME, SET_ROLE, normalize_name(row.set_name or ""))
         self._name_tip(item, row.set_name, row.icon)  # the set: why a search for it shows the item
         self._keep_selected(item, row.item)
         for column in NUMBER_COLUMNS:
-            item.setTextAlignment(column, Qt.AlignmentFlag.AlignCenter)
+            item.setTextAlignment(column, NUMBERS)
+        self._mute_unknown(item, {LEVEL: level, PRICE: valuation.price, COST: valuation.manufacturing_cost})
         palette = theme.current()
         if profit is None:  # unknown: muted and slanted, as nothing is known of it
             color = palette.ink_muted
@@ -214,7 +398,15 @@ class RankingTable(QTreeWidget):
             item.setFont(PROFIT, font)
         else:
             color = palette.profit if profit > 0 else palette.loss
+            item.setFont(PROFIT, theme.result_font())
         item.setForeground(PROFIT, QBrush(QColor(color)))
+        item.setForeground(MISSING, QBrush(QColor(palette.ink_muted)))
+
+    def _mute_unknown(self, item: QTreeWidgetItem, values: Mapping[int, int | None]) -> None:
+        """Mute the cells, by column, whose value is not known: they are not read as numbers are."""
+        for column, value in values.items():
+            if value is None:
+                item.setForeground(column, QBrush(QColor(theme.current().ink_muted)))
 
     def _name_tip(self, item: QTreeWidgetItem, set_name: str | None, icon: int | None) -> None:
         """Keep the set and the picture of the item's row, and show them when its name is pointed at."""
@@ -277,6 +469,7 @@ class RankingTable(QTreeWidget):
             title, total = header.data(NAME, TITLE_ROLE), len(rows)
             count = str(total) if shown == total else _("{shown} of {total}").format(shown=shown, total=total)
             header.setText(NAME, f"{title} ({count})")
+        self.explain_empty(self.empty_text)  # its rows may all be hidden now, or shown again
 
     def selected_item(self) -> ItemId | None:
         """The item of the selected row, or None (nothing selected, or a group header)."""

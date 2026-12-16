@@ -27,10 +27,12 @@ from .languages import LANGUAGES
 DATA_ROOT_ENV = "DOFUS_PROFITS_DATA"
 # app/models/path_utils.py -> the repository; in the package, the folder its files are bundled in
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+# The window's icons (app/views/icons.py), and those its stylesheet draws (app/views/theme.py)
+ICONS_DIR = REPOSITORY_ROOT / "app" / "icons"
 # The program's icon: the window's, its dialogs' and the application menu's (part of the code, not the data)
-PROGRAM_ICON = REPOSITORY_ROOT / "app" / "icons" / "icon.png"
+PROGRAM_ICON = ICONS_DIR / "icon.png"
 # The arrows of the window's boxes and level fields (app/views/theme.py)
-CHEVRONS = {way: REPOSITORY_ROOT / "app" / "icons" / f"chevron-{way}.svg" for way in ("down", "up")}
+CHEVRONS = {way: ICONS_DIR / f"chevron-{way}.svg" for way in ("down", "up")}
 # The fonts the window is set in (app/views/theme.py), part of the code too
 FONTS_DIR = REPOSITORY_ROOT / "app" / "fonts"
 

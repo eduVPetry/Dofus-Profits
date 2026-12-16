@@ -20,14 +20,14 @@ app/
   controllers/      The flows behind the window: price updates, the recipe update, settings and servers
   views/            What the player sees: the window
   fonts/            The window's fonts (Grenze, Alegreya Sans; SIL Open Font Licence)
-  icons/            The program's icon (icon.svg, exported to icon.png) and the boxes' arrows
+  icons/            The program's icon (icon.svg, exported to icon.png) and the window's icons
   locale/           The translations of the interface's texts (gettext .po files, compiled to .mo)
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, check_updates.py (lists dependency updates), translations.py (keeps the translation files in step)
-docs/               This file, the roadmap (what is still open) and the codebase audit (AUDIT.md)
+docs/               This file, the interface's design (DESIGN.md), the roadmap (what is still open) and the audits (of the code, AUDIT.md; of the interface, UI-AUDIT-2026-12-16.md)
 licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTICES.md)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
                     which puts the licences of all it bundles in the package; bundle_sources.py, which gathers
@@ -114,7 +114,10 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), the log folded away until something is written in it, a tab for each kind of item, and the price updates with their questions |
+| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), a tab for each kind of item, the keyboard shortcuts, and the price updates with their questions |
+| `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
+| `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
+| `questions.py` | `confirm` and `question_box`, message boxes whose buttons say what they do; `ServerNameDialog` |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
@@ -123,8 +126,11 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
-| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast |
-| `header_band.py` | `HeaderBand`: the ebony band on top, with the program's name and the server, and faint dragon scales drawn across it |
+| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
+| `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout` |
+| `flow.py` | `FlowLayout`: a row that wraps what does not fit |
+| `icons.py` | The icons of `app/icons`, coloured as the theme says |
+| `header_band.py` | `HeaderBand`: the band on top, with the program's name and the server, and between them the scales of the mode's dragon: the Ivory Dofus' in light, the Ebony one's in dark |
 | `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |
 | `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |
