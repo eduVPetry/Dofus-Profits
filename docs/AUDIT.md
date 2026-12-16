@@ -8,7 +8,7 @@ Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026
 |---|---|
 | Overall health | **Good**: no Critical findings, 1 High |
 | Architecture | Mature for its size; layers are clean and enforced by a test |
-| Reliability | Good; the one crash found in reading prices is gone (OCR-01, now Low) |
+| Reliability | Good; the one crash found in reading prices is gone |
 | Security | Good for a local program; no remotely exploitable flaw found |
 | Data integrity | Strong: safe files, and the package keeps the player's data out of its own folder |
 | Test quality | Strong; weakest on real desktops and OCR errors |
@@ -48,7 +48,6 @@ Confidence is High unless noted.
 | ID | Where | Problem and consequence | Fix | Regression test |
 |---|---|---|---|---|
 | AUT-01 | `desktop.py`, `_x_tells_the_focus()` | The focus check on GNOME under Wayland has never run on GNOME; it refuses to send input if X names a window at the start (Medium) | Try it on GNOME: focus the game, then a native Wayland window, and compare `xprop -root _NET_ACTIVE_WINDOW` | Manual |
-| OCR-01 | `market_screen.py`, `title_cells()`; `image.py`, `otsu_threshold()` | Some of the places the title may be can fall above the screen. This crashed OpenCV and ended the update; without OpenCV it only divides by zero (a warning) or reads another part of the screen, and the exact title check refuses the result | Skip title cells outside the image | Cells above the screen are not read |
 | DEP-02 | `constraints.txt`, `ci.yml` | Nothing proposes updates when a pinned version turns out vulnerable or old; Dependabot's update runs need GitHub Actions (CI-01) | Dependabot, once CI-01 is solved | n/a |
 
 **Informational:** an image on the clipboard is lost when automation restores it (`automation.py`, `Session.start()` and `close()`).
@@ -59,7 +58,7 @@ Confidence is High unless noted.
 
 | Subsystem | Findings |
 |---|---|
-| Automation / OCR | AUT-01, OCR-01 |
+| Automation / OCR | AUT-01 |
 | Security | DEP-02 |
 | Dependencies | DEP-02 |
 | Packaging / CI | CI-01 |
