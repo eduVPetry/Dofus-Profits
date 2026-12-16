@@ -176,7 +176,7 @@ The full list, as the player sees it, is in the README's *Pricing rules*. The on
 Automated input only runs inside `automation.Session`, which enforces, on every platform:
 
 - a capability check first. If the screen, mouse, keyboard, OCR or clipboard is missing, nothing is sent and the prices are typed instead;
-- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On any other Wayland desktop, and wherever the focus should be known but stays unknown for a second as the session starts, nothing is sent and the prices are typed. Only on macOS, which never tells it, is the player asked to confirm;
+- no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On macOS, on any other Wayland desktop, and wherever the focus stays unknown for a second as the session starts, nothing is sent and the prices are typed;
 - a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8 unless the player chose another function key), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
 - the clipboard put back as it was at the end.
 

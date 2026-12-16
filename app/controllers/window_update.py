@@ -117,7 +117,6 @@ class Prompts:
     go_to_market: Callable[[str], bool]  # the user opened this market; False: stop
     offer_manual_entry: Callable[[str], bool]  # type the prices of this market that could not be read?
     ask_prices: Callable[[str, str, Sequence[PriceRequest]], list[int | None]]  # label, market, the list
-    confirm_unverifiable: Callable[[], bool]  # go on although the focus cannot be checked?
 
 
 @dataclass(frozen=True)
@@ -256,14 +255,9 @@ class PriceUpdate:
         """A checked automation session on the real desktop (or the test's fake)."""
         return automation.session(
             self.backend(),
-            self._confirm_unverifiable,
             say=self._say,
             abort_key=self.config.reading_options.abort_key,
         )
-
-    def _confirm_unverifiable(self) -> bool:
-        """Ask the user to confirm the game has the focus, when it cannot be checked."""
-        return self.bridge.call(self.prompts.confirm_unverifiable)
 
     def _report_unavailable(self, error: AutomationUnavailable) -> None:
         """Log why reading from the game is not possible; the prices can still be typed."""

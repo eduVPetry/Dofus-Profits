@@ -155,7 +155,7 @@ class Rig:
         self.page = ""  # text OCR finds left of the market
         monkeypatch.setattr(auto, "_ocr_page", lambda img, language="pt": self.page)
         session = Session(self.desktop, say=lambda text: None, sleep=self.time.sleep, monotonic=self.time.monotonic)
-        session.start(lambda: True)
+        session.start()
         monkeypatch.setattr(automation, "_current", session)
         self.log.clear()
 

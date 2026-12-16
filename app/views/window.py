@@ -233,7 +233,6 @@ class RankingWindow(QMainWindow):
             go_to_market=self.ask_market_open,
             offer_manual_entry=self.offer_typing,
             ask_prices=self.ask_price_list,
-            confirm_unverifiable=self.confirm_unverifiable_focus,
         )
         self._start = start
         self._backend = backend
@@ -1329,22 +1328,6 @@ class RankingWindow(QMainWindow):
         with _destroyed_after(price_list) as dialog:
             dialog.exec()
             return dialog.answers
-
-    def confirm_unverifiable_focus(self) -> bool:
-        """Warn that the focused window cannot be checked here, and ask whether to go on."""
-        answer = QMessageBox.warning(
-            self,
-            _("Update prices"),
-            _(
-                "On this system the window in focus cannot be checked.\n"
-                "The automation will send clicks and keys to whichever window is in focus. To stop it: the "
-                "{key} key, or the mouse in the top left corner of the screen.\n"
-                "\n"
-                "Continue anyway?"
-            ).format(key=self._config.reading_options.abort_key),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        )
-        return answer == QMessageBox.StandardButton.Yes
 
 
 def program_icon() -> QIcon:

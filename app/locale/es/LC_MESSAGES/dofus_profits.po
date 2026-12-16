@@ -264,11 +264,6 @@ msgstr ""
 
 #: app/services/automation.py
 #, python-brace-format
-msgid "Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}."
-msgstr "Haz clic en la ventana de Dofus ahora. La automatización empieza en {seconds} s. {how_to_stop}."
-
-#: app/services/automation.py
-#, python-brace-format
 msgid "Click the Dofus window to start (waiting up to {seconds} s). {how_to_stop}, or take the focus away from the game."
 msgstr "Haz clic en la ventana de Dofus para empezar (esperando hasta {seconds} s). {how_to_stop}, o quitar el foco del juego."
 
@@ -578,21 +573,6 @@ msgstr "Desactivado: no se envía ningún clic ni tecla al juego; escribes los p
 #: app/views/window.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
 msgstr "Desactivado: solo se actualizan los ingredientes de los propios objetos, y cada ingrediente cuesta su precio"
-
-#: app/views/window.py
-#, python-brace-format
-msgid ""
-"On this system the window in focus cannot be checked.\n"
-"The automation will send clicks and keys to whichever window is in focus. To stop it: the {key} key, or the mouse in "
-"the top left corner of the screen.\n"
-"\n"
-"Continue anyway?"
-msgstr ""
-"En este sistema no se puede comprobar la ventana activa.\n"
-"La automatización enviará clics y teclas a la ventana que esté activa. Para detenerla: la tecla {key}, o el ratón en "
-"la esquina superior izquierda de la pantalla.\n"
-"\n"
-"¿Continuar de todos modos?"
 
 #: app/views/window.py
 msgid ""
@@ -1508,6 +1488,10 @@ msgstr "precio"
 msgid "price unreadable or of one digit"
 msgstr "precio ilegible o de una cifra"
 
+#: app/services/desktop.py
+msgid "prices can be read from the game only on Windows and Linux"
+msgstr "los precios solo se pueden leer del juego en Windows y Linux"
+
 #: app/models/config.py
 #, python-brace-format
 msgid "professions without known recipes: {unknown} (known: {known})"
@@ -1625,10 +1609,6 @@ msgstr "la búsqueda no encontró ningún objeto"
 #: app/services/https.py
 msgid "the server redirected to an unencrypted address"
 msgstr "el servidor redirigió a una dirección sin cifrar"
-
-#: app/services/automation.py
-msgid "the window in focus cannot be checked and its use was not confirmed"
-msgstr "no se puede comprobar la ventana con el foco y el uso no se confirmó"
 
 #: app/services/automation.py
 msgid "the window in focus could not be checked"

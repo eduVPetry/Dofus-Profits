@@ -208,7 +208,6 @@ class FakeDesktop:
     problem_list: list[str] = field(default_factory=list)
     focus_script: list[Window | None] = field(default_factory=lambda: [PROGRAM])
     focused: Window | None = GAME
-    tells_focus: bool = True  # False: a system that never knows the focus (macOS)
     focus: deque[Window | None] = field(default_factory=deque)
     position: tuple[int, int] = (800, 600)
     clipboard: str | None = "texto do usuário"
@@ -221,10 +220,6 @@ class FakeDesktop:
     def problems(self) -> list[str]:
         """The capability problems the test set."""
         return list(self.problem_list)
-
-    def can_tell_focus(self) -> bool:
-        """Whether the test's system can tell the focus."""
-        return self.tells_focus
 
     def active_window(self) -> Window | None:
         """The next focused window of the test's script; the script restarts with each session."""
@@ -309,7 +304,6 @@ class App:
 
         # A wrong focus script must fail fast instead of waiting the real timeout
         monkeypatch.setattr(automation, "FOCUS_WAIT_SECONDS", 0.3)
-        monkeypatch.setattr(automation, "UNVERIFIED_START_DELAY_SECONDS", 0.1)
         monkeypatch.setattr(clock, "now", self.clock)
 
     # ---- the catalogue: each name the test uses is an item with an id

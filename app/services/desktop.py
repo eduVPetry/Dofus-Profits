@@ -16,8 +16,8 @@ was not verified. Status:
   X should report no window while a native Wayland window has the focus. Not yet tested on GNOME.
   On other Wayland desktops nothing is sent, since neither the focus nor the mouse corner can be
   checked, and the abort key is seen only while an X window has the focus.
-* macOS: the focused window is never known (``can_tell_focus``), so the session asks the user to
-  confirm before any input. Elsewhere a focus that stays unknown means that nothing is sent.
+* macOS: not supported. The focused window is not known there, and the system's shortcuts use Cmd
+  where ``app/services/auto.py`` presses Ctrl. ``problems`` says so and nothing is sent.
 
 This module needs a desktop session, so it is excluded from coverage; the
 safety logic itself is in app/services/automation.py and is fully tested.
@@ -64,6 +64,9 @@ class DesktopBackend:
     # ---- capability probe
     def problems(self) -> list[str]:
         """Why automated input cannot run here, in the interface's language; empty when it can."""
+        if not (sys.platform == "win32" or sys.platform.startswith("linux")):
+            # Before the checks below: macOS would ask the user to let the program record the screen
+            return [_("prices can be read from the game only on Windows and Linux")]
         problems: list[str] = []
         if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
             problems.append(
@@ -112,10 +115,6 @@ class DesktopBackend:
         return problems
 
     # ---- focus
-    def can_tell_focus(self) -> bool:
-        """Whether the focused window can be asked of this system: everywhere but on macOS."""
-        return sys.platform == "win32" or sys.platform.startswith("linux")
-
     def active_window(self) -> Window | None:
         """The focused window, or None when this system cannot tell, or failed to this time."""
         if sys.platform == "win32":

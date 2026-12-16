@@ -250,11 +250,6 @@ msgstr ""
 
 #: app/services/automation.py
 #, python-brace-format
-msgid "Click the Dofus window now. The automation starts in {seconds} s. {how_to_stop}."
-msgstr ""
-
-#: app/services/automation.py
-#, python-brace-format
 msgid "Click the Dofus window to start (waiting up to {seconds} s). {how_to_stop}, or take the focus away from the game."
 msgstr ""
 
@@ -557,16 +552,6 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
-msgstr ""
-
-#: app/views/window.py
-#, python-brace-format
-msgid ""
-"On this system the window in focus cannot be checked.\n"
-"The automation will send clicks and keys to whichever window is in focus. To stop it: the {key} key, or the mouse in "
-"the top left corner of the screen.\n"
-"\n"
-"Continue anyway?"
 msgstr ""
 
 #: app/views/window.py
@@ -1445,6 +1430,10 @@ msgstr ""
 msgid "price unreadable or of one digit"
 msgstr ""
 
+#: app/services/desktop.py
+msgid "prices can be read from the game only on Windows and Linux"
+msgstr ""
+
 #: app/models/config.py
 #, python-brace-format
 msgid "professions without known recipes: {unknown} (known: {known})"
@@ -1561,10 +1550,6 @@ msgstr ""
 
 #: app/services/https.py
 msgid "the server redirected to an unencrypted address"
-msgstr ""
-
-#: app/services/automation.py
-msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr ""
 
 #: app/services/automation.py
