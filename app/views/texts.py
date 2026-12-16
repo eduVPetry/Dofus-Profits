@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
+from PySide6.QtCore import QDateTime, QLocale
+
+from ..models import clock, i18n
 from ..models.i18n import N_, _
 from ..models.numbers import format_kamas, group_thousands
 from ..models.pricing import Valuation
@@ -23,6 +28,32 @@ def item_line(label: str, name: str) -> str:
 def format_price(value: int | None) -> str:
     """A price in kamas with thousands separators, or the unknown marker."""
     return _(UNKNOWN) if value is None else format_kamas(value)
+
+
+def hours_since(seen: datetime) -> float:
+    """How many hours ago ``seen`` was; 0 for a time to come (the computer's clock was set back)."""
+    # By ``timestamp``: a time with a zone and one without cannot be subtracted as they are
+    return max(clock.now().timestamp() - seen.timestamp(), 0) / 3600
+
+
+def format_age(seen: datetime) -> str:
+    """How long ago a price was seen, short enough for a narrow column, in whole units: "25 min", "7 h",
+    and from two days on, "3 d"."""
+    hours = hours_since(seen)
+    if hours < 1:
+        # TRANSLATORS: how old a price is, in minutes; abbreviated, as it stands in a narrow column
+        return _("{n} min").format(n=int(hours * 60))
+    if hours < 48:
+        # TRANSLATORS: how old a price is, in hours; abbreviated, as it stands in a narrow column
+        return _("{n} h").format(n=int(hours))
+    # TRANSLATORS: how old a price is, in days; abbreviated, as it stands in a narrow column
+    return _("{n} d").format(n=int(hours / 24))
+
+
+def format_moment(seen: datetime) -> str:
+    """A date and time, short, as the interface's language writes them."""
+    moment = QDateTime.fromSecsSinceEpoch(int(seen.timestamp()))
+    return QLocale(i18n.language()).toString(moment, QLocale.FormatType.ShortFormat)
 
 
 def price_example() -> str:

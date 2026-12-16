@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from .dofus_types import ItemId
 from .i18n import N_
@@ -31,12 +32,15 @@ XP_MAX_GAP = 100
 
 @dataclass(frozen=True)
 class Entry:
-    """One item to rank: its id, its name in the game, its level and its valuation at current prices."""
+    """One item to rank: its id, its name in the game, its level, its valuation at current prices, and when
+    those prices were seen (None: not known)."""
 
     item: ItemId
     name: str
     level: int
     valuation: Valuation
+    price_seen: datetime | None = None
+    cost_seen: datetime | None = None  # the oldest price its manufacturing cost is computed from
 
 
 def in_xp_window(level: int, user_level: int, window: int = XP_LEVEL_WINDOW) -> bool:
@@ -116,11 +120,29 @@ def _alphabetical(e: Entry, _: int) -> tuple[tuple[str, str], int, ItemId]:
     return name_order(e.name), e.level, e.item
 
 
-# The columns Item and Price sort too; they are not in the Sort by box. The names from A,
-# and the highest price first.
+def age_order(seen: datetime | None) -> float:
+    """What known prices are ordered by for their age: the older, the higher. One whose time is not
+    known counts as the oldest."""
+    return math.inf if seen is None else -seen.timestamp()
+
+
+def _price_age(e: Entry, _: int) -> float | None:
+    """The age of the price, while there is one."""
+    return None if e.valuation.price is None else age_order(e.price_seen)
+
+
+def _cost_age(e: Entry, _: int) -> float | None:
+    """The age of the oldest price in the manufacturing cost, while that cost is known."""
+    return None if e.valuation.manufacturing_cost is None else age_order(e.cost_seen)
+
+
+# The columns Item, Price and the two Ages sort too; they are not in the Sort by box. The names from A,
+# the highest price first, and the oldest price first: the one to update.
 COLUMN_ONLY_SORTS: tuple[Sort, ...] = (
     Sort("item", N_("Item"), _alphabetical, highest_first=False),
     Sort("price", N_("Price"), lambda e, _: e.valuation.price, highest_first=True),
+    Sort("price_age", N_("Age of the price"), _price_age, highest_first=True),
+    Sort("cost_age", N_("Age of the manufacturing cost"), _cost_age, highest_first=True),
 )
 
 

@@ -81,14 +81,26 @@ from app.models.ranking import SORTS, sort_named
 from app.services import clipboard
 from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
+from app.views import icons, theme
 from app.views import settings_dialog as settings_dialog_module
-from app.views import theme
 from app.views import window as window_module
 from app.views.item_icons import IconLoader, reset_icon_loader
 from app.views.market_tab import MarketTab
 from app.views.preferences_dialog import PreferencesDialog
 from app.views.price_dialogs import PriceDialog, PriceField, PriceListDialog, ResourcePriceDialog
-from app.views.ranking_table import COST, LEVEL, MISSING, NAME, PRICE, PROFIT, ROI, SORT_COLUMNS, RankingTable
+from app.views.ranking_table import (
+    COST,
+    COST_AGE,
+    LEVEL,
+    MISSING,
+    NAME,
+    PRICE,
+    PRICE_AGE,
+    PROFIT,
+    ROI,
+    SORT_COLUMNS,
+    RankingTable,
+)
 from app.views.settings_dialog import (
     NOTIFICATIONS_TAB,
     READING_TAB,
@@ -217,7 +229,9 @@ def _window_rows(window: RankingWindow) -> dict[str, list[Shown]]:
         for j in range(header.childCount()):
             child = header.child(j)
             assert child is not None
-            name, level, price, cost, profit, roi, missing = (child.text(c) for c in range(7))
+            name, level, price, cost, profit, roi, missing = (
+                child.text(c) for c in (NAME, LEVEL, PRICE, COST, PROFIT, ROI, MISSING)
+            )
             rows.append(
                 (
                     name,
@@ -502,7 +516,7 @@ def test_incomplete_items_say_what_is_missing(qt: QApplication, app: App) -> Non
     assert header is not None and header.text(0).startswith(INCOMPLETE)
     row = header.child(0)
     assert row is not None
-    assert (row.text(0), row.text(4), row.text(6)) == ("[E]", "incomplete", "price")
+    assert (row.text(NAME), row.text(PROFIT), row.text(MISSING)) == ("[E]", "incomplete", "price")
 
 
 def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: App) -> None:
@@ -2510,6 +2524,93 @@ def test_a_manufacturing_cost_with_manufactured_ingredients_is_marked_and_names_
     }
 
 
+def _ages(window: RankingWindow) -> dict[str, tuple[str, str]]:
+    """Each item's name -> the ages of its price and of its cost, as shown."""
+    return {row.text(NAME)[1:-1]: (row.text(PRICE_AGE), row.text(COST_AGE)) for row in _table_rows(window.tab.table)}
+
+
+def test_each_price_shows_its_age_and_each_cost_that_of_its_oldest_ingredient(qt: QApplication, app: App) -> None:
+    recipe = {"level": 10, "recipe": {"Ferro": 1, "Ouro": 1}}
+    app.write_recipes("smith", {"A": recipe, "B": recipe, "C": {"level": 10, "recipe": {"Prata": 1}}})
+    app.write_resources({"Ferro": {"price": 1, "time_updated": ts(0.5)}, "Ouro": {"price": 1, "time_updated": ts(72)}})
+    app.write_items("smith", {"A": {"price": 10, "time_updated": ts(5)}, "B": {"price": 10}})
+    window = _window(app)
+
+    assert _ages(window) == {"A": ("5 h", "3 d"), "B": ("unknown", "3 d"), "C": ("", "")}
+    row = next(row for row in _table_rows(window.tab.table) if row.text(NAME) == "[A]")
+    assert "[Ouro]" in row.toolTip(COST_AGE) and "threshold of 2 h" in row.toolTip(COST_AGE)
+    assert "threshold" not in row.toolTip(PRICE_AGE)  # 5 h, under the 12 of an item's price
+    palette = theme.current()
+    assert row.foreground(PRICE_AGE).color().name().upper() == palette.ink_muted.upper()
+    assert row.foreground(COST_AGE).color().name().upper() == palette.ink.upper()
+
+
+def test_clicking_an_age_puts_the_oldest_prices_on_top_then_the_newest(qt: QApplication, app: App) -> None:
+    app.write_items("smith", {n: {"price": 1000, "time_updated": ts(h)} for n, h in {"A": 5, "B": 50, "C": 1}.items()})
+    window = _window(app)
+
+    _click_header(window, PRICE_AGE)
+    assert window.tab.table.shown()[RANKED] == ["B", "A", "C"]
+    assert _arrow(window) == (PRICE_AGE, Qt.SortOrder.DescendingOrder)
+    assert window.tab.sort.placeholderText() == "Age of the price"  # both columns are titled Age
+
+    _click_header(window, PRICE_AGE)
+    assert window.tab.table.shown()[RANKED] == ["C", "A", "B"]
+    _click_header(window, COST_AGE)
+    assert window.tab.sort.placeholderText() == "Age of the manufacturing cost"
+
+
+def test_the_hammer_stands_right_before_the_cost(dressed: QApplication) -> None:
+    table = RankingTable()
+    table.resize(1400, 200)
+    marked = Valuation(price=2000, manufacturing_cost=500, manufactured_ingredients=("Minor Locker",))
+    plain = Valuation(price=2000, manufacturing_cost=500)
+    table.fill(Ranking([Row(1, "A", 1, marked), Row(2, "B", 1, plain)], [], []), turned=False)
+    table.show()
+    dressed.processEvents()
+    left, width = table.columnViewportPosition(COST), table.columnWidth(COST)
+
+    def drawn(row: QTreeWidgetItem) -> list[int]:
+        """The columns of pixels with something drawn, from the cell's left."""
+        image = table.viewport().grab(table.visualItemRect(row).adjusted(0, 2, 0, -2)).toImage()
+        empty = image.pixelColor(left + 1, image.height() // 2)
+        return [x for x in range(width) if any(image.pixelColor(left + x, y) != empty for y in range(image.height()))]
+
+    with_hammer, without = (drawn(row) for row in _table_rows(table))
+    assert with_hammer[-1] == without[-1]  # the numbers still line up
+    assert 0 < without[0] - with_hammer[0] <= icons.icon_size() + 2 * theme.TIGHT
+
+
+def test_the_ages_grow_while_the_window_stays_open(qt: QApplication, app: App) -> None:
+    window = _window(app)
+    assert _ages(window)["A"] == ("1 h", "1 h")
+
+    app.clock.advance(hours=12)
+    window.tab.table.show_ages()
+
+    assert _ages(window)["A"] == ("13 h", "13 h")
+    row = next(row for row in _table_rows(window.tab.table) if row.text(NAME) == "[A]")
+    assert "threshold of 12 h" in row.toolTip(PRICE_AGE)
+
+
+def test_other_thresholds_say_at_once_which_ages_are_old(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window = _window(app)
+    config = app.config
+    chosen = (
+        Thresholds(1, 1, 24), config.window_notifications, config.sale_tax_percent, config.xp_level_window,
+        config.notification_options, config.reading_options,
+    )  # fmt: skip
+    monkeypatch.setattr(window, "ask_settings", lambda _tab: chosen)
+
+    window.open_settings()
+
+    assert all(
+        "threshold of 1 h" in row.toolTip(PRICE_AGE) for row in _table_rows(window.tab.table) if row.text(PRICE_AGE)
+    )
+
+
 def _table_rows(table: RankingTable) -> list[QTreeWidgetItem]:
     """Every item's row of ``table``, in every group."""
     rows: list[QTreeWidgetItem] = []
@@ -3069,8 +3170,8 @@ def test_the_table_is_sorted_by_a_title_with_the_keyboard(shown_window: RankingW
 
     QTest.keyClick(header, Qt.Key.Key_Return)
     assert _arrow(shown_window) == (PROFIT, Qt.SortOrder.AscendingOrder)  # again: turned around
-    QTest.keyClick(header, Qt.Key.Key_Left)
-    QTest.keyClick(header, Qt.Key.Key_Left)
+    for _press in range(PROFIT - PRICE):
+        QTest.keyClick(header, Qt.Key.Key_Left)
     QTest.keyClick(header, Qt.Key.Key_Space)
     assert shown_window.tab.chosen_sort().id == SORT_COLUMNS[PRICE]
 
@@ -3099,7 +3200,7 @@ def test_numbers_line_up_under_their_titles_and_what_is_unknown_is_muted(shown_w
     right = Qt.AlignmentFlag.AlignRight
     muted = theme.current().ink_muted
     for row in _table_rows(table):
-        for column in (LEVEL, PRICE, COST, PROFIT, ROI):
+        for column in (LEVEL, PRICE, PRICE_AGE, COST, COST_AGE, PROFIT, ROI):
             assert table.headerItem().textAlignment(column) & right and row.textAlignment(column) & right
         if row.text(PRICE) == "unknown":
             assert row.foreground(PRICE).color().name().upper() == muted
@@ -3115,8 +3216,11 @@ def test_the_table_fills_its_width_without_cutting_a_number(
 
     assert table.horizontalScrollBar().maximum() == 0
     assert table.header().length() == table.viewport().width()
-    for column in (LEVEL, PRICE, COST, PROFIT, ROI):
-        assert table.columnWidth(column) >= max(table.sizeHintForColumn(column), table.header().sectionSizeHint(column))
+    for column in (LEVEL, PRICE, PRICE_AGE, COST, COST_AGE, PROFIT, ROI):
+        title = table.header().sectionSizeHint(column)
+        if column in (PRICE_AGE, COST_AGE):  # Qt keeps room for an arrow in every title, sorted by or not
+            title = table.header().fontMetrics().horizontalAdvance("Age") + 2 * theme.NEAR
+        assert table.columnWidth(column) >= max(table.sizeHintForColumn(column), title)
 
 
 def test_the_window_fits_a_small_screen_in_every_language_at_the_largest_size(

@@ -38,7 +38,7 @@ from ..models.ranking import SORTS, Sort, sort_named
 from . import icons, theme
 from .flow import FlowLayout
 from .parts import field_group, with_keys
-from .ranking_table import PROFIT, SORT_COLUMNS, RankingTable
+from .ranking_table import AGE_COLUMNS, PROFIT, SORT_COLUMNS, RankingTable
 from .theme import set_tone
 
 RESOURCES = "resources"  # the kind whose tab also lists the ingredients bought
@@ -338,6 +338,8 @@ class MarketTab(QWidget):
             turned = i == self.sort.currentIndex() and self._turned
             self.sort.setItemText(i, label + _(" (reversed)") if turned else label)
         title = self.table.headerItem().text(self._column)
+        if self._column in AGE_COLUMNS:  # both are titled Age: say which
+            title = _(sort_named(SORT_COLUMNS[self._column]).label)
         self.sort.setPlaceholderText(title + _(" (reversed)") if self._turned else title)
         if not self._by_column():
             header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)

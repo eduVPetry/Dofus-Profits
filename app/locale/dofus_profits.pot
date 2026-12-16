@@ -195,6 +195,18 @@ msgstr ""
 msgid "Added to the application menu: {entry}"
 msgstr ""
 
+#: app/views/ranking_table.py
+msgid "Age"
+msgstr ""
+
+#: app/models/ranking.py
+msgid "Age of the manufacturing cost"
+msgstr ""
+
+#: app/models/ranking.py
+msgid "Age of the price"
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "Also lists the items with a recipe and the profession's ingredients that have no price yet"
 msgstr ""
@@ -267,6 +279,10 @@ msgstr ""
 
 #: app/views/texts.py
 msgid "Dark"
+msgstr ""
+
+#: app/views/ranking_table.py
+msgid "Date not known"
 msgstr ""
 
 #: app/views/window.py
@@ -392,6 +408,14 @@ msgstr ""
 
 #: app/controllers/settings.py
 msgid "Hours before the recipes are downloaded again at start"
+msgstr ""
+
+#: app/views/ranking_table.py
+msgid "How long ago the price was read or typed"
+msgstr ""
+
+#: app/views/ranking_table.py
+msgid "How old the oldest ingredient price in the manufacturing cost is"
 msgstr ""
 
 #: app/models/io_utils.py
@@ -575,6 +599,16 @@ msgstr ""
 
 #: app/views/window.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
+msgstr ""
+
+#: app/views/ranking_table.py
+#, python-brace-format
+msgid "Older than your freshness threshold of {hours} h"
+msgstr ""
+
+#: app/views/ranking_table.py
+#, python-brace-format
+msgid "Oldest price: {name}, {when}"
 msgstr ""
 
 #: app/views/window.py
@@ -1722,12 +1756,30 @@ msgid_plural "{minutes} minutes"
 msgstr[0] ""
 msgstr[1] ""
 
+#. how old a price is, in days; abbreviated, as it stands in a narrow column
+#: app/views/texts.py
+#, python-brace-format
+msgid "{n} d"
+msgstr ""
+
+#. how old a price is, in hours; abbreviated, as it stands in a narrow column
+#: app/views/texts.py
+#, python-brace-format
+msgid "{n} h"
+msgstr ""
+
 #: app/controllers/updates.py
 #, python-brace-format
 msgid "{n} item with an incomplete calculation."
 msgid_plural "{n} items with an incomplete calculation."
 msgstr[0] ""
 msgstr[1] ""
+
+#. how old a price is, in minutes; abbreviated, as it stands in a narrow column
+#: app/views/texts.py
+#, python-brace-format
+msgid "{n} min"
+msgstr ""
 
 #: app/controllers/updates.py
 #, python-brace-format

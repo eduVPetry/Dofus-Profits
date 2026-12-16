@@ -42,6 +42,10 @@ Alegreya Sans for text, Grenze for titles. Four sizes, each 1.2 times the one be
 
 Numbers in the table are aligned right, with figures of one width, so that their digits line up.
 
+A mark on a number, such as the hammer, stands right before it: on the left, so that the digits still line up, and close, so that it is read with the number.
+
+An age stands after the number it dates. It is `ink_muted` while recent, and `ink` and bolder past the player's threshold: an old price is something to notice, not an error, so it does not take `loss`. In a narrow window, the number columns give up their spare room before the names and Missing are cut further.
+
 ## Spaces and sizes
 
 `TIGHT` 4, `NEAR` 8, `APART` 16, `MARGIN` 16: inside a group, between two things that go together, between groups, around the contents. Corners are 4 pixels round. Fields and buttons are as tall as each other. What holds text grows with it: give its size through `theme.scaled`.

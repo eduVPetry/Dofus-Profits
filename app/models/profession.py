@@ -32,7 +32,14 @@ from .path_utils import get_game_recipes_path, get_item_prices_path, get_resourc
 from .price_book import PriceBook
 from .pricing import SALE_TAX_PERCENT, Valuation, value_item
 from .professions import ALL_PROFESSIONS
-from .ranking import XP_LEVEL_WINDOW, Entry, Sort, rank, sort_named
+from .ranking import XP_LEVEL_WINDOW, Entry, Sort, age_order, rank, sort_named
+
+
+class OldestPrice(NamedTuple):
+    """The oldest of the prices a manufacturing cost is computed from: the cost is as old as it."""
+
+    name: str  # the ingredient it is the price of, as the player sees it (``GameItems.label``)
+    seen: datetime | None  # None: its record does not say when
 
 
 class Row(NamedTuple):
@@ -44,6 +51,8 @@ class Row(NamedTuple):
     valuation: Valuation
     set_name: str | None = None  # the set the item belongs to, found by the window's search too
     icon: int | None = None  # the id of the item's picture in the API (``GameItems.icon``)
+    price_seen: datetime | None = None  # when its price was read or typed; None: no price, or not known
+    cost_oldest: OldestPrice | None = None  # None while the manufacturing cost is not known
 
 
 class Bought(NamedTuple):
@@ -54,10 +63,12 @@ class Bought(NamedTuple):
     level: int | None
     price: int | None  # its price on the server
     icon: int | None = None  # the id of the item's picture in the API (``GameItems.icon``)
+    price_seen: datetime | None = None  # when its price was read or typed; None: no price, or not known
 
 
 # The sorts the ingredients bought follow too; under the others, they are listed from A to Z
 LEVEL_SORT, NAME_SORT, PRICE_SORT = sort_named("level"), sort_named("item"), sort_named("price")
+PRICE_AGE_SORT = sort_named("price_age")
 
 
 @dataclass(frozen=True)
@@ -204,16 +215,46 @@ class Profession:
             total += quantity * cost
         return total
 
+    def oldest_price(self, item: ItemId) -> OldestPrice | None:
+        """The oldest price the item's manufacturing cost is computed from, or None while that cost is not
+        known. An ingredient counted as manufactured gives way to those of its own recipe: its own price is
+        not used. A price whose time is not known counts as the oldest; of equals, the first by name."""
+        recipes = self.manufacturers().recipes
+        pending, used, followed = list(self.recipe(item)), set[ItemId](), set[ItemId]()
+        while pending:
+            ingredient = pending.pop()
+            if ingredient in used or ingredient in followed:
+                continue
+            cost, manufactured = self._unit_cost(ingredient)
+            if cost is None:
+                return None
+            if manufactured:
+                followed.add(ingredient)
+                pending.extend(recipes[ingredient]["recipe"])
+            else:
+                used.add(ingredient)
+        prices = [OldestPrice(self.label(ingredient), self.resources.updated(ingredient)) for ingredient in used]
+        # By ``timestamp``: a time with a zone and one without cannot be compared as they are
+        return min(
+            prices, key=lambda p: (p.seen is not None, p.seen.timestamp() if p.seen else 0.0, p.name), default=None
+        )
+
     def row(self, item: ItemId) -> Row:
-        """The item, its name, level and valuation."""
+        """The item, its name, level and valuation, and how old its prices are."""
+        return self._row(item, self.level(item), self.valuation(item))
+
+    def _row(self, item: ItemId, level: int | None, valuation: Valuation) -> Row:
+        """The row of an item already valued."""
         catalogue = self.catalogue
         return Row(
             item,
             self.label(item),
-            self.level(item),
-            self.valuation(item),
+            level,
+            valuation,
             catalogue.set_name(item),
             catalogue.icon(item),
+            self.items.updated(item),
+            None if valuation.manufacturing_cost is None else self.oldest_price(item),
         )
 
     def rows(self, items: Iterable[ItemId]) -> list[Row]:
@@ -243,7 +284,9 @@ class Profession:
             if row.level is None:
                 unknown_level.append(row)
             else:
-                entries.append(Entry(item, self.catalogue.name(item), row.level, row.valuation))
+                cost_seen = None if row.cost_oldest is None else row.cost_oldest.seen
+                name = self.catalogue.name(item)
+                entries.append(Entry(item, name, row.level, row.valuation, row.price_seen, cost_seen))
         return entries, unknown_level
 
     def ranking(
@@ -282,9 +325,10 @@ class Profession:
         self, items: Iterable[ItemId], sort: Sort, *, levels: tuple[int, int] | None = None, turned: bool = False
     ) -> list[Bought]:
         """The ingredients ``items`` with their prices, top to bottom as the window shows them: by
-        level from the highest, by price from the highest, or by name from A, when the ranking is
-        sorted so, ``turned`` (the sort chosen again) the other way round; under any other sort, from A. An unknown level or price comes
-        last either way. ``levels`` leaves out those of a known level outside the range."""
+        level from the highest, by price from the highest, by the price's age from the oldest, or by
+        name from A, when the ranking is sorted so, ``turned`` (the sort chosen again) the other way
+        round; under any other sort, from A. An unknown level or price comes last either way.
+        ``levels`` leaves out those of a known level outside the range."""
         catalogue, book = self.catalogue, self.resources
         listed = sorted(set(items), key=catalogue.order, reverse=turned and sort == NAME_SORT)
         if levels is not None:
@@ -292,22 +336,22 @@ class Profession:
             listed = [item for item in listed if (level := self.level(item)) is None or first <= level <= last]
         if sort == LEVEL_SORT:
             listed = catalogue.by_level(listed, reverse=turned)
-        elif sort == PRICE_SORT:
+        elif sort in (PRICE_SORT, PRICE_AGE_SORT):
             known = [item for item in listed if book.price(item) is not None]
             # sorted() is stable, also with reverse=True: items of one price stay from A
-            known = sorted(known, key=lambda item: book.price(item) or 0, reverse=not turned)
+            if sort == PRICE_SORT:
+                known = sorted(known, key=lambda item: book.price(item) or 0, reverse=not turned)
+            else:
+                known = sorted(known, key=lambda item: age_order(book.updated(item)), reverse=not turned)
             listed = known + [item for item in listed if book.price(item) is None]
         return [
-            Bought(item, self.label(item), self.level(item), book.price(item), catalogue.icon(item)) for item in listed
+            Bought(item, self.label(item), self.level(item), book.price(item), catalogue.icon(item), book.updated(item))
+            for item in listed
         ]
 
     def _rows(self, entries: Iterable[Entry]) -> list[Row]:
         """A row for each ranked entry, the item shown by its label."""
-        catalogue = self.catalogue
-        return [
-            Row(e.item, self.label(e.item), e.level, e.valuation, catalogue.set_name(e.item), catalogue.icon(e.item))
-            for e in entries
-        ]
+        return [self._row(e.item, e.level, e.valuation) for e in entries]
 
 
 class ItemBooks(PriceBook[ItemEntry]):

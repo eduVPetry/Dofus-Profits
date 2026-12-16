@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 
 from app.models.pricing import Valuation
@@ -28,12 +30,23 @@ def _names(entries: list[Entry]) -> list[str]:
         ("min_price_or_cost", ["complete"], ["no-price", "no-cost"]),  # needs both
         ("item", ["complete", "no-cost", "no-price"], []),  # the Item column: needs no price, from A
         ("price", ["complete", "no-cost"], ["no-price"]),  # the Price column: needs the price
+        ("price_age", ["complete", "no-cost"], ["no-price"]),  # needs the price
+        ("cost_age", ["complete", "no-price"], ["no-cost"]),  # needs the cost
     ],
 )
 def test_items_missing_the_sort_key_are_not_ranked(sort_id: str, ranked: list[str], unrankable: list[str]) -> None:
     r, u = rank(ENTRIES, sort_named(sort_id))
     assert _names(r) == ranked
     assert _names(u) == unrankable
+
+
+def test_the_age_sorts_put_the_oldest_first_and_an_unknown_time_before_it() -> None:
+    valued = Valuation(price=10, manufacturing_cost=5)
+    old, recent = datetime(2026, 3, 1), datetime(2026, 3, 9)
+    entries = [Entry(1, "a", 1, valued, recent, old), Entry(2, "b", 1, valued, old, recent), Entry(3, "c", 1, valued)]
+
+    assert _names(rank(entries, sort_named("price_age"))[0]) == ["c", "b", "a"]
+    assert _names(rank(entries, sort_named("cost_age"))[0]) == ["c", "a", "b"]
 
 
 def test_cost_per_xp_ranks_items_with_known_cost() -> None:
