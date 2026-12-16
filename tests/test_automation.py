@@ -149,7 +149,7 @@ def test_gives_up_when_the_game_never_gets_the_focus() -> None:
 
 
 def test_unverifiable_focus_needs_confirmation() -> None:
-    desktop = FakeDesktop(focus_script=[None], focused=None)  # e.g. native Wayland
+    desktop = FakeDesktop(focus_script=[None], focused=None, tells_focus=False)  # macOS
     session, _ = _session(desktop)
 
     with pytest.raises(AutomationUnavailable, match="was not confirmed"):
@@ -158,7 +158,7 @@ def test_unverifiable_focus_needs_confirmation() -> None:
 
 
 def test_unverifiable_focus_confirmed_gives_time_to_switch_windows() -> None:
-    desktop = FakeDesktop(focus_script=[None], focused=None)
+    desktop = FakeDesktop(focus_script=[None], focused=None, tells_focus=False)
     time = FakeTime()
     session, said = _session(desktop, time)
 
@@ -168,6 +168,64 @@ def test_unverifiable_focus_confirmed_gives_time_to_switch_windows() -> None:
     assert time.now >= automation.UNVERIFIED_START_DELAY_SECONDS
     assert "starts in" in said[-1]
     session.checkpoint()  # no focus check possible; the abort signals still apply
+
+
+@pytest.mark.parametrize("failures", [1, 2, 5])
+def test_a_focus_query_that_fails_at_first_is_asked_again(failures: int) -> None:
+    # As a dialog closes the query may fail; the run then went on without any focus check
+    desktop = FakeDesktop(focus_script=[None] * failures + [PROGRAM])
+    session, _ = _session(desktop)
+
+    session.start(_never)
+
+    assert session.focus_verifiable
+    desktop.focused = OTHER
+    with pytest.raises(AutomationAborted) as stopped:
+        session.checkpoint()
+    assert stopped.value.cause is StopCause.FOCUS_LOST
+
+
+def test_a_focus_that_stays_unknown_where_it_can_be_told_sends_nothing() -> None:
+    desktop = FakeDesktop(focus_script=[None], focused=None)
+    time = FakeTime()
+    session, _ = _session(desktop, time)
+
+    with pytest.raises(AutomationUnavailable, match="could not be checked"):
+        session.start(_never)  # the player is not asked to go on unchecked
+
+    assert not desktop.listening
+    assert automation.FOCUS_RETRY_SECONDS <= time.now < automation.FOCUS_RETRY_SECONDS + 1
+
+
+def test_a_focus_known_during_the_countdown_waits_for_the_game() -> None:
+    desktop = FakeDesktop(focus_script=[None, None, None, OTHER, OTHER], tells_focus=False)  # then GAME
+    time = FakeTime()
+    session, said = _session(desktop, time)
+
+    session.start(lambda: True)
+
+    assert session.focus_verifiable
+    assert time.now < automation.UNVERIFIED_START_DELAY_SECONDS
+    assert "to start (waiting" in said[-1]
+    desktop.focused = OTHER
+    with pytest.raises(AutomationAborted):
+        session.checkpoint()
+
+
+@pytest.mark.parametrize("first", [GAME, OTHER], ids=["game", "other"])
+def test_a_focus_known_during_an_unchecked_run_turns_the_checks_on(first: Window) -> None:
+    desktop = FakeDesktop(focus_script=[None], focused=None, tells_focus=False)
+    session, _ = _session(desktop)
+    session.start(lambda: True)
+    session.checkpoint()
+
+    desktop.focused = first
+    if first is GAME:
+        session.checkpoint()
+        desktop.focused = None  # unknown again: no longer good enough
+    with pytest.raises(AutomationAborted) as stopped:
+        session.checkpoint()
+    assert stopped.value.cause is StopCause.FOCUS_LOST
 
 
 # ---------------------------------------------------------------- abort signals
@@ -302,7 +360,7 @@ def test_the_backend_is_released_after_every_session() -> None:
 
 @pytest.mark.parametrize(
     "desktop",
-    [FakeDesktop(problem_list=["sem DISPLAY"]), FakeDesktop(focus_script=[None])],
+    [FakeDesktop(problem_list=["sem DISPLAY"]), FakeDesktop(focus_script=[None], tells_focus=False)],
     ids=["unavailable", "confirmation-declined"],
 )
 def test_a_session_that_cannot_start_leaves_the_clipboard_alone(desktop: FakeDesktop) -> None:

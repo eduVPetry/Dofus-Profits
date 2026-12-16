@@ -16,8 +16,8 @@ was not verified. Status:
   X should report no window while a native Wayland window has the focus. Not yet tested on GNOME.
   On other Wayland desktops nothing is sent, since neither the focus nor the mouse corner can be
   checked, and the abort key is seen only while an X window has the focus.
-* macOS: the focused window is reported as unknown, so the session asks the user to confirm
-  before any input.
+* macOS: the focused window is never known (``can_tell_focus``), so the session asks the user to
+  confirm before any input. Elsewhere a focus that stays unknown means that nothing is sent.
 
 This module needs a desktop session, so it is excluded from coverage; the
 safety logic itself is in app/services/automation.py and is fully tested.
@@ -112,8 +112,12 @@ class DesktopBackend:
         return problems
 
     # ---- focus
+    def can_tell_focus(self) -> bool:
+        """Whether the focused window can be asked of this system: everywhere but on macOS."""
+        return sys.platform == "win32" or sys.platform.startswith("linux")
+
     def active_window(self) -> Window | None:
-        """The focused window, or None when this system cannot tell."""
+        """The focused window, or None when this system cannot tell, or failed to this time."""
         if sys.platform == "win32":
             return self._windows_active_window()
         elif sys.platform.startswith("linux") and os.environ.get("DISPLAY") and not wayland_session():

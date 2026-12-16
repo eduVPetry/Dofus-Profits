@@ -1637,6 +1637,10 @@ msgstr "le serveur a redirigé vers une adresse non chiffrée"
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "impossible de vérifier la fenêtre qui a le focus, et l'utilisation n'a pas été confirmée"
 
+#: app/services/automation.py
+msgid "the window in focus could not be checked"
+msgstr "impossible de vérifier quelle fenêtre a le focus"
+
 #: app/views/market_tab.py
 msgid "to"
 msgstr "à"

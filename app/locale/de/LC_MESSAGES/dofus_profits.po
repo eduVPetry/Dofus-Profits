@@ -1646,6 +1646,10 @@ msgstr "Der Server hat auf eine unverschlüsselte Adresse weitergeleitet"
 msgid "the window in focus cannot be checked and its use was not confirmed"
 msgstr "das Fenster im Fokus kann nicht geprüft werden, und die Verwendung wurde nicht bestätigt"
 
+#: app/services/automation.py
+msgid "the window in focus could not be checked"
+msgstr "das Fenster im Fokus konnte nicht geprüft werden"
+
 #: app/views/market_tab.py
 msgid "to"
 msgstr "bis"
