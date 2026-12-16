@@ -135,7 +135,7 @@ Also in the window, in **Help > Tips…**.
 
 - **Sale tax:** 2 % of the price, rounded up. If the game changes it, set the new one in **Settings > Sale tax…** (a whole percentage).
   `profit = (price − tax) − manufacturing cost`; `ROI = profit / cost × 100`.
-- **Manufacturing cost:** the sum of `quantity × price` over the recipe's resources. An ingredient the profession manufactures too (a trophy's lesser trophy) counts at the cheaper of its price and its own manufacturing cost; the window marks that manufacturing cost with ⚒ and names them when you point at it. Ingredients manufactured by another profession count this way only with **All professions**. The price update reads the ingredients' own ingredients for this, and reads an ingredient sold in the items' market while that market is open. An item sells for what it costs to buy, so the price read or typed for an ingredient that any profession manufactures is saved as its price too, in that profession's prices, whether manufacturing it is cheaper or not.
+- **Manufacturing cost:** the sum of `quantity × price` over the recipe's resources. With **Update the ingredients of ingredients** on, an ingredient that any profession manufactures (a trophy's lesser trophy, a smith's plank) counts at the cheaper of its price and its own manufacturing cost, and so on down every recipe, whether you chose one profession or **All professions**; the window marks that manufacturing cost with ⚒ and names those ingredients when you point at it. The price update then reads the ingredients' own ingredients too. With the switch off, every ingredient counts at its price, and only the recipes' own ingredients are read. The switch is not saved: at start, and whenever you turn **Read prices from the game automatically** on or off, it goes back to on when prices are read from the game and off when you type them. The price update reads an ingredient sold in the items' market while that market is open. An item sells for what it costs to buy, so the price read or typed for an ingredient that any profession manufactures is saved as its price too, in that profession's prices, whether manufacturing it is cheaper or not.
 - **Resource, consumable, rune and soul stone prices:** the market shows lots of ×1, ×10, ×100 and ×1000. The **lowest price per unit** among the lots read is used: rounded up when you buy, so manufacturing never looks cheaper than it is, and to the nearest kama when you sell.
 - **An unknown price is not zero.** If the item's price, a resource's price or the recipe is missing, the item is shown as **"incomplete calculation"**, with a list of what is missing. No misleading cost, profit or ROI is shown.
   - In the ranking, incomplete items are in a separate group ("Incomplete calculation") and stay out of the sorts that depend on the missing value. In the sort by level they appear in their usual place.
@@ -337,12 +337,14 @@ Dofus-Profits/
 │   │   ├── auto.py          # Mouse, keyboard, screen capture and OCR
 │   │   ├── automation.py    # Automation safety (focus, F8, the mouse corner)
 │   │   ├── market_screen.py # Where the search, the result and the prices are in a capture
+│   │   ├── image.py         # The image operations the reading needs, on NumPy and Pillow
 │   │   ├── market_reading.py # Text read -> price (lots, suspicious readings)
 │   │   ├── desktop.py       # One adapter per system (Windows, X11, KDE on Wayland)
 │   │   ├── kwin_focus.py    # The focused window on KDE under Wayland, asked of KWin
 │   │   ├── uinput_input.py  # Virtual mouse and keyboard on Wayland (/dev/uinput)
 │   │   ├── keyboard_layout.py # Where a letter is on the active keyboard layout (Wayland)
 │   │   ├── display_server.py # Detects a Wayland session
+│   │   ├── desktop_entry.py # The program in the Linux application menu
 │   │   ├── clipboard.py     # The clipboard (xclip on Wayland)
 │   │   ├── game_api.py      # Recipes and catalogue from the API
 │   │   ├── item_icons.py    # The items' pictures from the API, kept on disk
@@ -366,7 +368,9 @@ Dofus-Profits/
 │       ├── settings_dialog.py # The window's settings: thresholds, notifications
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── tips_dialog.py     # Help > Tips: advice for players
-│       ├── colors.py        # The window's colours
+│       ├── theme.py         # The window's look: the Ivory and Ebony palettes, the fonts and the text's size
+│       ├── header_band.py   # The band on top: the program's name and the server
+│       ├── switch.py        # A check box drawn as a switch
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
 │       └── texts.py         # How prices, names and missing values are worded

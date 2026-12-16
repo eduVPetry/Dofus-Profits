@@ -136,7 +136,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ### The recipe API's cooldown
 
-One download asks the API for every game language's catalogue, page by page, so the player cannot make it run often:
+One download asks the API for every game language's catalogue, each category whole in one request (15 in all), so the player cannot make it run often:
 
 - `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field refuses less.
 - A download the player asks for (Settings) is refused within `API_COOLDOWN_HOURS` of the last download that ended well, and within `API_RETRY_MINUTES` (30) of a failed one: the API may be refusing too many requests. The refusal says how long is left, and the window's menu entry is off until then.
