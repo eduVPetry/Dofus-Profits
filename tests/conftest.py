@@ -4,8 +4,12 @@ import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+
+if TYPE_CHECKING:
+    from PySide6.QtWidgets import QApplication
 
 project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
@@ -71,6 +75,39 @@ def _fresh_icon_loader() -> Iterator[None]:
     module = sys.modules.get("app.views.item_icons")
     if module is not None:
         module.reset_icon_loader()
+
+
+@pytest.fixture(scope="session")
+def qt() -> "QApplication":
+    """The Qt application, one for the process, with the program's fonts. Without them, what a test
+    measures depends on the system, and on which tests the worker ran before: the offscreen platform
+    finds no font at all on Windows, and Qt then draws every letter as a box as wide as it is tall.
+    Imported here: Qt stays out of the tests that do not use it."""
+    from PySide6.QtWidgets import QApplication
+
+    from app.views import theme
+
+    existing = QApplication.instance()
+    application = existing if isinstance(existing, QApplication) else QApplication([])
+    theme.load_fonts(application)
+    return application
+
+
+@pytest.fixture(autouse=True)
+def _windows_destroyed() -> Iterator[None]:
+    """Destroy the windows a test leaves. Python never collects them (their signals' functions refer
+    back to them), and each theme change dresses every widget there is: after two hundred tests,
+    40 000 of them, for minutes on Windows."""
+    yield
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    if widgets is None or widgets.QApplication.instance() is None:
+        return
+    import shiboken6
+
+    for window in widgets.QApplication.topLevelWidgets():
+        # One with a parent goes with it, maybe already
+        if shiboken6.isValid(window) and window.parent() is None:
+            shiboken6.delete(window)
 
 
 @pytest.fixture(scope="session", autouse=True)

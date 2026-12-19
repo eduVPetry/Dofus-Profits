@@ -27,13 +27,6 @@ from app.views.theme import EBONY, IVORY, Palette, contrast
 AA_TEXT, AA_SHAPE = 4.5, 3.0  # WCAG AA: text, and the shapes that say something (a focus ring, an arrow)
 
 
-@pytest.fixture(scope="module")
-def qt() -> Iterator[QApplication]:
-    """The Qt application, made once for the module."""
-    existing = QApplication.instance()
-    yield existing if isinstance(existing, QApplication) else QApplication([])
-
-
 @pytest.fixture
 def plain(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
     """The application as the other tests know it once the test is over: no stylesheet, Qt's own
@@ -174,7 +167,8 @@ def test_a_selected_row_keeps_its_profit_and_loss_colours(plain: QApplication, m
     table.resize(900, 200)
     for colour in (palette.profit, palette.loss):
         item = QTreeWidgetItem(table, [""] * table.columnCount())
-        item.setText(PROFIT, "████")  # solid blocks: pixels of the text's colour alone
+        item.setText(PROFIT, "II")  # large, so its strokes hold pixels of the text's colour alone
+        item.setFont(PROFIT, theme.text_font(48))
         item.setForeground(PROFIT, QBrush(QColor(colour)))
         item.setSelected(True)
         table.show()

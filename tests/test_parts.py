@@ -26,13 +26,6 @@ from app.views.theme import EBONY, IVORY
 from app.views.update_panel import Pace, UpdatePanel
 
 
-@pytest.fixture(scope="module")
-def qt() -> Iterator[QApplication]:
-    """The Qt application, made once for the module."""
-    existing = QApplication.instance()
-    yield existing if isinstance(existing, QApplication) else QApplication([])
-
-
 @pytest.fixture
 def dressed(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
     """The application undressed again once the test is over, as the other tests know it."""

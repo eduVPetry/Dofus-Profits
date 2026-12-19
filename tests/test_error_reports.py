@@ -20,13 +20,6 @@ from app.views.error_reports import ErrorReports, tell_startup_error
 logger = logging.getLogger("app.services.notifier")
 
 
-@pytest.fixture(scope="module")
-def qt() -> Iterator[QApplication]:
-    """The Qt application, made once for the module."""
-    existing = QApplication.instance()
-    yield existing if isinstance(existing, QApplication) else QApplication([])
-
-
 @pytest.fixture(autouse=True)
 def quiet_hooks(monkeypatch: pytest.MonkeyPatch) -> list[object]:
     """The hooks there were before, which must still be called: a console shows the error too."""
