@@ -184,10 +184,12 @@ Automated input only runs inside `automation.Session`, which enforces, on every 
 
 - a capability check first. If the screen, mouse, keyboard, OCR or clipboard is missing, nothing is sent and the prices are typed instead;
 - no input until the game has the focus. Where the focused window can be known (Windows, X11, KDE under Wayland, and GNOME under Wayland once X has shown it reports the focus there), the session waits for the player to click the game. On macOS, on any other Wayland desktop, and wherever the focus stays unknown for a second as the session starts, nothing is sent and the prices are typed;
-- a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8 unless the player chose another function key), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`;
+- a check before every mouse or keyboard action (`checkpoint()`): the abort key (F8 unless the player chose another function key), the mouse in the top-left corner of the screen (except on GNOME under Wayland, where its position is unknown), or the game losing the focus all stop the run with `AutomationAborted`. A run once stopped stays stopped: every later checkpoint raises again;
 - the clipboard put back as it was at the end.
 
 Before each click, `auto.click_on()` also checks that the cursor is still on its target, with a few pixels to spare. If the player moved it off, it is moved back; after three tries nothing is clicked and that item alone is left to be typed. Where the system cannot tell the position (GNOME under Wayland), this check always passes.
+
+OCR does not hold the mouse up: once the prices are on a screenshot, they are read from it in the background while Esc closes the item window and the mouse goes back to the search box. The click there waits for the reading, which is saved first, even when the run is stopped during that movement.
 
 ## Data
 

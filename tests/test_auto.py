@@ -551,6 +551,79 @@ def test_runes_and_soul_stones_are_read_by_their_lots(
     assert fetch(name, "pt") == price(90)
 
 
+# ---------------------------------------------------------------- OCR in the background
+def _ocr_held_until(monkeypatch: pytest.MonkeyPatch, ready: threading.Event) -> list[bool]:
+    """The title's OCR ends only once ``ready`` is set; returns whether it was, for each reading."""
+    held: list[bool] = []
+
+    def ocr_title(cell: ms.Img, language: str, scale: int = 3) -> str:
+        held.append(ready.wait(timeout=5))
+        return "Urtiga"
+
+    monkeypatch.setattr(auto, "_ocr_title", ocr_title)
+    return held
+
+
+def test_the_window_closes_and_the_mouse_moves_back_during_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL, EMPTY, RESULT, PANEL)
+    rig.cells = ["990", "880"]
+    moved = threading.Event()
+    held = _ocr_held_until(monkeypatch, moved)
+    move, moves = auto.move_mouse_with_randomness, 0
+
+    def counted(target: ms.Target, duration: float) -> None:
+        nonlocal moves
+        move(target, duration)
+        moves += 1
+        if moves == 3:  # search box, result, and back to the search box
+            assert rig.actions()[-1] == "esc"  # the window was closed before the mouse left
+            moved.set()
+
+    monkeypatch.setattr(auto, "move_mouse_with_randomness", counted)
+
+    assert auto.fetch_equipment_price("Urtiga", "pt") == price(990)
+    assert held == [True]  # OCR was still running when the mouse got there
+    assert rig.actions() == ["click", "ctrl+a", "ctrl+v", "click", "esc"]  # moved there, not clicked
+    assert auto._gui is not None
+    waiting = auto._gui.mouse.position
+    assert _inside(waiting, SEARCH_BOX)
+
+    assert auto.fetch_equipment_price("Urtiga", "pt") == price(880)
+    assert rig.clicks()[2] == waiting  # the next item clicks there, without moving again
+    assert moves == 5
+
+
+@pytest.mark.parametrize("at", ["esc", "move"])
+def test_an_abort_during_ocr_keeps_the_price_and_stops_at_the_next_item(
+    monkeypatch: pytest.MonkeyPatch, at: str
+) -> None:
+    rig = Rig(monkeypatch)
+    rig.show(EMPTY, RESULT, PANEL)
+    rig.titles, rig.cells = ["Urtiga"], ["990"]
+    game = rig.desktop.focused
+    step = "press_esc" if at == "esc" else "move_mouse_with_randomness"
+    real = getattr(auto, step)
+
+    def lose_focus(*args: Any, **kwargs: Any) -> None:
+        if at == "move" and "esc" not in rig.actions():
+            real(*args, **kwargs)
+            return
+        rig.desktop.focused = Window(handle=99, title="Terminal")
+        try:
+            real(*args, **kwargs)
+        finally:
+            rig.desktop.focused = game  # back at once: the run is stopped all the same
+
+    monkeypatch.setattr(auto, step, lose_focus)
+
+    assert auto.fetch_equipment_price("Urtiga", "pt") == price(990)
+    sent = rig.actions()
+    with pytest.raises(AutomationAborted, match="lost the focus"):
+        auto.fetch_equipment_price("Ferro", "pt")
+    assert rig.actions() == sent
+
+
 # ---------------------------------------------------------------- debug output and helpers
 def test_debug_output_saves_the_capture_and_the_text(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     folder = tmp_path / "Área de depuração"  # accents

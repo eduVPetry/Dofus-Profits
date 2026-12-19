@@ -141,6 +141,7 @@ class Session:
         self._sleep = sleep
         self._monotonic = monotonic
         self._abort_reason: str | None = None
+        self._aborted: AutomationAborted | None = None  # what stopped the run: every later checkpoint raises it again
         self._game: Window | None = None
         self._stop_listener: Callable[[], None] | None = None
         self._saved_clipboard: str | None = None
@@ -234,11 +235,17 @@ class Session:
             raise AutomationAborted(_("the mouse in the top left corner of the screen"), StopCause.CORNER)
 
     def checkpoint(self) -> None:
-        """Call before every mouse or keyboard action."""
-        self._check_abort_signals()
-        active = self._backend.active_window()
-        if active is None or self._game is None or active.handle != self._game.handle:
-            raise AutomationAborted(_("the Dofus window lost the focus"), StopCause.FOCUS_LOST)
+        """Call before every mouse or keyboard action. Once it has raised, it always does."""
+        if self._aborted is not None:
+            raise self._aborted
+        try:
+            self._check_abort_signals()
+            active = self._backend.active_window()
+            if active is None or self._game is None or active.handle != self._game.handle:
+                raise AutomationAborted(_("the Dofus window lost the focus"), StopCause.FOCUS_LOST)
+        except AutomationAborted as stop:
+            self._aborted = stop
+            raise
 
     def pause(self, seconds: float) -> None:
         """Sleep while still honouring the abort signals."""
