@@ -1734,6 +1734,10 @@ msgstr "impossible de vérifier quelle fenêtre a le focus"
 msgid "to"
 msgstr "à"
 
+#: app/models/io_utils.py
+msgid "true or false"
+msgstr "vrai ou faux"
+
 #: app/services/game_api.py
 #, python-brace-format
 msgid "unexpected answer from the API for {category}: expected an object"

@@ -133,6 +133,7 @@ class RefreshIO:
     ask_prices: Callable[[str, Sequence[PriceRequest]], list[int | None]]
     progress: Callable[[Event], None]  # what happened, to show
     read_price: Callable[[str], Reading]  # OCR for one name
+    read_single_price: Callable[[str], Reading]  # the same, for an item the market sells one by one, not in lots
     session: Callable[[], AbstractContextManager[Session]]
     report_unavailable: Callable[[AutomationUnavailable], None]
     automated: bool = True  # False: the player turned automatic reading off; every price is typed
@@ -272,7 +273,8 @@ def refresh_prices(
                     at = started(count, len(others), item)
                     name = catalogue.name(item)
                     io.copy(name)
-                    found = io.read_price(name)
+                    read = io.read_single_price if catalogue.single(item) else io.read_price
+                    found = read(name)
                     if book.holds_resource_prices:
                         if found.rounded_up is not None and found.price is not None:
                             report.nearest_prices[item] = found.price

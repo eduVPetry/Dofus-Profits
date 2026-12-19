@@ -98,6 +98,11 @@ class GameItems:
         item = self._items.get(item_id)
         return None if item is None else item.get("set")
 
+    def single(self, item_id: ItemId) -> bool:
+        """Whether the item is sold one by one in a market of lots, as pets and mounts are."""
+        item = self._items.get(item_id)
+        return item is not None and item.get("single", False)
+
     def icon(self, item_id: ItemId) -> int | None:
         """The id of the item's picture in the API; None when unknown (a catalogue downloaded before
         the pictures were kept has none, until the recipes are updated)."""

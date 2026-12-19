@@ -412,9 +412,10 @@ def test_records_by_id_are_empty_before_the_first_download(tmp_path: Path) -> No
         ({"44": {"name": "Espada", "market": "resources", "level": 1.5}}, "[44].level: expected whole number"),
         ({"44": {"name": "Espada", "market": "resources", "type": None}}, "[44].type: expected text"),
         ({"44": {"name": "Espada", "market": "equipment", "set": 1}}, "[44].set: expected text"),
+        ({"44": {"name": "Pet", "market": "creatures", "single": 1}}, "[44].single: expected true or false"),
         ({"44": ["Espada"]}, "[44]: expected an object"),
     ],
-    ids=["name-as-key", "negative", "no-name", "empty-name", "market", "level", "type", "set", "not-object"],
+    ids=["name-as-key", "negative", "no-name", "empty-name", "market", "level", "type", "set", "single", "not-object"],
 )
 def test_a_wrong_catalogue_is_refused_naming_the_problem(tmp_path: Path, content: object, problem: str) -> None:
     path = tmp_path / "items.json"

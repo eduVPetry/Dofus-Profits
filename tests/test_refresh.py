@@ -79,6 +79,7 @@ class FakeIO:
         self.desktop = desktop or FakeDesktop()
         self.copied: list[str] = []
         self.reads: list[str] = []
+        self.singles: list[str] = []  # the names read as sold one by one
         self.unavailable: list[AutomationUnavailable] = []
         self.events: list[Event] = []
         self.requests: list[PriceRequest] = []
@@ -90,6 +91,11 @@ class FakeIO:
         self.reads.append(name)
         value = self.market.get(name, NOT_FOUND)
         return value if isinstance(value, Reading) else price(value)
+
+    def read_single(self, name: str) -> Reading:
+        """Read the price of an item sold one by one."""
+        self.singles.append(name)
+        return self.read(name)
 
     def session(self) -> AbstractContextManager[Session]:
         """A real automation session on the fake desktop."""
@@ -116,6 +122,7 @@ class FakeIO:
             ask_prices=self.ask_prices,
             progress=self.show,
             read_price=self.read,
+            read_single_price=self.read_single,
             session=self.session,
             report_unavailable=self.unavailable.append,
             automated=self.automated,
@@ -454,3 +461,27 @@ def test_manual_entry_reports_each_name_and_asks_with_the_current_price(book: Pr
         PriceRequest("Velho", "Velho", 20),
         PriceRequest("Novo", "Novo", None),
     ]
+
+
+def test_an_item_sold_one_by_one_is_read_apart_from_the_lots(book: PriceBook[ResourceEntry]) -> None:
+    catalogue = GameItems(
+        {
+            NOVO: {"name": "Novo", "market": "creatures"},
+            RARO: {"name": "Raro", "market": "creatures", "single": True},
+        }
+    )
+    fake = FakeIO({"Novo": 50, "Raro": 900})
+
+    refresh_prices(
+        book,
+        [NOVO, RARO],
+        [],
+        catalogue=catalogue,
+        label="Price",
+        category="creatures",
+        max_age_hours=2,
+        io=fake.io(),
+    )
+
+    assert fake.reads == ["Novo", "Raro"] and fake.singles == ["Raro"]
+    assert (book.price(NOVO), book.price(RARO)) == (50, 900)

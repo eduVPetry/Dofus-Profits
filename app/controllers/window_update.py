@@ -189,17 +189,21 @@ class PriceUpdate:
 
     def _refresh(self, category: str) -> RefreshIO:
         """The reading loop's side of the window for one market; each reading first checks for Stop."""
-        read = self.readers[category]
 
-        def read_price(name: str) -> Reading:
-            self._check()
-            return read(name)
+        def reading(read: Reader) -> Reader:
+            def read_price(name: str) -> Reading:
+                self._check()
+                return read(name)
+
+            return read_price
 
         return RefreshIO(
             copy=lambda name: clipboard.copy(name),
             ask_prices=lambda label, requests: self._ask_prices(label, category, requests),
             progress=self._progress,
-            read_price=read_price,
+            read_price=reading(self.readers[category]),
+            # It searches whichever market is open, and reads the cheapest offer of one item
+            read_single_price=reading(self.readers["equipment"]),
             session=self._session,
             report_unavailable=self._report_unavailable,
             automated=self.automated,

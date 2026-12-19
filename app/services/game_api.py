@@ -65,9 +65,10 @@ CATEGORY_MARKETS: dict[str, str] = {
 
 # The item types the game sells in a market of their own, by the type's id (the same in every
 # language), whatever the category the API lists them in. The API does not say which market sells
-# an item: this is the game's knowledge, kept by hand. The runes are listed with the resources, the
-# soul stones and the capturing nets with the consumables. The soul market also sells full soul stones and souls, but
-# nobody manufactures them, so they are left where the API puts them.
+# an item: this is the game's knowledge, kept by hand. The runes are listed with the resources and the
+# soul stones with the consumables; what the creature market sells is spread over the three categories.
+# The soul market also sells full soul stones and souls, but nobody manufactures them, so they are left
+# where the API puts them.
 TYPE_MARKETS: dict[int, str] = {
     133: "runes",  # Smithmagic rune
     140: "runes",  # Transcendence Rune
@@ -80,8 +81,30 @@ TYPE_MARKETS: dict[int, str] = {
     274: "runes",  # Dracorune
     275: "runes",  # Dracorune Fragment
     189: "souls",  # Soul stone
+    1: "creatures",  # Pet
+    75: "creatures",  # Pet Food
+    173: "creatures",  # Mount potion
+    180: "creatures",  # Petsmount
     205: "creatures",  # Capturing net
+    221: "creatures",  # Tamed Mount
+    242: "creatures",  # Seemyool
+    245: "creatures",  # Rhineetle
+    247: "creatures",  # Dragoturkey
+    249: "creatures",  # Makina
+    257: "creatures",  # Paddock Fuel
 }
+
+# The types the creature market sells one by one, as the equipment market does; it sells the others in lots
+SINGLE_TYPES = frozenset(
+    {
+        1,  # Pet
+        180,  # Petsmount
+        221,  # Tamed Mount
+        242,  # Seemyool
+        245,  # Rhineetle
+        247,  # Dragoturkey
+    }
+)
 
 
 def item_market(category: str, item: dict[str, Any]) -> str:
@@ -218,6 +241,8 @@ def build_game_items(data: dict[str, dict[str, Any]]) -> dict[ItemId, GameItem]:
             if item_id is None or not isinstance(name, str) or not name:
                 continue
             entry: GameItem = {"name": name, "market": item_market(category, item)}
+            if _item_id(_fields(item.get("type")).get("id")) in SINGLE_TYPES:
+                entry["single"] = True
             level = item.get("level")
             if isinstance(level, int) and not isinstance(level, bool):
                 entry["level"] = level

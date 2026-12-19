@@ -1727,6 +1727,10 @@ msgstr "não foi possível verificar a janela em foco"
 msgid "to"
 msgstr "a"
 
+#: app/models/io_utils.py
+msgid "true or false"
+msgstr "verdadeiro ou falso"
+
 #: app/services/game_api.py
 #, python-brace-format
 msgid "unexpected answer from the API for {category}: expected an object"

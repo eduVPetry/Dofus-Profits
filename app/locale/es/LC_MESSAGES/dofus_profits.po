@@ -1729,6 +1729,10 @@ msgstr "no se pudo comprobar la ventana con el foco"
 msgid "to"
 msgstr "a"
 
+#: app/models/io_utils.py
+msgid "true or false"
+msgstr "verdadero o falso"
+
 #: app/services/game_api.py
 #, python-brace-format
 msgid "unexpected answer from the API for {category}: expected an object"

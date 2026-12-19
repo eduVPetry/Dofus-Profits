@@ -1746,6 +1746,10 @@ msgstr "das Fenster im Fokus konnte nicht geprüft werden"
 msgid "to"
 msgstr "bis"
 
+#: app/models/io_utils.py
+msgid "true or false"
+msgstr "wahr oder falsch"
+
 #: app/services/game_api.py
 #, python-brace-format
 msgid "unexpected answer from the API for {category}: expected an object"

@@ -211,6 +211,33 @@ def test_runes_soul_stones_and_nets_are_sold_in_markets_of_their_own() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("category", "type_id", "single"),
+    [
+        ("equipments", 1, True),  # Pet
+        ("equipments", 180, True),  # Petsmount
+        ("equipments", 242, True),  # Seemyool
+        ("equipments", 245, True),  # Rhineetle
+        ("equipments", 247, True),  # Dragoturkey
+        ("resources", 75, False),  # Pet Food
+        ("resources", 249, False),  # Makina
+        ("resources", 257, False),  # Paddock Fuel
+        ("consumables", 173, False),  # Mount potion
+        ("consumables", 205, False),  # Capturing net
+        ("consumables", 221, True),  # Tamed Mount
+    ],
+)
+def test_the_creature_market_sells_pets_and_mounts_one_by_one_and_the_rest_in_lots(
+    category: str, type_id: int, single: bool
+) -> None:
+    item = {"ankama_id": 1, "name": "Item", "type": {"name": "Tipo", "id": type_id}}
+
+    (entry,) = game_api.build_game_items({category: {"items": [item]}}).values()
+
+    assert entry["market"] == "creatures"
+    assert entry.get("single", False) is single
+
+
 def test_build_recipes_by_id_keeps_each_manufactured_item_with_its_ingredients() -> None:
     equipments = {
         "items": [

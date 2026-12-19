@@ -606,7 +606,7 @@ def _read_item(name: str, language: str, options: ReadingOptions, read_prices: P
 
 
 def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Equipment: the first row's price; a single-digit price is treated as an OCR failure."""
+    """Equipment, and pets and mounts: the first row's price; a single-digit price is treated as an OCR failure."""
     text = _ocr(price_cell(rows[0]).crop(shot))
     reading = equipment_reading(text)
     if reading.outcome is Outcome.NOT_FOUND:
@@ -615,8 +615,7 @@ def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]]
 
 
 def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Resources, consumables, runes, soul stones and capturing nets: every lot on offer is read and cross-checked,
-    since OCR can drop digits.
+    """Items sold in lots: every lot on offer is read and cross-checked, since OCR can drop digits.
     A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
@@ -631,7 +630,8 @@ def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Read
 
 
 def fetch_equipment_price(equipment_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
-    """Search the equipment market for ``equipment_name`` and read its price, the game in ``language``."""
+    """Search the open market for ``equipment_name`` and read its price, the game in ``language``. The
+    creature market's pets and mounts are read with it too: they are sold one by one, like equipment."""
     return _read_item(equipment_name, language, options, _equipment_prices)
 
 
@@ -655,6 +655,6 @@ def fetch_soul_price(soul_name: str, language: str, options: ReadingOptions = _U
     return _read_item(soul_name, language, options, _lot_prices)
 
 
-def fetch_creature_price(net_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
-    """Search the creatures market for the capturing net ``net_name`` and read its cheapest unit price, the game in ``language``."""
-    return _read_item(net_name, language, options, _lot_prices)
+def fetch_creature_price(creature_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
+    """Search the creatures market for ``creature_name`` (a capturing net, a makina…) and read its cheapest unit price, the game in ``language``."""
+    return _read_item(creature_name, language, options, _lot_prices)
