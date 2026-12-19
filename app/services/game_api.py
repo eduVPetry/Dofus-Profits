@@ -66,7 +66,7 @@ CATEGORY_MARKETS: dict[str, str] = {
 # The item types the game sells in a market of their own, by the type's id (the same in every
 # language), whatever the category the API lists them in. The API does not say which market sells
 # an item: this is the game's knowledge, kept by hand. The runes are listed with the resources, the
-# soul stones with the consumables. The soul market also sells full soul stones and souls, but
+# soul stones and the capturing nets with the consumables. The soul market also sells full soul stones and souls, but
 # nobody manufactures them, so they are left where the API puts them.
 TYPE_MARKETS: dict[int, str] = {
     133: "runes",  # Smithmagic rune
@@ -77,7 +77,10 @@ TYPE_MARKETS: dict[int, str] = {
     197: "runes",  # Astral Rune
     259: "runes",  # Smithmagic Shard
     260: "runes",  # Smithmagic Gem
+    274: "runes",  # Dracorune
+    275: "runes",  # Dracorune Fragment
     189: "souls",  # Soul stone
+    205: "creatures",  # Capturing net
 }
 
 

@@ -81,6 +81,7 @@ OCR_FALLBACK = "eng"
 POINTER_MARGIN = 3  # how far outside the target's spread still counts, in pixels: the correction movement, and rounding
 POINTER_WAIT_SECONDS = 0.3  # how long to wait for the cursor to be reported there: KWin's report may come late
 CLICK_TRIES = 3  # how many times to move to a target, before the item is given up
+SEARCH_MOVE_SECONDS = (0.4, 0.75)  # how long moving to the search box takes, drawn from this range
 PANEL_POLL_SECONDS = 0.25
 SEARCH_POLL_SECONDS = 0.25
 # The lot and price cells of an item are read at once, each by its own Tesseract process: starting one
@@ -240,14 +241,24 @@ def click_on(target: Target, *, duration: tuple[float, float], wait: tuple[float
 
     The player may move the mouse meanwhile, and the click would land wherever they left it, maybe in
     another program. A cursor still on the target is clicked; one off it is moved back. False, with
-    nothing clicked, when it is off the target every time.
+    nothing clicked, when it is off the target every time. A cursor already on the target as this
+    starts (``_leave_item``) is not moved again.
     """
-    for _try in range(CLICK_TRIES):
-        move_mouse_with_randomness(target, duration=uniform(*duration))
+    for attempt in range(CLICK_TRIES):
+        if attempt > 0 or not _cursor_on(target):
+            move_mouse_with_randomness(target, duration=uniform(*duration))
         pause(uniform(*wait))
         if _click_if_on(target):
             return True
     return False
+
+
+def _cursor_on(target: Target) -> bool:
+    """True when the cursor is on ``target``, with ``POINTER_MARGIN`` to spare."""
+    x, y = _get_gui().mouse.position  # the last position set, where the system cannot tell it
+    return (
+        abs(x - target.x) <= target.jitter_x + POINTER_MARGIN and abs(y - target.y) <= target.jitter_y + POINTER_MARGIN
+    )
 
 
 def _click_if_on(target: Target) -> bool:
@@ -256,11 +267,7 @@ def _click_if_on(target: Target) -> bool:
     waited = 0.0
     while True:
         automation.checkpoint()
-        x, y = gui.mouse.position  # the last position set, where the system cannot tell it: always on the target
-        if (
-            abs(x - target.x) <= target.jitter_x + POINTER_MARGIN
-            and abs(y - target.y) <= target.jitter_y + POINTER_MARGIN
-        ):
+        if _cursor_on(target):
             gui.mouse.click(gui.button.left)
             return True
         if waited >= POINTER_WAIT_SECONDS:
@@ -353,7 +360,7 @@ def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]
     if result_list is None:
         return shot, MARKET_NOT_FOUND
 
-    if not click_on(_on_screen(search_box(result_list), shot), duration=(0.4, 0.75), wait=(0.33, 0.5)):
+    if not click_on(_on_screen(search_box(result_list), shot), duration=SEARCH_MOVE_SECONDS, wait=(0.33, 0.5)):
         return shot, MOUSE_MOVED
     pause(uniform(0.5, 0.75))
     # The box keeps the previous search: without selecting it first, the paste was appended
@@ -552,26 +559,48 @@ def _read_shot(name: str, language: str, shot: Img, read_prices: PriceRule) -> t
     return [("title", title), *price_texts], prices if matches else wrong_item(title)
 
 
+def _leave_item(shot: Img) -> None:
+    """Close the item window, then move to the search box, where the next item starts. ``shot`` is the
+    screenshot its prices are read from meanwhile: the window itself is no longer needed.
+
+    An abort is not raised here, so that the price being read is still saved. The session stays
+    aborted: nothing more is sent, and the next item's first checkpoint raises it.
+    """
+    try:
+        press_esc()
+        result_list = find_result_list(shot)
+        if result_list is not None:
+            move_mouse_with_randomness(
+                _on_screen(search_box(result_list), shot), duration=uniform(*SEARCH_MOVE_SECONDS)
+            )
+    except automation.AutomationAborted:
+        pass
+
+
 def _read_item(name: str, language: str, options: ReadingOptions, read_prices: PriceRule) -> Reading:
     """Search ``name``, open the first result and read its price with ``read_prices``. The title
     and the notices are read in the game's ``language``.
 
-    The same steps for every market; only how the price rows are read differs.
+    The same steps for every market; only how the price rows are read differs. OCR runs in the
+    background while the item window is closed and the mouse goes back to the search box.
     """
     shot, problem = _open_item(language, options)
     texts: list[tuple[str, str]] = []
     if problem is not None:
         reading = _not_found(problem)
     else:
-        try:
-            texts, reading = _read_shot(name, language, shot, read_prices)
-        except OcrTimeout:
-            reading = _not_found(OCR_TOO_SLOW)  # this item only: the next one may well be read
+        with ThreadPoolExecutor(max_workers=1) as background:
+            ocr = background.submit(_read_shot, name, language, shot, read_prices)
+            _leave_item(shot)
+            try:
+                texts, reading = ocr.result()
+            except OcrTimeout:
+                reading = _not_found(OCR_TOO_SLOW)  # this item only: the next one may well be read
     _debug_save(name, shot, texts, reading)
-    if problem is None or problem == NOT_FOR_SALE:
-        # Close the item window. Only when one opened: with none open, Esc closes the market
-        # itself, and the next search would type into nothing. Nothing is clicked when the search
-        # finds nothing, so no window opens then.
+    if problem == NOT_FOR_SALE:
+        # Its window is open too. Esc is sent only when one opened: with none open, it closes the
+        # market itself, and the next search would type into nothing. Nothing is clicked when the
+        # search finds nothing, so no window opens then.
         press_esc()
     return reading
 
@@ -586,7 +615,8 @@ def _equipment_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]]
 
 
 def _lot_prices(shot: Img, rows: list[Box]) -> tuple[list[tuple[str, str]], Reading]:
-    """Resources, consumables, runes and soul stones: every lot on offer is read and cross-checked, since OCR can drop digits.
+    """Resources, consumables, runes, soul stones and capturing nets: every lot on offer is read and cross-checked,
+    since OCR can drop digits.
     A lot nobody sells ("Nenhuma oferta") is not read: its text could be misread as a price."""
     offered = [row for row in rows if has_offer(shot, row)]
     if not offered:
@@ -623,3 +653,8 @@ def fetch_rune_price(rune_name: str, language: str, options: ReadingOptions = _U
 def fetch_soul_price(soul_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
     """Search the souls market for the soul stone ``soul_name`` and read its cheapest unit price, the game in ``language``."""
     return _read_item(soul_name, language, options, _lot_prices)
+
+
+def fetch_creature_price(net_name: str, language: str, options: ReadingOptions = _USUAL) -> Reading:
+    """Search the creatures market for the capturing net ``net_name`` and read its cheapest unit price, the game in ``language``."""
+    return _read_item(net_name, language, options, _lot_prices)

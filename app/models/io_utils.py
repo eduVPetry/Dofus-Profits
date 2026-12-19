@@ -331,8 +331,11 @@ def _is_id_recipe(value: object) -> bool:
 
 _GAME_ITEM_RULES: Rules = {
     "name": (lambda v: isinstance(v, str) and bool(v), N_("non-empty text")),
-    # TRANSLATORS: the markets as the files write them: keep the five words in English
-    "market": (lambda v: v in MARKETS, N_("equipment or resources or consumables or runes or souls")),
+    # TRANSLATORS: the markets as the files write them: keep the six words in English
+    "market": (
+        lambda v: v in MARKETS,
+        N_("equipment or resources or consumables or runes or souls or creatures"),
+    ),
     "level": (_is_int, N_("whole number")),
     "type": (lambda v: isinstance(v, str), N_("text")),
     "set": (lambda v: isinstance(v, str), N_("text")),

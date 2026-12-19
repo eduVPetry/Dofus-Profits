@@ -6,6 +6,7 @@ servers:
 professions:
   - alchemist
   - artificer
+  - breeder
   - carver
   - farmer
   - fisherman

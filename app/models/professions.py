@@ -19,6 +19,7 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         60: "Dungeon keeper essence",
         165: "Alchemy equipment",
         96: "Potion",
+        70: "Conquest potion",
         144: "Smithmagic potion",
         25: "Teleportation potion",
         168: "Preparation",
@@ -26,6 +27,9 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
     },
     N_("hunter"): {
         150: "Edible meat",
+    },
+    N_("breeder"): {
+        205: "Capturing net",
     },
     N_("carver"): {
         39: "Bow",
@@ -46,7 +50,7 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         50: "Key",
         228: "Soul Splinter",
         104: "Prism",
-        205: "Capturing net",
+        259: "Smithmagic Shard",
     },
     N_("smith"): {
         93: "Dagger",
@@ -72,6 +76,7 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
         184: "Smithmagic orb",
         189: "Soul stone",
         66: "Precious stone",
+        260: "Smithmagic Gem",
     },
     N_("fisherman"): {
         64: "Edible fish",
