@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Dofus Profits has no releases yet. Fixes go to the `main` branch, and only the latest `main` is supported.
+Only the [latest release](https://github.com/eduVPetry/Dofus-Profits/releases) and the latest `main` are supported. Fixes go to the `main` branch and into the next release; older releases are not fixed.
 
 ## Reporting a vulnerability
 
@@ -11,7 +11,7 @@ Dofus Profits has no releases yet. Fixes go to the `main` branch, and only the l
 Please include:
 
 - what an attacker could do, and what they need first (a crafted file, a network position, access to your session…);
-- the steps to reproduce it, and the commit you ran (`git log --oneline -1`);
+- the steps to reproduce it, and the release you ran or, from the source code, the commit (`git log --oneline -1`);
 - your system and desktop (Windows; Linux with X11, KDE on Wayland or another Wayland desktop).
 
 Never include your ntfy topic, your `config/local.yaml` or `config/state.yaml`, or a game capture you have not cropped.

@@ -148,6 +148,11 @@ debug_images/
 # Game screenshots for OCR work. May show character names and chat: never committed
 screenshots/
 
+# Local audits and uv's lock file (the pinned versions are in constraints.txt)
+/audit/
+/docs/AUDIT-2026-12-15.md
+/uv.lock
+
 # Package build output
 packaging/out/
 

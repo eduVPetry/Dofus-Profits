@@ -24,4 +24,4 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Not tested
 
-- Reading prices on Linux under X11, and at resolutions other than 2560×1440.
+- Reading prices on Linux under X11, and at resolutions other than 2560×1440 and 1920×1080.
