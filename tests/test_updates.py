@@ -126,6 +126,7 @@ class FakeUpdateIO:
             ask_prices=self._ask,
             progress=self.events.append,
             read_price=self._reader(category),  # type: ignore[arg-type]
+            read_single_price=self._reader(category),  # type: ignore[arg-type]
             session=lambda: automation.session(self.desktop),
             report_unavailable=lambda error: self.steps.append("unavailable"),
         )

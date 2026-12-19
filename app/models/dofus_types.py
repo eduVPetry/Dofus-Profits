@@ -12,7 +12,8 @@ MARKETS = (N_("equipment"), N_("resources"), N_("consumables"), N_("runes"), N_(
 
 # The kinds of item the window has a tab for, each listing the items of some markets. Every market
 # is in one kind, so every item is on a tab: a rune is a resource, as the API lists it, and a soul
-# stone or a capturing net a consumable. An item the catalogue does not have (its market unknown) is equipment.
+# stone or anything from the creature market (a capturing net, a pet) a consumable. An item the
+# catalogue does not have (its market unknown) is equipment.
 KIND_MARKETS: dict[str, tuple[str, ...]] = {
     "equipment": ("equipment",),
     "consumables": ("consumables", "souls", "creatures"),
@@ -56,6 +57,7 @@ class GameItem(_GameItemRequired, total=False):
     level: int  # absent when the API gives none
     type: str  # the item's type in the game's language ("Sword", "Hat"…), absent when the API gives none
     set: str  # the name of the set the item belongs to, in the game's language; absent when it is in none
+    single: bool  # true when sold one by one in a market of lots (a pet); absent otherwise
     icon: int  # the id of the item's picture in the API (``services/item_icons``), absent when the API gives none
 
 

@@ -339,6 +339,7 @@ _GAME_ITEM_RULES: Rules = {
     "level": (_is_int, N_("whole number")),
     "type": (lambda v: isinstance(v, str), N_("text")),
     "set": (lambda v: isinstance(v, str), N_("text")),
+    "single": (lambda v: isinstance(v, bool), N_("true or false")),
     "icon": (_is_int, N_("whole number")),
 }
 

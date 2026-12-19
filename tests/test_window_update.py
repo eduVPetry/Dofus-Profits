@@ -242,6 +242,21 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     assert app.desktop.closed == app.desktop.sessions == 2  # each market's session ended cleanly
 
 
+def test_a_pet_is_read_like_equipment_in_the_creature_market(app: App, qt: QApplication) -> None:
+    for name in ("Ferro", "Madeira"):
+        app.game[app.id(name)]["market"] = "creatures"
+    app.game[app.id("Ferro")]["single"] = True
+    app._save_game()
+    app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 900, "Madeira": 50}
+    prompts = FakePrompts()
+
+    _window(app, prompts).update_prices.click()
+
+    assert prompts.asked == [("market", "equipment"), ("market", "creatures")]  # the pet's market is opened
+    assert app.market.calls[2:] == [("equipment", "Ferro"), ("creatures", "Madeira")]  # the reader of each
+    assert app.resources()["Ferro"]["price"] == 900
+
+
 def test_recent_prices_are_kept(app: App, qt: QApplication) -> None:
     app.write_items("smith", {"Espada": {"price": 900, "time_updated": ts(1)}})
     app.market.prices = {"Machado": 2000, "Ferro": 100, "Madeira": 50}

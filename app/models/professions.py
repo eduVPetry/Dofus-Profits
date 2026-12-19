@@ -30,6 +30,8 @@ PROFESSION_TO_ITEM_TYPE: dict[str, dict[int, str]] = {
     },
     N_("breeder"): {
         205: "Capturing net",
+        249: "Makina",
+        257: "Paddock Fuel",
     },
     N_("carver"): {
         39: "Bow",
