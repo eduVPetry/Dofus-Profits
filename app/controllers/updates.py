@@ -98,6 +98,7 @@ def game_readers(language: str, options: ReadingOptions) -> dict[str, Reader]:
     read with these. Imported when an update starts: it loads NumPy."""
     from ..services.auto import (
         fetch_consumable_price,
+        fetch_creature_price,
         fetch_equipment_price,
         fetch_resource_price,
         fetch_rune_price,
@@ -110,6 +111,7 @@ def game_readers(language: str, options: ReadingOptions) -> dict[str, Reader]:
         "consumables": partial(fetch_consumable_price, language=language, options=options),
         "runes": partial(fetch_rune_price, language=language, options=options),
         "souls": partial(fetch_soul_price, language=language, options=options),
+        "creatures": partial(fetch_creature_price, language=language, options=options),
     }
 
 

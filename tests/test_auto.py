@@ -538,9 +538,14 @@ def test_unreadable_lots(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize(
-    ("fetch", "name"), [(auto.fetch_rune_price, "Runa Fo"), (auto.fetch_soul_price, "Pedra de Alma")]
+    ("fetch", "name"),
+    [
+        (auto.fetch_rune_price, "Runa Fo"),
+        (auto.fetch_soul_price, "Pedra de Alma"),
+        (auto.fetch_creature_price, "Rede de Captura"),
+    ],
 )
-def test_runes_and_soul_stones_are_read_by_their_lots(
+def test_runes_soul_stones_and_nets_are_read_by_their_lots(
     monkeypatch: pytest.MonkeyPatch, fetch: Callable[[str, str], Reading], name: str
 ) -> None:
     rig = Rig(monkeypatch)

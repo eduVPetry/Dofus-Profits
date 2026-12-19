@@ -407,7 +407,7 @@ def test_records_by_id_are_empty_before_the_first_download(tmp_path: Path) -> No
         ({"44": {"name": "", "market": "equipment"}}, "[44].name: expected non-empty text"),
         (
             {"44": {"name": "Espada", "market": "mercado"}},
-            "[44].market: expected equipment or resources or consumables or runes or souls",
+            "[44].market: expected equipment or resources or consumables or runes or souls or creatures",
         ),
         ({"44": {"name": "Espada", "market": "resources", "level": 1.5}}, "[44].level: expected whole number"),
         ({"44": {"name": "Espada", "market": "resources", "type": None}}, "[44].type: expected text"),

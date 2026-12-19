@@ -1339,6 +1339,10 @@ msgid "artificer"
 msgstr ""
 
 #: app/models/professions.py
+msgid "breeder"
+msgstr ""
+
+#: app/models/professions.py
 msgid "carver"
 msgstr ""
 
@@ -1370,6 +1374,10 @@ msgstr ""
 msgid "content with an unexpected structure: {detail}"
 msgstr ""
 
+#: app/models/dofus_types.py
+msgid "creatures"
+msgstr ""
+
 #: app/views/price_dialogs.py
 #, python-brace-format
 msgid "current: {0}"
@@ -1379,9 +1387,8 @@ msgstr ""
 msgid "equipment"
 msgstr ""
 
-#. the markets as the files write them: keep the five words in English
 #: app/models/io_utils.py
-msgid "equipment or resources or consumables or runes or souls"
+msgid "equipment or resources or consumables or runes or souls or creatures"
 msgstr ""
 
 #: app/models/io_utils.py

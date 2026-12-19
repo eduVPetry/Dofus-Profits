@@ -816,4 +816,5 @@ def test_the_game_is_read_with_the_market_readers_in_the_game_language() -> None
         "consumables": (auto.fetch_consumable_price, keywords),
         "runes": (auto.fetch_rune_price, keywords),
         "souls": (auto.fetch_soul_price, keywords),
+        "creatures": (auto.fetch_creature_price, keywords),
     }
