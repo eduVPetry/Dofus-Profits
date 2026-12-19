@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set b
 
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -56,13 +56,6 @@ RECIPES = {
 }
 DONE = "Update finished."
 STOPPED = "Update interrupted. The prices obtained so far were saved."
-
-
-@pytest.fixture(scope="module")
-def qt() -> Iterator[QApplication]:
-    """The Qt application, made once for the module."""
-    existing = QApplication.instance()
-    yield existing if isinstance(existing, QApplication) else QApplication([])
 
 
 @pytest.fixture

@@ -122,13 +122,6 @@ RANKED, INCOMPLETE, UNKNOWN = (
 ITEMS = {"A": (10, 1000, 400), "B": (20, 500, 450), "C": (30, 300, 600), "D": (25, 2000, 1000)}
 
 
-@pytest.fixture(scope="module")
-def qt() -> Iterator[QApplication]:
-    """The Qt application, made once for the module."""
-    existing = QApplication.instance()
-    yield existing if isinstance(existing, QApplication) else QApplication([])
-
-
 def test_a_second_window_does_not_get_the_lock_until_the_first_lets_it_go(tmp_path: Path) -> None:
     path = tmp_path / "dofus-profits.lock"
     first = lock_single_window(path)
@@ -2132,10 +2125,14 @@ def test_a_longer_profession_name_still_fits_after_a_language_change(
     qt.processEvents()
 
     _choose_interface_language(window, "Français")
-    qt.processEvents()
 
     box = window.tab.profession
     assert box.currentText() == "Forgeron au nom bien plus long"
+    # The row is laid out again over several passes of the event loop: its group first, then the box
+    deadline = time.monotonic() + 5
+    while box.width() <= box.fontMetrics().horizontalAdvance(box.currentText()) and time.monotonic() < deadline:
+        qt.processEvents()
+        time.sleep(0.005)
     assert box.width() > box.fontMetrics().horizontalAdvance(box.currentText())
     window.close()
 
