@@ -298,10 +298,15 @@ QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {{
 QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QLineEdit:read-only {{
     color: {ink_muted}; background: {page}; border-color: {edge};
 }}
+/* A plain list under the box, with a scroll bar when long. Fusion's menu-like one comes out too short
+   when the box has the focus, as once clicked: the last entry hides behind a scroll arrow */
+QComboBox {{ combobox-popup: 0; }}
 QComboBox QAbstractItemView {{
     background: {surface}; color: {ink}; border: 1px solid {edge};
     selection-background-color: {sheen}; selection-color: {ink}; outline: 0;
 }}
+QComboBox QAbstractItemView::item {{ padding: 4px 8px; }}
+QComboBox QAbstractItemView::item:disabled {{ color: {ink_muted}; }}
 QComboBox, QSpinBox {{ padding-right: 24px; }}
 QComboBox:focus, QSpinBox:focus {{ padding-right: 23px; }}
 QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 22px; border: none; }}

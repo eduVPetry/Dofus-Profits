@@ -581,6 +581,21 @@ def test_all_professions_turns_the_xp_sorts_off(qt: QApplication, app: App) -> N
     assert _xp_entries_enabled(window) == [True, True]
 
 
+def test_an_opened_box_shows_every_entry(qt: QApplication, app: App) -> None:
+    theme.apply(qt, "dark", 100)
+    window = _window(app)
+    window.show()
+    for box in (window.tab.sort, window.tab.profession, window.server):
+        box.setFocus()  # as a click does: the list used to come out too short only then
+        qt.processEvents()
+        box.showPopup()
+        qt.processEvents()
+        bar = box.view().verticalScrollBar()
+        hidden = bar.maximum() - bar.minimum()
+        box.hidePopup()
+        assert hidden == 0  # nothing left to scroll to
+
+
 def test_all_professions_is_offered_only_with_more_than_one(qt: QApplication, app: App) -> None:
     app.config.professions = ["smith"]
 
