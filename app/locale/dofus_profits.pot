@@ -289,6 +289,11 @@ msgstr ""
 msgid "Dofus Profits is already open."
 msgstr ""
 
+#: app/views/window.py
+#, python-brace-format
+msgid "Downloading the item names in {0}…"
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr ""
@@ -918,6 +923,16 @@ msgstr ""
 msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
 msgstr ""
 
+#: app/views/window.py
+#, python-brace-format
+msgid "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The item names in {0} could not be downloaded: {1}. The language stays {2}."
+msgstr ""
+
 #: app/views/market_tab.py
 msgid "The item's price and its ingredients' prices (or double-click the item)"
 msgstr ""
@@ -946,13 +961,6 @@ msgstr ""
 #: app/models/servers.py
 #, python-brace-format
 msgid "The name {0} cannot be used: Windows reserves it."
-msgstr ""
-
-#: app/views/window.py
-#, python-brace-format
-msgid ""
-"The names in {0} have not been downloaded yet: they come with the next recipe update, when starting with internet. "
-"The language stays {1}."
 msgstr ""
 
 #: app/controllers/servers.py app/views/window.py
@@ -1066,7 +1074,7 @@ msgid "The update was interrupted"
 msgstr ""
 
 #: app/views/window.py
-msgid "The window closes when the recipe update ends."
+msgid "The window closes when the download ends."
 msgstr ""
 
 #: app/views/window.py

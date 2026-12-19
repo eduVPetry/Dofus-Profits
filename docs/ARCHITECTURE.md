@@ -103,7 +103,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in some game language), `update_recipes` (downloads, every language at once, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); and `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue was never downloaded) |
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in the game's language), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
 | `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices read from the game to reuse (typed prices are always asked). It reports each step as an event and asks for typed prices through `RefreshIO` |
@@ -142,11 +142,12 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ### The recipe API's cooldown
 
-One download asks the API for every game language's catalogue, each category whole in one request (15 in all), so the player cannot make it run often:
+One download asks the API for the whole catalogue in the game's language, each category in one request (3 in all), and the player cannot make it run often:
 
 - `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field refuses less.
 - A download the player asks for (Settings) is refused within `API_COOLDOWN_HOURS` of the last download that ended well, and within `API_RETRY_MINUTES` (30) of a failed one: the API may be refusing too many requests. The refusal says how long is left, and the window's menu entry is off until then.
-- The wait is never longer than the cooldown, even when the computer's clock was set back. It does not apply while some game language's catalogue is missing, since the program cannot work without it. The download at start follows the threshold only, as before: a failed one is tried again at the next start.
+- The wait is never longer than the cooldown, even when the computer's clock was set back. It does not apply while the catalogue in the game's language is missing, since the program cannot work without it. The download at start follows the threshold only, as before: a failed one is tried again at the next start.
+- Changing the game's language downloads that language's catalogue (3 requests), with no wait, only when it is not on disk. The recipes and the time of their last download stay as they are. The catalogue is kept until the next recipe update, so changing back and forth asks the API nothing more.
 
 ## How a price update runs
 
@@ -196,7 +197,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. Run from
 |---|---|---|
 | `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → price and when it was read (`ItemEntry`); a file from before the key `sell_price` was renamed `price` is read as if it had the new name | No |
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
-| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level, type, set and picture's id (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. Every language's is downloaded at once | No |
+| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level, type, set and picture's id (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes` or `souls`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, and astral and transcendence runes in the rune market; soul stones in the soul market. The API does not say which market sells an item, so this list is kept by hand. The game's language's is downloaded with the recipes, which removes the others; another's is downloaded when the player changes to it | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API | No |
 | `data/icons/<picture id>.png` | The items' pictures, each downloaded the first time its item's name is pointed at. Not backed up: they can be downloaded again. Several items may share a picture, so they are kept by the picture's id, not the item's | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds | Yes |
@@ -266,7 +267,7 @@ The decisions that shape the code:
 - Notifications go to the player's phone through ntfy; there is no e-mail and no password.
 - Prices are stored by the game's item id. Names shared by two items of one market are always typed, shown with the item's level.
 - The interface's language and the game's language are two settings: English (the default for both), Portuguese, French, Spanish and German. The interface's texts are written in English in the code; every other language is a translation, and every text a player reads is translated. The tests read the program in English.
-- Every game language's names are downloaded at once, on the usual schedule; changing the language downloads nothing.
+- Only the names in the game's language are downloaded on the usual schedule; another language's are downloaded when the player changes to it.
 - The recipe API is free and shared: it is asked at most every 12 hours, whether the player asks for a download or sets a shorter threshold (see below).
 - The player adds and removes servers; a removed server's prices are kept.
 - The code, the settings and the data files name professions and markets in English.

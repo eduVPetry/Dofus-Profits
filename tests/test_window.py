@@ -1782,11 +1782,15 @@ def test_a_short_form_shows_every_price_and_makes_room_for_an_error(qt: QApplica
 
 # ---- the recipe update at start
 def _starting_window(
-    app: App, download: Callable[[], None], pending: list[Callable[[], None]] | None = None
+    app: App,
+    download: Callable[[], None],
+    pending: list[Callable[[], None]] | None = None,
+    names: Callable[[str], None] = lambda language: pytest.fail("no names may be downloaded"),
 ) -> RankingWindow:
-    """A window on the test server whose recipe download runs at once, or waits in ``pending``."""
+    """A window on the test server whose downloads, of the recipes and of a language's ``names``, run
+    at once, or wait in ``pending``."""
     start: Callable[[Callable[[], None]], None] = pending.append if pending is not None else lambda work: work()
-    return RankingWindow(app.config, start=start, download=download)
+    return RankingWindow(app.config, start=start, download=lambda language: download(), download_names=names)
 
 
 def _cost(window: RankingWindow, name: str) -> int | None:
@@ -1887,7 +1891,7 @@ def test_closing_during_the_download_waits_for_it(qt: QApplication, app: App) ->
     window.update_recipes_if_old()
 
     assert not window.close() and window.isVisible()
-    assert window.statusBar().currentMessage() == "The window closes when the recipe update ends."
+    assert window.statusBar().currentMessage() == "The window closes when the download ends."
 
     pending.pop()()  # the download ends
 
@@ -1925,7 +1929,7 @@ def _code(name: str) -> str:
 
 def test_choosing_another_game_language_shows_its_names_and_keeps_the_prices(qt: QApplication, app: App) -> None:
     app.write_config()
-    app.name_in("en", {"A": "A in English"})  # as the last download brought it
+    app.name_in("en", {"A": "A in English"})  # on disk since an earlier change
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
     before = _window_rows(window)
 
@@ -1955,17 +1959,70 @@ def test_choosing_the_same_game_language_changes_nothing(qt: QApplication, app: 
     assert window.log.toPlainText() == "" and window.server.isEnabled()
 
 
-def test_a_game_language_never_downloaded_is_not_chosen_in_the_window(qt: QApplication, app: App) -> None:
-    get_game_items_path("es").unlink()  # never downloaded
-    window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
+def test_a_game_language_not_on_disk_is_downloaded_with_the_window_locked(qt: QApplication, app: App) -> None:
+    app.write_config()
+    get_game_items_path("es").unlink()
+    pending: list[Callable[[], None]] = []
+    asked: list[str] = []
+
+    def names(language: str) -> None:
+        asked.append(language)
+        app.name_in(language, {"A": "A en español"})
+
+    window = _starting_window(app, lambda: pytest.fail("the recipes may not be downloaded"), pending, names)
 
     _choose_language(window, "Español")
 
+    assert window.updating_recipes and window.tab.table.shown() == {}
+    assert not (window.server.isEnabled() or window.stop.isEnabled() or window.preferences_action.isEnabled())
+    pending.pop()()
+    assert asked == ["es"]
     assert window.log.toPlainText() == (
-        "The names in Español have not been downloaded yet: they come with the next recipe update, "
-        "when starting with internet. The language stays Português."
+        "Downloading the item names in Español…\n"
+        "Game language: Español. The item names are in that language; the prices were kept."
     )
-    assert app.config.game_language == "pt" and _cost(window, "A") == 400
+    assert window.server.isEnabled() and window.preferences_action.isEnabled()
+    assert load_config().game_language == "es" and _cost(window, "A en español") == 400
+
+    _choose_language(window, "Português")
+    _choose_language(window, "Español")  # both on disk now
+
+    assert asked == ["es"] and not pending
+
+
+@pytest.mark.parametrize(
+    "error, said",
+    [
+        (
+            ApiError("sem rede"),
+            "The item names in Español could not be downloaded: sem rede. The language stays Português.",
+        ),
+        (
+            RuntimeError("segredo"),
+            "The item names in Español could not be downloaded: an unexpected error. The language stays Português.",
+        ),
+        (
+            DataFileWriteError(Path("data/game/items.es.json"), "disco cheio"),
+            "Error in a data file. The language change was interrupted, and the file below was not changed.",
+        ),
+    ],
+    ids=["offline", "unexpected", "full-disk"],
+)
+def test_a_game_language_that_cannot_be_downloaded_is_not_chosen(
+    qt: QApplication, app: App, error: Exception, said: str
+) -> None:
+    get_game_items_path("es").unlink()
+
+    def names(language: str) -> None:
+        raise error
+
+    window = _starting_window(app, lambda: pytest.fail("the recipes may not be downloaded"), names=names)
+
+    _choose_language(window, "Español")
+
+    assert window.log.toPlainText().splitlines()[1] == said and "segredo" not in window.log.toPlainText()
+    assert window.statusBar().currentMessage() == said
+    assert app.config.game_language == "pt" and _cost(window, "A") == 400 and window.server.isEnabled()
 
 
 def test_a_game_language_that_cannot_be_saved_is_not_shown_as_chosen(

@@ -1,15 +1,17 @@
 """Recipes and the game's catalogue, downloaded from the community API (api.dofusdu.de).
 
-Each download fetches every game language at once (the same items and ids in each, their names in
-that language), so changing the game's language later needs no download. Every category of every
-language is fetched and checked before anything is written, and the files are then replaced all
-together, so a download or a save that fails leaves the files on disk as they were.
+Each download is in one game language, the one played: the API has the same items and ids in each,
+their names in that language, and asking for all five takes five times as long. Another language's catalogue
+is downloaded when the player changes to it (``download_catalogue``). Every category is fetched and
+checked before anything is written, and the files are then replaced all together, so a download or
+a save that fails leaves the files on disk as they were.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from contextlib import suppress
 from pathlib import Path
 from types import TracebackType
 from typing import Any, Self
@@ -268,33 +270,41 @@ def build_recipes_by_id(
     return recipes
 
 
-def download_from_api() -> None:  # pragma: no mutate
-    """Download the recipes, by item id, and the catalogue in every game language, and save them,
+def download_from_api(language: str) -> None:  # pragma: no mutate
+    """Download the recipes, by item id, and the catalogue in the game's ``language``, and save them,
     replacing the files of the last download (``data/game/``). The recipes are the same in every
-    language (sorted by the type's id): they are built from the default language's download."""
+    language (sorted by the type's id). The other languages' catalogues are then removed: older than
+    the recipes, they may lack an item. Each is downloaded again if the player changes to it."""
     print(_("Updating the recipes from the API."))
 
-    session = make_session()
-
-    # Fetch and validate every category of every language before writing anything: a failure
-    # halfway must not leave a mix of new and old files
+    # Fetch and validate every category before writing anything: a failure halfway must not leave a
+    # mix of new and old files
     print(_("→ Downloading categories..."))
-    data = {language: download_all(session, language) for language in LANGUAGES}
+    data = download_all(make_session(), language)
 
     print(_("→ Building the map of IDs and recipes..."))
-    catalogues = {language: build_game_items(payloads) for language, payloads in data.items()}
-    default = data[DEFAULT_LANGUAGE]
-    recipes = build_recipes_by_id(catalogues[DEFAULT_LANGUAGE], *default.values())
+    catalogue = build_game_items(data)
+    recipes = build_recipes_by_id(catalogue, *data.values())
     if not any(recipes.values()):
         raise ApiError(_("the API returned no recipe it could read"))
 
     print(_("→ Saving files..."))
     files: dict[Path, Mapping[ItemId, object]] = {get_game_recipes_path(p): by_id for p, by_id in recipes.items()}
-    files.update({get_game_items_path(language): items for language, items in catalogues.items()})
+    files[get_game_items_path(language)] = catalogue
     save_all_by_id(get_game_dir(), files)  # a mix of new recipes and an old catalogue would not match
+    for other in LANGUAGES.keys() - {language}:
+        with suppress(OSError):  # still there, it only lacks the newest items until the next download
+            get_game_items_path(other).unlink(missing_ok=True)
 
     print(_("Recipes updated from the API."), end="\n\n")
 
 
+def download_catalogue(language: str) -> None:
+    """Download only the catalogue in ``language``, for a player changing the game's language: the
+    recipes on disk, and the other languages' catalogues, are left as they are."""
+    catalogue = build_game_items(download_all(make_session(), language))
+    save_all_by_id(get_game_dir(), {get_game_items_path(language): catalogue})
+
+
 if __name__ == "__main__":
-    download_from_api()
+    download_from_api(DEFAULT_LANGUAGE)
