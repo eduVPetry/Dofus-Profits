@@ -23,7 +23,7 @@ from app.controllers.recipes import (
 )
 from app.models.config import API_COOLDOWN_HOURS, API_RETRY_MINUTES, load_config
 from app.models.io_utils import DataFileWriteError
-from app.models.path_utils import get_game_items_path
+from app.models.path_utils import get_game_items_path, get_game_recipes_path
 from app.services.game_api import ApiError
 
 
@@ -33,6 +33,8 @@ def app(monkeypatch: pytest.MonkeyPatch) -> App:
     app = App(monkeypatch)
     app.config.last_api_update = NOW
     app.write_config()
+    for profession in app.config.professions:
+        app.write_recipes(profession, {})  # a download writes every profession's file
     return app
 
 
@@ -46,6 +48,17 @@ def test_recipes_are_outdated_while_the_catalogue_is_missing(app: App) -> None:
     get_game_items_path("pt").unlink()
 
     assert recipes_outdated(app.config)
+
+
+def test_recipes_are_outdated_while_a_professions_file_is_missing(app: App) -> None:
+    """As after a new version of the program adds a profession: its recipes are not left waiting
+    for the threshold, nor the player's request for the cooldown."""
+    assert not recipes_outdated(app.config) and recipes_update_wait(app.config) > timedelta(0)
+
+    get_game_recipes_path("tailor").unlink()
+
+    assert recipes_outdated(app.config)
+    assert recipes_update_wait(app.config) == timedelta(0)
 
 
 def test_recipes_are_outdated_from_the_threshold_on(app: App) -> None:

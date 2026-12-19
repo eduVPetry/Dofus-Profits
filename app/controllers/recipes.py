@@ -1,8 +1,9 @@
 """The recipe update from the game's API at start, and the game's language.
 
 The recipes and the catalogue (``app/services/game_api.py``) are downloaded again when the last
-download is older than ``thresholds.api_update_hours``, or when the catalogue by item id was never
-downloaded in the game's language. Each download is in that language alone. Changing it reads the new
+download is older than ``thresholds.api_update_hours``, or when a file is missing: the catalogue by
+item id in the game's language, or a profession's recipes (a profession added by a new version of the
+program). Each download is in that language alone. Changing it reads the new
 language's catalogue when it is already there (``change_game_language``), and downloads it first when
 it is not (``download_game_language``); prices are kept, being by item id.
 When the API cannot be reached, the local files are kept and used, and the time of the last download
@@ -22,7 +23,7 @@ from datetime import datetime, timedelta
 from ..models import clock
 from ..models.config import API_COOLDOWN_HOURS, API_RETRY_MINUTES, Config, save_state
 from ..models.i18n import _, ngettext
-from ..models.path_utils import get_game_items_path
+from ..models.path_utils import get_game_items_path, get_game_recipes_path
 from ..models.pricing import is_fresh
 from ..services.game_api import ApiError
 
@@ -35,10 +36,19 @@ def catalogue_downloaded(language: str) -> bool:
     return get_game_items_path(language).exists()
 
 
+def _files_missing(config: Config) -> bool:
+    """True when the catalogue in the game's language or a profession's recipes are not on disk. A
+    download writes every profession's file, even an empty one, so one is missing only when the
+    profession is newer than the last download."""
+    return not catalogue_downloaded(config.game_language) or not all(
+        get_game_recipes_path(profession).exists() for profession in config.professions
+    )
+
+
 def recipes_outdated(config: Config) -> bool:
-    """True when the recipes or the catalogue by item id were never downloaded (in the
-    game's language), or longer ago than the threshold."""
-    if not catalogue_downloaded(config.game_language):
+    """True when the catalogue by item id (in the game's language) or a profession's recipes were
+    never downloaded, or longer ago than the threshold."""
+    if _files_missing(config):
         return True
     return not is_fresh(config.last_api_update, config.thresholds.api_update_hours, clock.now())
 
@@ -73,8 +83,8 @@ def _wait_after(last: datetime | None, wait: timedelta) -> timedelta:
 
 def recipes_update_wait(config: Config) -> timedelta:
     """How long until the player may ask for a download; zero when they may now. Never while the
-    catalogue in the game's language is missing: the program cannot work without it."""
-    if not catalogue_downloaded(config.game_language):
+    catalogue in the game's language or a profession's recipes are missing: they cannot be shown."""
+    if _files_missing(config):
         return timedelta(0)
     return max(
         _wait_after(config.last_api_update, timedelta(hours=API_COOLDOWN_HOURS)),
