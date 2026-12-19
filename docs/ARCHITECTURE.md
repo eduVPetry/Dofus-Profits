@@ -103,7 +103,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or the catalogue missing in the game's language), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
+| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or a file missing: the catalogue in the game's language, or a profession's recipes, as when a new version adds a profession), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
 | `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
 | `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices read from the game to reuse (typed prices are always asked). It reports each step as an event and asks for typed prices through `RefreshIO` |
@@ -138,7 +138,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## Starting up
 
-`python window.py`: `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours` or the catalogue is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
+`python window.py`: `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ### The recipe API's cooldown
 
@@ -146,7 +146,7 @@ One download asks the API for the whole catalogue in the game's language, each c
 
 - `api_update_hours` is never below `API_COOLDOWN_HOURS` (12, `app/models/config.py`), in `config.yaml` or `state.yaml`; the window's field refuses less.
 - A download the player asks for (Settings) is refused within `API_COOLDOWN_HOURS` of the last download that ended well, and within `API_RETRY_MINUTES` (30) of a failed one: the API may be refusing too many requests. The refusal says how long is left, and the window's menu entry is off until then.
-- The wait is never longer than the cooldown, even when the computer's clock was set back. It does not apply while the catalogue in the game's language is missing, since the program cannot work without it. The download at start follows the threshold only, as before: a failed one is tried again at the next start.
+- The wait is never longer than the cooldown, even when the computer's clock was set back. It does not apply while the catalogue in the game's language or a profession's recipe file is missing, since they cannot be shown. The download at start follows the threshold only, as before: a failed one is tried again at the next start.
 - Changing the game's language downloads that language's catalogue (3 requests), with no wait, only when it is not on disk. The recipes and the time of their last download stay as they are. The catalogue is kept until the next recipe update, so changing back and forth asks the API nothing more.
 
 ## How a price update runs
