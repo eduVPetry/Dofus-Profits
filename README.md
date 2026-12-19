@@ -24,7 +24,7 @@ The program speaks English, Portuguese, French, Spanish and German (**Program la
 For players: no Python or Tesseract needed. From the latest release on the [Releases page](https://github.com/eduVPetry/Dofus-Profits/releases), download the file for your system, extract the whole folder and open the program in it:
 
 - **Windows:** `DofusProfits-windows.zip`, then `DofusProfits.exe`.
-- **Linux:** `DofusProfits-linux.tar.gz`, then `DofusProfits`. It needs glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37; not Ubuntu 22.04), and `xclip` to copy names to the clipboard.
+- **Linux:** `DofusProfits-linux.tar.xz`, then `DofusProfits`. It needs glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37; not Ubuntu 22.04), and `xclip` to copy names to the clipboard.
 
 The `-sources.tar` files are the source code of libraries the program uses; you don't need them to use it.
 
