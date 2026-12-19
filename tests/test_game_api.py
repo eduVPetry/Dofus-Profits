@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -62,7 +62,7 @@ def test_the_download_writes_one_file_per_profession(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(game_api, "fetch_json", fake_fetch_json)
     monkeypatch.setattr(game_api, "make_session", lambda: object())
 
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
 
     recipes = tmp_path / "data" / "game" / "recipes"
     assert sorted(path.stem for path in recipes.glob("*.json")) == sorted(PROFESSION_TO_ITEM_TYPE)
@@ -323,37 +323,67 @@ def _fake_languages(monkeypatch: pytest.MonkeyPatch, broken: str = "") -> list[s
     return urls
 
 
-def test_one_download_brings_every_language(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("language", ["pt", "en", "fr", "es", "de"])
+def test_a_download_asks_only_for_the_game_language(monkeypatch: pytest.MonkeyPatch, language: str) -> None:
     urls = _fake_languages(monkeypatch)
 
-    game_api.download_from_api()
+    game_api.download_from_api(language)
 
     assert urls == [
         f"https://api.dofusdu.de/dofus3/v1/{language}/items/{path}"
-        for language in ("pt", "en", "fr", "es", "de")
         for path in ("equipment/all", "resources/all", "consumables/all")
     ]
-    for language in ("pt", "en", "fr", "es", "de"):
-        catalogue = load_game_items(get_game_items_path(language))
-        assert catalogue[629] == {"name": HAT[language], "market": "equipment", "type": f"type-{language}"}
-        assert catalogue[10]["name"] == WOOL[language]
-    # The recipes are the same in every language: written once
+    catalogue = load_game_items(get_game_items_path(language))
+    assert catalogue[629] == {"name": HAT[language], "market": "equipment", "type": f"type-{language}"}
+    assert catalogue[10]["name"] == WOOL[language]
     assert load_game_recipes(Path("data/game/recipes/tailor.json")) == {629: {"recipe": {10: 2}}}
 
 
-@pytest.mark.parametrize(
-    "broken", ["/en/items/equipment", "/fr/items/resources", "/es/items/consumables", "/de/items/equipment"]
-)
-def test_a_language_that_fails_writes_no_language(monkeypatch: pytest.MonkeyPatch, broken: str) -> None:
+def _catalogues() -> list[str]:
+    """The catalogues on disk, by file name."""
+    return sorted(path.name for path in Path("data/game").glob("items.*.json"))
+
+
+def test_new_recipes_remove_the_older_catalogues_of_other_languages(monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_languages(monkeypatch)
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
+    game_api.download_catalogue("en")
+    assert _catalogues() == ["items.en.json", "items.pt.json"]
+
+    game_api.download_from_api("en")
+
+    assert _catalogues() == ["items.en.json"]
+
+
+def test_a_catalogue_alone_leaves_every_other_file_as_it_was(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_languages(monkeypatch)
+    game_api.download_from_api("pt")
+    before = _snapshot()
+    urls = _fake_languages(monkeypatch)
+
+    game_api.download_catalogue("fr")
+
+    assert len(urls) == 3 and all("/fr/items/" in url for url in urls)
+    added = str(get_game_items_path("fr").relative_to(Path.cwd()))
+    after = _snapshot()
+    assert load_game_items(get_game_items_path("fr"))[629]["name"] == HAT["fr"]
+    assert {path: raw for path, raw in after.items() if path != added} == before
+
+
+@pytest.mark.parametrize("broken", ["/fr/items/equipment", "/fr/items/resources", "/fr/items/consumables"])
+@pytest.mark.parametrize("download", [game_api.download_from_api, game_api.download_catalogue])
+def test_a_language_that_fails_writes_and_removes_nothing(
+    monkeypatch: pytest.MonkeyPatch, download: Callable[[str], None], broken: str
+) -> None:
+    _fake_languages(monkeypatch)
+    game_api.download_from_api("pt")
     before = _snapshot()
     _fake_languages(monkeypatch, broken)
 
     with pytest.raises(game_api.ApiError, match="failed to download"):
-        game_api.download_from_api()
+        download("fr")
 
-    assert _snapshot() == before  # nothing written, nothing deleted, in any language
+    assert _snapshot() == before
 
 
 @pytest.mark.parametrize("language", ["it", "PT", "", "pt/../en"])
@@ -370,7 +400,7 @@ def _snapshot() -> dict[str, bytes]:
 def test_the_download_writes_recipes_and_catalogue(monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_api(monkeypatch, GOOD_API)
 
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
 
     assert load_game_items(Path("data/game/items.pt.json")) == {
         1: {"name": "Espada", "market": "equipment", "level": 10, "type": "Espada"},
@@ -398,18 +428,18 @@ def test_failed_or_invalid_refresh_keeps_local_data(
     monkeypatch: pytest.MonkeyPatch, category: str, bad: object, message: str
 ) -> None:
     _fake_api(monkeypatch, GOOD_API)
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
     before = _snapshot()
 
     _fake_api(monkeypatch, {**GOOD_API, category: bad})
     with pytest.raises(game_api.ApiError, match=re.escape(message)):
-        game_api.download_from_api()
+        game_api.download_from_api("pt")
 
     assert _snapshot() == before  # nothing written, nothing deleted
 
 
 # Each of the files is written once to the temporary folder, then moved to its place: both are renames
-FILES = len(PROFESSION_TO_ITEM_TYPE) + 5  # a file per profession, and one per language
+FILES = len(PROFESSION_TO_ITEM_TYPE) + 1  # a file per profession, and the catalogue
 
 
 @pytest.mark.parametrize("failing", [1, 6, FILES, FILES + 1, FILES + 6, 2 * FILES])
@@ -419,7 +449,7 @@ def test_a_save_that_fails_midway_keeps_the_old_set(
 ) -> None:
     _fake_api(monkeypatch, GOOD_API)
     if not first_download:
-        game_api.download_from_api()
+        game_api.download_from_api("pt")
     before = _snapshot()
     renamed = {"items": [{**item, "name": f"{item['name']} novo"} for item in GOOD_API["equipments"]["items"]]}
     _fake_api(monkeypatch, {**GOOD_API, "equipments": renamed})
@@ -434,12 +464,12 @@ def test_a_save_that_fails_midway_keeps_the_old_set(
 
     monkeypatch.setattr(io_utils, "_replace", replace)
     with pytest.raises(io_utils.DataFileWriteError, match="No space left") as error:
-        game_api.download_from_api()
+        game_api.download_from_api("pt")
 
     assert _snapshot() == before  # no new file beside the old ones, and nothing temporary left
     assert error.value.path.suffix == ".json"  # the file itself, not its temporary copy
 
-    game_api.download_from_api()  # the next one works
+    game_api.download_from_api("pt")  # the next one works
     assert load_game_items(Path("data/game/items.pt.json"))[1]["name"] == "Espada novo"
 
 
@@ -448,7 +478,7 @@ def test_refresh_without_any_recipe_is_rejected(monkeypatch: pytest.MonkeyPatch)
     _fake_api(monkeypatch, no_recipes)
 
     with pytest.raises(game_api.ApiError, match="no recipe"):
-        game_api.download_from_api()
+        game_api.download_from_api("pt")
 
     assert not Path("data/game").exists()
 
@@ -497,7 +527,7 @@ def test_a_recipe_with_a_bad_ingredient_is_left_out_whole(monkeypatch: pytest.Mo
     axe = {**sword, "ankama_id": 4, "name": "Machado", "recipe": recipe}
     _fake_api(monkeypatch, {**GOOD_API, "equipments": {"items": [axe, sword]}})
 
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
 
     assert load_game_recipes(Path("data/game/recipes/smith.json")) == {1: {"recipe": {2: 3}}}
     assert load_game_items(Path("data/game/items.pt.json"))[4]["name"] == "Machado"  # the item itself is known
@@ -507,7 +537,7 @@ def test_an_item_with_a_negative_id_does_not_make_the_catalogue_unreadable(monke
     bad = {**GOOD_API["equipments"]["items"][0], "ankama_id": -5}
     _fake_api(monkeypatch, {**GOOD_API, "equipments": {"items": [bad, *GOOD_API["equipments"]["items"]]}})
 
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
 
     assert set(load_game_items(Path("data/game/items.pt.json"))) == {1, 2, 3}
     assert set(load_game_recipes(Path("data/game/recipes/smith.json"))) == {1}
@@ -521,7 +551,7 @@ def test_details_of_the_wrong_shape_count_as_not_given(monkeypatch: pytest.Monke
     odd = {**sword, "ankama_id": 4, "name": "Estranha", "type": wrong, "parent_set": wrong, "image_urls": wrong}
     _fake_api(monkeypatch, {**GOOD_API, "equipments": {"items": [odd, sword]}})
 
-    game_api.download_from_api()
+    game_api.download_from_api("pt")
 
     # Without a type its profession is unknown, so its recipe is left out
     assert load_game_items(Path("data/game/items.pt.json"))[4] == {

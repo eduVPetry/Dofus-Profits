@@ -2,8 +2,9 @@
 
 The recipes and the catalogue (``app/services/game_api.py``) are downloaded again when the last
 download is older than ``thresholds.api_update_hours``, or when the catalogue by item id was never
-downloaded. Each download brings every language's names, so changing the game's language downloads nothing: it
-reads the catalogue already there (``change_game_language``), and prices are kept, being by item id.
+downloaded in the game's language. Each download is in that language alone. Changing it reads the new
+language's catalogue when it is already there (``change_game_language``), and downloads it first when
+it is not (``download_game_language``); prices are kept, being by item id.
 When the API cannot be reached, the local files are kept and used, and the time of the last download
 is left as it was, so the next start tries again. The window words the outcome itself.
 
@@ -21,29 +22,30 @@ from datetime import datetime, timedelta
 from ..models import clock
 from ..models.config import API_COOLDOWN_HOURS, API_RETRY_MINUTES, Config, save_state
 from ..models.i18n import _, ngettext
-from ..models.languages import LANGUAGES
 from ..models.path_utils import get_game_items_path
 from ..models.pricing import is_fresh
 from ..services.game_api import ApiError
 
+type Download = Callable[[str], None]  # downloads and saves, in a game language (app/services/game_api.py)
 
-def catalogue_downloaded(language: str | None = None) -> bool:
-    """True once the catalogue by item id was downloaded in ``language``, or in every game language
-    when none is given: the program cannot work without it."""
-    languages = LANGUAGES if language is None else [language]
-    return all(get_game_items_path(each).exists() for each in languages)
+
+def catalogue_downloaded(language: str) -> bool:
+    """True when the catalogue by item id in ``language`` is on disk: the program cannot work without
+    the one in the game's language."""
+    return get_game_items_path(language).exists()
 
 
 def recipes_outdated(config: Config) -> bool:
-    """True when the recipes or the catalogue by item id were never downloaded (in some language),
-    or longer ago than the threshold."""
-    if not catalogue_downloaded():
+    """True when the recipes or the catalogue by item id were never downloaded (in the
+    game's language), or longer ago than the threshold."""
+    if not catalogue_downloaded(config.game_language):
         return True
     return not is_fresh(config.last_api_update, config.thresholds.api_update_hours, clock.now())
 
 
-def update_recipes(config: Config, download: Callable[[], None]) -> ApiError | None:
-    """Download the recipes and record when, in state.yaml. Returns the API's error when it could
+def update_recipes(config: Config, download: Download, language: str | None = None) -> ApiError | None:
+    """Download the recipes, with the names in ``language`` (the game's unless given), and record
+    when, in state.yaml. Returns the API's error when it could
     not be reached: the local files are kept and ``last_api_update`` is unchanged. The attempt is
     recorded either way (``last_api_attempt``), for the wait before the next request.
 
@@ -51,7 +53,7 @@ def update_recipes(config: Config, download: Callable[[], None]) -> ApiError | N
     """
     config.last_api_attempt = clock.now()
     try:
-        download()
+        download(language or config.game_language)
     except ApiError as error:
         save_state(config)
         return error
@@ -71,8 +73,8 @@ def _wait_after(last: datetime | None, wait: timedelta) -> timedelta:
 
 def recipes_update_wait(config: Config) -> timedelta:
     """How long until the player may ask for a download; zero when they may now. Never while the
-    catalogue is missing in some language: the program cannot work without it."""
-    if not catalogue_downloaded():
+    catalogue in the game's language is missing: the program cannot work without it."""
+    if not catalogue_downloaded(config.game_language):
         return timedelta(0)
     return max(
         _wait_after(config.last_api_update, timedelta(hours=API_COOLDOWN_HOURS)),
@@ -90,7 +92,7 @@ class RecipesUpdateTooSoon(Exception):
         )
 
 
-def update_recipes_on_request(config: Config, download: Callable[[], None]) -> ApiError | None:
+def update_recipes_on_request(config: Config, download: Download) -> ApiError | None:
     """The download the player asked for: ``update_recipes``, unless the wait since the last one is
     not over (``recipes_update_wait``), which raises ``RecipesUpdateTooSoon`` and downloads nothing."""
     wait = recipes_update_wait(config)
@@ -109,10 +111,9 @@ def duration_label(wait: timedelta) -> str:
 
 
 def change_game_language(config: Config, language: str) -> bool:
-    """Switch the game's language, saved for the next runs (state.yaml). Nothing is downloaded: the
-    names in every language came with the last download. False, and nothing changed, when that
-    language's names were never downloaded (no download yet, for want of the internet): the next
-    start with the internet downloads them.
+    """Switch the game's language, saved for the next runs (state.yaml). Nothing is downloaded:
+    False, and nothing changed, when that language's catalogue is not on disk
+    (``download_game_language`` brings it).
 
     A file that cannot be written raises ``DataFileError``, and nothing is changed.
     """
@@ -125,3 +126,29 @@ def change_game_language(config: Config, language: str) -> bool:
         config.game_language = previous  # not saved: nothing changed
         raise
     return True
+
+
+def download_game_language(
+    config: Config, language: str, download: Download, download_catalogue: Download
+) -> ApiError | None:
+    """Download the catalogue in ``language``, then switch the game's language to it. Returns the
+    API's error when it could not be reached, and the language stays.
+
+    Only the catalogue is asked for (``download_catalogue``): the recipes are the same in every
+    language, and the time of their last download stays. Before the first download there are no
+    recipes either, so everything is (``download``). No wait applies: a catalogue already on disk is
+    never asked for again, so changing back and forth costs the API nothing.
+
+    A file that cannot be written raises ``DataFileError``, and the language stays.
+    """
+    if catalogue_downloaded(config.game_language):
+        try:
+            download_catalogue(language)
+        except ApiError as error:
+            return error
+    else:
+        failed = update_recipes(config, download, language)
+        if failed is not None:
+            return failed
+    change_game_language(config, language)
+    return None

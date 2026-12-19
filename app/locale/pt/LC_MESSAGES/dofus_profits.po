@@ -301,6 +301,11 @@ msgstr "Data desconhecida"
 msgid "Dofus Profits is already open."
 msgstr "O Dofus Profits já está aberto."
 
+#: app/views/window.py
+#, python-brace-format
+msgid "Downloading the item names in {0}…"
+msgstr "Baixando os nomes dos itens em {0}…"
+
 #: app/views/market_tab.py
 msgid "Edit prices…"
 msgstr "Editar preços…"
@@ -956,6 +961,16 @@ msgstr "Os dados não foram carregados"
 msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
 msgstr "Os ingredientes dos ingredientes são atualizados, e fabricados quando sai mais barato."
 
+#: app/views/window.py
+#, python-brace-format
+msgid "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
+msgstr "Os nomes dos itens em {0} não puderam ser baixados: um erro inesperado. O idioma continua {1}."
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The item names in {0} could not be downloaded: {1}. The language stays {2}."
+msgstr "Os nomes dos itens em {0} não puderam ser baixados: {1}. O idioma continua {2}."
+
 #: app/views/market_tab.py
 msgid "The item's price and its ingredients' prices (or double-click the item)"
 msgstr "Preço do item e preços dos ingredientes (ou clique duas vezes no item)"
@@ -987,15 +1002,6 @@ msgstr "Não foi possível copiar o nome para a área de transferência: {0}"
 #, python-brace-format
 msgid "The name {0} cannot be used: Windows reserves it."
 msgstr "O nome {0} não pode ser usado: o Windows o reserva."
-
-#: app/views/window.py
-#, python-brace-format
-msgid ""
-"The names in {0} have not been downloaded yet: they come with the next recipe update, when starting with internet. "
-"The language stays {1}."
-msgstr ""
-"Os nomes em {0} ainda não foram baixados: eles vêm com a próxima atualização das receitas, ao iniciar com internet. O"
-" idioma continua {1}."
 
 #: app/controllers/servers.py app/views/window.py
 msgid "The only server on the list cannot be removed."
@@ -1118,8 +1124,8 @@ msgid "The update was interrupted"
 msgstr "A atualização foi interrompida"
 
 #: app/views/window.py
-msgid "The window closes when the recipe update ends."
-msgstr "A janela fecha quando a atualização das receitas terminar."
+msgid "The window closes when the download ends."
+msgstr "A janela fecha quando o download terminar."
 
 #: app/views/window.py
 msgid "The window was not opened"

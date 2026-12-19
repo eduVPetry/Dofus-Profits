@@ -71,7 +71,7 @@ The entry starts the window with the Python that ran the script, from the reposi
 The server (with **+** and **−** to add a server or remove the one chosen) is at the top; below are three tabs, one for each kind of item: **Equipment**, **Consumables** and **Resources**. Every item is on one of them, by the market that sells it (runes count as resources, soul stones as consumables). Each tab chooses its own profession, sort and level range, and its **Profession** list offers only the professions that have items of that kind, in alphabetical order, with **All professions** last when there are several. All of them show item and resource names in brackets, `[Caracape]`.
 
 - **Server:** **+** asks for a new server's name: letters and digits, with a space or hyphen between words. **−** takes the chosen server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time.
-- **Game language** (in **View > Preferences**): the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). Nothing is downloaded: every language's names come with each recipe update. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*).
+- **Game language** (in **View > Preferences**): the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). The item names in that language are downloaded when you choose it, which takes a few seconds and needs the internet; without it, the language stays as it was. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*).
 - **Program language** (in **View > Preferences**): the language of the program's own texts, apart from the game's. It is English until you choose another; every text of the window changes when you click **Save**, and the choice is saved for next time.
 
 The window remembers its size and place, and each tab's profession, sort and level range, for next time. (On Wayland, the desktop chooses where the window opens.)
@@ -241,7 +241,7 @@ Without a topic, nothing is sent. Notifications pass through the ntfy server. A 
 
 Run from the source code, the program keeps your data in the repository's `data/` folder, whatever folder it is started from:
 - `data/prices/<server>/`: prices, by the game's item id;
-- `data/game/`: the item catalogue (each item's name, market, level and type) in every game language, and the recipes, by item id;
+- `data/game/`: the item catalogue (each item's name, market, level and type) in the game's language (and in others you changed to since the last recipe update), and the recipes, by item id;
 - `data/icons/`: the items' pictures, each downloaded the first time you point at the item.
 
 The packaged program (see [`packaging/`](packaging/README.md)) keeps `data/`, `config/local.yaml` and `config/state.yaml` in a folder of your own instead, so replacing the program to update it keeps your prices and settings:

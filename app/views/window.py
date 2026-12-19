@@ -40,9 +40,9 @@ notifications go (``SettingsDialog``), and asks for a recipe update now; a
 request is refused while the last download is recent (``recipes_update_wait``).
 
 At start, the recipes are downloaded again from the game's API when the last download is older than the
-threshold, with every game language's names (``app/controllers/recipes.py``); choosing another
-game language in Preferences downloads nothing: it reads that language's names. The window is locked and empty meanwhile; then the files
-are read. A data-file error is shown in the log with the file, the problem and what to do about
+threshold, with the names in the game's language (``app/controllers/recipes.py``); choosing another
+game language in Preferences downloads its names, unless they are already on disk. The window is
+locked and empty during either download; then the files are read. A data-file error is shown in the log with the file, the problem and what to do about
 it, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
 
 Items are known by their id (two may have the same name); the tables show each by its name in
@@ -79,7 +79,9 @@ from PySide6.QtWidgets import (
 
 from ..controllers.recipes import (
     RecipesUpdateTooSoon,
+    catalogue_downloaded,
     change_game_language,
+    download_game_language,
     duration_label,
     recipes_outdated,
     recipes_update_wait,
@@ -126,7 +128,7 @@ from ..models.servers import ServerRefused, server_label
 from ..services import automation
 from ..services.desktop_entry import APP_ID
 from ..services.display_server import gnome_wayland_session
-from ..services.game_api import ApiError, download_from_api
+from ..services.game_api import ApiError, download_catalogue, download_from_api
 from ..services.notifier import wait_for_pending_notifications
 from . import icons, theme
 from .error_reports import ErrorReports, tell_startup_error
@@ -217,7 +219,8 @@ class RankingWindow(QMainWindow):
         start: Starter = in_background,
         backend: Callable[[], automation.Backend] = desktop_backend,
         readers: Callable[[str, ReadingOptions], Mapping[str, Reader]] = game_readers,  # by game language
-        download: Callable[[], None] = download_from_api,
+        download: Callable[[str], None] = download_from_api,  # in a game language
+        download_names: Callable[[str], None] = download_catalogue,  # the same, without the recipes
     ) -> None:
         super().__init__()
         self._config = config
@@ -235,10 +238,10 @@ class RankingWindow(QMainWindow):
         self._start = start
         self._backend = backend
         self._readers = readers
-        self._download = download
+        self._download, self._download_names = download, download_names
         self._bridge = Bridge()
         self.running: PriceUpdate | None = None  # the update running, if any
-        self.updating_recipes = False  # the recipes being downloaded, at start or on request
+        self.updating_recipes = False  # the recipes, or a game language's names, being downloaded
         self._recipes_requested = False  # the download running is the player's request
         self._close_when_done = False
         self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
@@ -550,45 +553,91 @@ class RankingWindow(QMainWindow):
 
     def _start_recipes_download(self, *, requested: bool) -> None:
         """Download the recipes in the background, the window locked and empty meanwhile."""
-        text = _("Updating the recipes from the API…")
-        self.updating_recipes = True
         self._recipes_requested = requested
+        self._start_download(_("Updating the recipes from the API…"), self._download_recipes)
+
+    def _start_download(self, text: str, work: Callable[[], None]) -> None:
+        """Run ``work``, a download ``text`` describes, in the background, the window locked and
+        empty until ``_end_download``."""
+        self.updating_recipes = True
         for page in self.pages.values():
-            page.data = None  # empty until the new recipes are read
+            page.data = None  # empty until the new files are read
         self.show_prices()
         self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
         self.panel.show_busy(text)
         self.log.appendPlainText(text)
         self.statusBar().showMessage(text)
-        self._start(self._download_recipes)
+        self._start(work)
+
+    def _end_download(self, text: str) -> None:
+        """A download ended, as ``text`` says: unlock the window and read the files again."""
+        self.updating_recipes = False
+        self._lock(False)
+        self.log.appendPlainText(text)
+        self.load_data()
+        if not self._load_error:  # else the status bar keeps why the files could not be read
+            self.statusBar().showMessage(text.splitlines()[0])
+        if self._close_when_done:
+            self.close()
 
     def choose_game_language(self, language: str) -> None:
         """Preferences' Game language: another language is saved for the
-        next runs (state.yaml) and its names shown. Nothing is downloaded: every language's names
-        came with the last download. Prices are kept, by item id."""
+        next runs (state.yaml) and its names shown, downloaded first unless they are on disk. Prices
+        are kept, by item id."""
         if language == self._config.game_language:
             return
-        chosen = LANGUAGES[language]
-        changed = False
+        if not catalogue_downloaded(language):
+            self._start_download(
+                _("Downloading the item names in {0}…").format(LANGUAGES[language]),
+                lambda: self._download_language(language),
+            )
+            return
         try:
-            changed = change_game_language(self._config, language)
+            change_game_language(self._config, language)
         except DataFileError as error:
             text = data_file_error_text(error, _("The language change was interrupted"))
+            self.log.appendPlainText(text)
         else:
-            if changed:
-                text = _("Game language: {0}. The item names are in that language; the prices were kept.").format(
-                    chosen
-                )
-            else:
-                text = _(
-                    "The names in {0} have not been downloaded yet: they come with the next recipe update, when "
-                    "starting with internet. The language stays {1}."
-                ).format(chosen, LANGUAGES[self._config.game_language])
-        self.log.appendPlainText(text)
-        if changed:
+            text = self._language_changed_text(language)
+            self.log.appendPlainText(text)
             self.load_data()
         if not self._load_error:  # else the status bar keeps why the files could not be read
             self.statusBar().showMessage(text.splitlines()[0])
+
+    def _language_changed_text(self, language: str) -> str:
+        """What is said once the game's language is ``language``."""
+        return _("Game language: {0}. The item names are in that language; the prices were kept.").format(
+            LANGUAGES[language]
+        )
+
+    def _download_language(self, language: str) -> None:
+        """The names' download, in the background; its outcome goes back to the window's thread."""
+        outcome: Exception | None
+        try:
+            outcome = download_game_language(self._config, language, self._download, self._download_names)
+        except DataFileError as error:
+            outcome = error
+        except Exception as error:
+            logger.exception("the download of the item names failed")
+            outcome = error
+        self._bridge.post(self._language_downloaded, language, outcome)
+
+    def _language_downloaded(self, language: str, outcome: Exception | None) -> None:
+        """Say how the names' download went, and show the items in the game's language."""
+        chosen, kept = LANGUAGES[language], LANGUAGES[self._config.game_language]
+        if outcome is None:
+            text = self._language_changed_text(language)
+        elif isinstance(outcome, ApiError):
+            text = _("The item names in {0} could not be downloaded: {1}. The language stays {2}.").format(
+                chosen, outcome, kept
+            )
+        elif isinstance(outcome, DataFileError):
+            text = data_file_error_text(outcome, _("The language change was interrupted"))
+        else:
+            text = _(
+                "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
+            ).format(chosen, kept)
+        self._end_download(text)
 
     def choose_interface_language(self, language: str) -> None:
         """Preferences' Program language: every text of the window in the
@@ -781,15 +830,8 @@ class RankingWindow(QMainWindow):
             text = data_file_error_text(outcome, _("The recipe update was interrupted"))
         else:
             text = _("The recipes could not be updated: an unexpected error. The local data was kept and will be used.")
-        self.updating_recipes = False
         self._recipes_requested = False
-        self._lock(False)
-        self.log.appendPlainText(text)
-        self.load_data()
-        if not self._load_error:  # else the status bar keeps why the files could not be read
-            self.statusBar().showMessage(text.splitlines()[0])
-        if self._close_when_done:
-            self.close()
+        self._end_download(text)
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
         """Settings: the freshness thresholds, where notifications go,
@@ -1254,7 +1296,7 @@ class RankingWindow(QMainWindow):
         recipe download, it closes when the download ends, so its files are not left half replaced."""
         if self.updating_recipes:
             self._close_when_done = True
-            self.statusBar().showMessage(_("The window closes when the recipe update ends."))
+            self.statusBar().showMessage(_("The window closes when the download ends."))
             event.ignore()
             return
         if self.running is None:
