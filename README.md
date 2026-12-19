@@ -10,9 +10,27 @@ Prices are typed by hand or, if you turn it on, read from the game's market by a
 
 The program speaks English, Portuguese, French, Spanish and German (**Program language**, in **View > Preferences**; the translations are new, and corrections are welcome). The game may be played in any of the five languages (**Game language**). This README quotes the program's labels and messages as they appear in English.
 
-> A tool for personal use. Automating the game may break *Dofus*'s terms of use; use it at your own risk.
+> [!WARNING]
+> **Automation may go against Ankama's terms of service**, and could lead to action against your account. It is **off by default**: the program sends clicks and keys to the game only if you turn on **Read prices from the game automatically**. If you do, **you use it at your own risk**.
+>
+> **You don't need it to use the program.** With automation off, you type the prices yourself, and no click or key is sent to the game.
+>
+> Dofus Profits is a fan project, not affiliated with or endorsed by Ankama.
 
 ---
+
+## ⬇️ Download
+
+For players: no Python or Tesseract needed. From the latest release on the [Releases page](https://github.com/eduVPetry/Dofus-Profits/releases), download the file for your system, extract the whole folder and open the program in it:
+
+- **Windows:** `DofusProfits-windows.zip`, then `DofusProfits.exe`.
+- **Linux:** `DofusProfits-linux.tar.gz`, then `DofusProfits`. It needs glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37; not Ubuntu 22.04), and `xclip` to copy names to the clipboard.
+
+The `-sources.tar` files are the source code of libraries the program uses; you don't need them to use it.
+
+**To update,** replace the whole folder with the new version's. Your prices and settings are kept [in another folder](#where-the-data-is-kept).
+
+To run the program from its source code instead, follow the next two sections.
 
 ## ⚙️ Requirements
 
@@ -194,7 +212,7 @@ After opening the item, the program **reads the title of the item's window** and
 
 The size of each lot is read from its own row, so missing lots (for example, no ×1000) do not get in the way. Since a game update, a lot with no sellers shows a "no offer" notice instead of a price and has no buy button. That row is not read, because its text could be mistaken for a price.
 
-Tested with the game on Fedora and on Windows at 2560 × 1440; other resolutions and scalings have not been tested yet.
+Tested with the game on Fedora and on Windows, at 2560 × 1440 and 1920 × 1080; other resolutions have not been tested yet.
 
 **Diagnostics.** Set `DOFUS_PROFITS_OCR_DEBUG` to a folder (`export DOFUS_PROFITS_OCR_DEBUG=~/ocr-debug`, or `$env:DOFUS_PROFITS_OCR_DEBUG="C:\ocr-debug"` in PowerShell). For each item read, the program saves the screen capture and the text OCR found. The capture shows the whole screen: do not share it if anything private is on it.
 
