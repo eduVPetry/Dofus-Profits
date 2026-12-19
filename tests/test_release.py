@@ -33,7 +33,7 @@ class _GitHub:
 
     def run(self, command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         if command[:2] == ["gh", "api"]:
-            if "/commits/tags/v1" not in command[2]:
+            if "/commits/refs/tags/v1" not in command[2]:
                 return subprocess.CompletedProcess(command, 1, "", "No commit found\n")
             return subprocess.CompletedProcess(command, 0, f"{_TAGGED}\n", "")
         if command[:3] == ["gh", "release", "view"]:
@@ -69,7 +69,7 @@ def test_the_package_goes_in_a_draft_after_its_sources(
     assert len(created) == made
     assert all("--draft" in change and "--verify-tag" in change for change in created)
     uploaded = [Path(change[2]).name for change in github.changes if change[0] == "upload"]
-    assert uploaded == ["DofusProfits-linux-sources.tar", "DofusProfits-linux.tar.gz"]
+    assert uploaded == ["DofusProfits-linux-sources.tar", "DofusProfits-linux.tar.xz"]
 
 
 @pytest.mark.parametrize("missing", ["DofusProfits-linux-sources.tar", "DofusProfits/SOURCES.txt"])

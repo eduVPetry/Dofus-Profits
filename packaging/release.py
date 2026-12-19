@@ -48,7 +48,7 @@ def check_commit(tag: str, package: Path) -> None:
     built = re.search(r"^ +([0-9a-f]{40})$", notice, re.MULTILINE)
     if built is None:
         raise CannotRelease(f"{package / 'SOURCES.txt'} names no commit: build it again, from the tag {tag}")
-    command = ["gh", "api", f"repos/{{owner}}/{{repo}}/commits/tags/{tag}", "--jq", ".sha"]
+    command = ["gh", "api", f"repos/{{owner}}/{{repo}}/commits/refs/tags/{tag}", "--jq", ".sha"]
     found = subprocess.run(command, capture_output=True, text=True)
     if found.returncode != 0:
         raise CannotRelease(f"GitHub does not give the commit of the tag {tag}: {found.stderr.strip()}")
@@ -66,8 +66,8 @@ def archive_package(package: Path, sources: Path) -> Path:
             for file in sorted(package.rglob("*")):
                 archive.write(file, file.relative_to(package.parent))
     else:  # a tar keeps the symbolic links, and which files can be run
-        target = package.parent / f"{stem}.tar.gz"
-        with tarfile.open(target, "w:gz") as tar:
+        target = package.parent / f"{stem}.tar.xz"
+        with tarfile.open(target, "w:xz") as tar:
             tar.add(package, arcname=package.name)
     return target
 
