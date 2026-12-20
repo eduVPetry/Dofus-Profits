@@ -94,6 +94,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `image.py` | The image operations of `market_screen.py`, instead of OpenCV (why: in the module) |
 | `keyboard_layout.py` | Where a letter is on the active keyboard layout (AZERTY, Dvorak…), for the virtual keyboard |
 | `display_server.py` | Whether the session is Wayland |
+| `package_environment.py` | Keeps the Linux package's libraries from the programs it starts (Spectacle, xclip) |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
 | `game_api.py` | Downloading the recipes and the game's catalogue from the API. A recipe with an ingredient missing from the catalogue, or without a positive whole quantity, is left out whole: the item is then incomplete, never too cheap |
 | `item_icons.py` | The items' pictures: one downloaded from the API and kept in `data/icons/` |

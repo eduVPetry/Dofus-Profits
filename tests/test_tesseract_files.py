@@ -93,3 +93,14 @@ def test_a_model_is_downloaded_once_and_again_if_it_is_damaged(
     assert model.read_bytes() == b"model"
     (repository / "por.traineddata").unlink()
     files.download_models(["por"], tmp_path / "tessdata")  # nothing to download
+
+
+def test_on_linux_tesseract_is_told_where_its_libraries_are(
+    files: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+    commands: list[list[str]] = []
+    monkeypatch.setattr(files.subprocess, "run", lambda command, check: commands.append(command))
+    files.find_own_libraries(tmp_path)
+    exe = tmp_path / "_internal" / "tesseract" / "tesseract"
+    assert commands == [["patchelf", "--force-rpath", "--set-rpath", "$ORIGIN/..", str(exe)]]
