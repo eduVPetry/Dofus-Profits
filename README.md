@@ -30,6 +30,8 @@ The first start downloads the recipes, so it needs the internet. On Windows, a w
 
 The `-sources.tar` files are the source code of libraries the program uses; you don't need them to use it. Nor do you need `provenance.sigstore.json`, the signed proof of which commit the files were built from; to check a download with it, see [Provenance](packaging/README.md#provenance).
 
+When a newer version is published, **Download version …** appears in the menu bar and opens its page. For that, the program asks GitHub for the latest version's number each time it starts; it sends nothing about you, and downloads or installs nothing by itself. Version 1.0.1 and earlier do not have this.
+
 **To update,** replace the whole folder with the new version's. Your prices and settings are kept [in another folder](#where-the-data-is-kept).
 
 To run the program from its source code instead, follow the next two sections.
@@ -376,6 +378,7 @@ Dofus-Profits/
 │   │   ├── game_api.py      # Recipes and catalogue from the API
 │   │   ├── item_icons.py    # The items' pictures from the API, kept on disk
 │   │   ├── https.py         # Sessions that refuse unencrypted connections
+│   │   ├── new_version.py   # Whether a newer version was published on GitHub
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
 │   │   ├── recipes.py       # The recipe update at start, or asked for

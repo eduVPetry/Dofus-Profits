@@ -303,6 +303,11 @@ msgstr "O Dofus Profits já está aberto."
 
 #: app/views/window.py
 #, python-brace-format
+msgid "Download version {version}"
+msgstr "Baixar a versão {version}"
+
+#: app/views/window.py
+#, python-brace-format
 msgid "Downloading the item names in {0}…"
 msgstr "Baixando os nomes dos itens em {0}…"
 
@@ -951,6 +956,11 @@ msgstr "A entrada no menu de aplicativos é só para Linux."
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
 msgstr "A entrada no menu de aplicativos não foi alterada: {error}"
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The browser did not open. The new version is at {url}"
+msgstr "O navegador não abriu. A nova versão está em {url}"
 
 #: app/views/window.py
 #, python-brace-format

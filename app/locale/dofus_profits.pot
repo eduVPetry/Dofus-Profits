@@ -291,6 +291,11 @@ msgstr ""
 
 #: app/views/window.py
 #, python-brace-format
+msgid "Download version {version}"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
 msgid "Downloading the item names in {0}…"
 msgstr ""
 
@@ -912,6 +917,11 @@ msgstr ""
 #: app/views/window.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
+msgstr ""
+
+#: app/views/window.py
+#, python-brace-format
+msgid "The browser did not open. The new version is at {url}"
 msgstr ""
 
 #: app/views/window.py

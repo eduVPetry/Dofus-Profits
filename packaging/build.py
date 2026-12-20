@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
-from built_commit import built_commit  # noqa: E402
+from built_commit import built_commit, built_tag  # noqa: E402
 from bundle_licences import MissingLicence, bundled_sources, put_licences  # noqa: E402
 from bundle_sources import MissingSource, put_sources  # noqa: E402
 from qt_licences import put_qt_licences  # noqa: E402
@@ -72,14 +72,19 @@ def main() -> None:
         help="keep the result even if a licence is missing, without the sources or Qt's notices (only to test: not to be given out)",
     )
     parser.add_argument("--commit", help="the commit built from (default: the one checked out, if nothing was changed)")
+    parser.add_argument("--tag", help="the release's tag (default: the one on the commit checked out, if any)")
     args = parser.parse_args()
     commit = built_commit() if args.commit is None else args.commit
+    tag = built_tag() if args.tag is None else args.tag
     out = args.out.resolve()
 
     languages = sorted(OCR_LANGUAGES.values())
     exe = find_tesseract(args.tesseract)
     # In the project's folder: their licence is Tesseract's, which bundle_licences.py puts with tesseract
     tessdata = download_models(languages, HERE / "out" / "tessdata")
+    # The program's version, to look for a newer one (app/services/new_version.py); empty without a tag
+    version = HERE / "out" / "version.txt"
+    version.write_text(f"{tag}\n", encoding="utf-8")
     command = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--windowed",
@@ -92,6 +97,7 @@ def main() -> None:
         "--workpath", str(out / "build"),
         "--specpath", str(out / "build"),
         "--runtime-hook", str(HERE / "use_bundled_tesseract.py"),
+        "--add-data", f"{version}{os.pathsep}app",
         *pyinstaller_arguments(exe, tessdata, languages),
     ]  # fmt: skip
     for pattern in DATA_FILES:

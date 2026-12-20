@@ -8,7 +8,7 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Project
 
-- Installers, besides the folder players extract now. Building the program oneself is covered in [`packaging/README.md`](../packaging/README.md).
+- A Windows installer, if players have trouble with the folder they extract now. Building the program oneself is covered in [`packaging/README.md`](../packaging/README.md).
 
 ## Translations
 

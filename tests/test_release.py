@@ -47,11 +47,13 @@ class _GitHub:
         return subprocess.CompletedProcess(command, 0, "", "")
 
 
-def _package(folder: Path, system: str = "linux", commit: str = _TAGGED) -> Path:
+def _package(folder: Path, system: str = "linux", commit: str = _TAGGED, version: str = "v1") -> Path:
     """A package as the build leaves it, with its sources file; its notice is the build's own."""
     notice = importlib.import_module("bundle_sources").sources_notice
     package = folder / "DofusProfits"
     package.mkdir()
+    (package / "_internal" / "app").mkdir(parents=True)
+    (package / "_internal" / "app" / "version.txt").write_text(f"{version}\n", encoding="utf-8")
     sources = folder / f"DofusProfits-{system}-sources.tar"
     sources.write_bytes(b"sources")
     (package / "SOURCES.txt").write_text(notice(sources.name, ["Qt 6"], commit), encoding="utf-8")
@@ -127,6 +129,18 @@ def test_a_package_not_built_from_the_tag_is_refused(
     with pytest.raises(release.CannotRelease):
         release.make_archive(_package(tmp_path, commit=commit), tag)
     assert not (tmp_path / "DofusProfits-linux.tar.xz").exists()
+
+
+@pytest.mark.parametrize("version", ["", "v2", None])
+def test_a_package_of_another_version_is_refused(
+    release: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str | None
+) -> None:
+    monkeypatch.setattr(subprocess, "run", _GitHub("draft").run)
+    package = _package(tmp_path, version=version or "")
+    if version is None:
+        (package / release.VERSION_FILE).unlink()
+    with pytest.raises(release.CannotRelease, match="version"):
+        release.make_archive(package, "v1")
 
 
 @pytest.mark.parametrize("state", ["published", "unreachable"])

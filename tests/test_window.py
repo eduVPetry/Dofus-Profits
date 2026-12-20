@@ -31,7 +31,7 @@ from fakes import (
 )
 from pyperclip import PyperclipException
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QTimer, QUrl
-from PySide6.QtGui import QFocusEvent, QHelpEvent, QKeySequence, QPalette, QStandardItemModel
+from PySide6.QtGui import QDesktopServices, QFocusEvent, QHelpEvent, QKeySequence, QPalette, QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -81,6 +81,7 @@ from app.models.ranking import SORTS, sort_named
 from app.services import clipboard, desktop_entry
 from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
+from app.services.new_version import DOWNLOAD_PAGE
 from app.views import icons, theme
 from app.views import settings_dialog as settings_dialog_module
 from app.views import window as window_module
@@ -2367,6 +2368,62 @@ def test_help_tips_shows_the_tips_with_the_sorts_named_as_in_sort_by(
     assert {"Manufacturing cost/XP", "Profit/XP", "min(Price, Manufacturing cost)"} <= set(sorts)
     assert "Manufacturing cost/XP" in shown[0][2] and "Profit/XP" in shown[0][2]
     assert "min(Price, Manufacturing cost)" in shown[0][3]
+
+
+# ---- a newer version of the program
+def _look_for_version(app: App, monkeypatch: pytest.MonkeyPatch, current: str | None, newer: str | None) -> Any:
+    """The window once it has looked, and the versions it asked about."""
+    asked: list[str] = []
+
+    def newer_version(version: str) -> str | None:
+        asked.append(version)
+        return newer
+
+    monkeypatch.setattr(window_module, "package_version", lambda: current)
+    monkeypatch.setattr(window_module, "newer_version", newer_version)
+    window = RankingWindow(app.config, start=lambda work: work())
+    assert not window.new_version_action.isVisible()
+    window.look_for_new_version()
+    return window, asked
+
+
+def test_a_newer_version_is_shown_in_the_menu_bar_and_opens_its_page(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, asked = _look_for_version(app, monkeypatch, "1.0.1", "1.1.0")
+    action = window.new_version_action
+    assert asked == ["1.0.1"]
+    assert action.isVisible() and action in window.menuBar().actions()
+    assert action.text() == "Download version 1.1.0"
+
+    opened: list[str] = []
+    opens = True
+
+    def open_url(url: QUrl) -> bool:
+        opened.append(url.toString())
+        return opens
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
+    action.trigger()
+    assert opened == [DOWNLOAD_PAGE]
+    assert not window.status.shows_error
+
+    opens = False
+    action.trigger()
+    assert window.status.shows_error
+    assert DOWNLOAD_PAGE in window.statusBar().currentMessage()
+
+
+def test_nothing_is_shown_without_a_newer_version(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window, asked = _look_for_version(app, monkeypatch, "1.0.1", None)
+    assert asked == ["1.0.1"] and not window.new_version_action.isVisible()
+
+
+def test_the_source_code_does_not_look_for_a_version(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, asked = _look_for_version(app, monkeypatch, None, "9.0.0")
+    assert asked == [] and not window.new_version_action.isVisible()
 
 
 # ---- the menu bar's View, in the Linux package

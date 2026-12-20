@@ -42,7 +42,7 @@ When the run is green, the draft has five files: the package and the sources fil
 
 A tag that starts with `v` cannot be moved or deleted once pushed (a rule of the repository). If trying the draft finds a fault, fix it on `main`, push a tag with the next version, and delete the old draft.
 
-`release.py` does the last steps of the run. It refuses a package without its sources, or not built from the tag's commit (the build writes the commit in `SOURCES.txt`), and a release without one of its files.
+`release.py` does the last steps of the run. It refuses a package without its sources, or not built from the tag's commit (the build writes the commit in `SOURCES.txt`) or without the tag as its version (the build writes it in `_internal/app/version.txt`, and the program compares it with the latest release to tell the player of a new one), and a release without one of its files.
 
 A pull request that changes `packaging/`, the workflow or the pinned packages builds the packages too, without signing or releasing them. They can be downloaded from its run for 7 days.
 
