@@ -201,7 +201,7 @@ msgstr ""
 msgid "Add server"
 msgstr "Server hinzufügen"
 
-#: scripts/install_desktop_entry.py
+#: app/views/window.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "Added to the application menu: {entry}"
 msgstr "Zum Anwendungsmenü hinzugefügt: {entry}"
@@ -805,7 +805,7 @@ msgstr ""
 "\n"
 "Seine Preise werden nicht gelöscht: Sie bleiben in {1} und kommen zurück, wenn er erneut hinzugefügt wird."
 
-#: scripts/install_desktop_entry.py
+#: app/views/window.py scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr "Aus dem Anwendungsmenü entfernt."
 
@@ -892,6 +892,10 @@ msgstr ""
 "Eingabetaste bearbeitet die Preise des ausgewählten Gegenstands, Strg+1 bis Strg+3 wechseln den Reiter und Strg+L "
 "zeigt das Protokoll."
 
+#: app/views/window.py
+msgid "Show in the application menu"
+msgstr "Im Anwendungsmenü anzeigen"
+
 #: app/views/market_tab.py
 msgid "Show only manufacturable"
 msgstr "Nur herstellbare anzeigen"
@@ -953,7 +957,7 @@ msgstr ""
 msgid "The application menu's entry is for Linux only."
 msgstr "Den Eintrag im Anwendungsmenü gibt es nur unter Linux."
 
-#: scripts/install_desktop_entry.py
+#: app/views/window.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
 msgstr "Der Eintrag im Anwendungsmenü wurde nicht geändert: {error}"

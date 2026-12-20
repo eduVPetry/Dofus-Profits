@@ -9,6 +9,9 @@ repository's folder, with the program's icon (``app/icons/icon.png``). Nothing i
 points into the repository, so moving the repository, or making the environment again elsewhere,
 needs the script run again.
 
+The package has no script: View > Show in the application menu writes the entry, which starts the
+package's own program, or removes it. It points into the package's folder in the same way.
+
 The window names itself after the entry (``APP_ID``, Qt's desktop file name): on Wayland that is how
 the taskbar knows the window is this program, to show its name and icon and to group it with a
 pinned favourite.
@@ -20,6 +23,7 @@ menu shows it in the desktop's language, whatever the program's.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from ..models.i18n import N_, SOURCE_LANGUAGE, in_language
@@ -61,9 +65,21 @@ def _exec_argument(argument: str) -> str:
     return '"' + "".join("\\" + char if char in _ESCAPED_IN_QUOTES else char for char in argument) + '"'
 
 
-def entry_text(python: Path) -> str:
-    """The desktop entry starting the window with ``python``, the description in every language."""
-    command = " ".join(_exec_argument(str(argument)) for argument in (python, WINDOW_SCRIPT))
+def packaged_program() -> Path | None:
+    """The Linux package's own program; None when run from the source code, or on another system."""
+    if sys.platform.startswith("linux") and getattr(sys, "frozen", False):  # set by PyInstaller
+        return Path(sys.executable)
+    else:
+        return None
+
+
+def entry_text(program: Path) -> str:
+    """The desktop entry starting the window with ``program``, the package's own or a Python, the
+    description in every language."""
+    packaged = program == packaged_program()
+    arguments = (program,) if packaged else (program, WINDOW_SCRIPT)
+    folder = program.parent if packaged else REPOSITORY_ROOT
+    command = " ".join(_exec_argument(str(argument)) for argument in arguments)
     lines = [
         "[Desktop Entry]",
         "Type=Application",
@@ -76,7 +92,7 @@ def entry_text(python: Path) -> str:
             lines.append(f"Comment[{language}]={_string(in_language(language, COMMENT))}")
     lines += [
         f"Exec={_string(command)}",
-        f"Path={_string(str(REPOSITORY_ROOT))}",
+        f"Path={_string(str(folder))}",
         f"Icon={_string(str(PROGRAM_ICON))}",
         "Terminal=false",
         "Categories=Game;",  # one main category, or some menus list it twice
@@ -87,12 +103,21 @@ def entry_text(python: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
-def install(python: Path) -> Path:
-    """Write the entry starting the window with ``python``, over an earlier one. Returns its path.
+def installed(program: Path) -> bool:
+    """Whether the menu has the entry starting the window with ``program``: not one left by another
+    copy of the program, or by this one before its folder was moved."""
+    try:
+        return entry_path().read_text(encoding="utf-8") == entry_text(program)
+    except OSError, UnicodeDecodeError:
+        return False
+
+
+def install(program: Path) -> Path:
+    """Write the entry starting the window with ``program``, over an earlier one. Returns its path.
     Raises ``OSError`` when the folder cannot be made or the file written."""
     path = entry_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(entry_text(python), encoding="utf-8")
+    path.write_text(entry_text(program), encoding="utf-8")
     return path
 
 

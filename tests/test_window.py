@@ -78,7 +78,7 @@ from app.models.pricing import Valuation
 from app.models.profession import Profession, Ranking, Row
 from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS, sort_named
-from app.services import clipboard
+from app.services import clipboard, desktop_entry
 from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
 from app.views import icons, theme
@@ -2367,6 +2367,38 @@ def test_help_tips_shows_the_tips_with_the_sorts_named_as_in_sort_by(
     assert {"Manufacturing cost/XP", "Profit/XP", "min(Price, Manufacturing cost)"} <= set(sorts)
     assert "Manufacturing cost/XP" in shown[0][2] and "Profit/XP" in shown[0][2]
     assert "min(Price, Manufacturing cost)" in shown[0][3]
+
+
+# ---- the menu bar's View, in the Linux package
+def test_the_packaged_program_goes_in_the_application_menu_and_out(
+    qt: QApplication, app: App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert not _window(app).menu_entry_action.isVisible()  # from the source code, a script does it
+
+    program = tmp_path / "DofusProfits"
+    monkeypatch.setattr(desktop_entry, "packaged_program", lambda: program)
+    monkeypatch.setattr(desktop_entry, "applications_dir", lambda: tmp_path / "applications")
+    window = _window(app)
+    action = window.menu_entry_action
+    window.view_menu.aboutToShow.emit()
+    assert action.isVisible() and not action.isChecked()
+
+    action.trigger()
+    assert desktop_entry.installed(program)
+    assert window.statusBar().currentMessage().startswith("Added to the application menu")
+    window.view_menu.aboutToShow.emit()
+    assert action.isChecked()
+
+    action.trigger()
+    assert not desktop_entry.entry_path().exists()
+    assert window.statusBar().currentMessage() == "Removed from the application menu."
+
+    (tmp_path / "applications").rmdir()
+    (tmp_path / "applications").write_text("a file where the folder goes", encoding="utf-8")
+    action.trigger()
+    assert window.status.shows_error
+    window.view_menu.aboutToShow.emit()
+    assert not action.isChecked()
 
 
 def test_the_tips_stay_open_while_prices_are_updated(qt: QApplication, app: App) -> None:
