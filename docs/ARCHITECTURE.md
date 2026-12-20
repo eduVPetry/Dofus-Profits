@@ -34,7 +34,7 @@ packaging/          Packages the program with PyInstaller (its own environment):
                     the source code to publish with it; qt_licences.py, which takes from that source code the
                     licences of the code by others inside Qt; built_commit.py, which finds the commit the
                     package is built from; tesseract_files.py, which finds the
-                    Tesseract to bundle, and on Windows copies it into the package; release.py, which puts the
+                    Tesseract to bundle, downloads its language models, and on Windows copies it into the package; release.py, which puts the
                     packages, their source code and their provenance in a draft release, for the workflow
                     .github/workflows/release.yml; licence_texts/, the licences no package brings;
                     linux/, the container that builds it for Linux

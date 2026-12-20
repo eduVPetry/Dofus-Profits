@@ -4,6 +4,8 @@ Thank you for helping. This guide covers setting up, the checks a change must pa
 
 The [README](README.md), the code, comments, commit messages and the documents for contributors are in English, and they quote the interface as it appears in English. Identifiers are English too, including the names in the data and settings (`smith`, `resources`). The interface's texts are written in the code in English and translated into Portuguese, French, Spanish and German; see [Languages](docs/ARCHITECTURE.md#languages).
 
+Everyone taking part, in issues, pull requests and reviews, follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Setting up
 
 You need Python 3.15. On Linux, `evdev` is compiled when it is installed, so you also need the Python headers and a C compiler. On Fedora, that is `sudo dnf install python3-devel gcc`. The README's *Requirements* section lists Tesseract and `xclip`. You only need them to read prices from the game; the tests run without them.
@@ -86,11 +88,15 @@ To apply them, run the *Regenerate* command at the top of `constraints.txt` with
 
 **Never commit** prices, recipes, game captures, `config/local.yaml`, `config/state.yaml`, ntfy topics, e-mail addresses, passwords or other credentials. `.gitignore` covers the usual places; look at `git status` before each commit.
 
+## Packages and releases
+
+The packages players download are built by GitHub Actions from a pushed tag, not by hand. How to build one yourself, and how a release is made, is in [`packaging/README.md`](packaging/README.md).
+
 ## Reporting a bug
 
 For a vulnerability, do not open an issue: follow [`SECURITY.md`](SECURITY.md).
 
-Use the bug report template. Say which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
+Use the bug report template. Say which version (the release, or the commit if you run the source code), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
 
 ## Licence
 

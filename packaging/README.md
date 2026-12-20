@@ -1,6 +1,6 @@
 # Packaging
 
-Builds the program as a folder that runs without Python or Tesseract installed. What is still missing before it is given to players is in [`docs/ROADMAP.md`](../docs/ROADMAP.md). The player's data is kept out of the package's folder, so replacing the folder to update keeps their prices ([where it is](../README.md#where-the-data-is-kept)).
+Builds the program as a folder that runs without Python or Tesseract installed. The first release, v1.0.0, is a draft until its packages are tried on both systems: what is left to do is in [`docs/ROADMAP.md`](../docs/ROADMAP.md#first-release). The player's data is kept out of the package's folder, so replacing the folder to update keeps their prices ([where it is](../README.md#where-the-data-is-kept)).
 
 The folder holds Tesseract with the data of every game language and, next to the program, the licences of everything in it (`bundle_licences.py`), with those of the code by others inside Qt (`qt_licences.py`, from Qt's source code). If something has no licence, the build **stops and names it**: add its text to `licence_texts/`.
 
@@ -38,7 +38,9 @@ git tag -a v1.0.1 -m v1.0.1
 git push origin v1.0.1
 ```
 
-When the run is green, the draft has five files: the package and the sources file of each system, and `provenance.sigstore.json`. Publish it on GitHub. Nothing can be added to a release after it is published (the repository's releases are immutable), and files built by hand must not replace the draft's: the provenance would not match them.
+When the run is green, the draft has five files: the package and the sources file of each system, and `provenance.sigstore.json`. Try both packages, then publish it on GitHub. Nothing can be added to a release after it is published (the repository's releases are immutable), and files built by hand must not replace the draft's: the provenance would not match them.
+
+A tag that starts with `v` cannot be moved or deleted once pushed (a rule of the repository). If trying the draft finds a fault, fix it on `main`, push a tag with the next version, and delete the old draft.
 
 `release.py` does the last steps of the run. It refuses a package without its sources, or not built from the tag's commit (the build writes the commit in `SOURCES.txt`), and a release without one of its files.
 
