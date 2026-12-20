@@ -58,7 +58,6 @@ chosen in Preferences' Program language, and changing it there sets every text a
 from __future__ import annotations
 
 import logging
-import threading
 from collections.abc import Callable, Mapping
 
 from PySide6.QtCore import QByteArray, Qt, QUrl
@@ -81,17 +80,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..controllers.downloads import Downloads, language_changed_text
 from ..controllers.loaded_professions import LoadedProfessions, Loader
 from ..controllers.recipes import (
-    RecipesUpdateTooSoon,
     catalogue_downloaded,
     change_game_language,
-    download_game_language,
     duration_label,
     recipes_outdated,
     recipes_update_wait,
-    update_recipes,
-    update_recipes_on_request,
 )
 from ..controllers.servers import add_server, remove_server, server_prices_dir
 from ..controllers.settings import SettingRefused, change_settings
@@ -106,8 +102,10 @@ from ..controllers.window_update import (
     Bridge,
     PriceUpdate,
     Prompts,
+    Starter,
     View,
     desktop_backend,
+    in_background,
 )
 from ..models.config import (
     Config,
@@ -125,7 +123,7 @@ from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS
 from ..models.servers import ServerRefused, server_label
 from ..services import automation, desktop_entry
-from ..services.game_api import ApiError, download_catalogue, download_from_api
+from ..services.game_api import download_catalogue, download_from_api
 from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import icons, theme
 from .header_band import HeaderBand
@@ -148,13 +146,6 @@ from .update_panel import UpdatePanel
 from .update_questions import UpdateDialogs, levels_question, nothing_at_levels, selection_question
 
 logger = logging.getLogger(__name__)
-
-Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
-
-
-def in_background(work: Callable[[], None]) -> None:
-    """Run ``work`` (a price update, a download) in a background thread, so the window keeps answering."""
-    threading.Thread(target=work, name="background-work", daemon=True).start()
 
 
 class RankingWindow(QMainWindow):
@@ -187,11 +178,17 @@ class RankingWindow(QMainWindow):
         self._start = start
         self._backend = backend
         self._readers = readers
-        self._download, self._download_names = download, download_names
         self._bridge = Bridge()
+        self.downloads = Downloads(
+            config,
+            bridge=self._bridge,
+            start=start,
+            download=download,
+            download_names=download_names,
+            began=self._download_began,
+            ended=self._download_ended,
+        )
         self.running: PriceUpdate | None = None  # the update running, if any
-        self.updating_recipes = False  # the recipes, or a game language's names, being downloaded
-        self._recipes_requested = False  # the download running is the player's request
         self._close_when_done = False
         self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
         self._new_version: str | None = None  # a version newer than this one, once found
@@ -411,7 +408,7 @@ class RankingWindow(QMainWindow):
         than the threshold, then read the files again. The window is locked and empty meanwhile,
         so nothing is ranked or saved with the recipes being replaced."""
         if recipes_outdated(self._config):
-            self._start_recipes_download(requested=False)
+            self.downloads.update_recipes(requested=False)
 
     def request_recipes_update(self) -> None:
         """Settings' "Update the recipes from the API now", as after a game update: refused,
@@ -423,22 +420,20 @@ class RankingWindow(QMainWindow):
                 _("The recipes can be updated from the API again in {wait}.").format(wait=duration_label(wait))
             )
             return
-        self._start_recipes_download(requested=True)
+        self.downloads.update_recipes(requested=True)
 
     def _show_recipes_wait(self) -> None:
         """The recipe update's menu entry: off, saying how long is left, while the last download is recent."""
         idle = self.running is None and not self.updating_recipes
         self.menus.show_recipes_wait(recipes_update_wait(self._config), idle=idle)
 
-    def _start_recipes_download(self, *, requested: bool) -> None:
-        """Download the recipes in the background, the window locked and empty meanwhile."""
-        self._recipes_requested = requested
-        self._start_download(_("Updating the recipes from the API…"), self._download_recipes)
+    @property
+    def updating_recipes(self) -> bool:
+        """True while the recipes, or a game language's names, are downloaded."""
+        return self.downloads.running
 
-    def _start_download(self, text: str, work: Callable[[], None]) -> None:
-        """Run ``work``, a download ``text`` describes, in the background, the window locked and
-        empty until ``_end_download``."""
-        self.updating_recipes = True
+    def _download_began(self, text: str) -> None:
+        """A download, which ``text`` describes: the window is locked and empty until it ends."""
         for page in self.pages.values():
             page.data = None  # empty until the new files are read
         self.show_prices()
@@ -446,11 +441,9 @@ class RankingWindow(QMainWindow):
         self.panel.show_busy(text)
         self.log.appendPlainText(text)
         self.statusBar().showMessage(text)
-        self._start(work)
 
-    def _end_download(self, text: str) -> None:
+    def _download_ended(self, text: str) -> None:
         """A download ended, as ``text`` says: unlock the window and read the files again."""
-        self.updating_recipes = False
         self._lock(False)
         self.log.appendPlainText(text)
         self.load_data()
@@ -466,10 +459,7 @@ class RankingWindow(QMainWindow):
         if language == self._config.game_language:
             return
         if not catalogue_downloaded(language):
-            self._start_download(
-                _("Downloading the item names in {0}…").format(LANGUAGES[language]),
-                lambda: self._download_language(language),
-            )
+            self.downloads.change_language(language)
             return
         try:
             change_game_language(self._config, language)
@@ -477,46 +467,11 @@ class RankingWindow(QMainWindow):
             text = data_file_error_text(error, _("The language change was interrupted"))
             self.log.appendPlainText(text)
         else:
-            text = self._language_changed_text(language)
+            text = language_changed_text(language)
             self.log.appendPlainText(text)
             self.load_data()
         if not self._load_error:  # else the status bar keeps why the files could not be read
             self.statusBar().showMessage(text.splitlines()[0])
-
-    def _language_changed_text(self, language: str) -> str:
-        """What is said once the game's language is ``language``."""
-        return _("Game language: {0}. The item names are in that language; the prices were kept.").format(
-            LANGUAGES[language]
-        )
-
-    def _download_language(self, language: str) -> None:
-        """The names' download, in the background; its outcome goes back to the window's thread."""
-        outcome: Exception | None
-        try:
-            outcome = download_game_language(self._config, language, self._download, self._download_names)
-        except DataFileError as error:
-            outcome = error
-        except Exception as error:
-            logger.exception("the download of the item names failed")
-            outcome = error
-        self._bridge.post(self._language_downloaded, language, outcome)
-
-    def _language_downloaded(self, language: str, outcome: Exception | None) -> None:
-        """Say how the names' download went, and show the items in the game's language."""
-        chosen, kept = LANGUAGES[language], LANGUAGES[self._config.game_language]
-        if outcome is None:
-            text = self._language_changed_text(language)
-        elif isinstance(outcome, ApiError):
-            text = _("The item names in {0} could not be downloaded: {1}. The language stays {2}.").format(
-                chosen, outcome, kept
-            )
-        elif isinstance(outcome, DataFileError):
-            text = data_file_error_text(outcome, _("The language change was interrupted"))
-        else:
-            text = _(
-                "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
-            ).format(chosen, kept)
-        self._end_download(text)
 
     def choose_interface_language(self, language: str) -> None:
         """Preferences' Program language: every text of the window in the
@@ -689,44 +644,6 @@ class RankingWindow(QMainWindow):
     def confirm_server_removal(self, text: str) -> bool:
         """Ask the player to confirm taking a server off the list."""
         return confirm(self, _("Remove server"), text, _("Remove"), safe=False)
-
-    def _download_recipes(self) -> None:
-        """The download, in the background; its outcome goes back to the window's thread."""
-        outcome: Exception | None
-        update = update_recipes_on_request if self._recipes_requested else update_recipes
-        try:
-            outcome = update(self._config, self._download)
-        except DataFileError as error:
-            outcome = error
-        except Exception as error:
-            logger.exception("the recipe update failed")
-            outcome = error
-        self._bridge.post(self._recipes_updated, outcome)
-
-    def _recipes_updated(self, outcome: Exception | None) -> None:
-        """Say how the download went, unlock the window and read the files again."""
-        if outcome is None:
-            text = _("Recipes updated from the API.")
-        elif isinstance(outcome, (ApiError, RecipesUpdateTooSoon)) and self._recipes_requested:
-            text = (
-                _("The recipes could not be updated from the API: {error}. The local data was kept.").format(
-                    error=outcome
-                )
-                if isinstance(outcome, ApiError)
-                else str(outcome)
-            )
-        elif isinstance(outcome, ApiError):
-            text = _(
-                "Warning: the recipes could not be updated from the API: {0}.\n"
-                "The local data was kept and will be used. It will be tried again next time the program "
-                "starts."
-            ).format(outcome)
-        elif isinstance(outcome, DataFileError):
-            text = data_file_error_text(outcome, _("The recipe update was interrupted"))
-        else:
-            text = _("The recipes could not be updated: an unexpected error. The local data was kept and will be used.")
-        self._recipes_requested = False
-        self._end_download(text)
 
     def look_for_new_version(self) -> None:
         """At start: look for a newer version of the program, in the background and without locking

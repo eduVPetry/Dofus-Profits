@@ -40,6 +40,13 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
+Starter = Callable[[Callable[[], None]], None]  # runs an update's or a download's work (in a background thread)
+
+
+def in_background(work: Callable[[], None]) -> None:
+    """Run ``work`` (a price update, a download) in a background thread, so the window keeps answering."""
+    threading.Thread(target=work, name="background-work", daemon=True).start()
+
 
 class UpdateStopped(StoppedByPlayer):
     """The player stopped the update (Stop, or a market not opened)."""

@@ -381,6 +381,7 @@ Dofus-Profits/
 │   │   ├── new_version.py   # Whether a newer version was published on GitHub
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
+│   │   ├── downloads.py     # The downloads the window waits for, and how each went
 │   │   ├── loaded_professions.py # Every profession's data on one server
 │   │   ├── recipes.py       # The recipe update at start, or asked for
 │   │   ├── refresh.py       # The price-reading loop for one market

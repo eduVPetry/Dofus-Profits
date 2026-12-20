@@ -308,7 +308,7 @@ msgstr "Dofus Profits ya está abierto."
 msgid "Download version {version}"
 msgstr "Descargar la versión {version}"
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "Downloading the item names in {0}…"
 msgstr "Descargando los nombres de los objetos en {0}…"
@@ -415,7 +415,7 @@ msgstr "Umbrales de vigencia…"
 msgid "Game language"
 msgstr "Idioma del juego"
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "Game language: {0}. The item names are in that language; the prices were kept."
 msgstr "Idioma del juego: {0}. Los nombres de los objetos están en ese idioma; los precios se conservaron."
@@ -776,7 +776,7 @@ msgstr "Listo"
 msgid "Recent prices are kept."
 msgstr "Los precios recientes se conservan."
 
-#: app/services/game_api.py app/views/window.py
+#: app/controllers/downloads.py app/services/game_api.py
 msgid "Recipes updated from the API."
 msgstr "Recetas actualizadas desde la API."
 
@@ -977,12 +977,12 @@ msgstr "Los datos no se cargaron"
 msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
 msgstr "Los ingredientes de los ingredientes se actualizan, y se fabrican cuando sale más barato."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
 msgstr "No se pudieron descargar los nombres de los objetos en {0}: un error inesperado. El idioma sigue siendo {1}."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The item names in {0} could not be downloaded: {1}. The language stays {2}."
 msgstr "No se pudieron descargar los nombres de los objetos en {0}: {1}. El idioma sigue siendo {2}."
@@ -997,7 +997,7 @@ msgstr ""
 "El precio del objeto y los precios de sus ingredientes, o el precio de los ingredientes seleccionados (o haz doble "
 "clic en la fila)"
 
-#: app/views/window.py
+#: app/controllers/downloads.py app/views/window.py
 msgid "The language change was interrupted"
 msgstr "El cambio de idioma se interrumpió"
 
@@ -1081,7 +1081,7 @@ msgstr "El programa indica qué mercadillo abrir en el juego."
 msgid "The progress of price updates shows here."
 msgstr "El progreso de las actualizaciones de precios aparece aquí."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 msgid "The recipe update was interrupted"
 msgstr "La actualización de las recetas se interrumpió"
 
@@ -1090,12 +1090,12 @@ msgstr "La actualización de las recetas se interrumpió"
 msgid "The recipes can be updated from the API again in {wait}."
 msgstr "Las recetas se podrán actualizar desde la API de nuevo en {wait}."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The recipes could not be updated from the API: {error}. The local data was kept."
 msgstr "No se pudieron actualizar las recetas desde la API: {error}. Se conservaron los datos locales."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 msgid "The recipes could not be updated: an unexpected error. The local data was kept and will be used."
 msgstr "No se pudieron actualizar las recetas: error inesperado. Los datos locales se conservaron y se usarán."
 
@@ -1309,7 +1309,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr "Actualizando las recetas desde la API."
 
-#: app/views/window.py
+#: app/controllers/downloads.py app/views/window.py
 msgid "Updating the recipes from the API…"
 msgstr "Actualizando las recetas desde la API…"
 
@@ -1330,7 +1330,7 @@ msgstr[0] "Esperando a que escribas {n} precio."
 msgstr[1] "Esperando a que escribas {n} precios."
 msgstr[2] "Esperando a que escribas {n} precios."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid ""
 "Warning: the recipes could not be updated from the API: {0}.\n"

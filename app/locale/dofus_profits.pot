@@ -294,7 +294,7 @@ msgstr ""
 msgid "Download version {version}"
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "Downloading the item names in {0}…"
 msgstr ""
@@ -395,7 +395,7 @@ msgstr ""
 msgid "Game language"
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "Game language: {0}. The item names are in that language; the prices were kept."
 msgstr ""
@@ -745,7 +745,7 @@ msgstr ""
 msgid "Recent prices are kept."
 msgstr ""
 
-#: app/services/game_api.py app/views/window.py
+#: app/controllers/downloads.py app/services/game_api.py
 msgid "Recipes updated from the API."
 msgstr ""
 
@@ -937,12 +937,12 @@ msgstr ""
 msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The item names in {0} could not be downloaded: {1}. The language stays {2}."
 msgstr ""
@@ -955,7 +955,7 @@ msgstr ""
 msgid "The item's price and its ingredients' prices, or the price of the selected ingredients (or double-click the row)"
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py app/views/window.py
 msgid "The language change was interrupted"
 msgstr ""
 
@@ -1031,7 +1031,7 @@ msgstr ""
 msgid "The progress of price updates shows here."
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 msgid "The recipe update was interrupted"
 msgstr ""
 
@@ -1040,12 +1040,12 @@ msgstr ""
 msgid "The recipes can be updated from the API again in {wait}."
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The recipes could not be updated from the API: {error}. The local data was kept."
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 msgid "The recipes could not be updated: an unexpected error. The local data was kept and will be used."
 msgstr ""
 
@@ -1253,7 +1253,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py app/views/window.py
 msgid "Updating the recipes from the API…"
 msgstr ""
 
@@ -1273,7 +1273,7 @@ msgid_plural "Waiting for you to type {n} prices."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid ""
 "Warning: the recipes could not be updated from the API: {0}.\n"
