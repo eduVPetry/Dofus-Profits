@@ -1,6 +1,6 @@
 # Dofus Profits: codebase audit
 
-Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026-12-10, and again on 2026-12-20 at commit `13bdf8e`, the one tagged v1.0.0 (CI-01). That day only the open findings and the checks of section E were gone over: the code written since was not audited. The findings left keep their IDs (such as AUT-01), so the numbers have gaps.
+Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026-12-10, and again on 2026-12-20 at commit `13bdf8e`, the one tagged v1.0.0 (CI-01 and DEP-02). That day only the open findings and the checks of section E were gone over: the code written since was not audited. The findings left keep their IDs (such as AUT-01), so the numbers have gaps.
 
 ## A. Executive summary
 
@@ -14,7 +14,7 @@ Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026
 | Test quality | Strong; weakest on real desktops and OCR errors |
 | Production readiness | **Nearly ready to distribute**: v1.0.0 is built from its tag for both systems and waits as a draft; its packages still have to be tried on a computer without Python |
 
-The High finding, **CI-01** (CI was blocked by GitHub billing), is solved: the tests run on Linux and Windows again, and passed on both at `13bdf8e`.
+The High finding, **CI-01** (CI was blocked by GitHub billing), is solved: the tests run on Linux and Windows again, and passed on both at `13bdf8e`. So is **DEP-02** (nothing said when a pinned package was vulnerable): `pip-audit` checks the pins every day (`.github/workflows/audit.yml`).
 
 ## B. Architecture
 
@@ -38,7 +38,6 @@ Confidence is High unless noted.
 | ID | Where | Problem and consequence | Fix | Regression test |
 |---|---|---|---|---|
 | AUT-01 | `desktop.py`, `_x_tells_the_focus()` | The focus check on GNOME under Wayland has never run on GNOME; it refuses to send input if X names a window at the start (Medium) | Try it on GNOME: focus the game, then a native Wayland window, and compare `xprop -root _NET_ACTIVE_WINDOW` | Manual |
-| DEP-02 | `constraints.txt`, `ci.yml` | Dependabot proposes newer versions once a week, but nothing says when a version pinned in `constraints.txt` is vulnerable: Dependabot alerts are on, but GitHub's dependency graph shows those packages without their versions | `pip-audit` in CI | n/a |
 
 **Informational:** an image on the clipboard is lost when automation restores it (`automation.py`, `Session.start()` and `close()`).
 
@@ -49,8 +48,8 @@ Confidence is High unless noted.
 | Subsystem | Findings |
 |---|---|
 | Automation / OCR | AUT-01 |
-| Security | DEP-02 |
-| Dependencies | DEP-02 |
+| Security | None open |
+| Dependencies | None open |
 | Packaging / CI | None open |
 
 ## E. Tests and static analysis
@@ -67,7 +66,7 @@ Run on 2026-12-20 at commit `13bdf8e`, except `mutmut`, from the audit at `00702
 | `deptry` | ✅ Pass | 71 files |
 | `scripts/check_stubs.py` | ✅ Pass | 31 modules; the Windows half runs in CI |
 | `mutmut` (scratch copy) | ✅ Ran | 992 deliberate bugs in the critical code: 943 caught (95%), 49 missed |
-| `pip-audit` | ❌ Not run | Blocked by this session's permission rules |
+| `pip-audit` | ✅ Pass | No known vulnerability in the 101 pinned versions; run after `13bdf8e`, when it was added |
 | Windows tests | ✅ Pass | In CI, at `13bdf8e` |
 | Real game session, GNOME | ❌ Not run | Would send real input, and not available |
 | The Linux package | ❌ Not tried | v1.0.0 built and signed by the release workflow; waits for a try (`ROADMAP.md`) |
@@ -90,7 +89,7 @@ For the audit itself, I also ran `gh` queries, downloaded the public API data, a
 
 | Priority | Findings | Benefit | Size | Depends on | Regression risk |
 |---|---|---|---|---|---|
-| **P1** | AUT-01, DEP-02 | Polish | S–M | – | Low |
+| **P1** | AUT-01 | Polish | S–M | – | Low |
 
 ## H. What's good
 - **Honest prices:** an unknown price is never treated as zero, and tax is integer arithmetic rounded up.
@@ -110,7 +109,7 @@ For the audit itself, I also ran `gh` queries, downloaded the public API data, a
 6. **Cross-platform reliable?** Mostly: the tests pass on Linux and Windows. GNOME and X11 are untried with the game.
 7. **Tests meaningful?** Yes, though they can't show that real desktops or OCR behave.
 8. **Distribution blockers?** Trying the v1.0.0 packages on a computer without Python, on both systems (`ROADMAP.md`).
-9. **Top improvements?** That try, then AUT-01 and DEP-02.
+9. **Top improvements?** That try, then AUT-01.
 10. **Don't change:** the layers, JSON storage, exact title matching, "unknown is not zero", and the single worker thread. Don't add a database or plugin system.
 
 **Overall:** a well-built, carefully tested personal tool. Its main risks are where it meets the outside world (OCR and desktops).

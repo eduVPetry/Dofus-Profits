@@ -63,6 +63,8 @@ To update by hand instead:
 
 `python scripts/check_updates.py` lists the newer versions of the packages pinned in `constraints.txt`, and changes nothing. The pre-push hook runs it once a week; it never stops a push. It does not say which updates fix a vulnerability.
 
+`pip-audit` does: `.github/workflows/audit.yml` runs it on the pinned versions every day, and on a pull request that changes them. It fails on a known vulnerability and gives the version that fixes it, if there is one. If none does, and the vulnerability does not affect this project, add `--ignore-vuln <ID>` there with a comment saying why.
+
 To apply them, run the *Regenerate* command at the top of `constraints.txt` with `--upgrade` added (or `--upgrade-package <name>` for a single one), and put the file's first three lines back, as uv removes them. Install the new versions with the *Install* command below it, then run the checks. If ruff changed, give its version to `.pre-commit-config.yaml` too; if Qt did, update `THIRD_PARTY_NOTICES.md`. The tests fail if either is forgotten.
 
 ## Rules the code follows

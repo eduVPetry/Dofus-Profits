@@ -1,0 +1,51 @@
+name: Audit
+
+# Known vulnerabilities in the pinned Python packages. Every day, since one can be published while nothing
+# here changes, and when a pull request changes the pins. Not part of ci.yml: a vulnerability just
+# published would fail pull requests that have nothing to do with it
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/audit.yml"
+      - "constraints.txt"
+      - "packaging/requirements.txt"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# Actions are pinned by commit, as in ci.yml
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: false
+      - name: Install pip-audit
+        run: uv pip install --system pip-audit -c constraints.txt --override overrides.txt
+      - name: List the pinned versions
+        # Without their conditions: pip-audit skips the packages for another system than its own, and
+        # so would never check those only Windows players get. An empty list would pass: it fails here
+        run: |
+          sed -nE 's/^([A-Za-z0-9][A-Za-z0-9._-]*==[^ ;]+).*/\1/p' constraints.txt packaging/requirements.txt | sort -u > "$RUNNER_TEMP/pins.txt"
+          cat "$RUNNER_TEMP/pins.txt"
+          test -s "$RUNNER_TEMP/pins.txt"
+      - name: Look for known vulnerabilities
+        # The list is complete (constraints.txt has the indirect dependencies): nothing to resolve
+        run: pip-audit --requirement "$RUNNER_TEMP/pins.txt" --no-deps --disable-pip --progress-spinner off
