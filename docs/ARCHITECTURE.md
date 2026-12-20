@@ -60,13 +60,15 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ### Modules
 
+What each module is for, in a line. Its docstring says the rest.
+
 **models**
 
 | Module | Purpose |
 |---|---|
 | `pricing.py` | The money rules: sale tax, what counts as a known price, freshness, `value_item` → `Valuation` (manufacturing cost, profit, ROI, or *incomplete* with what is missing) |
-| `numbers.py` | Numbers as each language writes them: `format_kamas` and `format_decimal` in the interface's language (`1.500`, `1,500`, `1 500`), and `parse_price`, a typed price written as the interface's language or the game's writes it |
-| `ranking.py` | The sort orders (`SORTS`, and the columns' `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`): profit, level, ROI, manufacturing cost, the two experience-based sorts, name, price, and the ages of the price and of the cost (the oldest first). `rank` puts the best item first |
+| `numbers.py` | Numbers as each language writes them: shown (`format_kamas`, `format_decimal`) and typed (`parse_price`) |
+| `ranking.py` | The sort orders (`SORTS`, `COLUMN_ONLY_SORTS`), each named by an id (`sort_named`), and `rank`, which puts the best item first |
 | `profession.py` | `Profession`: one profession on one server, with its items, recipes and the server's resource prices, and the catalogue that names them, loaded once; `ranking()` |
 | `price_book.py` | `PriceBook`: one price file (items or resources), keyed by item id; every price is written to disk as soon as it is set |
 | `professions.py` | Which item types each profession manufactures, by the type's id in the API (the same in every language) |
@@ -74,7 +76,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `languages.py` | The game languages the program knows, and the default |
 | `i18n.py` | The interface's language: `_()`, `ngettext`, `pgettext` and `N_()` over Python's `gettext` |
 | `dofus_types.py` | The shapes of the saved records (`ItemEntry`, `ResourceEntry`, `GameItem`, `IdRecipeEntry`) |
-| `game_items.py` | `GameItems`: the game's catalogue by item id (name, market, level, type, set); how each item is shown (`label`) and ordered (`order`), the items a typed name may mean (`matching`), and the names one market's search cannot tell apart (`shared_in_market`) |
+| `game_items.py` | `GameItems`: the game's catalogue by item id; how each item is shown (`label`), and the names one market's search cannot tell apart (`shared_in_market`) |
 | `game_recipes.py` | Every profession's recipes by item id, and every ingredient some recipe uses |
 | `io_utils.py` | Reading and writing JSON safely: atomic writes, and a clear error instead of an empty file when one is damaged |
 | `config.py` | `Config`: the settings from `config/*.yaml` |
@@ -86,11 +88,11 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `auto.py` | Reading one price in the game's market: search the name, open the item, capture the screen, OCR (`fetch_equipment_price`, `fetch_resource_price`, `fetch_consumable_price`, `fetch_rune_price`, `fetch_soul_price`, `fetch_creature_price`) |
+| `auto.py` | Reading one price in the game's market: search the name, open the item, capture the screen, OCR (`fetch_equipment_price` and one for each other market) |
 | `market_screen.py` | Where the search box, the results and the price rows are on a screenshot |
 | `market_reading.py` | From the text read in each row to a price (`Reading`): lot sizes, the cheapest unit price, suspicious readings |
 | `automation.py` | The safety rules around automated input (see [Automation safety](#automation-safety)) |
-| `desktop_entry.py` | The window in the Linux application menu: the `.desktop` entry that `scripts/install_desktop_entry.py` writes, or View > Show in the application menu in the package, and the name (`APP_ID`) the window gives itself so the taskbar matches it to the entry |
+| `desktop_entry.py` | The program's entry in the Linux application menu, and the name (`APP_ID`) that ties the window to it in the taskbar |
 | `new_version.py` | Whether a newer version was published: `package_version` (the release's tag the build put in the package; none in the source code, where nothing is asked) and `newer_version` (GitHub's latest release) |
 | `desktop.py` | The platform adapter for `automation.py`: which window has the focus, the abort key, the pointer |
 | `kwin_focus.py` | The focused window on KDE Plasma under Wayland, asked of KDE's window manager over D-Bus |
@@ -100,7 +102,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `display_server.py` | Whether the session is Wayland |
 | `package_environment.py` | Keeps the Linux package's libraries from the programs it starts (Spectacle, xclip) |
 | `clipboard.py` | Copying and pasting text (the names searched in the market go through it) |
-| `game_api.py` | Downloading the recipes and the game's catalogue from the API. A recipe with an ingredient missing from the catalogue, or without a positive whole quantity, is left out whole: the item is then incomplete, never too cheap |
+| `game_api.py` | Downloading the recipes and the game's catalogue from the API. A recipe with an unusable ingredient is left out whole: the item is then incomplete, never too cheap |
 | `item_icons.py` | The items' pictures: one downloaded from the API and kept in `data/icons/` |
 | `https.py` | HTTP sessions that refuse unencrypted connections, even by a redirect |
 | `notifier.py` | Notifications on the player's phone through ntfy, sent in the background |
@@ -109,13 +111,13 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `downloads.py` | `Downloads`: the recipes' download and that of the names in another game language, run in the background: at start when the recipes are old (`update_recipes_if_old`), when the player asks (`request_recipes_update`), and when the game language chosen is not on disk (`choose_game_language`); tells the window when one begins and, worded for the player, how it ended |
-| `loaded_professions.py` | `LoadedProfessions`: every profession's data on one server, read together and sharing its resource prices; the damaged files left out; the player's settings the ranking uses; the ingredients nobody manufactures |
-| `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or a file missing: the catalogue in the game's language, or a profession's recipes, as when a new version adds a profession), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
-| `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
+| `downloads.py` | `Downloads`: when the recipes, or another game language's names, are downloaded, in the background, and how each download went |
+| `loaded_professions.py` | `LoadedProfessions`: every profession's data on one server, read together and ranked with the player's settings |
+| `recipes.py` | The recipe update, at start (`update_recipes`) or asked for (`update_recipes_on_request`), and changing the game's language. See [The recipe API's cooldown](#the-recipe-apis-cooldown) |
+| `settings.py` | The settings the player changes in Settings: checked, then saved all at once (`change_settings`) |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
-| `refresh.py` | The price-reading loop for one market (`refresh_prices`), with `max_age_hours` saying which prices read from the game to reuse (typed prices are always asked). It reports each step as an event and asks for typed prices through `RefreshIO` |
-| `updates.py` | The price updates, market by market: `update_profits` (stale prices of the items shown and their ingredients, each market opened once with `visit_market`) and `update_resources` (stale prices of the resources chosen); `typed_by_hand` (the items whose price is typed). The window supplies `UpdateIO` (`window_update.py`) |
+| `refresh.py` | The price-reading loop for one market (`refresh_prices`): which prices are kept, read or typed. It reports each step as an event and asks through `RefreshIO` |
+| `updates.py` | The price updates, market by market: `update_profits` (the items shown and their ingredients) and `update_resources` (the resources chosen). The window supplies `UpdateIO` (`window_update.py`) |
 | `window_update.py` | `PriceUpdate`: runs those updates from the window in a background thread; `Bridge` carries calls back to the window's thread |
 
 **views**
@@ -123,25 +125,25 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
-| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, and locks the window while a price update or a download runs (`_lock`). Also Preferences (`open_preferences`) and the program's language, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
+| `window.py` | `RankingWindow`: puts the parts below together, gives them their data (`load_data`), and locks them while a price update or a download runs (`_lock`). A part's widgets are reached through it: `window.panel.stop` |
 | `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them, but for the two only a package has |
-| `package_entries.py` | `PackageEntries`: what the menus offer in a package alone, the program in the Linux application menu (`show_in_application_menu`) and a newer version to download (`look_for_new_version`, `open_download_page`) |
-| `price_updates.py` | `PriceUpdates`: the price updates of what a tab lists (`update_listed`) or of what is selected in it (`update_selected`), asked first, then run in the background, shown in the panel and stopped (`stop`); tells the window when one begins and, worded for the player, how it ended |
-| `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, each saying what it does as it is now (switching the reading puts the ingredients of ingredients back to their default), or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
-| `update_questions.py` | What a price update asks: the question that starts it, worded with what it covers and how the prices come (`levels_question`, `selection_question`), and the dialogs it opens while it runs (`UpdateDialogs`) |
+| `package_entries.py` | `PackageEntries`: what the menus offer in a package alone, the entry in the Linux application menu and a newer version to download |
+| `price_updates.py` | `PriceUpdates`: the price updates of what a tab lists (`update_listed`) or of what is selected in it (`update_selected`): asked first, run in the background, and stopped (`stop`) |
+| `update_panel.py` | `UpdatePanel`, under the tables: what starts an update and how it is done or, while one runs, its progress, the time left (`Pace`) and Stop; and the log |
+| `update_questions.py` | What a price update asks: the question that starts it, and the dialogs it opens while it runs (`UpdateDialogs`) |
 | `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
 | `questions.py` | `confirm` and `question_box`, message boxes whose buttons say what they do; `ServerNameDialog` |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open |
-| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons; ranks the data the window gives it with those choices (`show_ranking`) and words what it lists (`summary`); opens the dialog that types the prices of what is selected (`open_price_dialog`) and tells the window when any was saved |
+| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), with its profession, sort, levels, search and buttons; ranks the data the window gives it (`show_ranking`) |
 | `settings_choice.py` | `SettingsChoice`: opens Settings, saves what is chosen there (`ChosenSettings`) and says which settings changed; the window ranks and shows the tables again |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
 | `tips_dialog.py` | `TipsDialog`: Help > Tips, advice for players; the sorts it names come from `ranking.SORTS` |
-| `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; how old each price and each cost's oldest ingredient price are, counted again every minute; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
+| `ranking_table.py` | `RankingTable`: the ranked items in groups, with the ages of their prices; their search and selection |
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
-| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/views/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
-| `appearance.py` | `Appearance`: the theme and font size chosen, put on the application at once, a theme previewed, and the system's light or dark followed; the window saves the choice and sets its widgets' own fonts and icons again |
+| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, the stylesheet made from them, the fonts, and the scales of sizes and spaces. How to use it: [`DESIGN.md`](DESIGN.md) |
+| `appearance.py` | `Appearance`: the theme and font size chosen, put on the application at once; a theme previewed, and the system's light or dark followed |
 | `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout`; `destroyed_after`, which destroys a dialog as soon as it closes |
 | `flow.py` | `FlowLayout`: a row that wraps what does not fit |
 | `icons.py` | The icons of `app/icons`, coloured as the theme says |
@@ -216,7 +218,7 @@ All paths go through `models/path_utils.py`, relative to a *data root*. Run from
 |---|---|---|
 | `data/prices/<server>/<profession>.json` (such as `smith.json`) | Item id → price and when it was read (`ItemEntry`); a file from before the key `sell_price` was renamed `price` is read as if it had the new name | No |
 | `data/prices/<server>/resources.json` | Resource id → price and when it was read (`ResourceEntry`), for all professions | No |
-| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level, type, set, picture's id, and whether a market of lots sells it one by one (`GameItem`), from the API. The market is `equipment`, `resources`, `consumables`, `runes`, `souls` or `creatures`: an item's API category gives it, except the types the game sells in markets of their own (`TYPE_MARKETS`): Smithmagic runes, shards, gems, potions, orbs and engravings, astral and transcendence runes, and dracorunes and their fragments in the rune market; soul stones in the soul market; capturing nets, pets, petsmounts, mounts (dragoturkeys, rhineetles, seemyools and tamed mounts), mount potions, pet food, makinas and paddock fuels in the creature market. The API does not say which market sells an item, so this list is kept by hand. The game's language's is downloaded with the recipes, which removes the others; another's is downloaded when the player changes to it | No |
+| `data/game/items.<language>.json` (such as `items.en.json`) | The game's catalogue in one game language: every item's id → name, market, level, type, set, picture's id, and whether a market of lots sells it one by one (`GameItem`), from the API. The market comes from the item's API category, except for the types the game sells in markets of their own (`TYPE_MARKETS` in `app/services/game_api.py`, kept by hand). The game's language's is downloaded with the recipes, which removes the others; another's is downloaded when the player changes to it | No |
 | `data/game/recipes/<profession>.json` | Item id → its ingredients' ids and quantities (`IdRecipeEntry`), from the API | No |
 | `data/icons/<picture id>.png` | The items' pictures, each downloaded the first time its item's name is pointed at. Not backed up: they can be downloaded again. Several items may share a picture, so they are kept by the picture's id, not the item's | No |
 | `config/config.yaml` | Servers (a new player's list), professions, freshness thresholds | Yes |
