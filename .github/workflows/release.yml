@@ -69,38 +69,25 @@ jobs:
         with:
           version: "0.13.10"
           enable-cache: false
-      - name: Download Tesseract and its languages
-        # The installer brings only English when nobody ticks the others. The models are those of the
-        # packages built by hand before this workflow: Portuguese is of tessdata, the others of tessdata_fast
-        run: |
-          mkdir "$RUNNER_TEMP/tesseract" && cd "$RUNNER_TEMP/tesseract"
-          curl -fsSL --retry 5 -o setup.exe "$INSTALLER"
-          fast=https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd
-          full=https://raw.githubusercontent.com/tesseract-ocr/tessdata/ced78752cc61322fb554c280d13360b35b8684e4
-          for language in eng fra spa deu; do
-            curl -fsSL --retry 5 -O "$fast/$language.traineddata"
-          done
-          curl -fsSL --retry 5 -O "$full/por.traineddata"
-          sha256sum --check --strict <<EOF
-          $INSTALLER_SHA256  setup.exe
-          7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  eng.traineddata
-          ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca  fra.traineddata
-          6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464  spa.traineddata
-          19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d  deu.traineddata
-          016c6a371bb1e4c48fe521908cf3ba3d751fade0ab846ad5d4086b563f5c528c  por.traineddata
-          EOF
       - name: Install Tesseract
+        # Without languages: the build downloads their models
         shell: pwsh
         run: |
-          $setup = Start-Process "$env:RUNNER_TEMP\tesseract\setup.exe" -ArgumentList "/S" -Wait -PassThru
+          $file = "$env:RUNNER_TEMP\tesseract-setup.exe"
+          Invoke-WebRequest $env:INSTALLER -OutFile $file -MaximumRetryCount 5 -RetryIntervalSec 10
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $env:INSTALLER_SHA256) { throw "Not the installer expected" }
+          $setup = Start-Process $file -ArgumentList "/S" -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "The installer ended with $($setup.ExitCode)" }
-          Copy-Item "$env:RUNNER_TEMP\tesseract\*.traineddata" "C:\Program Files\Tesseract-OCR\tessdata" -ErrorAction Stop
       - name: Install dependencies
         run: |
           uv venv --python 3.15 packaging/.venv
           uv pip install --python packaging/.venv -r requirements.txt -r packaging/requirements.txt -c constraints.txt --override overrides.txt
       - name: Build
-        run: packaging/.venv/Scripts/python packaging/build.py --tesseract "C:\Program Files\Tesseract-OCR"
+        # PyInstaller takes DLLs from the PATH, and the runner's has Java's and MySQL's: only Windows's and Git
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:ProgramFiles\Git\cmd"
+          packaging\.venv\Scripts\python.exe packaging\build.py --tesseract "$env:ProgramFiles\Tesseract-OCR"
       - name: Make the archive
         run: packaging/.venv/Scripts/python packaging/release.py archive ${{ github.ref_type == 'tag' && '--tag "$GITHUB_REF_NAME"' || '' }}
         env:

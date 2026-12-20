@@ -141,10 +141,10 @@ def test_a_download_that_is_not_the_file_expected_stops_the_build(sources: Any, 
     file.write_bytes(b"source")
     target = tmp_path / "target"
     target.mkdir()
-    sources._download(file.as_uri(), {hashlib.sha256(b"source").hexdigest()}, target)
+    sources.download(file.as_uri(), {hashlib.sha256(b"source").hexdigest()}, target)
     assert (target / file.name).read_bytes() == b"source"
     with pytest.raises(sources.MissingSource, match="not the file expected"):
-        sources._download(file.as_uri(), set(), target)
+        sources.download(file.as_uri(), set(), target)
 
 
 def test_a_folder_with_a_clone_left_by_a_failed_build_is_emptied(sources: Any, tmp_path: Path) -> None:
@@ -168,7 +168,7 @@ def test_gits_folder_cache_is_off_for_the_checkout(
         (cwd / "recipe").mkdir(exist_ok=True)
 
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(sources, "_download", lambda *_: None)
+    monkeypatch.setattr(sources, "download", lambda *_: None)
     sources.download_windows_source(sources.WindowsSource("1", {}, "url", "sha256", "recipe", "commit"), tmp_path)
     checkout = next(i for i, command in enumerate(ran) if command[0] == "checkout")
     assert ["config", "core.fscache", "false"] in ran[:checkout]

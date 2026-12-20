@@ -16,7 +16,7 @@ They are used under the **GNU Lesser General Public License v3** ([`LGPL-3.0.txt
 
 ## Tesseract
 
-Prices are read off the screen with **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** and its [language models](https://github.com/tesseract-ocr/tessdata_fast). Copyright © Google Inc. and the Tesseract authors. Both are under the **Apache License 2.0** ([`Apache-2.0.txt`](licenses/Apache-2.0.txt)).
+Prices are read off the screen with **[Tesseract OCR](https://github.com/tesseract-ocr/tesseract)** and its [language models](https://github.com/tesseract-ocr/tessdata). Copyright © Google Inc. and the Tesseract authors. Both are under the **Apache License 2.0** ([`Apache-2.0.txt`](licenses/Apache-2.0.txt)).
 
 Tesseract uses **[Leptonica](http://www.leptonica.org/)**, under this licence:
 

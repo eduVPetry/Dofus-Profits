@@ -2,7 +2,7 @@
 
 Run it with an environment of its own (packaging/README.md), on the system the build is for:
 PyInstaller does not cross-compile. Tesseract is copied from this computer into the package
-(tesseract_files.py), with the data of every game language.
+(tesseract_files.py), with the model of every game language, downloaded from its repository.
 
 The result is a folder, out/dist/DofusProfits, to give out whole. The licences of all it holds are
 put in it (bundle_licences.py, qt_licences.py), and next to it goes a file with the source code of the libraries
@@ -29,6 +29,7 @@ from bundle_sources import MissingSource, put_sources  # noqa: E402
 from qt_licences import put_qt_licences  # noqa: E402
 from tesseract_files import (  # noqa: E402
     copy_tesseract,
+    download_models,
     find_tesseract,
     pyinstaller_arguments,
     taken_from_tesseract,
@@ -75,7 +76,9 @@ def main() -> None:
     out = args.out.resolve()
 
     languages = sorted(OCR_LANGUAGES.values())
-    exe, tessdata = find_tesseract(args.tesseract, languages)
+    exe = find_tesseract(args.tesseract)
+    # In the project's folder: their licence is Tesseract's, which bundle_licences.py puts with tesseract
+    tessdata = download_models(languages, HERE / "out" / "tessdata")
     command = [
         sys.executable, "-m", "PyInstaller",
         "--noconfirm", "--clean", "--windowed",

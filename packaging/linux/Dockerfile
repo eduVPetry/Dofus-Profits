@@ -3,12 +3,12 @@
 # Built by build.sh (next to this file), with a copy of the files it needs as the context.
 FROM debian:12-slim
 
-# Tesseract and its models are copied into the package. The X, OpenGL and font libraries are the
+# Tesseract is copied into the package (its models are downloaded by build.py). The X, OpenGL and font libraries are the
 # ones Qt's plugins link to: PyInstaller collects whatever is installed here. gcc compiles evdev.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates binutils gcc libc6-dev \
-        tesseract-ocr tesseract-ocr-eng tesseract-ocr-por tesseract-ocr-fra tesseract-ocr-spa tesseract-ocr-deu \
+        tesseract-ocr \
         libgl1 libegl1 libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0 \
         libxkbcommon0 libxkbcommon-x11-0 libx11-xcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
         libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \

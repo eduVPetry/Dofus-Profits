@@ -316,7 +316,7 @@ def _windows_sources(files: Iterable[Path], folder: Path) -> list[str]:
 
 def download_windows_source(source: WindowsSource, target: Path) -> None:
     """Put a library's source code in ``target``, and MSYS2's recipe in a folder there."""
-    _download(source.url, {source.sha256}, target)
+    download(source.url, {source.sha256}, target)
     try:
         # Only that commit, and of it only the recipe's folder
         clone = target / "clone"
@@ -380,7 +380,7 @@ def _python_sources(files: Iterable[Path], folder: Path) -> list[str]:
             raise MissingSource(f"PyPI does not have the source of {package} {version}")
         target = folder / package
         target.mkdir()
-        _download(urls[0], pinned_hashes(constraints, package, version), target)
+        download(urls[0], pinned_hashes(constraints, package, version), target)
         libraries.append(f"{package} {version}")
     return libraries
 
@@ -437,7 +437,7 @@ def _qt_sources(files: Iterable[Path], folder: Path) -> list[str]:
         target = folder / name
         target.mkdir(exist_ok=True)
         # The archives are on mirrors, but their hashes on Qt's own server
-        _download(url, {_fetch(f"{url}.sha256").split()[0].decode()}, target)
+        download(url, {_fetch(f"{url}.sha256").split()[0].decode()}, target)
     qt = ".".join(version.split(".")[:3])
     return [f"PySide6 and Shiboken6 {version}", f"Qt {qt} ({', '.join(repositories)})"]
 
@@ -451,7 +451,7 @@ def _fetch(url: str) -> bytes:
         raise MissingSource(f"{url} could not be downloaded: {error}") from error
 
 
-def _download(url: str, hashes: set[str], folder: Path) -> None:
+def download(url: str, hashes: set[str], folder: Path) -> None:
     """Put the file at an address in ``folder``. Its SHA-256 must be one of ``hashes``."""
     file = folder / url.rpartition("/")[2]
     try:
