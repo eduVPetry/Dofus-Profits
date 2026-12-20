@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -13,24 +13,27 @@ from typing import Any
 import pytest
 from fakes import App, pseudo_language, ts, untranslated
 from pyperclip import PyperclipException
-from PySide6.QtCore import QEvent, QItemSelectionModel, Qt, QTimer
+from PySide6.QtCore import QEvent, QItemSelectionModel, Qt
 from PySide6.QtGui import QFocusEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import (
-    QApplication,
-    QDialog,
-    QFormLayout,
-    QLabel,
-    QMessageBox,
-    QPushButton,
-    QTreeWidget,
-    QWidget,
+from PySide6.QtWidgets import QApplication, QDialog, QFormLayout, QLabel, QMessageBox, QTreeWidget, QWidget
+from update_harness import (
+    DONE,
+    RECIPES,
+    FakePrompts,
+    answer_next_dialog,
+    click_button,
+    log_lines,
+    noting_questions,
+    open_update_window,
+    unpriced_app,
 )
+from window_harness import INCOMPLETE, UNKNOWN, bought, resource_tab
 
 from app.controllers import window_update
 from app.controllers.refresh import PriceRequest
-from app.controllers.window_update import Bridge, Prompts
-from app.models.config import NotificationOptions, ReadingOptions
+from app.controllers.window_update import Bridge
+from app.models.config import NotificationOptions
 from app.models.dofus_types import MARKETS
 from app.models.io_utils import DataFileError, DataFileWriteError
 from app.models.path_utils import get_state_path
@@ -40,97 +43,18 @@ from app.models.ranking import SORTS
 from app.services import clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
 from app.views import update_questions
-from app.views.market_tab import MarketTab
 from app.views.price_dialogs import PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import PRICE
 from app.views.update_questions import how_prices_come
 from app.views.window import RankingWindow
 
-RECIPES = {
-    "Espada": {"level": 10, "recipe": {"Ferro": 3, "Madeira": 2}},
-    "Machado": {"level": 20, "recipe": {"Ferro": 5}},
-    "Arco": {"level": 50, "recipe": {"Madeira": 1}},
-}
-DONE = "Update finished."
 STOPPED = "Update interrupted. The prices obtained so far were saved."
 
 
 @pytest.fixture
 def app(monkeypatch: pytest.MonkeyPatch) -> App:
-    """The test server with a profession's recipes, catalogue and prices, and fake game and desktop."""
-    app = App(monkeypatch)
-    app.write_catalogue(["Espada", "Machado", "Arco"], ["Ferro", "Madeira"])
-    app.write_recipes("smith", RECIPES)
-    app.write_items("smith", {})
-    app.write_resources({})
-    return app
-
-
-@pytest.fixture(autouse=True)
-def copied(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """The names put on the clipboard. The real clipboard is never touched."""
-    names: list[str] = []
-    monkeypatch.setattr(clipboard, "copy", names.append)
-    return names
-
-
-@pytest.fixture(autouse=True)
-def notifications(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """The notifications the update would send, recorded instead."""
-    sent: list[dict[str, Any]] = []
-    monkeypatch.setattr(window_update, "send_notification_in_background", lambda **kw: sent.append(kw))
-    return sent
-
-
-class FakePrompts:
-    """Answers the update's questions, and notes each one with the thread it was asked in."""
-
-    def __init__(
-        self,
-        *,
-        open_markets: bool = True,
-        type_unread: bool = True,
-        typed: dict[str, int | None] | None = None,
-        on_question: Callable[[], None] = lambda: None,
-        confirm: Callable[[str], bool] = lambda text: True,
-    ) -> None:
-        self.confirm = confirm
-        self.open_markets = open_markets
-        self.type_unread = type_unread
-        self.typed = typed or {}
-        self.on_question = on_question
-        self.asked: list[tuple[Any, ...]] = []
-        self.threads: set[int] = set()
-
-    def _note(self, *question: Any) -> None:
-        """Record a question and the thread it was asked in."""
-        self.asked.append(question)
-        self.threads.add(threading.get_ident())
-        self.on_question()
-
-    def go_to_market(self, category: str) -> bool:
-        """Answer the market question."""
-        self._note("market", category)
-        return self.open_markets
-
-    def offer(self, category: str) -> bool:
-        """Answer whether to type the prices not read."""
-        self._note("offer", category)
-        return self.type_unread
-
-    def ask_prices(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
-        """Answer a price list from ``typed``."""
-        self._note("list", label, category, [(r.shown, r.current) for r in requests])  # as the form shows them
-        return [self.typed.get(r.name) for r in requests]
-
-    def prompts(self) -> Prompts:
-        """These answers as the window's ``Prompts``."""
-        return Prompts(
-            confirm_update=self.confirm,
-            go_to_market=self.go_to_market,
-            offer_manual_entry=self.offer,
-            ask_prices=self.ask_prices,
-        )
+    """The test server with the smith's recipes, and no price yet."""
+    return unpriced_app(monkeypatch)
 
 
 def _readers(app: App) -> dict[str, Callable[[str], Reading]]:
@@ -138,51 +62,12 @@ def _readers(app: App) -> dict[str, Callable[[str], Reading]]:
     return {category: partial(app.market._fetch, category) for category in MARKETS}
 
 
-def _window(
-    app: App,
-    prompts: FakePrompts,
-    readers: dict[str, Callable[[str], Reading]] | None = None,
-    *,
-    background: bool = False,
-    levels: tuple[int, int] = (1, 30),
-) -> RankingWindow:
-    """A window on the test server's smith, its update run inline unless ``background``."""
-    kwargs: dict[str, Any] = {} if background else {"start": lambda work: work()}  # inline: one thread
-
-    def game_readers(language: str, options: ReadingOptions) -> dict[str, Callable[[str], Reading]]:
-        market = app.market.readers(language, options)
-        return market if readers is None else readers
-
-    window = RankingWindow(
-        app.config, prompts=prompts.prompts(), backend=lambda: app.desktop, readers=game_readers, **kwargs
-    )
-    window.tab.profession.setCurrentIndex(0)
-    window.tab.first_level.setValue(levels[0])
-    window.tab.last_level.setValue(levels[1])
-    return window
-
-
-def _noting(questions: list[str]) -> Callable[[str], bool]:
-    """Confirms the update, noting the question."""
-
-    def confirm(text: str) -> bool:
-        questions.append(text)
-        return True
-
-    return confirm
-
-
-def _log(window: RankingWindow) -> list[str]:
-    """The update log's lines."""
-    return window.log.toPlainText().splitlines()
-
-
 # ---------------------------------------------------------------- the update
 def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(app: App, qt: QApplication) -> None:
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100, "Madeira": 50}
     questions: list[str] = []
-    prompts = FakePrompts(confirm=_noting(questions))
-    window = _window(app, prompts)
+    prompts = FakePrompts(confirm=noting_questions(questions))
+    window = open_update_window(app, prompts)
     progress: list[tuple[int, int, str]] = []
     shown = window.updates._show_progress
 
@@ -214,8 +99,8 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     assert prompts.asked == [("market", "equipment"), ("market", "resources")]
     assert app.items("smith")["Espada"]["price"] == 1000
     assert app.resources()["Madeira"]["price"] == 50
-    assert _bought(window) == [("Ferro", "100"), ("Madeira", "50")]  # the resources tab too
-    log = _log(window)
+    assert bought(window) == [("Ferro", "100"), ("Madeira", "50")]  # the resources tab too
+    log = log_lines(window)
     assert log[:3] == [
         "Starting to read the prices of manufacturable items.",
         "equipment market.",
@@ -240,7 +125,7 @@ def test_a_pet_is_read_like_equipment_in_the_creature_market(app: App, qt: QAppl
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 900, "Madeira": 50}
     prompts = FakePrompts()
 
-    _window(app, prompts).update_prices.click()
+    open_update_window(app, prompts).update_prices.click()
 
     assert prompts.asked == [("market", "equipment"), ("market", "creatures")]  # the pet's market is opened
     assert app.market.calls[2:] == [("equipment", "Ferro"), ("creatures", "Madeira")]  # the reader of each
@@ -250,19 +135,19 @@ def test_a_pet_is_read_like_equipment_in_the_creature_market(app: App, qt: QAppl
 def test_recent_prices_are_kept(app: App, qt: QApplication) -> None:
     app.write_items("smith", {"Espada": {"price": 900, "time_updated": ts(1)}})
     app.market.prices = {"Machado": 2000, "Ferro": 100, "Madeira": 50}
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
 
     window.update_prices.click()
 
     assert ("equipment", "Espada") not in app.market.calls
-    assert "[1/2] Price of [Espada]: 900 ₭" in _log(window)
+    assert "[1/2] Price of [Espada]: 900 ₭" in log_lines(window)
 
 
 def test_the_game_is_read_in_its_language(app: App, qt: QApplication) -> None:
     app.name_in("es", {"Espada": "Espada", "Machado": "Hacha", "Ferro": "Hierro", "Madeira": "Madera"})
     app.config.game_language = "es"
     app.market.prices = {"Espada": 1000, "Hacha": 2000, "Hierro": 100, "Madera": 50}
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
 
     window.update_prices.click()
 
@@ -274,7 +159,7 @@ def test_with_reading_off_each_market_is_one_list_to_type(app: App, qt: QApplica
     app.config.automation = False
     app.write_resources({"Ferro": {"price": 80, "time_updated": ts(30)}})
     prompts = FakePrompts(typed={"Espada": 1500, "Machado": None, "Ferro": 90, "Madeira": 40})
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
     assert not window.reading.isChecked()
 
     window.update_prices.click()
@@ -289,7 +174,7 @@ def test_with_reading_off_each_market_is_one_list_to_type(app: App, qt: QApplica
     assert app.items("smith")["Espada"]["price"] == 1500
     assert "price" not in app.items("smith")["Machado"]  # empty: kept unknown, still listed
     assert app.resources()["Ferro"]["price"] == 90
-    log = _log(window)
+    log = log_lines(window)
     assert "Automatic price reading is off: type the equipment prices." in log
     assert "Price: 1 of 2 prices typed." in log
     assert log[-1] == DONE
@@ -298,7 +183,7 @@ def test_with_reading_off_each_market_is_one_list_to_type(app: App, qt: QApplica
 def test_prices_not_read_are_offered_as_a_list_after_the_market(app: App, qt: QApplication) -> None:
     app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
     prompts = FakePrompts(typed={"Machado": 2500})
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
 
@@ -308,14 +193,14 @@ def test_prices_not_read_are_offered_as_a_list_after_the_market(app: App, qt: QA
         ("list", "Price", "equipment", [("Machado", None)]),
     ]
     assert app.items("smith")["Machado"]["price"] == 2500
-    assert "[2/2] Price of [Machado]: not found" in _log(window)
+    assert "[2/2] Price of [Machado]: not found" in log_lines(window)
 
 
 def test_shared_names_are_typed_before_the_reading(app: App, qt: QApplication) -> None:
     app.add_item("Machado", "equipment", level=150)  # the market's search may open either
     app.market.prices = {"Espada": 1000, "Ferro": 100, "Madeira": 50}
     prompts = FakePrompts(typed={"Machado": 2500})
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
 
@@ -324,17 +209,19 @@ def test_shared_names_are_typed_before_the_reading(app: App, qt: QApplication) -
         ("list", "Price", "equipment", [("Machado (level 20)", None)]),
     ]
     assert ("equipment", "Machado") not in app.market.calls
-    assert "Some names of the equipment market belong to more than one item: their prices are typed." in _log(window)
+    assert "Some names of the equipment market belong to more than one item: their prices are typed." in log_lines(
+        window
+    )
 
 
 def test_without_automation_the_problems_are_shown_and_the_prices_can_be_typed(app: App, qt: QApplication) -> None:
     app.desktop.problem_list = ["Tesseract not found"]
     prompts = FakePrompts(typed={"Espada": 1200})
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
 
-    log = _log(window)
+    log = log_lines(window)
     assert log[2:5] == [
         "Automatic price reading is not available:",
         "  - Tesseract not found",
@@ -362,7 +249,7 @@ def test_a_notification_is_sent_after_many_readings(
     app.config.notification_options = NotificationOptions(after_reads=1)
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100, "Madeira": 50}
 
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
     window.update_prices.click()
 
     assert [(n["title"], n["urgent"]) for n in notifications] == [
@@ -376,14 +263,14 @@ def test_a_notification_is_sent_after_many_readings(
     app.clock.advance(hours=13)  # every price old again
     window.update_prices.click()
     assert len(notifications) == 2
-    assert "(Notification not sent: no ntfy topic set in Settings > Notifications.)" in _log(window)
+    assert "(Notification not sent: no ntfy topic set in Settings > Notifications.)" in log_lines(window)
 
 
 def test_with_reading_off_recent_prices_are_asked_too(app: App, qt: QApplication) -> None:
     app.config.automation = False
     app.write_items("smith", {n: {"price": 900, "time_updated": ts(1)} for n in ("Espada", "Machado")})
     prompts = FakePrompts(typed={"Espada": 950, "Ferro": 90, "Madeira": 40})
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
 
@@ -397,11 +284,13 @@ def test_with_reading_off_recent_prices_are_asked_too(app: App, qt: QApplication
 
 def test_a_suspicious_reading_is_said_and_not_stored(app: App, qt: QApplication) -> None:
     app.market.prices = {"Espada": SUSPICIOUS, "Machado": 2000, "Ferro": 100, "Madeira": 50}
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
 
     window.update_prices.click()
 
-    assert "[1/2] Price of [Espada]: suspicious reading (the price is too low or inconsistent to trust)" in _log(window)
+    assert "[1/2] Price of [Espada]: suspicious reading (the price is too low or inconsistent to trust)" in log_lines(
+        window
+    )
     assert "price" not in app.items("smith")["Espada"]
 
 
@@ -413,7 +302,7 @@ def test_an_items_file_that_cannot_be_written_starts_nothing(
 
     monkeypatch.setattr(PriceBook, "ensure_records", full_disk)
     prompts = FakePrompts()
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
 
@@ -429,12 +318,12 @@ def test_an_items_file_that_cannot_be_written_starts_nothing(
 
 # ---------------------------------------------------------------- stopping
 def test_a_market_not_opened_stops_the_update(app: App, qt: QApplication) -> None:
-    window = _window(app, FakePrompts(open_markets=False))
+    window = open_update_window(app, FakePrompts(open_markets=False))
 
     window.update_prices.click()
 
     assert app.market.calls == []
-    assert _log(window)[-1] == STOPPED
+    assert log_lines(window)[-1] == STOPPED
     assert window.running is None and window.update_prices.isEnabled()
 
 
@@ -443,7 +332,7 @@ def test_parar_stops_at_the_next_name_and_keeps_the_prices_read(
 ) -> None:
     app.market.prices = {"Espada": 1000, "Machado": 2000}
     readers = _readers(app)
-    window = _window(app, FakePrompts(), readers)
+    window = open_update_window(app, FakePrompts(), readers)
     read = readers["equipment"]
 
     def read_then_stop(name: str) -> Reading:
@@ -457,7 +346,7 @@ def test_parar_stops_at_the_next_name_and_keeps_the_prices_read(
 
     assert app.market.calls == [("equipment", "Espada")]
     assert app.items("smith")["Espada"]["price"] == 1000  # saved before stopping: a stop loses nothing
-    assert _log(window)[-1] == STOPPED
+    assert log_lines(window)[-1] == STOPPED
     assert app.desktop.closed == app.desktop.sessions == 1  # the session ended cleanly
     assert notifications == []  # the player stopped it: nobody to call back
 
@@ -475,12 +364,12 @@ def test_the_game_losing_the_focus_stops_the_reading(
         return reading
 
     readers["equipment"] = read_then_click_elsewhere
-    window = _window(app, FakePrompts(), readers)
+    window = open_update_window(app, FakePrompts(), readers)
 
     window.update_prices.click()
 
     assert app.items("smith")["Espada"]["price"] == 1000
-    assert _log(window)[-1] == (
+    assert log_lines(window)[-1] == (
         "Automation stopped: the Dofus window lost the focus. The prices obtained so far were saved."
     )
     assert app.desktop.clipboard_writes == ["texto do usuário"]  # the clipboard restored
@@ -498,13 +387,13 @@ def test_closing_the_window_during_an_update_stops_it_first(app: App, qt: QAppli
         if window.isVisible():
             assert not window.close()  # not yet: the update stops first
 
-    window = _window(app, FakePrompts(on_question=close_now))
+    window = open_update_window(app, FakePrompts(on_question=close_now))
     window.show()
 
     window.update_prices.click()
 
     assert app.market.calls == []
-    assert _log(window)[-1] == STOPPED
+    assert log_lines(window)[-1] == STOPPED
     assert not window.isVisible()  # closed once the update stopped
 
 
@@ -517,11 +406,11 @@ def test_a_data_file_error_stops_the_update_and_says_which_file(
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
     monkeypatch.setattr(PriceBook, "set_price", full_disk)
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
 
     window.update_prices.click()
 
-    log = _log(window)
+    log = log_lines(window)
     assert "Error in a data file. The update was interrupted, and the file below was not changed." in log
     assert "Problem: disco cheio" in log
     assert window.update_prices.isEnabled()
@@ -530,11 +419,11 @@ def test_a_data_file_error_stops_the_update_and_says_which_file(
 def test_an_unexpected_error_still_unlocks_the_window(app: App, qt: QApplication) -> None:
     readers = _readers(app)
     readers["equipment"] = lambda name: 1 / 0  # type: ignore[assignment,return-value]
-    window = _window(app, FakePrompts(), readers)
+    window = open_update_window(app, FakePrompts(), readers)
 
     window.update_prices.click()
 
-    assert _log(window)[-1] == "Update interrupted by an error. The prices obtained so far were saved."
+    assert log_lines(window)[-1] == "Update interrupted by an error. The prices obtained so far were saved."
     assert window.running is None and window.update_prices.isEnabled()
 
 
@@ -549,12 +438,12 @@ def test_with_reading_on_the_market_message_says_to_click_the_game(app: App, qt:
         def read_then_click(modal: QWidget) -> None:
             assert isinstance(modal, QMessageBox)
             texts.append(modal.text())
-            _click("Stop")(modal)
+            click_button("Stop")(modal)
 
-        _answer_next_dialog(read_then_click)
+        answer_next_dialog(read_then_click)
         window.updates.questions.ask_market_open("equipment")
 
-    window = _window(app, FakePrompts(on_question=ask_with_the_real_dialog))
+    window = open_update_window(app, FakePrompts(on_question=ask_with_the_real_dialog))
     window.update_prices.click()
 
     assert texts[0] == (
@@ -588,7 +477,7 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
             states[-1] |= {f"{kind} {name}": getattr(page, name).isEnabled() for name in in_tabs}
         states[-1]["stop"] = window.stop.isEnabled()
 
-    window = _window(app, FakePrompts(on_question=note))
+    window = open_update_window(app, FakePrompts(on_question=note))
     window.update_prices.click()
 
     assert states and all(not any(v for k, v in s.items() if k != "stop") for s in states)
@@ -597,7 +486,7 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
 
 def test_no_items_in_the_range_starts_nothing(app: App, qt: QApplication) -> None:
     prompts = FakePrompts(confirm=lambda text: pytest.fail("not asked"))
-    window = _window(app, prompts, levels=(100, 120))
+    window = open_update_window(app, prompts, levels=(100, 120))
 
     window.update_prices.click()
 
@@ -607,7 +496,7 @@ def test_no_items_in_the_range_starts_nothing(app: App, qt: QApplication) -> Non
 
 def test_declining_the_confirmation_starts_nothing(app: App, qt: QApplication) -> None:
     prompts = FakePrompts(confirm=lambda text: False)
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
 
@@ -615,7 +504,7 @@ def test_declining_the_confirmation_starts_nothing(app: App, qt: QApplication) -
 
 
 def test_with_an_xp_sort_the_update_covers_the_items_within_reach(app: App, qt: QApplication) -> None:
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
     window.tab.sort.setCurrentIndex(window.tab.sort.findData(next(sort.id for sort in SORTS if sort.uses_xp)))
 
     window.tab.user_level.setValue(30)
@@ -625,7 +514,7 @@ def test_with_an_xp_sort_the_update_covers_the_items_within_reach(app: App, qt: 
 
 
 def test_a_backwards_range_starts_nothing(app: App, qt: QApplication) -> None:
-    window = _window(app, FakePrompts(), levels=(30, 10))
+    window = open_update_window(app, FakePrompts(), levels=(30, 10))
     assert window.tab.update_levels(24) is None
     window.update_prices.click()
     assert window.running is None
@@ -635,7 +524,7 @@ def test_the_question_mentions_reading_off_and_recipes_without_a_level(app: App,
     app.config.automation = False
     app.write_recipes("smith", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})
     questions: list[str] = []
-    window = _window(app, FakePrompts(confirm=_noting(questions)))
+    window = open_update_window(app, FakePrompts(confirm=noting_questions(questions)))
 
     window.update_prices.click()
 
@@ -655,16 +544,6 @@ def _select(tree: QTreeWidget, names: set[str]) -> None:
             child.setSelected(child.text(0)[1:-1] in names)  # shown in brackets
 
 
-def _resources(window: RankingWindow) -> MarketTab:
-    """The Resources tab."""
-    return window.pages["resources"]
-
-
-def _bought(window: RankingWindow) -> list[tuple[str, str]]:
-    """The ingredients bought the Resources tab lists, top to bottom: (name, price), as shown."""
-    return [(name, price.removesuffix("\u00a0₭")) for name, _level, price in _resources(window).table.bought_shown()]
-
-
 def _recent_prices(app: App) -> None:
     """Store recent prices for every item and resource of the fixture."""
     app.write_items("smith", {n: {"price": 900, "time_updated": ts(1)} for n in ("Espada", "Machado", "Arco")})
@@ -682,12 +561,12 @@ def test_on_the_resources_tab_the_update_reads_the_manufactured_resources_with_t
     app.config.professions = ["smith", "lumberjack"]
     app.market.prices = {"Tábua": 700, "Madeira": 50, "Couro": 30}
     questions: list[str] = []
-    prompts = FakePrompts(confirm=_noting(questions))
-    window = _window(app, prompts)
+    prompts = FakePrompts(confirm=noting_questions(questions))
+    window = open_update_window(app, prompts)
     tip = window.update_prices.toolTip()
     window.tabs.setCurrentIndex(2)
     assert window.update_prices.toolTip() != tip  # says what it does in this tab
-    page = _resources(window)
+    page = resource_tab(window)
     page.profession.setCurrentIndex(page.profession.findData(ALL_PROFESSIONS))
     page.item_search.setText("Mad")  # the search does not change what is updated
 
@@ -702,7 +581,7 @@ def test_on_the_resources_tab_the_update_reads_the_manufactured_resources_with_t
     assert prompts.asked == [("market", "resources")]
     assert (app.resources()["Couro"]["price"], app.resources()["Ferro"]["price"]) == (30, 10)
     assert app.items("lumberjack")["Tábua"]["price"] == 700
-    assert _log(window)[-1] == DONE
+    assert log_lines(window)[-1] == DONE
     window.tabs.setCurrentIndex(0)
     assert window.update_prices.toolTip() == tip
 
@@ -715,8 +594,8 @@ def test_on_the_resources_tab_with_nothing_manufactured_the_update_reads_the_ing
     )
     app.market.prices = {"Madeira": 50, "Couro": 30}
     questions: list[str] = []
-    prompts = FakePrompts(confirm=_noting(questions))
-    window = _window(app, prompts)
+    prompts = FakePrompts(confirm=noting_questions(questions))
+    window = open_update_window(app, prompts)
     window.tabs.setCurrentIndex(2)
 
     window.update_prices.click()
@@ -724,15 +603,15 @@ def test_on_the_resources_tab_with_nothing_manufactured_the_update_reads_the_ing
     assert questions[0].startswith("Update the prices of 3 listed resource(s)?\n\nRecent prices are kept.")
     assert app.market.calls == [("resources", "Couro"), ("resources", "Madeira")]  # Ferro is recent
     assert (app.resources()["Couro"]["price"], app.resources()["Ferro"]["price"]) == (30, 10)
-    assert _log(window)[-1] == DONE
+    assert log_lines(window)[-1] == DONE
 
 
 def test_show_only_manufacturable_leaves_the_ingredients_out_of_the_update(app: App, qt: QApplication) -> None:
     app.write_resources({"Madeira": {"price": 10}})
     prompts = FakePrompts()
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
     window.tabs.setCurrentIndex(2)
-    _resources(window).only_manufacturable.setChecked(True)
+    resource_tab(window).only_manufacturable.setChecked(True)
 
     window.update_prices.click()
 
@@ -749,7 +628,7 @@ def test_declining_the_resources_update_reads_nothing(app: App, qt: QApplication
         return False
 
     prompts = FakePrompts(confirm=decline)
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
     window.tabs.setCurrentIndex(2)
 
     window.update_prices.click()
@@ -764,8 +643,8 @@ def test_updating_the_selected_ingredients_reads_their_prices_keeping_recent_one
     app.write_resources({"Ferro": {"price": 10, "time_updated": ts(1)}, "Couro": {"price": 10}})
     app.market.prices = {"Couro": 30}
     questions: list[str] = []
-    window = _window(app, FakePrompts(confirm=_noting(questions)))
-    page = _resources(window)
+    window = open_update_window(app, FakePrompts(confirm=noting_questions(questions)))
+    page = resource_tab(window)
 
     _select(page.table, {"Ferro", "Couro"})
     page.update_selected.click()
@@ -782,8 +661,8 @@ def test_the_selected_items_and_ingredients_are_updated_in_one_visit_to_each_mar
     app.config.professions = ["smith", "lumberjack"]
     app.market.prices = {"Tábua": 700, "Madeira": 5, "Couro": 30}
     questions: list[str] = []
-    window = _window(app, FakePrompts(confirm=_noting(questions)))
-    page = _resources(window)
+    window = open_update_window(app, FakePrompts(confirm=noting_questions(questions)))
+    page = resource_tab(window)
     page.profession.setCurrentIndex(page.profession.findData(ALL_PROFESSIONS))
 
     _select(page.table, {"Tábua", "Couro"})
@@ -808,8 +687,8 @@ def test_editing_an_ingredient_bought_asks_its_price(
         return 0
 
     monkeypatch.setattr(ResourcePriceDialog, "exec", record)
-    window = _window(app, FakePrompts())
-    page = _resources(window)
+    window = open_update_window(app, FakePrompts())
+    page = resource_tab(window)
 
     _select(page.table, {"Couro"})
     page.table.setCurrentItem(page.table.selectedItems()[0], 0, QItemSelectionModel.SelectionFlag.NoUpdate)
@@ -822,8 +701,8 @@ def test_resources_of_a_shared_name_are_typed_even_when_recent(app: App, qt: QAp
     _recent_prices(app)
     app.add_item("Madeira", "resources", level=150)
     prompts = FakePrompts(typed={"Madeira": 12})
-    window = _window(app, prompts)
-    page = _resources(window)
+    window = open_update_window(app, prompts)
+    page = resource_tab(window)
 
     _select(page.table, {"Madeira (unknown level)", "Ferro"})
     page.update_selected.click()
@@ -837,8 +716,8 @@ def test_with_reading_off_the_selected_items_come_as_one_list_even_recent_ones(a
     _recent_prices(app)
     app.config.automation = False
     questions: list[str] = []
-    prompts = FakePrompts(typed={"Espada": 1100}, confirm=_noting(questions))
-    window = _window(app, prompts, levels=(1, 200))
+    prompts = FakePrompts(typed={"Espada": 1100}, confirm=noting_questions(questions))
+    window = open_update_window(app, prompts, levels=(1, 200))
 
     _select(window.tab.table, {"Espada", "Machado"})
     window.tab.update_selected.click()
@@ -852,29 +731,29 @@ def test_with_reading_off_the_selected_items_come_as_one_list_even_recent_ones(a
 
 def test_the_selection_stays_when_the_tables_are_shown_again(app: App, qt: QApplication) -> None:
     _recent_prices(app)
-    window = _window(app, FakePrompts(), levels=(1, 200))
+    window = open_update_window(app, FakePrompts(), levels=(1, 200))
     _select(window.tab.table, {"Espada", "Arco"})
     window.tab.table.setCurrentItem(window.tab.table.selectedItems()[0], 0, QItemSelectionModel.SelectionFlag.NoUpdate)
     current = window.tab.table.selected_item()
-    _select(_resources(window).table, {"Couro"})
+    _select(resource_tab(window).table, {"Couro"})
 
     window.tab.sort.setCurrentIndex(window.tab.sort.findData("min_price_or_cost"))  # ranked in another order
-    _resources(window).sort_by_column(PRICE)
+    resource_tab(window).sort_by_column(PRICE)
     window.load_data()
 
     assert set(window.tab.table.selected_items()) == {app.id("Espada"), app.id("Arco")}
     assert window.tab.table.selected_item() == current and current is not None  # Editar preços still acts on it
-    assert _resources(window).table.selected_items() == [app.id("Couro")]
+    assert resource_tab(window).table.selected_items() == [app.id("Couro")]
 
 
 def test_declining_an_update_of_the_selection_reads_nothing(app: App, qt: QApplication) -> None:
     _recent_prices(app)
     prompts = FakePrompts(confirm=lambda text: False)
-    window = _window(app, prompts)
+    window = open_update_window(app, prompts)
     window.updates.update_selected(window.tab)  # nothing selected: not even asked
 
-    _select(_resources(window).table, {"Ferro"})
-    _resources(window).update_selected.click()
+    _select(resource_tab(window).table, {"Ferro"})
+    resource_tab(window).update_selected.click()
     _select(window.tab.table, {"Espada"})
     window.tab.update_selected.click()
 
@@ -897,14 +776,14 @@ def test_the_selection_buttons_are_locked_during_an_update(
 
     def note() -> None:
         assert window is not None
-        page = _resources(window)
+        page = resource_tab(window)
         states.append(
             (window.tab.update_selected.isEnabled(), page.update_selected.isEnabled(), page.edit_prices.isEnabled())
         )
         page.open_price_dialog()  # a double-click: does nothing while the update writes the prices
 
-    window = _window(app, FakePrompts(on_question=note))
-    page = _resources(window)
+    window = open_update_window(app, FakePrompts(on_question=note))
+    page = resource_tab(window)
     _select(window.tab.table, {"Espada"})
     _select(page.table, {"Ferro"})
     assert window.tab.update_selected.isEnabled() and page.update_selected.isEnabled() and page.edit_prices.isEnabled()
@@ -917,16 +796,12 @@ def test_the_selection_buttons_are_locked_during_an_update(
 
 
 # ---------------------------------------------------------------- every item of the profession (step c)
-INCOMPLETE = "Incomplete calculation (not ranked)"
-UNKNOWN_LEVEL = "Unknown level (not ranked, not filtered by level)"
-
-
 def test_every_item_lists_the_recipes_without_a_price_too(app: App, qt: QApplication) -> None:
     app.write_recipes("smith", {**RECIPES, "Escudo": {"recipe": {"Ferro": 1}}})  # no level
     app.write_items("smith", {"Machado": {"price": 900, "time_updated": ts(1)}})
-    window = _window(app, FakePrompts(), levels=(1, 30))
+    window = open_update_window(app, FakePrompts(), levels=(1, 30))
     assert window.tab.every_item.isChecked()  # by default
-    assert window.tab.table.shown() == {INCOMPLETE: ["Espada", "Machado"], UNKNOWN_LEVEL: ["Escudo"]}  # Arco: level 50
+    assert window.tab.table.shown() == {INCOMPLETE: ["Espada", "Machado"], UNKNOWN: ["Escudo"]}  # Arco: level 50
     window.tab.last_level.setValue(200)
     assert window.tab.table.shown()[INCOMPLETE] == ["Arco", "Espada", "Machado"]  # each listed once, from A
 
@@ -938,8 +813,8 @@ def test_updating_selected_items_reads_them_and_their_ingredients(app: App, qt: 
     app.write_resources({"Madeira": {"price": 40, "time_updated": ts(1)}})  # recent: kept
     app.market.prices = {"Arco": 3000}
     questions: list[str] = []
-    prompts = FakePrompts(confirm=_noting(questions))
-    window = _window(app, prompts, levels=(1, 200))
+    prompts = FakePrompts(confirm=noting_questions(questions))
+    window = open_update_window(app, prompts, levels=(1, 200))
     window.tab.every_item.setChecked(True)
     assert not window.tab.update_selected.isEnabled()
 
@@ -966,7 +841,7 @@ def test_with_all_professions_items_of_several_are_updated_each_in_its_own_file(
     )
     app.market.prices = {"Arco": 3000, "Chapéu": 700}
     questions: list[str] = []
-    window = _window(app, FakePrompts(confirm=_noting(questions)), levels=(1, 200))
+    window = open_update_window(app, FakePrompts(confirm=noting_questions(questions)), levels=(1, 200))
     window.tab.profession.setCurrentIndex(window.tab.profession.findData(ALL_PROFESSIONS))
 
     _select(window.tab.table, {"Arco", "Chapéu"})
@@ -990,7 +865,7 @@ def test_with_all_professions_the_level_update_covers_every_profession(app: App,
         questions.append(text)
         return False
 
-    window = _window(app, FakePrompts(confirm=decline))
+    window = open_update_window(app, FakePrompts(confirm=decline))
     window.tab.profession.setCurrentIndex(window.tab.profession.findData(ALL_PROFESSIONS))
 
     window.update_prices.click()
@@ -1002,7 +877,7 @@ def test_with_all_professions_the_level_update_covers_every_profession(app: App,
 
 
 def test_an_item_updated_without_a_price_stays_listed(app: App, qt: QApplication) -> None:
-    window = _window(app, FakePrompts(type_unread=False), levels=(1, 200))
+    window = open_update_window(app, FakePrompts(type_unread=False), levels=(1, 200))
     window.tab.every_item.setChecked(True)
 
     _select(window.tab.table, {"Arco"})
@@ -1020,7 +895,7 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
         raise DataFileWriteError(Path("itens.json"), "disco cheio")
 
     prompts = FakePrompts()
-    window = _window(app, prompts, levels=(1, 200))
+    window = open_update_window(app, prompts, levels=(1, 200))
     window.tab.every_item.setChecked(True)
     _select(window.tab.table, {"Arco"})
     monkeypatch.setattr(PriceBook, "ensure_records", full_disk)
@@ -1033,7 +908,7 @@ def test_selected_items_that_cannot_be_kept_listed_start_nothing(
 
 # ---------------------------------------------------------------- the switch Read prices from the game automatically
 def test_the_reading_switch_is_saved(app: App, qt: QApplication) -> None:
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
     assert window.reading.isChecked()
     assert window.reading.toolTip().startswith("On:")  # the tooltip says the state it is in
 
@@ -1051,7 +926,7 @@ def test_the_reading_switch_is_saved(app: App, qt: QApplication) -> None:
 def test_the_ingredients_of_ingredients_switch_goes_back_to_its_default_when_reading_is_switched(
     app: App, qt: QApplication
 ) -> None:
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
     assert window.reading.isChecked() and window.recursive.isChecked()  # reading: on by default
     assert window.recursive.toolTip().startswith("On:")
     assert all(data.recursive for data in window.loaded.by_name.values())
@@ -1078,7 +953,7 @@ def test_a_switch_that_cannot_be_saved_says_so(app: App, qt: QApplication, monke
         raise DataFileWriteError(Path("state.yaml"), "disco cheio")
 
     monkeypatch.setattr("app.views.window.save_state", fail)
-    window = _window(app, FakePrompts())
+    window = open_update_window(app, FakePrompts())
 
     window.reading.setChecked(False)
 
@@ -1107,7 +982,7 @@ def test_in_a_background_thread_questions_are_asked_in_the_windows_thread(app: A
 
     readers["equipment"] = read_noting_the_thread
     prompts = FakePrompts(typed={"Machado": 2500})
-    window = _window(app, prompts, readers, background=True)
+    window = open_update_window(app, prompts, readers, background=True)
 
     window.update_prices.click()
     assert window.running is not None and not window.update_prices.isEnabled()
@@ -1116,7 +991,7 @@ def test_in_a_background_thread_questions_are_asked_in_the_windows_thread(app: A
     assert prompts.threads == {threading.get_ident()}
     assert reading_threads and threading.get_ident() not in reading_threads
     assert app.items("smith")["Machado"]["price"] == 2500
-    assert _log(window)[-1] == DONE
+    assert log_lines(window)[-1] == DONE
     assert window.update_prices.isEnabled()
 
 
@@ -1305,32 +1180,6 @@ def test_a_name_that_cannot_be_copied_is_said(qt: QApplication, monkeypatch: pyt
 
 
 # ---------------------------------------------------------------- the window's own dialogs
-def _answer_next_dialog(act: Callable[[QWidget], None]) -> None:
-    """Act on the next modal dialog as soon as it opens."""
-
-    def answer() -> None:
-        modal = QApplication.activeModalWidget()
-        if modal is None:
-            QTimer.singleShot(10, answer)
-            return
-        act(modal)
-
-    QTimer.singleShot(0, answer)
-
-
-def _click(text: str) -> Callable[[QWidget], None]:
-    """Click the dialog's button labelled ``text``."""
-
-    def click(modal: QWidget) -> None:
-        for button in modal.findChildren(QPushButton):
-            if button.text().replace("&", "") == text:
-                button.click()
-                return
-        pytest.fail(f"no button {text!r}")
-
-    return click
-
-
 def _standard(which: QMessageBox.StandardButton) -> Callable[[QWidget], None]:
     """Click one of a message box's standard buttons."""
 
@@ -1351,17 +1200,17 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
     def read_then_click(modal: QWidget) -> None:
         assert isinstance(modal, QMessageBox)
         texts.append(modal.text())
-        _click("Ready")(modal)
+        click_button("Ready")(modal)
 
-    _answer_next_dialog(read_then_click)
+    answer_next_dialog(read_then_click)
     assert window.updates.questions.ask_market_open("resources") is True
     assert texts == ["Open the resources market in the game and click Ready."]
-    _answer_next_dialog(_click("Stop"))
+    answer_next_dialog(click_button("Stop"))
     assert window.updates.questions.ask_market_open("resources") is False
 
-    _answer_next_dialog(_standard(QMessageBox.StandardButton.Yes))
+    answer_next_dialog(_standard(QMessageBox.StandardButton.Yes))
     assert window.updates.questions.offer_typing("resources") is True
-    _answer_next_dialog(_standard(QMessageBox.StandardButton.No))
+    answer_next_dialog(_standard(QMessageBox.StandardButton.No))
     assert window.updates.questions.confirm_update("Atualizar?") is False
 
     def fill(modal: QWidget) -> None:
@@ -1369,7 +1218,7 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
         modal.edits[0].setText("42")
         modal.save.click()
 
-    _answer_next_dialog(fill)
+    answer_next_dialog(fill)
     assert window.updates.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [42]
 
 
@@ -1380,8 +1229,8 @@ def test_every_text_of_an_update_is_translated(
     app.config.notification_options = NotificationOptions(after_reads=0)  # every notification, too
     app.market.prices = {"Espada": 1000, "Machado": 2000, "Ferro": 100}  # Madeira not read: offered to type
     questions: list[str] = []
-    prompts = FakePrompts(confirm=_noting(questions), typed={"Madeira": 50})
-    window = _window(app, prompts)
+    prompts = FakePrompts(confirm=noting_questions(questions), typed={"Madeira": 50})
+    window = open_update_window(app, prompts)
 
     window.update_prices.click()
     app.market.prices["Madeira"] = 40
@@ -1392,7 +1241,7 @@ def test_every_text_of_an_update_is_translated(
     asked = [str(question[1]) for question in prompts.asked if question[0] == "list"]
     texts = [
         *questions,
-        *_log(window),
+        *log_lines(window),
         window.statusBar().currentMessage(),
         *asked,
         *(f"{n['title']}\n{n['message']}" for n in notifications),
