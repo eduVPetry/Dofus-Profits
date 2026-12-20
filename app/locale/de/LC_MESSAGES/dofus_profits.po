@@ -1007,7 +1007,7 @@ msgstr ""
 "Der Preis des Gegenstands und die Preise seiner Zutaten, oder der Preis der ausgewählten Zutaten (oder doppelt auf "
 "die Zeile klicken)"
 
-#: app/controllers/downloads.py app/views/window.py
+#: app/controllers/downloads.py
 msgid "The language change was interrupted"
 msgstr "Der Sprachwechsel wurde unterbrochen"
 
@@ -1095,7 +1095,7 @@ msgstr "Der Fortschritt der Preisaktualisierungen erscheint hier."
 msgid "The recipe update was interrupted"
 msgstr "Die Aktualisierung der Rezepte wurde unterbrochen"
 
-#: app/controllers/recipes.py app/views/window.py
+#: app/controllers/recipes.py
 #, python-brace-format
 msgid "The recipes can be updated from the API again in {wait}."
 msgstr "Die Rezepte können in {wait} wieder über die API aktualisiert werden."

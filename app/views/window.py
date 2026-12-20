@@ -45,15 +45,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..controllers.downloads import Downloads, language_changed_text
+from ..controllers.downloads import Downloads
 from ..controllers.loaded_professions import LoadedProfessions, Loader
-from ..controllers.recipes import (
-    catalogue_downloaded,
-    change_game_language,
-    duration_label,
-    recipes_outdated,
-    recipes_update_wait,
-)
+from ..controllers.recipes import recipes_update_wait
 from ..controllers.updates import Reader, game_readers
 from ..controllers.window_update import (
     Bridge,
@@ -128,6 +122,7 @@ class RankingWindow(QMainWindow):
             download_names=download_names,
             began=self._download_began,
             ended=self._download_ended,
+            refused=self._download_refused,
         )
         self._close_when_done = False
         self.appearance = Appearance(config, parent=self)  # the theme and the text's size
@@ -249,7 +244,7 @@ class RankingWindow(QMainWindow):
         self.recursive.toggled.connect(self.switch_recursive)
         for tab, action in self.menus.settings_tabs.items():
             action.triggered.connect(lambda _checked=False, tab=tab: self.settings.open_settings(tab))
-        self.recipes_action.triggered.connect(self.request_recipes_update)
+        self.recipes_action.triggered.connect(self.downloads.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.appearance.choose_theme(choice))
@@ -330,25 +325,6 @@ class RankingWindow(QMainWindow):
         page.data = self.loaded.chosen(page.profession.currentData())
         self.show_ranking(page)
 
-    def update_recipes_if_old(self) -> None:
-        """At start: download the recipes again when the last download is older
-        than the threshold, then read the files again. The window is locked and empty meanwhile,
-        so nothing is ranked or saved with the recipes being replaced."""
-        if recipes_outdated(self._config):
-            self.downloads.update_recipes(requested=False)
-
-    def request_recipes_update(self) -> None:
-        """Settings' "Update the recipes from the API now", as after a game update: refused,
-        and said, while the last download is recent; else as the download at start."""
-        wait = recipes_update_wait(self._config)
-        if wait:
-            self._show_recipes_wait()
-            self.statusBar().showMessage(
-                _("The recipes can be updated from the API again in {wait}.").format(wait=duration_label(wait))
-            )
-            return
-        self.downloads.update_recipes(requested=True)
-
     def _show_recipes_wait(self) -> None:
         """The recipe update's menu entry: off, saying how long is left, while the last download is recent."""
         idle = self.running is None and not self.updating_recipes
@@ -370,7 +346,8 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(text)
 
     def _download_ended(self, text: str) -> None:
-        """A download ended, as ``text`` says: unlock the window and read the files again."""
+        """A download ended, or a game language already on disk was chosen, as ``text`` says: unlock the
+        window and read the files again."""
         self._lock(False)
         self.log.appendPlainText(text)
         self.load_data()
@@ -379,26 +356,11 @@ class RankingWindow(QMainWindow):
         if self._close_when_done:
             self.close()
 
-    def choose_game_language(self, language: str) -> None:
-        """Preferences' Game language: another language is saved for the
-        next runs (state.yaml) and its names shown, downloaded first unless they are on disk. Prices
-        are kept, by item id."""
-        if language == self._config.game_language:
-            return
-        if not catalogue_downloaded(language):
-            self.downloads.change_language(language)
-            return
-        try:
-            change_game_language(self._config, language)
-        except DataFileError as error:
-            text = data_file_error_text(error, _("The language change was interrupted"))
-            self.log.appendPlainText(text)
-        else:
-            text = language_changed_text(language)
-            self.log.appendPlainText(text)
-            self.load_data()
-        if not self._load_error:  # else the status bar keeps why the files could not be read
-            self.statusBar().showMessage(text.splitlines()[0])
+    def _download_refused(self, text: str) -> None:
+        """The recipes were asked for too soon after the last download: ``text`` says how long is left,
+        and so does the menu's entry."""
+        self._show_recipes_wait()
+        self.statusBar().showMessage(text)
 
     def choose_interface_language(self, language: str) -> None:
         """Preferences' Program language: every text of the window in the
@@ -442,7 +404,7 @@ class RankingWindow(QMainWindow):
             self.appearance.choose_theme(dialog.theme)
             self.appearance.choose_font_size(dialog.font_size)
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
-            self.choose_game_language(dialog.game_language)
+            self.downloads.choose_game_language(dialog.game_language)
 
     def show_in_application_menu(self, show: bool) -> None:
         """Add the packaged program, with its icon, to the Linux application menu, or take it out."""

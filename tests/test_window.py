@@ -1817,7 +1817,7 @@ def test_recent_recipes_are_not_downloaded_again(qt: QApplication, app: App) -> 
     app.config.last_api_update = NOW
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
 
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert not window.updating_recipes and window.log.toPlainText() == ""
     assert window.server.isEnabled() and _cost(window, "A") == 400
@@ -1835,7 +1835,7 @@ def test_old_recipes_are_downloaded_with_the_window_locked_and_empty(qt: QApplic
         app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Ferro": 100}}})
 
     window = _starting_window(app, download)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert seen == {"locked": True, "shown": {}}
     assert not window.updating_recipes and window.server.isEnabled() and not window.stop.isEnabled()
@@ -1849,7 +1849,7 @@ def test_an_unreachable_api_keeps_the_local_recipes(qt: QApplication, app: App) 
         raise ApiError("failed to download equipamentos (ConnectionError: sem rede)")
 
     window = _starting_window(app, offline)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     # The warning, word for word
     assert window.log.toPlainText().splitlines()[1:] == [
@@ -1871,7 +1871,7 @@ def test_a_state_file_that_cannot_be_written_is_explained(
     monkeypatch.setattr(recipes, "save_state", full_disk)
     window = _starting_window(app, lambda: None)
 
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert window.log.toPlainText().splitlines()[1:] == [
         "Error in a data file. The recipe update was interrupted, and the file below was not changed.",
@@ -1889,7 +1889,7 @@ def test_an_unexpected_error_in_the_download_unlocks_the_window(
         raise RuntimeError("C:\\Users\\jogador\\segredo")
 
     window = _starting_window(app, broken)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     log = window.log.toPlainText()
     assert "an unexpected error" in log and "segredo" not in log  # the details are only logged (see error_reports.py)
@@ -1903,7 +1903,7 @@ def test_closing_during_the_download_waits_for_it(qt: QApplication, app: App) ->
     pending: list[Callable[[], None]] = []
     window = _starting_window(app, lambda: None, pending)
     window.show()
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert not window.close() and window.isVisible()
     assert window.statusBar().currentMessage() == "The window closes when the download ends."
@@ -1921,7 +1921,7 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
         path.write_text("{not json", encoding="utf-8")
 
     window = _starting_window(app, download)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert window.log.toPlainText().splitlines()[1:3] == [
         "Recipes updated from the API.",
@@ -1934,7 +1934,7 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
 # ---- the game's language
 def _choose_language(window: RankingWindow, name: str) -> None:
     """Choose a game language by its name, as Preferences' Save does."""
-    window.choose_game_language(_code(name))
+    window.downloads.choose_game_language(_code(name))
 
 
 def _code(name: str) -> str:
@@ -2502,7 +2502,7 @@ def test_a_recipe_update_is_refused_while_the_last_download_is_recent(qt: QAppli
 
     assert window.recipes_action.text() == "Update the recipes from the API now (possible again in 10 h 00 min)"
     assert not window.recipes_action.isEnabled()
-    window.request_recipes_update()  # as from a shortcut, or a menu left open past the end of the wait
+    window.downloads.request_recipes_update()  # as from a shortcut, or a menu left open past the end of the wait
     assert window.statusBar().currentMessage() == "The recipes can be updated from the API again in 10 h 00 min."
     assert not window.updating_recipes
 
@@ -2535,7 +2535,7 @@ def test_a_failed_recipe_update_asked_for_says_why(qt: QApplication, app: App) -
         raise ApiError("sem rede")
 
     window = _starting_window(app, offline)
-    window.request_recipes_update()
+    window.downloads.request_recipes_update()
 
     assert window.log.toPlainText().splitlines()[1:] == [
         "The recipes could not be updated from the API: sem rede. The local data was kept."

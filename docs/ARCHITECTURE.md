@@ -106,7 +106,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `downloads.py` | `Downloads`: the recipes' download and that of the names in another game language, run in the background; tells the window when one begins and, worded for the player, how it ended |
+| `downloads.py` | `Downloads`: the recipes' download and that of the names in another game language, run in the background: at start when the recipes are old (`update_recipes_if_old`), when the player asks (`request_recipes_update`), and when the game language chosen is not on disk (`choose_game_language`); tells the window when one begins and, worded for the player, how it ended |
 | `loaded_professions.py` | `LoadedProfessions`: every profession's data on one server, read together and sharing its resource prices; the damaged files left out; the player's settings the ranking uses; the ingredients nobody manufactures |
 | `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or a file missing: the catalogue in the game's language, or a profession's recipes, as when a new version adds a profession), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
 | `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
@@ -120,7 +120,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
-| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, and locks the window while a price update or a download runs (`_lock`). Also Preferences (`open_preferences`) and the languages, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
+| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, and locks the window while a price update or a download runs (`_lock`). Also Preferences (`open_preferences`) and the program's language, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
 | `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them |
 | `price_updates.py` | `PriceUpdates`: the price updates of what a tab lists (`update_listed`) or of what is selected in it (`update_selected`), asked first, then run in the background, shown in the panel and stopped (`stop`); tells the window when one begins and, worded for the player, how it ended |
 | `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
@@ -151,7 +151,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## Starting up
 
-`python window.py`: `app/views/startup.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
+`python window.py`: `app/views/startup.main()` loads the configuration, opens `RankingWindow` and calls `Downloads.update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ### The recipe API's cooldown
 

@@ -63,7 +63,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         return 1
     try:
         with ErrorReports(window, window.log.appendPlainText).installed():
-            window.update_recipes_if_old()
+            window.downloads.update_recipes_if_old()
             window.look_for_new_version()
             return app.exec()
     finally:
