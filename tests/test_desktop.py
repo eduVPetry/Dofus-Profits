@@ -139,7 +139,7 @@ def gnome(monkeypatch: pytest.MonkeyPatch) -> tuple[desktop.DesktopBackend, list
     monkeypatch.setattr(desktop, "X_POLL_SECONDS", 0.0)
     screen = SimpleNamespace(screenshot=lambda bbox: None)
     monkeypatch.setattr(auto, "_get_gui", lambda: screen)
-    monkeypatch.setattr(desktop, "get_tesseract_version", lambda: "5")
+    monkeypatch.setattr(auto, "ask_tesseract", lambda option: "tesseract 5")
     monkeypatch.setattr(uinput_input, "problem", lambda: None)
     monkeypatch.setattr(clipboard, "problem", lambda: None)
     monkeypatch.setattr(clipboard, "paste", lambda: "")

@@ -14,21 +14,21 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from collections.abc import Callable, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from random import randint, random, uniform
-from threading import Thread
 from time import sleep
 from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
-from pytesseract import TesseractError, get_languages, image_to_string
+from pytesseract import TesseractError, image_to_string
 
 from ..models.config import ReadingOptions
 from ..models.i18n import N_, _
@@ -417,21 +417,30 @@ class OcrTimeout(Exception):
     """Tesseract did not answer in time."""
 
 
-def in_ocr_time[T](ask: Callable[[], T]) -> T:
-    """What ``ask`` returns, or OcrTimeout: for the questions pytesseract asks Tesseract without a time limit."""
-    answer: Future[T] = Future()
+# The packaged program has no console, so Windows would open one for Tesseract: a black window that takes the
+# focus from the game and covers it. pytesseract hides it when it reads an image, but not when it asks for the
+# version or the languages, nor does it limit how long those take: ``ask_tesseract`` is used for them instead
+if sys.platform == "win32":
+    NO_CONSOLE = subprocess.CREATE_NO_WINDOW
+else:
+    NO_CONSOLE = 0
 
-    def run() -> None:
-        try:
-            answer.set_result(ask())
-        except BaseException as error:  # handed to the waiting thread, which raises it
-            answer.set_exception(error)
 
-    Thread(target=run, name="tesseract", daemon=True).start()  # a hung one never keeps the program from exiting
+def ask_tesseract(option: str) -> str:
+    """What Tesseract prints for ``option``, with no console window; OcrTimeout when it takes too long."""
     try:
-        return answer.result(OCR_SECONDS)
-    except TimeoutError:
+        done = subprocess.run(
+            ["tesseract", option],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=OCR_SECONDS,
+            check=True,
+            creationflags=NO_CONSOLE,
+        )
+    except subprocess.TimeoutExpired:
         raise OcrTimeout from None
+    return done.stdout.decode(errors="replace")  # the languages come after their folder, in Windows' own encoding
 
 
 def _tesseract(img: Img, config: str, lang: str | None = None) -> str:
@@ -493,7 +502,7 @@ def _ocr_language(language: str) -> str:
     """Tesseract's language for the game's ``language`` when its data is installed, else English."""
     global _installed_languages
     if _installed_languages is None:
-        _installed_languages = in_ocr_time(get_languages)
+        _installed_languages = [line.strip() for line in ask_tesseract("--list-langs").splitlines()]
     wanted = OCR_LANGUAGES[language]
     return wanted if wanted in _installed_languages else OCR_FALLBACK
 
