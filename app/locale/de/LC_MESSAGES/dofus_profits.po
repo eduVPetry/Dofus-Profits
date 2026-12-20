@@ -582,7 +582,7 @@ msgstr "Braucht Ihre Stufe in einem Beruf: Wählen Sie einen einzelnen Beruf"
 msgid "No click or key was sent. The prices can be typed."
 msgstr "Es wurde kein Klick und keine Taste gesendet. Die Preise können eingegeben werden."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "No item at these levels.\n"
 "Choose other levels, or another profession."
@@ -590,7 +590,7 @@ msgstr ""
 "Kein Gegenstand in diesen Stufen.\n"
 "Wählen Sie andere Stufen oder einen anderen Beruf."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid ""
 "No item here has a price yet.\n"
@@ -611,7 +611,7 @@ msgstr "Kein Server oder Beruf in config/config.yaml."
 msgid "None of the professions in config/config.yaml has items of this kind."
 msgstr "Kein Beruf in config/config.yaml hat Gegenstände dieser Art."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "Nothing matches the search.\n"
 "Clear it to see every item again."
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr "Rezepte werden über die API aktualisiert."
 
-#: app/controllers/downloads.py app/views/window.py
+#: app/controllers/downloads.py app/views/market_tab.py
 msgid "Updating the recipes from the API…"
 msgstr "Rezepte werden über die API aktualisiert …"
 

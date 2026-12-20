@@ -120,7 +120,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), a tab for each kind of item, the keyboard shortcuts, and the price updates with their questions |
+| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and shows its ranking (`show_ranking`), runs the price updates, and locks the window while one, or a download, runs (`_lock`). Also the theme, font size and languages (`choose_theme`, `open_preferences`), the settings (`open_settings`), the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
 | `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them |
 | `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
 | `update_questions.py` | What a price update asks: the question that starts it, worded with what it covers and how the prices come (`levels_question`, `selection_question`), and the dialogs it opens while it runs (`UpdateDialogs`) |

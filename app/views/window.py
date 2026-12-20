@@ -1,58 +1,28 @@
 """The desktop window: the item ranking, the resource prices and the price updates.
 
-The server is chosen at the top. Below, a tab for each kind of item (``KIND_MARKETS``):
-Equipment, Consumables and Resources (``MarketTab``). Each chooses its profession, among those
-that list items of its kind, its sort and its level range; its table updates as soon as one
-changes, best item first. All professions ranks every profession's items together
-(``AllProfessions``), so items of several professions can be updated at once; the XP sorts are
-off then, as they need the player's level in one profession. Items the chosen
-sort cannot rank (they lack a value it needs) and items of unknown level are listed in their own
-groups. The results come from ``Profession.ranking``.
-The Resources tab also lists the ingredients nobody manufactures, with their prices, unless Show only
-manufacturable is ticked: the profession's ingredients, or with All professions every resource.
+``RankingWindow`` puts the window's parts together, gives them their data and locks them while an
+update or a download runs. Each part says in its own module what it does:
 
-The window remembers its size and place, and each tab's profession, sort and level range, for the
-next run (state.yaml), with no setting to change.
+- the menu bar (``Menus``), and the server on the band at the top (``ServerChoice``);
+- a tab for each kind of item (``MarketTab``), with the data of the profession chosen in it
+  (``LoadedProfessions``), ranked again as soon as a choice changes;
+- the dialogs that type prices (``PriceDialog``, ``ResourcePriceDialog``), each price saved as soon as
+  it is confirmed;
+- the switches, the progress and the log of a price update (``UpdatePanel``), its questions
+  (``update_questions.py``) and the update itself, in the background (``PriceUpdate``);
+- the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for.
 
-Prices can be typed here: an item's price and its ingredients' prices (``PriceDialog``), or
-the prices of the ingredients selected (``ResourcePriceDialog``), each saved as soon as it is
-confirmed. Each tab can also list what has no price yet: every item with a
-recipe and, in the Resources tab, every ingredient of the profession's recipes.
+While an update or a download runs, only it writes the files: the rest of the window is locked.
+A data-file error is shown in the log with the file, the problem and what to do about it, and the
+file is left as it is. Any other error is shown too (``error_reports.py``).
 
-Update prices runs the price update for the profession and level range shown in the
-tab (``app/controllers/window_update.py``), with the ingredients the Resources tab lists, and
-Update selected on what is selected: the items, then their ingredients, market by market, read
-from the game in a background thread or typed, as the switch Read prices from the game
-automatically says. The switch beside it, Update the ingredients of ingredients, says whether a
-manufacturable ingredient's own ingredients are read too, down every recipe whichever profession's, and
-whether it costs the cheaper of buying and manufacturing it (``Profession.recursive``). It is never
-saved: at start and whenever reading is switched, it goes back to on when prices are read, off when typed. Recent prices read from the game are kept; typed prices are always asked, so
-with reading off every price can be typed again (or one at a time with Edit prices). An ingredient nobody manufactures
-has only its price read. Prices to type come as one form per list (``PriceListDialog``).
-While an update runs, the rest of the window is locked, so only the update writes the price files.
+Settings holds what the updates and the rankings count with (``SettingsDialog``); View > Preferences,
+how the program looks and speaks (``PreferencesDialog``). The window itself keeps what changes from
+one use to the next: the server, the tabs and the switches. It remembers its size and place, and
+each tab's choices, for the next run (state.yaml), with no setting to change.
 
-The menu bar's View chooses how the window looks: light (Ivory), dark (Ebony) or as the system
-is (``theme.py``). View > Preferences (Ctrl+,) holds how the program looks and speaks: the theme,
-the text's size, the program's language and the game's (``PreferencesDialog``). All are saved for
-the next runs. The window itself keeps what changes from one use to the next: the server, the tabs
-and the switch. Settings opens the freshness thresholds and where
-notifications go (``SettingsDialog``), and asks for a recipe update now; a
-request is refused while the last download is recent (``recipes_update_wait``).
-
-At start, the recipes are downloaded again from the game's API when the last download is older than the
-threshold, with the names in the game's language (``app/controllers/recipes.py``); choosing another
-game language in Preferences downloads its names, unless they are already on disk. The window is
-locked and empty during either download; then the files are read. A data-file error is shown in the log with the file, the problem and what to do about
-it, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
-
-Also at start, the package looks for a newer version of the program in the background
-(``app/services/new_version.py``). When there is one, the menu bar gets an entry that opens its download page.
-
-Items are known by their id (two may have the same name); the tables show each by its name in
-brackets, with its level when another item of the same market has that name too.
-
-Texts go through ``_`` (``app/models/i18n.py``): the window is in the language
-chosen in Preferences' Program language, and changing it there sets every text again at once.
+Texts go through ``_`` (``app/models/i18n.py``): another language chosen in Preferences sets every
+text again at once (``retranslate``).
 """
 
 from __future__ import annotations
@@ -455,12 +425,7 @@ class RankingWindow(QMainWindow):
         translate_qt(language)
         self.retranslate()
         self.show_prices()  # the tables' groups and unknown values, in the new language
-        try:
-            save_state(self._config)
-        except DataFileError as error:
-            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
-            return
-        self.statusBar().showMessage(_("Program language: {language}.").format(language=LANGUAGES[language]))
+        self._save_choice(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
     # ---- how the window looks
     def choose_theme(self, choice: str) -> None:
@@ -472,12 +437,7 @@ class RankingWindow(QMainWindow):
         self._config.theme = choice
         self._shown_theme = choice
         self.dress()
-        try:
-            save_state(self._config)
-        except DataFileError as error:
-            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
-            return
-        self.statusBar().showMessage(_("Theme: {theme}.").format(theme=theme_label(choice)))
+        self._save_choice(_("Theme: {theme}.").format(theme=theme_label(choice)))
 
     def dress(self) -> None:
         """Dress the application in the theme and text size chosen; the tables' colours and
@@ -544,13 +504,8 @@ class RankingWindow(QMainWindow):
             return
         self._config.font_size = font_size
         self.dress()
-        try:
-            save_state(self._config)
-        except DataFileError as error:
-            self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
-            return
         # TRANSLATORS: a percentage; French puts a space before the sign
-        self.statusBar().showMessage(_("Font size: {size}%.").format(size=font_size))
+        self._save_choice(_("Font size: {size}%.").format(size=font_size))
 
     def _system_scheme_changed(self) -> None:
         """The desktop turned light or dark: the window follows when its theme is the system's."""
@@ -671,27 +626,9 @@ class RankingWindow(QMainWindow):
             )
             if ranking.bought:
                 page.summary += " · " + _("Ingredients bought: {0}").format(len(ranking.bought))
-        self._explain_empty(page)
+        page.explain_empty(downloading=self.updating_recipes, load_error=self._load_error)
         if page is self.tab and page.summary:
             self.statusBar().showMessage(page.summary)
-
-    def _explain_empty(self, page: MarketTab) -> None:
-        """Say in ``page``'s table why it lists nothing, while it does."""
-        if self.updating_recipes:
-            text = _("Updating the recipes from the API…")
-        elif page.data is None:
-            text = page.summary or self._load_error or ""
-        elif page.table.topLevelItemCount():  # only the search can leave it empty
-            text = _("Nothing matches the search.\nClear it to see every item again.")
-        elif page.chosen_levels() is None and not page.chosen_sort().uses_xp:
-            text = page.summary
-        else:
-            text = _("No item at these levels.\nChoose other levels, or another profession.")
-            if not page.every_item.isChecked():
-                text = _("No item here has a price yet.\nTick {every_item} to list them all.").format(
-                    every_item=page.every_item.text()
-                )
-        page.table.explain_empty(text)
 
     def _tab_shown(self) -> None:
         """Another tab: what Update prices does there, and its counts."""
@@ -751,17 +688,20 @@ class RankingWindow(QMainWindow):
         self._explain_reading()
         self._config.automation = on
         self._reset_recursive()  # before the status bar says what changed
+        if on:
+            self._save_choice(_("Automatic price reading is on: the prices are read from the game."))
+        else:
+            self._save_choice(_("Automatic price reading is off: the prices will be typed. No click or key is sent."))
+
+    def _save_choice(self, done: str) -> None:
+        """Save a choice just made for the next runs (state.yaml), and say ``done``; or say that it
+        counts only until the window closes."""
         try:
             save_state(self._config)
         except DataFileError as error:
             self.status.show_error(_("The choice was not saved for next time: {0}").format(error))
             return
-        if on:
-            self.statusBar().showMessage(_("Automatic price reading is on: the prices are read from the game."))
-        else:
-            self.statusBar().showMessage(
-                _("Automatic price reading is off: the prices will be typed. No click or key is sent.")
-            )
+        self.statusBar().showMessage(done)
 
     # ---- the ingredients of ingredients (the player's choice, until reading is switched)
     def _explain_recursive(self) -> None:

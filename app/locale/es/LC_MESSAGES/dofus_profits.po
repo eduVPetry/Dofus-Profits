@@ -575,7 +575,7 @@ msgstr "Necesita tu nivel en un oficio: elige un solo oficio"
 msgid "No click or key was sent. The prices can be typed."
 msgstr "No se envió ningún clic ni tecla. Los precios se pueden escribir."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "No item at these levels.\n"
 "Choose other levels, or another profession."
@@ -583,7 +583,7 @@ msgstr ""
 "Ningún objeto en estos niveles.\n"
 "Elige otros niveles u otro oficio."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid ""
 "No item here has a price yet.\n"
@@ -604,7 +604,7 @@ msgstr "Ningún servidor ni oficio en config/config.yaml."
 msgid "None of the professions in config/config.yaml has items of this kind."
 msgstr "Ningún oficio de config/config.yaml tiene objetos de este tipo."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "Nothing matches the search.\n"
 "Clear it to see every item again."
@@ -1309,7 +1309,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr "Actualizando las recetas desde la API."
 
-#: app/controllers/downloads.py app/views/window.py
+#: app/controllers/downloads.py app/views/market_tab.py
 msgid "Updating the recipes from the API…"
 msgstr "Actualizando las recetas desde la API…"
 

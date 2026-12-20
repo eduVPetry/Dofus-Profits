@@ -393,6 +393,25 @@ class MarketTab(QWidget):
         """True when the tab lists the ingredients bought: the Resources tab, unless Show only manufacturable is ticked."""
         return self.buying and not self.only_manufacturable.isChecked()
 
+    def explain_empty(self, *, downloading: bool, load_error: str | None) -> None:
+        """Say in the table why it lists nothing, while it does: a download is replacing the files
+        (``downloading``), they could not be read (``load_error``), or the choices leave nothing."""
+        if downloading:
+            text = _("Updating the recipes from the API…")
+        elif self.data is None:
+            text = self.summary or load_error or ""
+        elif self.table.topLevelItemCount():  # only the search can leave it empty
+            text = _("Nothing matches the search.\nClear it to see every item again.")
+        elif self.chosen_levels() is None and not self.chosen_sort().uses_xp:
+            text = self.summary
+        else:
+            text = _("No item at these levels.\nChoose other levels, or another profession.")
+            if not self.every_item.isChecked():
+                text = _("No item here has a price yet.\nTick {every_item} to list them all.").format(
+                    every_item=self.every_item.text()
+                )
+        self.table.explain_empty(text)
+
 
 def _in_order(professions: Sequence[str]) -> list[str]:
     """``professions`` in alphabetical order of their names in the interface's language, All
