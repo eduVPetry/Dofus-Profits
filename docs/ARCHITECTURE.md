@@ -106,7 +106,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `downloads.py` | `Downloads`: the recipes' download and that of the names in another game language, run in the background; tells the window when one begins and, worded for the player, how it ended |
+| `downloads.py` | `Downloads`: the recipes' download and that of the names in another game language, run in the background: at start when the recipes are old (`update_recipes_if_old`), when the player asks (`request_recipes_update`), and when the game language chosen is not on disk (`choose_game_language`); tells the window when one begins and, worded for the player, how it ended |
 | `loaded_professions.py` | `LoadedProfessions`: every profession's data on one server, read together and sharing its resource prices; the damaged files left out; the player's settings the ranking uses; the ingredients nobody manufactures |
 | `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or a file missing: the catalogue in the game's language, or a profession's recipes, as when a new version adds a profession), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
 | `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
@@ -120,14 +120,16 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
-| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, runs the price updates, and locks the window while one, or a download, runs (`_lock`). Also Preferences (`open_preferences`) and the languages, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
-| `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them |
-| `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
+| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, and locks the window while a price update or a download runs (`_lock`). Also Preferences (`open_preferences`) and the program's language, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
+| `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them, but for the two only a package has |
+| `package_entries.py` | `PackageEntries`: what the menus offer in a package alone, the program in the Linux application menu (`show_in_application_menu`) and a newer version to download (`look_for_new_version`, `open_download_page`) |
+| `price_updates.py` | `PriceUpdates`: the price updates of what a tab lists (`update_listed`) or of what is selected in it (`update_selected`), asked first, then run in the background, shown in the panel and stopped (`stop`); tells the window when one begins and, worded for the player, how it ended |
+| `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, each saying what it does as it is now (switching the reading puts the ingredients of ingredients back to their default), or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
 | `update_questions.py` | What a price update asks: the question that starts it, worded with what it covers and how the prices come (`levels_question`, `selection_question`), and the dialogs it opens while it runs (`UpdateDialogs`) |
 | `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
 | `questions.py` | `confirm` and `question_box`, message boxes whose buttons say what they do; `ServerNameDialog` |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open |
-| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons; ranks the data the window gives it with those choices (`show_ranking`) and words what it lists (`summary`) |
+| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons; ranks the data the window gives it with those choices (`show_ranking`) and words what it lists (`summary`); opens the dialog that types the prices of what is selected (`open_price_dialog`) and tells the window when any was saved |
 | `settings_choice.py` | `SettingsChoice`: opens Settings, saves what is chosen there (`ChosenSettings`) and says which settings changed; the window ranks and shows the tables again |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
@@ -150,7 +152,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 ## Starting up
 
-`python window.py`: `app/views/startup.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
+`python window.py`: `app/views/startup.main()` loads the configuration, opens `RankingWindow` and calls `Downloads.update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ### The recipe API's cooldown
 
@@ -165,7 +167,7 @@ One download asks the API for the whole catalogue in the game's language, each c
 
 **Update prices…** and **Update selected** share one path:
 
-1. The window calls `update_profits` or `update_resources` (`controllers/updates.py`) through `PriceUpdate` (`controllers/window_update.py`), which builds an `UpdateIO`: how the steps ask questions and show messages, kept apart from Qt so the steps can be tested without it.
+1. Once the player confirms, `PriceUpdates` (`views/price_updates.py`) calls `update_profits` or `update_resources` (`controllers/updates.py`) through `PriceUpdate` (`controllers/window_update.py`), which builds an `UpdateIO`: how the steps ask questions and show messages, kept apart from Qt so the steps can be tested without it.
 2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls, creatures. For each market, `visit_market` tells the player which market to open and waits until it is ready. `update_profits` opens each market once: first the markets of the items, where it reads the items and then the ingredients sold there too (a trophy's lesser trophy), then the markets of the other ingredients. An ingredient that is one of the items is read once, as an item. The price of every item read that some profession's recipe uses is copied to the server's resource prices (the market's lowest price is both), which every profession's recipes share.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the items, by name, then level:
    - **Recent prices read from the game** are kept. A price the player types is always asked, recent or not: the player is there anyway, so a wrong price is fixed by typing it (or with Edit prices), and there is no separate reread.

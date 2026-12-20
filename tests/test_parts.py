@@ -319,5 +319,29 @@ def test_what_cannot_be_stopped_has_no_stop_and_no_count(qt: QApplication) -> No
 
 def test_the_panels_explanation_is_in_sight(qt: QApplication) -> None:
     panel = UpdatePanel(automated=False)
-    panel.explain_reading("Off: no click or key is sent to the game")
-    assert panel.how.text() == panel.reading.toolTip() == "Off: no click or key is sent to the game"
+    panel.retranslate()
+    off = "Off: no click or key is sent to the game; you type the prices"
+    assert panel.how.text() == panel.reading.toolTip() == off
+
+    panel.reading.setChecked(True)
+    on = "On: the program opens the market in the game and reads the prices on screen"
+    assert panel.how.text() == panel.reading.toolTip() == on
+
+
+def test_switching_reading_puts_the_other_switch_back_without_a_word(qt: QApplication) -> None:
+    panel = UpdatePanel(automated=True)
+    panel.retranslate()
+    told: list[bool] = []
+    seen: list[bool] = []  # the other switch, as whoever hears of the first finds it
+    panel.recursive.toggled.connect(told.append)
+    panel.reading.toggled.connect(lambda _on: seen.append(panel.recursive.isChecked()))
+
+    panel.reading.setChecked(False)
+    assert panel.recursive.toolTip().startswith("Off:")
+    panel.reading.setChecked(True)
+    assert panel.recursive.toolTip().startswith("On:")
+    assert seen == [False, True] and told == []
+
+    panel.recursive.setChecked(False)  # the player's choice is told
+    assert told == [False] and panel.reading.isChecked()
+    assert panel.recursive.toolTip().startswith("Off:")

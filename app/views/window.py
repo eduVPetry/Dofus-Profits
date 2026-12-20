@@ -5,13 +5,12 @@ update or a download runs. Each part says in its own module what it does:
 
 - the menu bar (``Menus``), and the server on the band at the top (``ServerChoice``);
 - a tab for each kind of item (``MarketTab``), with the data of the profession chosen in it
-  (``LoadedProfessions``), ranked again as soon as a choice changes;
-- the dialogs that type prices (``PriceDialog``, ``ResourcePriceDialog``), each price saved as soon as
-  it is confirmed;
-- the switches, the progress and the log of a price update (``UpdatePanel``), its questions
-  (``update_questions.py``) and the update itself, in the background (``PriceUpdate``);
+  (``LoadedProfessions``), ranked again as soon as a choice changes or prices are typed in it;
+- the switches, the progress and the log of a price update (``UpdatePanel``), and the updates
+  themselves, asked first and run in the background (``PriceUpdates``);
 - the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for;
-- the theme and the text's size (``Appearance``), put on as soon as they are chosen.
+- the theme and the text's size (``Appearance``), put on as soon as they are chosen;
+- in a package, its entry in the application menu and a newer version (``PackageEntries``).
 
 While an update or a download runs, only it writes the files: the rest of the window is locked.
 A data-file error is shown in the log with the file, the problem and what to do about it, and the
@@ -31,10 +30,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 
-from PySide6.QtCore import QByteArray, Qt, QUrl
+from PySide6.QtCore import QByteArray
 from PySide6.QtGui import (
     QCloseEvent,
-    QDesktopServices,
     QKeySequence,
     QShortcut,
 )
@@ -47,28 +45,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..controllers.downloads import Downloads, language_changed_text
+from ..controllers.downloads import Downloads
 from ..controllers.loaded_professions import LoadedProfessions, Loader
-from ..controllers.recipes import (
-    catalogue_downloaded,
-    change_game_language,
-    duration_label,
-    recipes_outdated,
-    recipes_update_wait,
-)
-from ..controllers.updates import (
-    Reader,
-    UpdateIO,
-    game_readers,
-    update_profits,
-    update_resources,
-)
+from ..controllers.recipes import recipes_update_wait
+from ..controllers.updates import Reader, game_readers
 from ..controllers.window_update import (
     Bridge,
     PriceUpdate,
     Prompts,
     Starter,
-    View,
     desktop_backend,
     in_background,
 )
@@ -77,31 +62,28 @@ from ..models.config import (
     ReadingOptions,
     save_state,
 )
-from ..models.dofus_types import KIND_MARKETS, ItemId
+from ..models.dofus_types import KIND_MARKETS
 from ..models.i18n import _, set_language
 from ..models.io_utils import DataFileError, data_file_error_text
 from ..models.languages import LANGUAGES
 from ..models.profession import Profession
-from ..models.professions import ALL_PROFESSIONS
-from ..services import automation, desktop_entry
+from ..services import automation
 from ..services.game_api import download_catalogue, download_from_api
-from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import theme
 from .appearance import Appearance
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
+from .package_entries import PackageEntries
 from .parts import destroyed_after, with_keys
 from .preferences_dialog import PreferencesDialog
-from .price_dialogs import PriceDialog, ResourcePriceDialog
+from .price_updates import PriceUpdates
 from .qt_texts import translate_qt
 from .server_choice import ServerChoice
 from .settings_choice import SettingsChoice
 from .status_bar import StatusBar
 from .tips_dialog import TipsDialog
-from .update_log import UpdateLog
 from .update_panel import UpdatePanel
-from .update_questions import UpdateDialogs, levels_question, nothing_at_levels, selection_question
 
 logger = logging.getLogger(__name__)
 
@@ -130,12 +112,6 @@ class RankingWindow(QMainWindow):
         self._load = load
         self.loaded = LoadedProfessions({})  # the professions read, on the server chosen
         self._load_error: str | None = None  # why a file could not be read, at the last reading
-        # The update's questions, as dialogs (tests answer them through ``prompts``)
-        self.questions = UpdateDialogs(self, config, automated=self._reading_from_game)
-        self._prompts = prompts or self.questions.prompts()
-        self._start = start
-        self._backend = backend
-        self._readers = readers
         self._bridge = Bridge()
         self.downloads = Downloads(
             config,
@@ -145,21 +121,33 @@ class RankingWindow(QMainWindow):
             download_names=download_names,
             began=self._download_began,
             ended=self._download_ended,
+            refused=self._download_refused,
         )
-        self.running: PriceUpdate | None = None  # the update running, if any
         self._close_when_done = False
         self.appearance = Appearance(config, parent=self)  # the theme and the text's size
         self.settings = SettingsChoice(config, start=start, window=self)
-        self._new_version: str | None = None  # a version newer than this one, once found
         self.setWindowTitle("Dofus Profits")
 
         self._make_widgets()
+        self.package = PackageEntries(self.menus, bridge=self._bridge, start=start, parent=self)
+        self.updates = PriceUpdates(
+            config,
+            window=self,
+            panel=self.panel,
+            status=self.status,
+            bridge=self._bridge,
+            start=start,
+            prompts=prompts,
+            backend=backend,
+            readers=readers,
+            began=self._update_began,
+            ended=self._update_ended,
+        )
         self._lay_out()
         self.retranslate()
         self._connect()
         self._restore_layout()
         self.load_data()
-        self._enable_for_selection()
         self.tab.item_search.setFocus()  # typing finds an item at once
 
     def _make_widgets(self) -> None:
@@ -177,7 +165,7 @@ class RankingWindow(QMainWindow):
         self.status = StatusBar()
         self.setStatusBar(self.status)
         # A tab for each kind of item, in the order the markets are visited
-        self.pages = {kind: MarketTab(kind) for kind in KIND_MARKETS}
+        self.pages = {kind: MarketTab(kind, config) for kind in KIND_MARKETS}
         self.tabs = QTabWidget()
         self.menus = Menus(self, theme=config.theme)
         # The entries the window acts on
@@ -204,16 +192,10 @@ class RankingWindow(QMainWindow):
         self.servers.retranslate()
         self.panel.retranslate()
         self._explain_update()
-        self._explain_reading()
-        self._explain_recursive()
-        self.log_toggle.setToolTip(
-            with_keys(_("Shows or hides the progress of price updates and the errors"), self.log_toggle)
-        )
         titles = {"equipment": _("Equipment"), "consumables": _("Consumables"), RESOURCES: _("Resources")}
         for index, kind in enumerate(self.pages):
             self.tabs.setTabText(index, titles[kind])
         self.menus.retranslate()
-        self.menus.show_new_version(self._new_version)
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
@@ -248,24 +230,24 @@ class RankingWindow(QMainWindow):
         self.servers.failed.connect(self.status.show_error)
         for page in self.pages.values():
             self._connect_page(page)
-        self.update_prices.clicked.connect(self.start_update)
+        self.update_prices.clicked.connect(lambda: self.updates.update_listed(self.tab))
         self.tabs.currentChanged.connect(self._tab_shown)
-        self.stop.clicked.connect(self.stop_update)
+        self.stop.clicked.connect(self.updates.stop)
         self.reading.toggled.connect(self.switch_reading)
         self.recursive.toggled.connect(self.switch_recursive)
         for tab, action in self.menus.settings_tabs.items():
             action.triggered.connect(lambda _checked=False, tab=tab: self.settings.open_settings(tab))
-        self.recipes_action.triggered.connect(self.request_recipes_update)
+        self.recipes_action.triggered.connect(self.downloads.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.appearance.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
-        self.menu_entry_action.triggered.connect(self.show_in_application_menu)
         self.tips_action.triggered.connect(self.open_tips)
-        self.new_version_action.triggered.connect(self.open_download_page)
         self.settings.changed.connect(self._settings_changed)
         self.settings.said.connect(self.status.showMessage)
         self.settings.failed.connect(self.status.show_error)
+        self.package.said.connect(self.status.showMessage)
+        self.package.failed.connect(self.status.show_error)
         self.appearance.dressed.connect(self._dressed)
         self.appearance.chosen.connect(self._save_choice)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
@@ -281,17 +263,11 @@ class RankingWindow(QMainWindow):
         )
 
     def _connect_page(self, page: MarketTab) -> None:
-        """Connect one tab's choices and buttons; each acts on that tab."""
+        """Connect what one tab asks of the window."""
         page.changed.connect(lambda: self.show_ranking(page))
         page.profession_changed.connect(lambda: self._show_profession(page))
-        page.edit_prices.clicked.connect(lambda: self.open_price_dialog(page))
-        page.table.itemSelectionChanged.connect(self._enable_for_selection)
-        page.table.itemDoubleClicked.connect(lambda *_args: self.open_price_dialog(page))
-        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            enter = QShortcut(key, page.table, lambda: self.open_price_dialog(page))
-            enter.setContext(Qt.ShortcutContext.WidgetShortcut)
-        page.item_search.textChanged.connect(self._enable_for_selection)  # the search may hide a row selected
-        page.update_selected.clicked.connect(lambda: self.start_selected_update(page))
+        page.prices_saved.connect(self.show_prices)  # the items of the other tabs may use them too
+        page.update_selected.clicked.connect(lambda: self.updates.update_selected(page))
 
     @property
     def tab(self) -> MarketTab:
@@ -342,25 +318,6 @@ class RankingWindow(QMainWindow):
         page.data = self.loaded.chosen(page.profession.currentData())
         self.show_ranking(page)
 
-    def update_recipes_if_old(self) -> None:
-        """At start: download the recipes again when the last download is older
-        than the threshold, then read the files again. The window is locked and empty meanwhile,
-        so nothing is ranked or saved with the recipes being replaced."""
-        if recipes_outdated(self._config):
-            self.downloads.update_recipes(requested=False)
-
-    def request_recipes_update(self) -> None:
-        """Settings' "Update the recipes from the API now", as after a game update: refused,
-        and said, while the last download is recent; else as the download at start."""
-        wait = recipes_update_wait(self._config)
-        if wait:
-            self._show_recipes_wait()
-            self.statusBar().showMessage(
-                _("The recipes can be updated from the API again in {wait}.").format(wait=duration_label(wait))
-            )
-            return
-        self.downloads.update_recipes(requested=True)
-
     def _show_recipes_wait(self) -> None:
         """The recipe update's menu entry: off, saying how long is left, while the last download is recent."""
         idle = self.running is None and not self.updating_recipes
@@ -369,7 +326,7 @@ class RankingWindow(QMainWindow):
     @property
     def updating_recipes(self) -> bool:
         """True while the recipes, or a game language's names, are downloaded."""
-        return self.downloads.running
+        return self.downloads.running is not None
 
     def _download_began(self, text: str) -> None:
         """A download, which ``text`` describes: the window is locked and empty until it ends."""
@@ -382,7 +339,8 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(text)
 
     def _download_ended(self, text: str) -> None:
-        """A download ended, as ``text`` says: unlock the window and read the files again."""
+        """A download ended, or a game language already on disk was chosen, as ``text`` says: unlock the
+        window and read the files again."""
         self._lock(False)
         self.log.appendPlainText(text)
         self.load_data()
@@ -391,26 +349,11 @@ class RankingWindow(QMainWindow):
         if self._close_when_done:
             self.close()
 
-    def choose_game_language(self, language: str) -> None:
-        """Preferences' Game language: another language is saved for the
-        next runs (state.yaml) and its names shown, downloaded first unless they are on disk. Prices
-        are kept, by item id."""
-        if language == self._config.game_language:
-            return
-        if not catalogue_downloaded(language):
-            self.downloads.change_language(language)
-            return
-        try:
-            change_game_language(self._config, language)
-        except DataFileError as error:
-            text = data_file_error_text(error, _("The language change was interrupted"))
-            self.log.appendPlainText(text)
-        else:
-            text = language_changed_text(language)
-            self.log.appendPlainText(text)
-            self.load_data()
-        if not self._load_error:  # else the status bar keeps why the files could not be read
-            self.statusBar().showMessage(text.splitlines()[0])
+    def _download_refused(self, text: str) -> None:
+        """The recipes were asked for too soon after the last download: ``text`` says how long is left,
+        and so does the menu's entry."""
+        self._show_recipes_wait()
+        self.statusBar().showMessage(text)
 
     def choose_interface_language(self, language: str) -> None:
         """Preferences' Program language: every text of the window in the
@@ -454,45 +397,12 @@ class RankingWindow(QMainWindow):
             self.appearance.choose_theme(dialog.theme)
             self.appearance.choose_font_size(dialog.font_size)
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
-            self.choose_game_language(dialog.game_language)
-
-    def show_in_application_menu(self, show: bool) -> None:
-        """Add the packaged program, with its icon, to the Linux application menu, or take it out."""
-        program = desktop_entry.packaged_program()
-        if program is None:
-            return
-        try:
-            if show:
-                message = _("Added to the application menu: {entry}").format(entry=desktop_entry.install(program))
-            else:
-                desktop_entry.uninstall()
-                message = _("Removed from the application menu.")
-        except OSError as error:
-            self.status.show_error(_("The application menu's entry was not changed: {error}").format(error=error))
-            return
-        self.statusBar().showMessage(message)
+            self.downloads.choose_game_language(dialog.game_language)
 
     def open_tips(self) -> None:
         """Help > Tips: advice for players, in the interface's language."""
         with destroyed_after(TipsDialog(parent=self)) as dialog:
             dialog.exec()
-
-    def look_for_new_version(self) -> None:
-        """At start: look for a newer version of the program, in the background and without locking
-        anything. Only in a package: the source code has no version."""
-        current = package_version()
-        if current is not None:
-            self._start(lambda: self._bridge.post(self._new_version_found, newer_version(current)))
-
-    def _new_version_found(self, version: str | None) -> None:
-        """Show the newer version, if there is one."""
-        self._new_version = version
-        self.menus.show_new_version(version)
-
-    def open_download_page(self) -> None:
-        """Open the newer version's page in the browser, or say its address when none opens."""
-        if not QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE)):
-            self.status.show_error(_("The browser did not open. The new version is at {url}").format(url=DOWNLOAD_PAGE))
 
     def _settings_changed(self, changed: frozenset[str]) -> None:
         """Settings were saved, those named in ``changed`` with another value: rank and show again with
@@ -511,10 +421,8 @@ class RankingWindow(QMainWindow):
 
     def show_ranking(self, page: MarketTab) -> None:
         """Rank ``page``'s items again and show them; the status bar says what the tab shown lists."""
-        thresholds = self._config.thresholds
-        page.show_ranking(self.loaded, old_after=(thresholds.item_update_hours, thresholds.resource_update_hours))
-        page.explain_empty(downloading=self.updating_recipes, load_error=self._load_error)
-        self._enable_for_selection()  # a row selected may be gone, or hidden by the search
+        page.show_ranking(self.loaded)
+        page.explain_empty(downloading=self.downloads.running, load_error=self._load_error)
         if page is self.tab and page.summary:
             self.statusBar().showMessage(page.summary)
 
@@ -524,53 +432,11 @@ class RankingWindow(QMainWindow):
         if self.tab.summary:
             self.statusBar().showMessage(self.tab.summary)
 
-    # ---- what is selected
-    def _enable_for_selection(self) -> None:
-        """Enable the buttons that act on a selection, only when there is one and no update runs."""
-        idle = self.running is None
-        for page in self.pages.values():
-            selected = bool(page.table.selected_items())
-            page.edit_prices.setEnabled(idle and (page.table.selected_item() is not None or selected))
-            page.update_selected.setEnabled(idle and selected)
-
-    def open_price_dialog(self, page: MarketTab) -> None:
-        """Type the selected item's prices, or the prices of the ingredients bought selected; the
-        tables are shown again when any was saved."""
-        data, table = page.data, page.table
-        if data is None or self.running is not None:
-            return
-        item = table.selected_item()
-        selected = set(table.selected_items())
-        bought = [listed for listed in table.listed_bought() if listed in selected]  # as the table lists them
-        language = self._config.game_language
-        dialog: PriceDialog | ResourcePriceDialog
-        if item is not None and item not in table.bought:
-            dialog = PriceDialog(data, item, game_language=language, parent=self)
-        elif bought:
-            dialog = ResourcePriceDialog(data, bought, game_language=language, parent=self)
-        else:
-            return
-        with destroyed_after(dialog):
-            dialog.exec()
-            saved = bool(dialog.saved)
-        if saved:
-            self.show_prices()  # prices were saved: rank again, the items that use them too
-
     # ---- reading prices from the game (the player's choice)
-    def _explain_reading(self) -> None:
-        """The tooltip says what the switch does as it is now: a single tooltip read as if the
-        switch were off even when it was on."""
-        if self.reading.isChecked():
-            tip = _("On: the program opens the market in the game and reads the prices on screen")
-        else:
-            tip = _("Off: no click or key is sent to the game; you type the prices")
-        self.panel.explain_reading(tip)
-
     def switch_reading(self, on: bool) -> None:
         """Read prices from the game automatically, saved for the next runs (state.yaml)."""
-        self._explain_reading()
         self._config.automation = on
-        self._reset_recursive()  # before the status bar says what changed
+        self._apply_recursive()  # put back to its default by the panel; ranked before the status bar says what changed
         if on:
             self._save_choice(_("Automatic price reading is on: the prices are read from the game."))
         else:
@@ -587,28 +453,8 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(done)
 
     # ---- the ingredients of ingredients (the player's choice, until reading is switched)
-    def _explain_recursive(self) -> None:
-        """The tooltip says what the switch does as it is now."""
-        if self.recursive.isChecked():
-            tip = _(
-                "On: an ingredient any profession manufactures has its own ingredients' prices updated too, "
-                "down every recipe, and costs the cheaper of buying and manufacturing it"
-            )
-        else:
-            tip = _("Off: only the items' own ingredients are updated, and each ingredient costs its price")
-        self.recursive.setToolTip(tip)
-
-    def _reset_recursive(self) -> None:
-        """The switch back to its default for the way prices come now: on when read, off when typed;
-        the tables ranked with it."""
-        self.recursive.blockSignals(True)  # a default, not the player's choice: no message
-        self.recursive.setChecked(self._config.automation)
-        self.recursive.blockSignals(False)
-        self._apply_recursive()
-
     def _apply_recursive(self) -> None:
         """Rank with the switch as it is now."""
-        self._explain_recursive()
         self._use_player_settings()
         self.show_prices()
 
@@ -622,130 +468,29 @@ class RankingWindow(QMainWindow):
         else:
             self.statusBar().showMessage(_("Only the items' own ingredients are updated, each at its price."))
 
-    # ---- updating prices (on what is shown, or selected)
+    # ---- updating prices
     def _explain_update(self) -> None:
         """The tooltip of Update prices says what it updates in the tab shown."""
-        if self.tab.buying:
-            tip = _(
-                "Updates the prices of the profession's items at the chosen levels, of their ingredients and of "
-                "the ingredients listed; recent ones are kept"
-            )
-        else:
-            tip = _("Updates the prices of the profession's items at the chosen levels, and of their ingredients")
-        self.update_prices.setToolTip(with_keys(tip, self.update_prices))
+        self.update_prices.setToolTip(with_keys(self.tab.update_tip(), self.update_prices))
 
-    def start_update(self) -> None:
-        """Update prices, on the tab shown: confirm with the item count, as for a
-        level range, then update in the background. The ingredients bought the tab lists are updated
-        with them; the search does not count."""
-        page = self.tab
-        levels, data = page.update_levels(self._config.xp_level_window), page.data
-        if data is None or levels is None or self.running is not None:
-            return
-        profession = None if data.name == ALL_PROFESSIONS else page.profession.currentText()
-        items, unknown = data.recipes_in_levels(*levels, kind=page.kind)
-        bought = page.table.listed_bought()
-        if not items and not bought:
-            self.statusBar().showMessage(nothing_at_levels(profession, levels))
-            return
-        question = levels_question(
-            self._config, profession, levels, items=len(items), bought=len(bought), unknown=unknown
-        )
-        self._ask_and_update(question, data, items, bought, levels=levels)
+    @property
+    def running(self) -> PriceUpdate | None:
+        """The price update running, if any."""
+        return self.updates.running
 
-    def _ask_and_update(
-        self,
-        question: str,
-        data: Profession,
-        items: list[ItemId],
-        bought: list[ItemId],
-        *,
-        levels: tuple[int, int] | None = None,
-    ) -> None:
-        """Once ``question`` is confirmed, update the prices of ``items``, of their ingredients and of
-        the ingredients ``bought``. ``levels`` is the range the items were chosen by, if any."""
-        if not self._prompts.confirm_update(question) or not self._keep_listed(data, items):
-            return
-        config = self._config
-        if not items:
-            self._run(lambda io: self._update_bought(data, bought, io))
-            return
-        self._run(
-            lambda io: update_profits(
-                data,
-                items,
-                thresholds=config.thresholds,
-                io=io,
-                levels=levels,
-                also_bought=bought,
-                options=config.notification_options,
-            )
-        )
-
-    def _update_bought(self, data: Profession, items: list[ItemId], io: UpdateIO) -> None:
-        """The prices of ingredients nobody manufactures, read in their markets; recent ones are kept."""
-        hours = self._config.thresholds.resource_update_hours
-        update_resources(data.resources, items, catalogue=data.catalogue, io=io, max_age_hours=hours)
-
-    def _selected(self, page: MarketTab) -> tuple[list[ItemId], list[ItemId]]:
-        """The items selected in ``page`` that are manufactured, and the ingredients bought selected."""
-        table = page.table
-        selected = table.selected_items()
-        return [item for item in selected if item not in table.bought], [
-            item for item in selected if item in table.bought
-        ]
-
-    def start_selected_update(self, page: MarketTab) -> None:
-        """The price update on what is selected (an item chosen by name): the items'
-        prices, then their ingredients' prices, with those of the ingredients bought selected;
-        recent prices are kept."""
-        items, bought = self._selected(page)
-        data = page.data
-        if data is None or not (items or bought) or self.running is not None:
-            return
-        question = selection_question(self._config, items=len(items), bought=len(bought))
-        self._ask_and_update(question, data, items, bought)
-
-    def _keep_listed(self, data: Profession, items: list[ItemId]) -> bool:
-        """Every item updated stays listed, even while its price is unknown.
-        False when a file could not be written: the update does not start."""
-        try:
-            data.items.ensure_records(items)
-        except DataFileError as error:
-            self.log.appendPlainText(data_file_error_text(error, _("The update did not start")))
-            self.status.show_error(_("Error in a data file: {0}").format(error))
-            return False
-        return True
-
-    def _reading_from_game(self) -> bool:
-        """True while an update reads the prices from the game."""
-        return self.running is not None and self.running.automated
-
-    def _run(self, work: Callable[[UpdateIO], None]) -> None:
-        """Run one of the shared update steps in the background, the window locked meanwhile."""
-        self.log.clear()
-        self.running = PriceUpdate(
-            config=self._config,
-            work=work,
-            prompts=self._prompts,
-            view=View(
-                say=self.log.appendPlainText,
-                event=UpdateLog(self.log.appendPlainText, self._show_progress).show,
-                finished=self._update_finished,
-            ),
-            bridge=self._bridge,
-            backend=self._backend,
-            readers=self._readers(self._config.game_language, self._config.reading_options),
-        )
+    def _update_began(self) -> None:
+        """A price update begins: the window is locked until it ends."""
         self._lock(True)
-        self._start(self.running.run)
 
-    def stop_update(self) -> None:
-        """Ask the running update to stop at its next step (Stop)."""
-        if self.running is not None:
-            self.running.stop()
-            self.stop.setEnabled(False)
-            self.statusBar().showMessage(_("Stopping the update…"))
+    def _update_ended(self, text: str) -> None:
+        """An update ended, as ``text`` says: unlock the window and rank again with the new prices."""
+        self._lock(False)
+        self.log.appendPlainText(text)
+        self.show_prices()  # prices were saved: rank again
+        self.statusBar().showMessage(text.splitlines()[0])
+        QApplication.alert(self)  # the player may be in the game window
+        if self._close_when_done:
+            self.close()
 
     def _lock(self, locked: bool, *, stoppable: bool = True) -> None:
         """Lock the window while an update runs, or unlock it; only Stop works meanwhile, when
@@ -757,24 +502,9 @@ class RankingWindow(QMainWindow):
             self.recipes_action.setEnabled(False)
         else:
             self._show_recipes_wait()
-        self._enable_for_selection()  # what needs a selection, only when idle
+        for page in self.pages.values():
+            page.set_idle(not locked)  # what needs a selection, only when idle
         self.panel.show_running(locked, stoppable=stoppable)
-
-    def _show_progress(self, count: int, total: int, text: str) -> None:
-        """Show how far the update is, and its current step."""
-        self.panel.show_step(count, total, text)
-        self.statusBar().showMessage(text)
-
-    def _update_finished(self, message: str) -> None:
-        """Unlock the window, log the result and rank again with the new prices."""
-        self.running = None
-        self._lock(False)
-        self.log.appendPlainText(message)
-        self.show_prices()  # prices were saved: rank again
-        self.statusBar().showMessage(message.splitlines()[0])
-        QApplication.alert(self)  # the player may be in the game window
-        if self._close_when_done:
-            self.close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         """Closing during an update stops it first, so the automation ends cleanly (the clipboard
@@ -790,7 +520,7 @@ class RankingWindow(QMainWindow):
             event.accept()
             return
         self._close_when_done = True
-        self.stop_update()
+        self.updates.stop()
         event.ignore()
 
     # ---- what the window remembers for the next run

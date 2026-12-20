@@ -395,7 +395,8 @@ Dofus-Profits/
 │       ├── window.py        # The window (PySide6)
 │       ├── window_lock.py   # The lock that says the window is open
 │       ├── menus.py         # The menu bar: Settings, View and Help
-│       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
+│       ├── package_entries.py # What the menus offer in a package alone
+│       ├── market_tab.py    # A window tab: one kind of item, its profession, sort, levels and selection
 │       ├── ranking_table.py # The window's ranking table
 │       ├── item_icons.py    # The items' pictures, downloaded in the background
 │       ├── price_dialogs.py # Dialogs for typing prices
@@ -403,6 +404,7 @@ Dofus-Profits/
 │       ├── settings_dialog.py # The window's settings: thresholds, notifications
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── tips_dialog.py     # Help > Tips: advice for players
+│       ├── price_updates.py # The price updates: asked, run in the background and stopped
 │       ├── update_panel.py  # Under the tables: what starts an update, its progress and the log
 │       ├── update_questions.py # What an update asks: the question that starts it, and its dialogs
 │       ├── status_bar.py    # The status bar, its errors marked as such

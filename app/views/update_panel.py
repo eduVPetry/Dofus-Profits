@@ -1,15 +1,16 @@
 """The part of the window under the tables: what starts a price update and how it is done, and, while
 one runs, how far it is and what stops it; under them, the log, folded away until it says something.
 
-The window runs the updates and says what each button does; this panel holds the widgets and shows
-one of two faces: the choices, or the progress (``show_running``).
+``PriceUpdates`` runs the updates; this panel holds the widgets and shows one of two faces: the
+choices, or the progress (``show_running``).
 
 Two switches say how an update is done. Read prices from the game automatically: recent prices are then
 kept; typed ones are always asked, so with it off every price can be typed again. Update the ingredients of
 ingredients: whether a manufacturable ingredient's own ingredients are updated too, down every recipe
 whichever profession's, and whether it costs the cheaper of buying and manufacturing it
 (``Profession.recursive``). The second is never saved: at start and whenever the first is switched, it
-goes back to on when prices are read, off when typed.
+goes back to on when prices are read, off when typed. The panel does that and says what each switch does
+as it is now; the window saves the first and ranks with the second.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from ..controllers.recipes import duration_label
 from ..models.i18n import _
 from . import icons, theme
 from .flow import FlowLayout
-from .parts import make_primary, note
+from .parts import make_primary, note, with_keys
 from .switch import Switch
 
 LOG_LINES = 8  # the log's height, in lines; the rest scrolls
@@ -65,8 +66,7 @@ class Pace:
 
 class UpdatePanel(QWidget):
     """The update's buttons, switches, progress and log. Their texts are set by ``retranslate``, but for
-    what the window alone knows: what an update covers (the main button's tooltip) and what each switch
-    does as it is now (``explain_reading`` and the switches' tooltips)."""
+    what the window alone knows: what an update covers (the main button's tooltip)."""
 
     def __init__(self, *, automated: bool) -> None:
         super().__init__()
@@ -94,6 +94,9 @@ class UpdatePanel(QWidget):
         self._lay_out()
         self.dress()
         self.show_running(False, stoppable=False)
+        # Connected before the window's own slots, so run before them: it ranks with both switches as they end up
+        self.reading.toggled.connect(self._reading_switched)
+        self.recursive.toggled.connect(self._explain_recursive)
         self.log_toggle.toggled.connect(self._fold_log)
         self.log.textChanged.connect(self._reveal_log)
 
@@ -155,11 +158,41 @@ class UpdatePanel(QWidget):
         self.log.setAccessibleName(_("Log"))
         self.log_toggle.setText(_("Log"))
         self.log_toggle.setShortcut("Ctrl+L")
+        self.log_toggle.setToolTip(
+            with_keys(_("Shows or hides the progress of price updates and the errors"), self.log_toggle)
+        )
+        self._explain_reading(self.reading.isChecked())
+        self._explain_recursive(self.recursive.isChecked())
 
-    def explain_reading(self, tip: str) -> None:
-        """What Read prices from the game does as it is now."""
+    def _reading_switched(self, on: bool) -> None:
+        """Prices come another way now: the ingredients of ingredients go back to that way's default, on
+        when read, off when typed."""
+        self._explain_reading(on)
+        self.recursive.blockSignals(True)  # a default, not the player's choice: no message
+        self.recursive.setChecked(on)
+        self.recursive.blockSignals(False)
+        self._explain_recursive(on)
+
+    def _explain_reading(self, on: bool) -> None:
+        """Say what Read prices from the game does as it is now: a single tooltip read as if the switch
+        were off even when it was on."""
+        if on:
+            tip = _("On: the program opens the market in the game and reads the prices on screen")
+        else:
+            tip = _("Off: no click or key is sent to the game; you type the prices")
         self.reading.setToolTip(tip)
         self.how.setText(tip)
+
+    def _explain_recursive(self, on: bool) -> None:
+        """Say what Update the ingredients of ingredients does as it is now."""
+        if on:
+            tip = _(
+                "On: an ingredient any profession manufactures has its own ingredients' prices updated too, "
+                "down every recipe, and costs the cheaper of buying and manufacturing it"
+            )
+        else:
+            tip = _("Off: only the items' own ingredients are updated, and each ingredient costs its price")
+        self.recursive.setToolTip(tip)
 
     def show_running(self, running: bool, *, stoppable: bool) -> None:
         """Show the progress instead of the choices, or the choices again; Stop only when the update

@@ -84,6 +84,7 @@ from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
 from app.services.new_version import DOWNLOAD_PAGE
 from app.views import icons, qt_texts, theme
+from app.views import package_entries as package_entries_module
 from app.views import settings_dialog as settings_dialog_module
 from app.views import window as window_module
 from app.views.item_icons import IconLoader, reset_icon_loader
@@ -1489,7 +1490,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
         return dialog.result()
 
     monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
-    answers = window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
+    answers = window.updates.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
 
     assert f"(e.g. 1500 or {grouped})" in str(seen[-1])
     assert answers == [1500]
@@ -1509,7 +1510,9 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
 
     monkeypatch.setattr(PriceListDialog, "exec", close)
 
-    assert window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
+    answers = window.updates.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)])
+
+    assert answers == [1500]
     assert len(opened) == 1 and not shiboken6.isValid(opened[0])
 
 
@@ -1663,7 +1666,7 @@ def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch:
     assert header is not None
     window.tab.table.setCurrentItem(header)  # a group header is not an item
     assert not window.tab.edit_prices.isEnabled()
-    window.open_price_dialog(window.tab)
+    window.tab.open_price_dialog()
     assert opened == []
 
     _select(window, "A")
@@ -1727,7 +1730,7 @@ def test_a_double_click_edits_that_resource(qt: QApplication, app: App, monkeypa
 
     page.item_search.setText("madeira")  # Lã hidden: neither the button nor a double-click acts on it
     assert not page.edit_prices.isEnabled()
-    window.open_price_dialog(page)
+    page.open_price_dialog()
     assert opened == ["Price of [Lã]"]
 
 
@@ -1815,7 +1818,7 @@ def test_recent_recipes_are_not_downloaded_again(qt: QApplication, app: App) -> 
     app.config.last_api_update = NOW
     window = _starting_window(app, lambda: pytest.fail("nothing may be downloaded"))
 
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert not window.updating_recipes and window.log.toPlainText() == ""
     assert window.server.isEnabled() and _cost(window, "A") == 400
@@ -1833,7 +1836,7 @@ def test_old_recipes_are_downloaded_with_the_window_locked_and_empty(qt: QApplic
         app.write_recipes("smith", {"A": {"level": 10, "recipe": {"Ferro": 100}}})
 
     window = _starting_window(app, download)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert seen == {"locked": True, "shown": {}}
     assert not window.updating_recipes and window.server.isEnabled() and not window.stop.isEnabled()
@@ -1847,7 +1850,7 @@ def test_an_unreachable_api_keeps_the_local_recipes(qt: QApplication, app: App) 
         raise ApiError("failed to download equipamentos (ConnectionError: sem rede)")
 
     window = _starting_window(app, offline)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     # The warning, word for word
     assert window.log.toPlainText().splitlines()[1:] == [
@@ -1869,7 +1872,7 @@ def test_a_state_file_that_cannot_be_written_is_explained(
     monkeypatch.setattr(recipes, "save_state", full_disk)
     window = _starting_window(app, lambda: None)
 
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert window.log.toPlainText().splitlines()[1:] == [
         "Error in a data file. The recipe update was interrupted, and the file below was not changed.",
@@ -1887,7 +1890,7 @@ def test_an_unexpected_error_in_the_download_unlocks_the_window(
         raise RuntimeError("C:\\Users\\jogador\\segredo")
 
     window = _starting_window(app, broken)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     log = window.log.toPlainText()
     assert "an unexpected error" in log and "segredo" not in log  # the details are only logged (see error_reports.py)
@@ -1901,7 +1904,7 @@ def test_closing_during_the_download_waits_for_it(qt: QApplication, app: App) ->
     pending: list[Callable[[], None]] = []
     window = _starting_window(app, lambda: None, pending)
     window.show()
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert not window.close() and window.isVisible()
     assert window.statusBar().currentMessage() == "The window closes when the download ends."
@@ -1919,7 +1922,7 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
         path.write_text("{not json", encoding="utf-8")
 
     window = _starting_window(app, download)
-    window.update_recipes_if_old()
+    window.downloads.update_recipes_if_old()
 
     assert window.log.toPlainText().splitlines()[1:3] == [
         "Recipes updated from the API.",
@@ -1932,7 +1935,7 @@ def test_a_broken_data_file_after_the_download_stays_in_the_status_bar(qt: QAppl
 # ---- the game's language
 def _choose_language(window: RankingWindow, name: str) -> None:
     """Choose a game language by its name, as Preferences' Save does."""
-    window.choose_game_language(_code(name))
+    window.downloads.choose_game_language(_code(name))
 
 
 def _code(name: str) -> str:
@@ -1987,6 +1990,7 @@ def test_a_game_language_not_on_disk_is_downloaded_with_the_window_locked(qt: QA
     _choose_language(window, "Español")
 
     assert window.updating_recipes and window.tab.table.shown() == {}
+    assert {page.table.empty_text for page in window.pages.values()} == {"Downloading the item names in Español…"}
     assert not (window.server.isEnabled() or window.stop.isEnabled() or window.preferences_action.isEnabled())
     pending.pop()()
     assert asked == ["es"]
@@ -2383,11 +2387,11 @@ def _look_for_version(app: App, monkeypatch: pytest.MonkeyPatch, current: str | 
         asked.append(version)
         return newer
 
-    monkeypatch.setattr(window_module, "package_version", lambda: current)
-    monkeypatch.setattr(window_module, "newer_version", newer_version)
+    monkeypatch.setattr(package_entries_module, "package_version", lambda: current)
+    monkeypatch.setattr(package_entries_module, "newer_version", newer_version)
     window = RankingWindow(app.config, start=lambda work: work())
     assert not window.new_version_action.isVisible()
-    window.look_for_new_version()
+    window.package.look_for_new_version()
     return window, asked
 
 
@@ -2416,6 +2420,15 @@ def test_a_newer_version_is_shown_in_the_menu_bar_and_opens_its_page(
     action.trigger()
     assert window.status.shows_error
     assert DOWNLOAD_PAGE in window.statusBar().currentMessage()
+
+
+def test_a_newer_version_is_said_in_the_language_chosen_after_it_was_found(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, _asked = _look_for_version(app, monkeypatch, "1.0.1", "1.1.0")
+    _choose_interface_language(window, "Português")
+    assert window.new_version_action.text() == "Baixar a versão 1.1.0"
+    assert window.new_version_action.isVisible()
 
 
 def test_nothing_is_shown_without_a_newer_version(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2500,7 +2513,7 @@ def test_a_recipe_update_is_refused_while_the_last_download_is_recent(qt: QAppli
 
     assert window.recipes_action.text() == "Update the recipes from the API now (possible again in 10 h 00 min)"
     assert not window.recipes_action.isEnabled()
-    window.request_recipes_update()  # as from a shortcut, or a menu left open past the end of the wait
+    window.downloads.request_recipes_update()  # as from a shortcut, or a menu left open past the end of the wait
     assert window.statusBar().currentMessage() == "The recipes can be updated from the API again in 10 h 00 min."
     assert not window.updating_recipes
 
@@ -2520,6 +2533,7 @@ def test_a_recipe_update_asked_for_runs_as_at_start(qt: QApplication, app: App) 
 
     # Locked and empty meanwhile, the settings too
     assert window.updating_recipes and window.tab.table.shown() == {}
+    assert window.tab.table.empty_text == "Updating the recipes from the API…"
     assert not (window.server.isEnabled() or window.thresholds_action.isEnabled() or window.recipes_action.isEnabled())
     pending.pop()()
     assert window.log.toPlainText() == "Updating the recipes from the API…\nRecipes updated from the API."
@@ -2533,7 +2547,7 @@ def test_a_failed_recipe_update_asked_for_says_why(qt: QApplication, app: App) -
         raise ApiError("sem rede")
 
     window = _starting_window(app, offline)
-    window.request_recipes_update()
+    window.downloads.request_recipes_update()
 
     assert window.log.toPlainText().splitlines()[1:] == [
         "The recipes could not be updated from the API: sem rede. The local data was kept."

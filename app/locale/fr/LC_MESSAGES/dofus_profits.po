@@ -201,7 +201,7 @@ msgstr ""
 msgid "Add server"
 msgstr "Ajouter un serveur"
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "Added to the application menu: {entry}"
 msgstr "Ajouté au menu des applications : {entry}"
@@ -379,7 +379,7 @@ msgstr ""
 "Problème : {2}\n"
 "Corrigez le fichier ou remettez-en une copie, si vous en avez gardé une."
 
-#: app/views/window.py
+#: app/views/price_updates.py app/views/window.py
 #, python-brace-format
 msgid "Error in a data file: {0}"
 msgstr "Erreur dans un fichier de données : {0}"
@@ -634,11 +634,11 @@ msgstr "Notifications…"
 msgid "Notify after reading more prices in a market than"
 msgstr "Notifier après la lecture, dans un marché, de plus de prix que"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr "Désactivé : aucun clic ni touche n'est envoyé au jeu ; vous saisissez les prix"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
 msgstr "Désactivé : seuls les ingrédients des objets eux-mêmes sont mis à jour, et chaque ingrédient coûte son prix"
 
@@ -652,7 +652,7 @@ msgstr "Plus ancien que votre seuil de fraîcheur de {hours} h"
 msgid "Oldest price: {name}, {when}"
 msgstr "Prix le plus ancien : {name}, {when}"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid ""
 "On: an ingredient any profession manufactures has its own ingredients' prices updated too, down every recipe, and "
 "costs the cheaper of buying and manufacturing it"
@@ -660,7 +660,7 @@ msgstr ""
 "Activé : un ingrédient qu'un métier fabrique voit aussi les prix de ses propres ingrédients mis à jour, à travers "
 "toutes les recettes, et coûte le moins cher entre l'acheter et le fabriquer"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "On: the program opens the market in the game and reads the prices on screen"
 msgstr "Activé : le programme ouvre l'hôtel de vente dans le jeu et lit les prix à l'écran"
 
@@ -808,7 +808,7 @@ msgstr ""
 "\n"
 "Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à nouveau."
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr "Retiré du menu des applications."
 
@@ -902,7 +902,7 @@ msgstr "Afficher dans le menu des applications"
 msgid "Show only manufacturable"
 msgstr "Afficher seulement les craftables"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Affiche ou masque l'avancement des mises à jour des prix et les erreurs"
 
@@ -931,7 +931,7 @@ msgstr "Début de la lecture des prix des ressources pour le craft."
 msgid "Stop"
 msgstr "Arrêter"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "Stopping the update…"
 msgstr "Arrêt de la mise à jour…"
 
@@ -957,12 +957,12 @@ msgstr ""
 msgid "The application menu's entry is for Linux only."
 msgstr "L'entrée du menu des applications est réservée à Linux."
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
 msgstr "L'entrée du menu des applications n'a pas été modifiée : {error}"
 
-#: app/views/window.py
+#: app/views/package_entries.py
 #, python-brace-format
 msgid "The browser did not open. The new version is at {url}"
 msgstr "Le navigateur ne s'est pas ouvert. La nouvelle version est sur {url}"
@@ -1000,7 +1000,7 @@ msgstr ""
 "Le prix de l'objet et les prix de ses ingrédients, ou le prix des ingrédients sélectionnés (ou double-cliquez sur la "
 "ligne)"
 
-#: app/controllers/downloads.py app/views/window.py
+#: app/controllers/downloads.py
 msgid "The language change was interrupted"
 msgstr "Le changement de langue a été interrompu"
 
@@ -1088,7 +1088,7 @@ msgstr "L'avancement des mises à jour des prix s'affiche ici."
 msgid "The recipe update was interrupted"
 msgstr "La mise à jour des recettes a été interrompue"
 
-#: app/controllers/recipes.py app/views/window.py
+#: app/controllers/recipes.py
 #, python-brace-format
 msgid "The recipes can be updated from the API again in {wait}."
 msgstr "Les recettes pourront être mises à jour depuis l'API dans {wait}."
@@ -1136,7 +1136,7 @@ msgstr ""
 "Les seuils de config/config.yaml, la taxe de vente du jeu, la fenêtre de {levels} niveaux, ainsi que les nombres des "
 "notifications, la touche d'arrêt et les attentes du programme"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "The update did not start"
 msgstr "La mise à jour n'a pas commencé"
 
@@ -1288,11 +1288,11 @@ msgstr "Mettre à jour les prix de {0} objets de {1} de niveau {2}-{3} et de leu
 msgid "Update the recipes from the API now"
 msgstr "Mettre à jour les recettes depuis l'API maintenant"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Updates the prices of the profession's items at the chosen levels, and of their ingredients"
 msgstr "Met à jour les prix des objets du métier aux niveaux choisis, et de leurs ingrédients"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "Updates the prices of the profession's items at the chosen levels, of their ingredients and of the ingredients "
 "listed; recent ones are kept"
@@ -1314,7 +1314,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr "Mise à jour des recettes depuis l'API."
 
-#: app/controllers/downloads.py app/views/market_tab.py
+#: app/controllers/downloads.py
 msgid "Updating the recipes from the API…"
 msgstr "Mise à jour des recettes depuis l'API…"
 
