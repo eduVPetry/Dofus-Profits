@@ -26,7 +26,8 @@ config/             config.yaml (shared settings, in git); local.yaml and state.
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
 tests/              pytest suite, in the folders of what it tests: models/, services/, controllers/ and views/, as app/, and
                     packaging/; beside them, the tests of the whole repository (the layers, the translations, the
-                    tools). fakes.py fakes the game, the desktop and the clock, and writes the data by name
+                    tools). fakes.py fakes the game, the desktop and the clock, and writes the data by name;
+                    window_harness.py and update_harness.py open the window and drive it
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, check_updates.py (lists dependency updates), translations.py (keeps the translation files in step)
 docs/               This file, the interface's design (DESIGN.md), the roadmap (what is still open) and the audits (of the code, AUDIT.md; of the interface, UI-AUDIT-2026-12-16.md)
@@ -228,6 +229,8 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 - **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`); `tests/isolation.py` points it at an empty one before the program is even imported. The run fails if any file under the real data folders changed.
 - **The game is faked.** `tests/fakes.py` gives the tests a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
+- **One file per module.** A module's tests are in the file named after it, in the folder of its layer; a module with too many for one file has one per topic, named after the module first (`test_market_tab.py`, `test_market_tab_sorting.py`). `tests/views/test_window.py` holds only what belongs to no part of the window.
+- **The window's tests share their setup.** `tests/window_harness.py` opens the window, acts on it as the player does and reads what it shows; `tests/update_harness.py` gives a window whose update reads from the fake market, with the player's answers. The fixtures in `tests/views/conftest.py` apply to that folder only: there, no test reaches the real clipboard, and an update's notifications are recorded instead of sent.
 - **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/services/test_auto.py`, `tests/services/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
 - **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all: the tests and the stub check on Linux and on Windows, the rest on Linux.
 
