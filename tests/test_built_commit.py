@@ -71,6 +71,18 @@ def test_none_without_git(built_commit: Any, checkout: Path, monkeypatch: pytest
     assert built_commit.built_commit(checkout) == ""
 
 
+def test_the_tag_is_the_highest_version_on_the_commit(built_commit: Any, checkout: Path) -> None:
+    assert built_commit.built_tag(checkout) == ""
+    for tag in ("v1.9.0", "v1.10.0", "vnext", "tried"):
+        _git(checkout, "tag", "--annotate", tag, "--message", tag)
+    assert built_commit.built_tag(checkout) == "v1.10.0"
+
+    (checkout / "app/code.py").write_text("second\n", encoding="utf-8")
+    assert built_commit.built_tag(checkout) == ""  # not what was tagged
+    _git(checkout, "commit", "--quiet", "--all", "--message", "Second")
+    assert built_commit.built_tag(checkout) == ""
+
+
 def test_all_that_is_copied_to_the_container_counts(built_commit: Any) -> None:
     script = (_ROOT / "packaging" / "linux" / "build.sh").read_text(encoding="utf-8")
     copied = [line for line in script.splitlines() if line.startswith("cp ")]

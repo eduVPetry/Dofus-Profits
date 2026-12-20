@@ -45,6 +45,9 @@ game language in Preferences downloads its names, unless they are already on dis
 locked and empty during either download; then the files are read. A data-file error is shown in the log with the file, the problem and what to do about
 it, and the file is left as it is. Any other error is shown too (``app/views/error_reports.py``).
 
+Also at start, the package looks for a newer version of the program in the background
+(``app/services/new_version.py``). When there is one, the menu bar gets an entry that opens its download page.
+
 Items are known by their id (two may have the same name); the tables show each by its name in
 brackets, with its level when another item of the same market has that name too.
 
@@ -62,8 +65,17 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 
 import shiboken6
-from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator
-from PySide6.QtGui import QAction, QActionGroup, QCloseEvent, QGuiApplication, QIcon, QKeySequence, QShortcut
+from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator, QUrl
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QCloseEvent,
+    QDesktopServices,
+    QGuiApplication,
+    QIcon,
+    QKeySequence,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -128,6 +140,7 @@ from ..models.servers import ServerRefused, server_label
 from ..services import automation, desktop_entry
 from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_catalogue, download_from_api
+from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from ..services.notifier import wait_for_pending_notifications
 from . import icons, theme
 from .error_reports import ErrorReports, tell_startup_error
@@ -184,8 +197,8 @@ def translate_qt(language: str) -> None:
 
 
 def in_background(work: Callable[[], None]) -> None:
-    """Run a price update in a background thread, so the window keeps answering."""
-    threading.Thread(target=work, name="price-update", daemon=True).start()
+    """Run ``work`` (a price update, a download) in a background thread, so the window keeps answering."""
+    threading.Thread(target=work, name="background-work", daemon=True).start()
 
 
 @contextmanager
@@ -244,6 +257,7 @@ class RankingWindow(QMainWindow):
         self._recipes_requested = False  # the download running is the player's request
         self._close_when_done = False
         self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
+        self._new_version: str | None = None  # a version newer than this one, once found
         self._typed_server = ""  # the name refused, to be corrected rather than typed again
         self.setWindowTitle("Dofus Profits")
 
@@ -325,6 +339,10 @@ class RankingWindow(QMainWindow):
         self.help_menu = self.menuBar().addMenu("")
         self.tips_action = QAction(self)
         self.help_menu.addAction(self.tips_action)
+        # In the menu bar itself, to be seen without opening a menu; only once there is a newer version
+        self.new_version_action = QAction(self)
+        self.new_version_action.setVisible(False)
+        self.menuBar().addAction(self.new_version_action)
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -356,6 +374,7 @@ class RankingWindow(QMainWindow):
         self.menu_entry_action.setText(_("Show in the application menu"))
         self.help_menu.setTitle(_("&Help"))
         self.tips_action.setText(_("Tips…"))
+        self._show_new_version()
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
@@ -421,6 +440,7 @@ class RankingWindow(QMainWindow):
         self.menu_entry_action.triggered.connect(self.show_in_application_menu)
         self.view_menu.aboutToShow.connect(self._tick_menu_entry)
         self.tips_action.triggered.connect(self.open_tips)
+        self.new_version_action.triggered.connect(self.open_download_page)
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
         for index in range(self.tabs.count()):
@@ -860,6 +880,29 @@ class RankingWindow(QMainWindow):
             text = _("The recipes could not be updated: an unexpected error. The local data was kept and will be used.")
         self._recipes_requested = False
         self._end_download(text)
+
+    def look_for_new_version(self) -> None:
+        """At start: look for a newer version of the program, in the background and without locking
+        anything. Only in a package: the source code has no version."""
+        current = package_version()
+        if current is not None:
+            self._start(lambda: self._bridge.post(self._new_version_found, newer_version(current)))
+
+    def _new_version_found(self, version: str | None) -> None:
+        """Show the newer version, if there is one."""
+        self._new_version = version
+        self._show_new_version()
+
+    def _show_new_version(self) -> None:
+        """The menu bar's entry for the newer version; hidden while none is known."""
+        if self._new_version is not None:
+            self.new_version_action.setText(_("Download version {version}").format(version=self._new_version))
+        self.new_version_action.setVisible(self._new_version is not None)
+
+    def open_download_page(self) -> None:
+        """Open the newer version's page in the browser, or say its address when none opens."""
+        if not QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE)):
+            self.status.show_error(_("The browser did not open. The new version is at {url}").format(url=DOWNLOAD_PAGE))
 
     def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
         """Settings: the freshness thresholds, where notifications go,
@@ -1431,6 +1474,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     try:
         with ErrorReports(window, window.log.appendPlainText).installed():
             window.update_recipes_if_old()
+            window.look_for_new_version()
             return app.exec()
     finally:
         wait_for_pending_notifications(NOTIFY_EXIT_TIMEOUT_SECONDS)

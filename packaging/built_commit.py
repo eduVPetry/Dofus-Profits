@@ -1,12 +1,14 @@
-"""Which commit the package is built from, to write in it (bundle_sources.py).
+"""Which commit the package is built from, and its release's tag, to write in it (bundle_sources.py, build.py).
 
-release.py compares it with the release's tag. Run as a script, it prints the commit: build.sh hands
-it to the container, which has no copy of the repository.
+release.py compares it with the release's tag. Run as a script, it prints the commit, or with
+``--tag`` the tag: build.sh hands them to the container, which has no copy of the repository.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +27,14 @@ def built_commit(root: Path = ROOT) -> str:
     return _git(root, "rev-parse", "HEAD") or ""
 
 
+def built_tag(root: Path = ROOT) -> str:
+    """The release's tag (``v1.0.1``) on the commit that ``built_commit`` gives, the highest if there
+    are several, or "" if there is none."""
+    tags = (_git(root, "tag", "--points-at", "HEAD") or "").split() if built_commit(root) else []
+    versions = [tag for tag in tags if re.fullmatch(r"v[0-9]+(\.[0-9]+)*", tag)]
+    return max(versions, key=lambda tag: [int(number) for number in tag[1:].split(".")], default="")
+
+
 def _git(root: Path, *arguments: str) -> str | None:
     """What git answers, or ``None`` if it cannot."""
     try:
@@ -35,4 +45,4 @@ def _git(root: Path, *arguments: str) -> str | None:
 
 
 if __name__ == "__main__":
-    print(built_commit())
+    print(built_tag() if "--tag" in sys.argv[1:] else built_commit())

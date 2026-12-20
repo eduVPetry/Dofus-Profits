@@ -20,12 +20,13 @@ trap 'rm -rf "$context"' EXIT
 mkdir -p "$context/packaging" "$context/config"
 cd "$root"
 commit="$(python3 packaging/built_commit.py)"  # empty if something is not committed
+tag="$(python3 packaging/built_commit.py --tag)"  # empty if it is not a release's
 cp -r app window.py licenses LICENSE THIRD_PARTY_NOTICES.md "$context/"
 cp requirements.txt constraints.txt overrides.txt "$context/"
 cp config/config.yaml "$context/config/"
 cp -r packaging/*.py packaging/requirements.txt packaging/licence_texts "$context/packaging/"
 
-"$engine" build --tag "$image" --build-arg "COMMIT=$commit" --file "$root/packaging/linux/Dockerfile" "$context"
+"$engine" build --tag "$image" --build-arg "COMMIT=$commit" --build-arg "TAG=$tag" --file "$root/packaging/linux/Dockerfile" "$context"
 
 # Copied out as a tar stream: the files belong to the user, whatever the engine's user mapping
 rm -rf "$out/DofusProfits" "$out/$sources"  # only the previous result of this script

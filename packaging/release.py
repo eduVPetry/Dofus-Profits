@@ -9,6 +9,7 @@ Run by .github/workflows/release.yml, in two steps:
 The licences of the libraries under the GPL or LGPL ask for their source code to be where the package
 is (bundle_sources.py), so a package without its sources file is refused, and the sources go up first.
 So is one that was not built from the tag's commit: its SOURCES.txt names the one it was (built_commit.py).
+And so is one that does not know the tag as its version: it could not tell the player of a newer one.
 The draft is published by hand, and a release already published is not changed.
 """
 
@@ -25,6 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 NAME = "DofusProfits"
 PROVENANCE = "provenance.sigstore.json"
+VERSION_FILE = "_internal/app/version.txt"  # where build.py puts it, in PyInstaller's folder
 # All that a release holds, in the order it goes up: if an upload fails, no package is there without its
 # sources, and a draft without the provenance is not complete
 RELEASE_FILES = (
@@ -70,6 +72,16 @@ def check_commit(tag: str, package: Path) -> None:
         raise CannotRelease(f"{package} was built from {built[1]}, and {tag} is {tagged}: build it again, from the tag")
 
 
+def check_version(tag: str, package: Path) -> None:
+    """Refuse a package whose own version (build.py) is not ``tag``."""
+    try:
+        version = (package / VERSION_FILE).read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        version = ""
+    if version != tag:
+        raise CannotRelease(f"{package} has the version {version or '(none)'}, not {tag}: build it again, from the tag")
+
+
 def archive_package(package: Path, sources: Path) -> Path:
     """Make one file of the package's folder, next to it. Returns the file."""
     stem = sources.name.removesuffix("-sources.tar")
@@ -86,10 +98,11 @@ def archive_package(package: Path, sources: Path) -> Path:
 
 
 def make_archive(package: Path, tag: str | None) -> Path:
-    """Make the package's file. With a ``tag``, refuse a package not built from its commit."""
+    """Make the package's file. With a ``tag``, refuse a package not built from its commit, or of another version."""
     sources = sources_file(package)
     if tag is not None:
         check_commit(tag, package)
+        check_version(tag, package)
     return archive_package(package, sources)
 
 
