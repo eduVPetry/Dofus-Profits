@@ -30,7 +30,7 @@ tests/              pytest suite, in the folders of what it tests: models/, serv
                     window_harness.py and update_harness.py open the window and drive it
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, check_updates.py (lists dependency updates), translations.py (keeps the translation files in step)
-docs/               This file, the interface's design (DESIGN.md), the roadmap (what is still open) and the audits (of the code, AUDIT.md; of the interface, UI-AUDIT-2026-12-16.md)
+docs/               This file, the interface's design (DESIGN.md), the roadmap (what is still open) and, in audits/, past audits of the code and the interface, kept as records
 licenses/           Licence texts that go with the program (see THIRD_PARTY_NOTICES.md)
 packaging/          Packages the program with PyInstaller (its own environment): build.py, and bundle_licences.py,
                     which puts the licences of all it bundles in the package; bundle_sources.py, which gathers

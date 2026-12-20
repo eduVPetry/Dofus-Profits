@@ -17,4 +17,4 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Not tested
 
-- Reading prices on Linux under X11 or on GNOME, and at resolutions other than 2560×1440 and 1920×1080.
+- Reading prices on Linux under X11 or on GNOME, and at resolutions other than 2560×1440 and 1920×1080. On GNOME under Wayland, the focus check (`_x_tells_the_focus` in `app/services/desktop.py`) needs a manual try: focus the game, then a native Wayland window, and compare what `xprop -root _NET_ACTIVE_WINDOW` says.
