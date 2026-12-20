@@ -87,7 +87,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `market_screen.py` | Where the search box, the results and the price rows are on a screenshot |
 | `market_reading.py` | From the text read in each row to a price (`Reading`): lot sizes, the cheapest unit price, suspicious readings |
 | `automation.py` | The safety rules around automated input (see [Automation safety](#automation-safety)) |
-| `desktop_entry.py` | The window in the Linux application menu: the `.desktop` entry `scripts/install_desktop_entry.py` writes, and the name (`APP_ID`) the window gives itself so the taskbar matches it to the entry |
+| `desktop_entry.py` | The window in the Linux application menu: the `.desktop` entry that `scripts/install_desktop_entry.py` writes, or View > Show in the application menu in the package, and the name (`APP_ID`) the window gives itself so the taskbar matches it to the entry |
 | `desktop.py` | The platform adapter for `automation.py`: which window has the focus, the abort key, the pointer |
 | `kwin_focus.py` | The focused window on KDE Plasma under Wayland, asked of KDE's window manager over D-Bus |
 | `uinput_input.py` | Mouse and keyboard through Linux virtual devices, for Wayland |

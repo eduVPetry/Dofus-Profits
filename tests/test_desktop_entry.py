@@ -58,6 +58,23 @@ def test_the_entry_starts_the_window_with_the_python_given_from_the_repository()
     assert keys["StartupWMClass"] == desktop_entry.APP_ID
 
 
+@LINUX_ONLY
+def test_the_packages_entry_starts_its_own_program_from_its_folder(
+    data_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = Path("/games/DofusProfits/DofusProfits")
+    assert desktop_entry.packaged_program() is None
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(program))
+    assert desktop_entry.packaged_program() == program
+    keys = _keys(desktop_entry.entry_text(program))
+    assert (keys["Exec"], keys["Path"]) == (str(program), str(program.parent))
+    assert not desktop_entry.installed(program)
+    desktop_entry.install(program)
+    assert desktop_entry.installed(program)
+    assert not desktop_entry.installed(Path("/moved/DofusProfits"))
+
+
 def test_the_description_is_written_in_every_language() -> None:
     keys = _keys(desktop_entry.entry_text(Path("/env/bin/python")))
     assert keys["Comment"] == desktop_entry.COMMENT

@@ -201,7 +201,7 @@ msgstr ""
 msgid "Add server"
 msgstr "Ajouter un serveur"
 
-#: scripts/install_desktop_entry.py
+#: app/views/window.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "Added to the application menu: {entry}"
 msgstr "Ajouté au menu des applications : {entry}"
@@ -803,7 +803,7 @@ msgstr ""
 "\n"
 "Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à nouveau."
 
-#: scripts/install_desktop_entry.py
+#: app/views/window.py scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr "Retiré du menu des applications."
 
@@ -889,6 +889,10 @@ msgstr ""
 "Raccourcis : Ctrl+F recherche, Ctrl+R met à jour les prix, Ctrl+Maj+R met à jour la sélection, Entrée modifie les "
 "prix de l'objet sélectionné, Ctrl+1 à Ctrl+3 changent d'onglet et Ctrl+L affiche le journal."
 
+#: app/views/window.py
+msgid "Show in the application menu"
+msgstr "Afficher dans le menu des applications"
+
 #: app/views/market_tab.py
 msgid "Show only manufacturable"
 msgstr "Afficher seulement les craftables"
@@ -948,7 +952,7 @@ msgstr ""
 msgid "The application menu's entry is for Linux only."
 msgstr "L'entrée du menu des applications est réservée à Linux."
 
-#: scripts/install_desktop_entry.py
+#: app/views/window.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
 msgstr "L'entrée du menu des applications n'a pas été modifiée : {error}"

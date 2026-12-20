@@ -125,8 +125,7 @@ from ..models.path_utils import PROGRAM_ICON
 from ..models.profession import AllProfessions, Profession
 from ..models.professions import ALL_PROFESSIONS
 from ..models.servers import ServerRefused, server_label
-from ..services import automation
-from ..services.desktop_entry import APP_ID
+from ..services import automation, desktop_entry
 from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_catalogue, download_from_api
 from ..services.notifier import wait_for_pending_notifications
@@ -317,6 +316,11 @@ class RankingWindow(QMainWindow):
         self.preferences_action.setShortcuts(keys if comma in keys else [*keys, comma])
         self.view_menu.addSeparator()
         self.view_menu.addAction(self.preferences_action)
+        # Only in the Linux package: the source code has a script for it, and Windows needs none
+        self.menu_entry_action = QAction(self)
+        self.menu_entry_action.setCheckable(True)
+        self.menu_entry_action.setVisible(desktop_entry.packaged_program() is not None)
+        self.view_menu.addAction(self.menu_entry_action)
         # Advice for players: it only reads, so it stays open to them during an update
         self.help_menu = self.menuBar().addMenu("")
         self.tips_action = QAction(self)
@@ -349,6 +353,7 @@ class RankingWindow(QMainWindow):
         for choice, action in self.theme_actions.items():
             action.setText(theme_label(choice))
         self.preferences_action.setText(_("Preferences…"))
+        self.menu_entry_action.setText(_("Show in the application menu"))
         self.help_menu.setTitle(_("&Help"))
         self.tips_action.setText(_("Tips…"))
         self._show_recipes_wait()
@@ -413,6 +418,8 @@ class RankingWindow(QMainWindow):
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
+        self.menu_entry_action.triggered.connect(self.show_in_application_menu)
+        self.view_menu.aboutToShow.connect(self._tick_menu_entry)
         self.tips_action.triggered.connect(self.open_tips)
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
@@ -711,6 +718,27 @@ class RankingWindow(QMainWindow):
             self.choose_font_size(dialog.font_size)
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
             self.choose_game_language(dialog.game_language)
+
+    def _tick_menu_entry(self) -> None:
+        """View > Show in the application menu: ticked while the menu has this program."""
+        program = desktop_entry.packaged_program()
+        self.menu_entry_action.setChecked(program is not None and desktop_entry.installed(program))
+
+    def show_in_application_menu(self, show: bool) -> None:
+        """Add the packaged program, with its icon, to the Linux application menu, or take it out."""
+        program = desktop_entry.packaged_program()
+        if program is None:
+            return
+        try:
+            if show:
+                message = _("Added to the application menu: {entry}").format(entry=desktop_entry.install(program))
+            else:
+                desktop_entry.uninstall()
+                message = _("Removed from the application menu.")
+        except OSError as error:
+            self.status.show_error(_("The application menu's entry was not changed: {error}").format(error=error))
+            return
+        self.statusBar().showMessage(message)
 
     def open_tips(self) -> None:
         """Help > Tips: advice for players, in the interface's language."""
@@ -1374,7 +1402,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
     before the window is open, stops it with a message."""
     # The application menu's entry (scripts/install_desktop_entry.py): on Wayland, how the taskbar
     # knows the window as that entry, to show its name and icon and to pin it
-    QApplication.setDesktopFileName(APP_ID)
+    QApplication.setDesktopFileName(desktop_entry.APP_ID)
     if gnome_wayland_session():
         # As a Wayland window, not an X one (Qt's choice on GNOME): the automation's focus check
         # relies on X reporting no window while this program has the focus (app/services/desktop.py)
