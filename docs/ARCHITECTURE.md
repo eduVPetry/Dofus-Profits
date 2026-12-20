@@ -139,6 +139,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `flow.py` | `FlowLayout`: a row that wraps what does not fit |
 | `icons.py` | The icons of `app/icons`, coloured as the theme says |
 | `header_band.py` | `HeaderBand`: the band on top, with the program's name and the server, and between them the scales of the mode's dragon: the Ivory Dofus' in light, the Ebony one's in dark |
+| `server_choice.py` | `ServerChoice`, on the band: the server chosen, and the buttons that add one to the list or remove it, with their questions |
 | `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |
 | `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |

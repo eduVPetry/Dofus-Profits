@@ -186,7 +186,7 @@ msgid ""
 "with the program's environment active."
 msgstr ""
 
-#: app/views/questions.py app/views/window.py
+#: app/views/questions.py app/views/server_choice.py
 msgid "Add server"
 msgstr ""
 
@@ -749,19 +749,19 @@ msgstr ""
 msgid "Recipes updated from the API."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove server"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove the chosen server from the list; its prices are not deleted"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid ""
 "Remove {0} from the list?\n"
@@ -817,7 +817,7 @@ msgstr ""
 msgid "Sent. It should arrive on your phone."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Server"
 msgstr ""
 
@@ -829,12 +829,12 @@ msgstr ""
 msgid "Server name:"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "Server {0} added."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "Server {0} removed from the list."
 msgstr ""
@@ -977,7 +977,7 @@ msgstr ""
 msgid "The name {0} cannot be used: Windows reserves it."
 msgstr ""
 
-#: app/controllers/servers.py app/views/window.py
+#: app/controllers/servers.py app/views/server_choice.py
 msgid "The only server on the list cannot be removed."
 msgstr ""
 
@@ -1049,7 +1049,7 @@ msgstr ""
 msgid "The recipes could not be updated: an unexpected error. The local data was kept and will be used."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "The server list was not saved: {0}"
 msgstr ""

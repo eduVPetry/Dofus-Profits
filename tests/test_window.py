@@ -2172,7 +2172,7 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
         asked.append(problem)
         return next(names)
 
-    monkeypatch.setattr(window, "ask_server_name", answer)
+    monkeypatch.setattr(window.servers, "ask_server_name", answer)
 
     window.add_server_button.click()
 
@@ -2187,7 +2187,7 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
 
 def test_adding_a_server_can_be_cancelled(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     window = _window(app)
-    monkeypatch.setattr(window, "ask_server_name", lambda problem: None)
+    monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: None)
 
     window.add_server_button.click()
 
@@ -2207,7 +2207,7 @@ def test_a_server_removed_in_the_window_keeps_its_prices(
         questions.append(text)
         return True
 
-    monkeypatch.setattr(window, "confirm_server_removal", confirm)
+    monkeypatch.setattr(window.servers, "confirm_server_removal", confirm)
 
     window.remove_server_button.click()  # the server chosen: Draco
 
@@ -2226,7 +2226,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
 ) -> None:
     app.config.servers = [SERVER, "orukam"]
     window = _window(app)
-    monkeypatch.setattr(window, "confirm_server_removal", lambda text: False)
+    monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: False)
 
     window.remove_server_button.click()
 
@@ -2234,7 +2234,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
 
     app.config.servers = [SERVER]
     window = _window(app)
-    monkeypatch.setattr(window, "confirm_server_removal", lambda text: pytest.fail("not asked"))
+    monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: pytest.fail("not asked"))
 
     window.remove_server_button.click()
 
@@ -2251,8 +2251,8 @@ def test_a_server_list_that_cannot_be_saved_is_not_changed_in_the_window(
     app.config.servers = [SERVER, "orukam"]
     window = _window(app)
     monkeypatch.setattr(server_controller, "save_state", full_disk)
-    monkeypatch.setattr(window, "ask_server_name", lambda problem: "Hell Mina")
-    monkeypatch.setattr(window, "confirm_server_removal", lambda text: True)
+    monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: "Hell Mina")
+    monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: True)
 
     window.add_server_button.click()
     assert window.statusBar().currentMessage().startswith("The server list was not saved")
@@ -3404,7 +3404,7 @@ def test_an_error_in_the_status_bar_is_marked(qt: QApplication, app: App, monkey
         raise DataFileWriteError(Path("config/state.yaml"), "disk full")
 
     monkeypatch.setattr(server_controller, "save_state", full_disk)
-    monkeypatch.setattr(window, "ask_server_name", lambda problem: "Hell Mina")
+    monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: "Hell Mina")
     window.add_server_button.click()
 
     assert (ordinary, window.status.shows_error) == (False, True)

@@ -70,12 +70,9 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QDialog,
-    QLabel,
     QMainWindow,
     QTabWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -89,7 +86,6 @@ from ..controllers.recipes import (
     recipes_outdated,
     recipes_update_wait,
 )
-from ..controllers.servers import add_server, remove_server, server_prices_dir
 from ..controllers.settings import SettingRefused, change_settings
 from ..controllers.updates import (
     Reader,
@@ -121,19 +117,18 @@ from ..models.io_utils import DataFileError, data_file_error_text
 from ..models.languages import LANGUAGES
 from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS
-from ..models.servers import ServerRefused, server_label
 from ..services import automation, desktop_entry
 from ..services.game_api import download_catalogue, download_from_api
 from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
-from . import icons, theme
+from . import theme
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
-from .parts import destroyed_after, name_button, with_keys
+from .parts import destroyed_after, with_keys
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, ResourcePriceDialog
 from .qt_texts import translate_qt
-from .questions import ServerNameDialog, confirm
+from .server_choice import ServerChoice
 from .settings_dialog import (
     THRESHOLDS_TAB,
     SettingsDialog,
@@ -192,7 +187,6 @@ class RankingWindow(QMainWindow):
         self._close_when_done = False
         self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
         self._new_version: str | None = None  # a version newer than this one, once found
-        self._typed_server = ""  # the name refused, to be corrected rather than typed again
         self.setWindowTitle("Dofus Profits")
 
         self._make_widgets()
@@ -208,15 +202,9 @@ class RankingWindow(QMainWindow):
         """Create the window's widgets: the choices at the top, the buttons, the tables and the log.
         Their texts are set by ``retranslate``."""
         config = self._config
-        self.server = QComboBox()
-        for server in config.servers:
-            self.server.addItem(server_label(server), server)
-        self.server.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)  # a longer name added
-        self.add_server_button = QToolButton()
-        self.remove_server_button = QToolButton()
-        self.server_label = QLabel()
-        self.server_label.setObjectName("server")
-        self.server_label.setBuddy(self.server)
+        self.servers = ServerChoice(config)
+        self.server = self.servers.server
+        self.add_server_button, self.remove_server_button = self.servers.add, self.servers.remove
         self.panel = UpdatePanel(automated=config.automation)
         # The panel's widgets the window acts on
         self.update_prices, self.stop = self.panel.update_prices, self.panel.stop
@@ -249,9 +237,7 @@ class RankingWindow(QMainWindow):
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
         What the log already says stays as it was written."""
-        self.server_label.setText(_("Server"))
-        name_button(self.add_server_button, _("Add server"))
-        name_button(self.remove_server_button, _("Remove the chosen server from the list; its prices are not deleted"))
+        self.servers.retranslate()
         self.panel.retranslate()
         self._explain_update()
         self._explain_reading()
@@ -271,14 +257,7 @@ class RankingWindow(QMainWindow):
     def _lay_out(self) -> None:
         """Place the widgets: the band with the server on top, a tab for each
         kind of item, then the update's panel, with the log folded away."""
-        self.header = HeaderBand(
-            (
-                self.server_label,
-                self.server,
-                self.add_server_button,
-                self.remove_server_button,
-            )
-        )
+        self.header = HeaderBand(self.servers.widgets)
 
         for page in self.pages.values():
             self.tabs.addTab(page, "")
@@ -297,18 +276,12 @@ class RankingWindow(QMainWindow):
         central.setLayout(layout)
         self.setCentralWidget(central)
         self.resize(1200, 760)
-        self.set_icons()
-
-    def set_icons(self) -> None:
-        """The band's icons, in the theme's colours and at the text's size."""
-        for button, name in ((self.add_server_button, "plus"), (self.remove_server_button, "minus")):
-            icons.put(button, name, theme.current().band_ink)
 
     def _connect(self) -> None:
         """Connect each widget to what it does, and list the widgets locked while an update runs."""
-        self.server.currentIndexChanged.connect(self.load_data)
-        self.add_server_button.clicked.connect(self.choose_new_server)
-        self.remove_server_button.clicked.connect(self.remove_chosen_server)
+        self.servers.changed.connect(self.load_data)
+        self.servers.said.connect(self.status.showMessage)
+        self.servers.failed.connect(self.status.show_error)
         for page in self.pages.values():
             self._connect_page(page)
         self.update_prices.clicked.connect(self.start_update)
@@ -332,9 +305,7 @@ class RankingWindow(QMainWindow):
             QShortcut(f"Ctrl+{index + 1}", self, lambda index=index: self.tabs.setCurrentIndex(index))
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
-            self.server,
-            self.add_server_button,
-            self.remove_server_button,
+            *self.servers.locked_widgets(),
             self.update_prices,
             self.reading,
             self.recursive,
@@ -367,7 +338,7 @@ class RankingWindow(QMainWindow):
         that list items of its kind, and show them. A profession whose file is damaged is said and
         left out; the others are shown."""
         self._load_error = None
-        server, professions = self.server.currentData(), self._config.professions
+        server, professions = self.servers.chosen, self._config.professions
         if server is None or not professions:
             self.loaded = LoadedProfessions({})
             self._load_error = _("No server or profession in config/config.yaml.")
@@ -520,7 +491,7 @@ class RankingWindow(QMainWindow):
             page.set_icons()
         self.show_prices()  # the profit column's colours are the rows' own
         self.header.update()
-        self.set_icons()
+        self.servers.set_icons()
         self.panel.dress()
 
     def preview_theme(self, choice: str) -> None:
@@ -586,64 +557,6 @@ class RankingWindow(QMainWindow):
         wanted = theme.chosen_palette(self._shown_theme, theme.system_is_dark())
         if self._shown_theme == "system" and wanted is not theme.current():
             self.dress()
-
-    def choose_new_server(self) -> None:
-        """Add a server: a name asked until one can be added, or none is given;
-        the server added is chosen, and saved for the next runs (state.yaml)."""
-        problem: str | None = None
-        while True:
-            text = self.ask_server_name(problem)
-            if text is None or not text.strip():
-                return
-            try:
-                name = add_server(self._config, text)
-            except ServerRefused as refused:
-                problem = str(refused)
-                continue
-            except DataFileError as error:
-                self.status.show_error(_("The server list was not saved: {0}").format(error))
-                return
-            break
-        self.server.addItem(server_label(name), name)
-        self.server.setCurrentIndex(self.server.count() - 1)  # its prices, if it had some, are shown
-        self.statusBar().showMessage(_("Server {0} added.").format(server_label(name)))
-
-    def remove_chosen_server(self) -> None:
-        """Remove the server chosen: confirmed, taken off the list and
-        saved; its prices are kept. Another server is then shown."""
-        server = self.server.currentData()
-        if server is None:
-            return
-        if len(self._config.servers) <= 1:
-            self.statusBar().showMessage(_("The only server on the list cannot be removed."))
-            return
-        question = _(
-            "Remove {0} from the list?\n\nIts prices are not deleted: they stay in {1}, and come back if "
-            "it is added again."
-        ).format(server_label(server), server_prices_dir(server))
-        if not self.confirm_server_removal(question):
-            return
-        try:
-            remove_server(self._config, server)
-        except (ServerRefused, DataFileError) as error:
-            self.status.show_error(_("The server list was not saved: {0}").format(error))
-            return
-        self.server.removeItem(self.server.currentIndex())  # the next one is chosen and shown
-        self.statusBar().showMessage(_("Server {0} removed from the list.").format(server_label(server)))
-
-    # ---- the servers' questions, as dialogs (tests answer them)
-    def ask_server_name(self, problem: str | None) -> str | None:
-        """Ask a new server's name, with the last one and why it was refused; None when cancelled."""
-        typed = self._typed_server if problem else ""
-        with destroyed_after(ServerNameDialog(typed, problem, parent=self)) as dialog:
-            if dialog.exec() != QDialog.DialogCode.Accepted:
-                return None
-            self._typed_server = dialog.name
-            return dialog.name
-
-    def confirm_server_removal(self, text: str) -> bool:
-        """Ask the player to confirm taking a server off the list."""
-        return confirm(self, _("Remove server"), text, _("Remove"), safe=False)
 
     def look_for_new_version(self) -> None:
         """At start: look for a newer version of the program, in the background and without locking

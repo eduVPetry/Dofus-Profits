@@ -197,7 +197,7 @@ msgstr ""
 "Fügt das Fenster von Dofus Profits dem Anwendungsmenü und dem Starter hinzu, geöffnet mit dem Python, das dieses "
 "Skript ausführt: Führe es mit aktivierter Umgebung des Programms aus."
 
-#: app/views/questions.py app/views/window.py
+#: app/views/questions.py app/views/server_choice.py
 msgid "Add server"
 msgstr "Server hinzufügen"
 
@@ -787,19 +787,19 @@ msgstr "Aktuelle Preise bleiben erhalten."
 msgid "Recipes updated from the API."
 msgstr "Rezepte über die API aktualisiert."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove"
 msgstr "Entfernen"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove server"
 msgstr "Server entfernen"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove the chosen server from the list; its prices are not deleted"
 msgstr "Den gewählten Server aus der Liste entfernen; seine Preise werden nicht gelöscht"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid ""
 "Remove {0} from the list?\n"
@@ -858,7 +858,7 @@ msgstr "Wird gesendet…"
 msgid "Sent. It should arrive on your phone."
 msgstr "Gesendet. Sie sollte auf Ihrem Handy ankommen."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Server"
 msgstr "Server"
 
@@ -870,12 +870,12 @@ msgstr "Server (optional)"
 msgid "Server name:"
 msgstr "Servername:"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "Server {0} added."
 msgstr "Server {0} hinzugefügt."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "Server {0} removed from the list."
 msgstr "Server {0} aus der Liste entfernt."
@@ -1029,7 +1029,7 @@ msgstr "Der Name konnte nicht in die Zwischenablage kopiert werden: {0}"
 msgid "The name {0} cannot be used: Windows reserves it."
 msgstr "Der Name {0} kann nicht verwendet werden: Windows reserviert ihn."
 
-#: app/controllers/servers.py app/views/window.py
+#: app/controllers/servers.py app/views/server_choice.py
 msgid "The only server on the list cannot be removed."
 msgstr "Der einzige Server der Liste kann nicht entfernt werden."
 
@@ -1111,7 +1111,7 @@ msgstr ""
 "Die Rezepte konnten nicht aktualisiert werden: ein unerwarteter Fehler. Die lokalen Daten wurden behalten und werden "
 "verwendet."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "The server list was not saved: {0}"
 msgstr "Die Serverliste wurde nicht gespeichert: {0}"

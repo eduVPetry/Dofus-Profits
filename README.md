@@ -411,6 +411,7 @@ Dofus-Profits/
 │       ├── icons.py         # The window's icons, in the theme's colours
 │       ├── theme.py         # The window's look: the Ivory and Ebony palettes, the fonts and the text's size
 │       ├── header_band.py   # The band on top: the program's name and the server
+│       ├── server_choice.py # The server chosen, and the buttons that add or remove one
 │       ├── switch.py        # A check box drawn as a switch
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
