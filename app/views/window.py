@@ -10,7 +10,8 @@ update or a download runs. Each part says in its own module what it does:
   it is confirmed;
 - the switches, the progress and the log of a price update (``UpdatePanel``), its questions
   (``update_questions.py``) and the update itself, in the background (``PriceUpdate``);
-- the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for.
+- the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for;
+- the theme and the text's size (``Appearance``), put on as soon as they are chosen.
 
 While an update or a download runs, only it writes the files: the rest of the window is locked.
 A data-file error is shown in the log with the file, the problem and what to do about it, and the
@@ -34,7 +35,6 @@ from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
-    QGuiApplication,
     QKeySequence,
     QShortcut,
 )
@@ -91,6 +91,7 @@ from ..services import automation, desktop_entry
 from ..services.game_api import download_catalogue, download_from_api
 from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import theme
+from .appearance import Appearance
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
@@ -104,7 +105,6 @@ from .settings_dialog import (
     SettingsDialog,
 )
 from .status_bar import StatusBar
-from .texts import theme_label
 from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
 from .update_panel import UpdatePanel
@@ -155,7 +155,7 @@ class RankingWindow(QMainWindow):
         )
         self.running: PriceUpdate | None = None  # the update running, if any
         self._close_when_done = False
-        self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
+        self.appearance = Appearance(config, parent=self)  # the theme and the text's size
         self._new_version: str | None = None  # a version newer than this one, once found
         self.setWindowTitle("Dofus Profits")
 
@@ -264,12 +264,13 @@ class RankingWindow(QMainWindow):
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
-            action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
+            action.triggered.connect(lambda _checked=False, choice=choice: self.appearance.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
         self.menu_entry_action.triggered.connect(self.show_in_application_menu)
         self.tips_action.triggered.connect(self.open_tips)
         self.new_version_action.triggered.connect(self.open_download_page)
-        QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
+        self.appearance.dressed.connect(self._dressed)
+        self.appearance.chosen.connect(self._save_choice)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
         for index in range(self.tabs.count()):
             QShortcut(f"Ctrl+{index + 1}", self, lambda index=index: self.tabs.setCurrentIndex(index))
@@ -428,23 +429,10 @@ class RankingWindow(QMainWindow):
         self._save_choice(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
     # ---- how the window looks
-    def choose_theme(self, choice: str) -> None:
-        """View > Theme: the window light (Ivory), dark (Ebony) or as the system is, at once,
-        saved for the next runs (state.yaml)."""
-        self.theme_actions[choice].setChecked(True)
-        if choice == self._config.theme:
-            return
-        self._config.theme = choice
-        self._shown_theme = choice
-        self.dress()
-        self._save_choice(_("Theme: {theme}.").format(theme=theme_label(choice)))
-
-    def dress(self) -> None:
-        """Dress the application in the theme and text size chosen; the tables' colours and
-        fonts are set again."""
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            theme.apply(app, self._shown_theme, self._config.font_size)
+    def _dressed(self) -> None:
+        """The application was dressed again: tick the theme chosen, in Preferences too, and set
+        again the colours, fonts and icons the widgets keep of their own."""
+        self.theme_actions[self._config.theme].setChecked(True)  # not the one previewed
         self.header.set_fonts()
         for page in self.pages.values():
             page.set_fonts()
@@ -454,12 +442,6 @@ class RankingWindow(QMainWindow):
         self.servers.set_icons()
         self.panel.dress()
 
-    def preview_theme(self, choice: str) -> None:
-        """Dress the window in ``choice`` without saving it, as Preferences' theme box is changed."""
-        if choice != self._shown_theme:
-            self._shown_theme = choice
-            self.dress()
-
     def open_preferences(self) -> None:
         """View > Preferences: the theme, shown as it is chosen and put back on Cancel; the text's
         size and the two languages, at once once saved. All kept for the next runs (state.yaml)."""
@@ -468,12 +450,12 @@ class RankingWindow(QMainWindow):
             config.theme, config.font_size, config.interface_language, config.game_language, parent=self
         )
         with destroyed_after(preferences) as dialog:
-            dialog.theme_previewed.connect(self.preview_theme)
+            dialog.theme_previewed.connect(self.appearance.preview_theme)
             if dialog.exec() != QDialog.DialogCode.Accepted:
-                self.preview_theme(config.theme)
+                self.appearance.preview_theme(config.theme)
                 return
-            self.choose_theme(dialog.theme)
-            self.choose_font_size(dialog.font_size)
+            self.appearance.choose_theme(dialog.theme)
+            self.appearance.choose_font_size(dialog.font_size)
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
             self.choose_game_language(dialog.game_language)
 
@@ -497,21 +479,6 @@ class RankingWindow(QMainWindow):
         """Help > Tips: advice for players, in the interface's language."""
         with destroyed_after(TipsDialog(parent=self)) as dialog:
             dialog.exec()
-
-    def choose_font_size(self, font_size: int) -> None:
-        """The window's text at ``font_size`` percent, saved for the next runs (state.yaml)."""
-        if font_size == self._config.font_size:
-            return
-        self._config.font_size = font_size
-        self.dress()
-        # TRANSLATORS: a percentage; French puts a space before the sign
-        self._save_choice(_("Font size: {size}%.").format(size=font_size))
-
-    def _system_scheme_changed(self) -> None:
-        """The desktop turned light or dark: the window follows when its theme is the system's."""
-        wanted = theme.chosen_palette(self._shown_theme, theme.system_is_dark())
-        if self._shown_theme == "system" and wanted is not theme.current():
-            self.dress()
 
     def look_for_new_version(self) -> None:
         """At start: look for a newer version of the program, in the background and without locking

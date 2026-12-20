@@ -2821,7 +2821,7 @@ def test_choosing_a_theme_dresses_the_window_at_once_and_next_time(
     assert load_config().theme == "dark"
 
     window.statusBar().showMessage("before")
-    window.choose_theme("dark")  # the same again: nothing changes
+    window.appearance.choose_theme("dark")  # the same again: nothing changes
 
     assert window.statusBar().currentMessage() == "before"
 
@@ -2849,16 +2849,16 @@ def test_the_window_follows_the_system_while_its_theme_is_the_systems(
     monkeypatch.setattr(theme, "system_is_dark", lambda: dark[0])
 
     dark[0] = True
-    window._system_scheme_changed()
+    window.appearance.follow_system()
 
     assert theme.current() is theme.EBONY
     assert _profit_colour(window) in (theme.EBONY.profit, theme.EBONY.loss)
 
     app.config.theme = "light"  # chosen by the player: the system no longer counts
     dark[0] = False
-    window._system_scheme_changed()
+    window.appearance.follow_system()
     dark[0] = True
-    window._system_scheme_changed()
+    window.appearance.follow_system()
 
     assert theme.current() is theme.EBONY  # unchanged: nothing was dressed again
 
@@ -2889,7 +2889,7 @@ def test_the_font_size_saved_in_preferences_is_shown_at_once_and_next_time(
     assert load_config().font_size == 150
 
     window.statusBar().showMessage("before")
-    window.choose_font_size(150)  # the same again: nothing changes
+    window.appearance.choose_font_size(150)  # the same again: nothing changes
 
     assert window.statusBar().currentMessage() == "before"
 
@@ -2921,7 +2921,7 @@ def test_a_font_size_that_cannot_be_saved_is_still_shown_but_said(
     monkeypatch.setattr(window_module, "save_state", full_disk)
     window = _window(app)
 
-    window.choose_font_size(120)
+    window.appearance.choose_font_size(120)
 
     assert window.tab.table.font().pointSizeF() == theme.TEXT_PT * 1.2
     assert window.statusBar().currentMessage().startswith("The choice was not saved for next time")
@@ -2937,7 +2937,7 @@ def test_the_theme_is_previewed_and_put_back_when_preferences_are_cancelled(
     def cancel(dialog: PreferencesDialog) -> QDialog.DialogCode:
         dialog.theme_box.setCurrentIndex(dialog.theme_box.findData("dark"))
         seen.append(theme.current().name)
-        window._system_scheme_changed()  # the preview is kept while the dialog is open
+        window.appearance.follow_system()  # the preview is kept while the dialog is open
         seen.append(theme.current().name)
         return QDialog.DialogCode.Rejected
 

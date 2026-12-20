@@ -393,7 +393,7 @@ msgid "Font size"
 msgstr "Taille de la police"
 
 #. a percentage; French puts a space before the sign
-#: app/views/window.py
+#: app/views/appearance.py
 #, python-brace-format
 msgid "Font size: {size}%."
 msgstr "Taille de la police : {size} %."
@@ -1161,7 +1161,7 @@ msgstr "La taille et les choix de la fenêtre n'ont pas été enregistrés pour 
 msgid "Theme"
 msgstr "Thème"
 
-#: app/views/window.py
+#: app/views/appearance.py
 #, python-brace-format
 msgid "Theme: {theme}."
 msgstr "Thème : {theme}."

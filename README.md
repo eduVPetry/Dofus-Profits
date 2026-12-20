@@ -410,6 +410,7 @@ Dofus-Profits/
 │       ├── flow.py          # A row that wraps when the window is narrow
 │       ├── icons.py         # The window's icons, in the theme's colours
 │       ├── theme.py         # The window's look: the Ivory and Ebony palettes, the fonts and the text's size
+│       ├── appearance.py    # The theme and text size chosen, put on the window
 │       ├── header_band.py   # The band on top: the program's name and the server
 │       ├── server_choice.py # The server chosen, and the buttons that add or remove one
 │       ├── switch.py        # A check box drawn as a switch
