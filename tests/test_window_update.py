@@ -576,7 +576,7 @@ def test_the_window_is_locked_while_an_update_runs(app: App, qt: QApplication) -
         first = window.tab.table.topLevelItem(0)
         if first is not None:
             window.tab.table.setCurrentItem(first)
-        window.open_price_dialog(window.tab)  # does nothing while the update writes the prices
+        window.tab.open_price_dialog()  # does nothing while the update writes the prices
         controls = ("server", "add_server_button", "remove_server_button", "update_prices", "reading")
         in_tabs = (
             "profession",
@@ -905,7 +905,7 @@ def test_the_selection_buttons_are_locked_during_an_update(
         states.append(
             (window.tab.update_selected.isEnabled(), page.update_selected.isEnabled(), page.edit_prices.isEnabled())
         )
-        window.open_price_dialog(page)  # a double-click: does nothing while the update writes the prices
+        page.open_price_dialog()  # a double-click: does nothing while the update writes the prices
 
     window = _window(app, FakePrompts(on_question=note))
     page = _resources(window)

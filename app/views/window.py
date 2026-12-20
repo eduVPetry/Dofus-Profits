@@ -5,9 +5,7 @@ update or a download runs. Each part says in its own module what it does:
 
 - the menu bar (``Menus``), and the server on the band at the top (``ServerChoice``);
 - a tab for each kind of item (``MarketTab``), with the data of the profession chosen in it
-  (``LoadedProfessions``), ranked again as soon as a choice changes;
-- the dialogs that type prices (``PriceDialog``, ``ResourcePriceDialog``), each price saved as soon as
-  it is confirmed;
+  (``LoadedProfessions``), ranked again as soon as a choice changes or prices are typed in it;
 - the switches, the progress and the log of a price update (``UpdatePanel``), and the updates
   themselves, asked first and run in the background (``PriceUpdates``);
 - the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for;
@@ -31,7 +29,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 
-from PySide6.QtCore import QByteArray, Qt, QUrl
+from PySide6.QtCore import QByteArray, QUrl
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
@@ -85,7 +83,6 @@ from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
 from .parts import destroyed_after, with_keys
 from .preferences_dialog import PreferencesDialog
-from .price_dialogs import PriceDialog, ResourcePriceDialog
 from .price_updates import PriceUpdates
 from .qt_texts import translate_qt
 from .server_choice import ServerChoice
@@ -157,7 +154,6 @@ class RankingWindow(QMainWindow):
         self._connect()
         self._restore_layout()
         self.load_data()
-        self._enable_for_selection()
         self.tab.item_search.setFocus()  # typing finds an item at once
 
     def _make_widgets(self) -> None:
@@ -175,7 +171,7 @@ class RankingWindow(QMainWindow):
         self.status = StatusBar()
         self.setStatusBar(self.status)
         # A tab for each kind of item, in the order the markets are visited
-        self.pages = {kind: MarketTab(kind) for kind in KIND_MARKETS}
+        self.pages = {kind: MarketTab(kind, config) for kind in KIND_MARKETS}
         self.tabs = QTabWidget()
         self.menus = Menus(self, theme=config.theme)
         # The entries the window acts on
@@ -279,16 +275,10 @@ class RankingWindow(QMainWindow):
         )
 
     def _connect_page(self, page: MarketTab) -> None:
-        """Connect one tab's choices and buttons; each acts on that tab."""
+        """Connect what one tab asks of the window."""
         page.changed.connect(lambda: self.show_ranking(page))
         page.profession_changed.connect(lambda: self._show_profession(page))
-        page.edit_prices.clicked.connect(lambda: self.open_price_dialog(page))
-        page.table.itemSelectionChanged.connect(self._enable_for_selection)
-        page.table.itemDoubleClicked.connect(lambda *_args: self.open_price_dialog(page))
-        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            enter = QShortcut(key, page.table, lambda: self.open_price_dialog(page))
-            enter.setContext(Qt.ShortcutContext.WidgetShortcut)
-        page.item_search.textChanged.connect(self._enable_for_selection)  # the search may hide a row selected
+        page.prices_saved.connect(self.show_prices)  # the items of the other tabs may use them too
         page.update_selected.clicked.connect(lambda: self.updates.update_selected(page))
 
     @property
@@ -509,10 +499,8 @@ class RankingWindow(QMainWindow):
 
     def show_ranking(self, page: MarketTab) -> None:
         """Rank ``page``'s items again and show them; the status bar says what the tab shown lists."""
-        thresholds = self._config.thresholds
-        page.show_ranking(self.loaded, old_after=(thresholds.item_update_hours, thresholds.resource_update_hours))
+        page.show_ranking(self.loaded)
         page.explain_empty(downloading=self.updating_recipes, load_error=self._load_error)
-        self._enable_for_selection()  # a row selected may be gone, or hidden by the search
         if page is self.tab and page.summary:
             self.statusBar().showMessage(page.summary)
 
@@ -521,38 +509,6 @@ class RankingWindow(QMainWindow):
         self._explain_update()
         if self.tab.summary:
             self.statusBar().showMessage(self.tab.summary)
-
-    # ---- what is selected
-    def _enable_for_selection(self) -> None:
-        """Enable the buttons that act on a selection, only when there is one and no update runs."""
-        idle = self.running is None
-        for page in self.pages.values():
-            selected = bool(page.table.selected_items())
-            page.edit_prices.setEnabled(idle and (page.table.selected_item() is not None or selected))
-            page.update_selected.setEnabled(idle and selected)
-
-    def open_price_dialog(self, page: MarketTab) -> None:
-        """Type the selected item's prices, or the prices of the ingredients bought selected; the
-        tables are shown again when any was saved."""
-        data, table = page.data, page.table
-        if data is None or self.running is not None:
-            return
-        item = table.selected_item()
-        selected = set(table.selected_items())
-        bought = [listed for listed in table.listed_bought() if listed in selected]  # as the table lists them
-        language = self._config.game_language
-        dialog: PriceDialog | ResourcePriceDialog
-        if item is not None and item not in table.bought:
-            dialog = PriceDialog(data, item, game_language=language, parent=self)
-        elif bought:
-            dialog = ResourcePriceDialog(data, bought, game_language=language, parent=self)
-        else:
-            return
-        with destroyed_after(dialog):
-            dialog.exec()
-            saved = bool(dialog.saved)
-        if saved:
-            self.show_prices()  # prices were saved: rank again, the items that use them too
 
     # ---- reading prices from the game (the player's choice)
     def _explain_reading(self) -> None:
@@ -623,14 +579,7 @@ class RankingWindow(QMainWindow):
     # ---- updating prices
     def _explain_update(self) -> None:
         """The tooltip of Update prices says what it updates in the tab shown."""
-        if self.tab.buying:
-            tip = _(
-                "Updates the prices of the profession's items at the chosen levels, of their ingredients and of "
-                "the ingredients listed; recent ones are kept"
-            )
-        else:
-            tip = _("Updates the prices of the profession's items at the chosen levels, and of their ingredients")
-        self.update_prices.setToolTip(with_keys(tip, self.update_prices))
+        self.update_prices.setToolTip(with_keys(self.tab.update_tip(), self.update_prices))
 
     @property
     def running(self) -> PriceUpdate | None:
@@ -661,7 +610,8 @@ class RankingWindow(QMainWindow):
             self.recipes_action.setEnabled(False)
         else:
             self._show_recipes_wait()
-        self._enable_for_selection()  # what needs a selection, only when idle
+        for page in self.pages.values():
+            page.set_idle(not locked)  # what needs a selection, only when idle
         self.panel.show_running(locked, stoppable=stoppable)
 
     def closeEvent(self, event: QCloseEvent) -> None:

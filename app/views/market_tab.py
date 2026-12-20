@@ -7,8 +7,11 @@ The Resources tab also lists the ingredients nobody manufactures, with their pri
 manufacturable is ticked.
 
 The window loads the data and ``PriceUpdates`` runs the updates; the tab holds the choices, ranks the
-data with them (``show_ranking``) and says, through ``changed``, when it must be asked to again.
-``choices`` and ``restore`` give and take what the window remembers for the next run.
+data with them (``show_ranking``) and says, through ``changed``, when it must be asked to again. It opens
+the dialog that types the prices of what is selected in it (``open_price_dialog``), and says, through
+``prices_saved``, when any was saved. Its buttons act on a selection, so they are on only when there is
+one, and only while the window is idle (``set_idle``). ``choices`` and ``restore`` give and take what the
+window remembers for the next run.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFontMetrics, QStandardItemModel
+from PySide6.QtGui import QFontMetrics, QShortcut, QStandardItemModel
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -30,7 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..controllers.loaded_professions import LoadedProfessions
-from ..models.config import LEVEL_MAX, LEVEL_MIN, TabChoices
+from ..models.config import LEVEL_MAX, LEVEL_MIN, Config, TabChoices
 from ..models.i18n import _
 from ..models.names import name_order
 from ..models.profession import Profession, Ranking
@@ -38,7 +41,8 @@ from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, Sort, sort_named
 from . import icons, theme
 from .flow import FlowLayout
-from .parts import field_group, with_keys
+from .parts import destroyed_after, field_group, with_keys
+from .price_dialogs import PriceDialog, ResourcePriceDialog
 from .ranking_table import AGE_COLUMNS, PROFIT, SORT_COLUMNS, RankingTable
 from .theme import set_tone
 
@@ -50,10 +54,13 @@ class MarketTab(QWidget):
 
     changed = Signal()  # a choice changed what the tab lists: the window ranks again
     profession_changed = Signal()  # another profession chosen: the window gives the tab its data
+    prices_saved = Signal()  # prices were typed and saved: the window ranks every tab again
 
-    def __init__(self, kind: str) -> None:
+    def __init__(self, kind: str, config: Config) -> None:
         super().__init__()
         self.kind = kind
+        self._config = config
+        self._idle = True  # no update or download runs
         self.data: Profession | None = None  # the profession chosen, as the window loaded it
         self.summary = ""  # what the status bar says of the tab's table, when it is shown
         self._make_widgets()
@@ -145,7 +152,8 @@ class MarketTab(QWidget):
         layout.addWidget(self.table, 1)
 
     def _connect(self) -> None:
-        """Each choice ranks again; the window connects the buttons."""
+        """Each choice ranks again, and what is selected has its prices typed; the window connects Update
+        selected."""
         self.profession.currentIndexChanged.connect(self._profession_chosen)
         self.sort.currentIndexChanged.connect(self._box_changed)
         self.sort.activated.connect(self._box_chosen)
@@ -155,6 +163,13 @@ class MarketTab(QWidget):
         self.every_item.toggled.connect(self.changed)
         self.only_manufacturable.toggled.connect(self.changed)
         self.item_search.textChanged.connect(self.table.search)
+        self.item_search.textChanged.connect(self._enable_for_selection)  # the search may hide a row selected
+        self.table.itemSelectionChanged.connect(self._enable_for_selection)
+        self.edit_prices.clicked.connect(self.open_price_dialog)
+        self.table.itemDoubleClicked.connect(self.open_price_dialog)
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            enter = QShortcut(key, self.table, self.open_price_dialog)
+            enter.setContext(Qt.ShortcutContext.WidgetShortcut)
 
     def retranslate(self) -> None:
         """Every text of the tab in the interface's language."""
@@ -395,33 +410,81 @@ class MarketTab(QWidget):
         """True when the tab lists the ingredients bought: the Resources tab, unless Show only manufacturable is ticked."""
         return self.buying and not self.only_manufacturable.isChecked()
 
+    def update_tip(self) -> str:
+        """What Update prices updates while this tab is shown."""
+        if self.buying:
+            return _(
+                "Updates the prices of the profession's items at the chosen levels, of their ingredients and of "
+                "the ingredients listed; recent ones are kept"
+            )
+        return _("Updates the prices of the profession's items at the chosen levels, and of their ingredients")
+
+    # ---- what is selected
+    def set_idle(self, idle: bool) -> None:
+        """While an update or a download runs (not ``idle``), nothing acts on what is selected."""
+        self._idle = idle
+        self._enable_for_selection()
+
+    def _enable_for_selection(self) -> None:
+        """Enable the buttons that act on a selection, only when there is one and the window is idle."""
+        enabled = self._idle and bool(self.table.selected_items())
+        self.edit_prices.setEnabled(enabled)
+        self.update_selected.setEnabled(enabled)
+
+    def open_price_dialog(self) -> None:
+        """Type the selected item's prices, or the prices of the ingredients bought selected."""
+        data, item = self.data, self.table.selected_item()
+        if data is None or not self._idle:
+            return
+        _manufactured, bought = self.table.selected_by_source()
+        language, window = self._config.game_language, self.window()
+        dialog: PriceDialog | ResourcePriceDialog
+        if item is not None and item not in self.table.bought:
+            dialog = PriceDialog(data, item, game_language=language, parent=window)
+        elif bought:
+            dialog = ResourcePriceDialog(data, bought, game_language=language, parent=window)
+        else:
+            return
+        with destroyed_after(dialog):
+            dialog.exec()
+            saved = bool(dialog.saved)
+        if saved:
+            self.prices_saved.emit()
+
     # ---- the ranking
-    def show_ranking(self, loaded: LoadedProfessions, *, old_after: tuple[int, int]) -> None:
+    def show_ranking(self, loaded: LoadedProfessions) -> None:
         """Rank the tab's items with the choices made in it, show them, and say in ``summary`` what is
         listed, or why nothing is. ``loaded``: every profession read, of which ``data`` is the one
-        chosen; ``old_after``: from how many hours on a price is old, an item's and an ingredient's."""
+        chosen."""
         self.show_sort_arrow()
         self.show_level_choices()
         self.table.clear_keeping_selection()
         self.table.explain_empty("")
+        self.summary = self._fill(loaded)
+        self._enable_for_selection()  # a row selected may be gone, or hidden by the search
+
+    def _fill(self, loaded: LoadedProfessions) -> str:
+        """Fill the table, emptied before; returns the tab's ``summary``."""
         if self.data is None:
             none_offered = loaded.by_name and self.profession.count() == 0
-            self.summary = (
-                _("None of the professions in config/config.yaml has items of this kind.") if none_offered else ""
-            )
-            return
+            return _("None of the professions in config/config.yaml has items of this kind.") if none_offered else ""
         sort, levels = self.chosen_sort(), self.chosen_levels()
         if levels is None and not sort.uses_xp:
-            self.summary = _("Invalid level range: the first level must be lower than or equal to the last.")
-            return
+            return _("Invalid level range: the first level must be lower than or equal to the last.")
         ranking = self._ranking(self.data, loaded)
-        self.table.fill(ranking, turned=self.turned_around(), old_after=old_after)
+        thresholds = self._config.thresholds
+        self.table.fill(
+            ranking,
+            turned=self.turned_around(),
+            old_after=(thresholds.item_update_hours, thresholds.resource_update_hours),
+        )
         self.table.search(self.item_search.text())
-        self.summary = _("Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}").format(
+        summary = _("Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}").format(
             len(ranking.ranked), len(ranking.incomplete), len(ranking.unknown_level)
         )
         if ranking.bought:
-            self.summary += " · " + _("Ingredients bought: {0}").format(len(ranking.bought))
+            summary += " · " + _("Ingredients bought: {0}").format(len(ranking.bought))
+        return summary
 
     def _ranking(self, data: Profession, loaded: LoadedProfessions) -> Ranking:
         """``data``'s items of the tab's kind, ranked with the choices made in it."""

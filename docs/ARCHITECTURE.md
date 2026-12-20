@@ -128,7 +128,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
 | `questions.py` | `confirm` and `question_box`, message boxes whose buttons say what they do; `ServerNameDialog` |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open |
-| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons; ranks the data the window gives it with those choices (`show_ranking`) and words what it lists (`summary`) |
+| `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons; ranks the data the window gives it with those choices (`show_ranking`) and words what it lists (`summary`); opens the dialog that types the prices of what is selected (`open_price_dialog`) and tells the window when any was saved |
 | `settings_choice.py` | `SettingsChoice`: opens Settings, saves what is chosen there (`ChosenSettings`) and says which settings changed; the window ranks and shows the tables again |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |

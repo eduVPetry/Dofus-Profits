@@ -80,11 +80,9 @@ class PriceUpdates:
 
     def update_selected(self, page: MarketTab) -> None:
         """Update selected: the items selected in ``page``, with the ingredients bought selected."""
-        data, table = page.data, page.table
-        selected = table.selected_items()
-        items = [item for item in selected if item not in table.bought]  # those manufactured
-        bought = [item for item in selected if item in table.bought]
-        if data is None or not selected or self.running is not None:
+        data = page.data
+        items, bought = page.table.selected_by_source()
+        if data is None or not (items or bought) or self.running is not None:
             return
         question = selection_question(self._config, items=len(items), bought=len(bought))
         self._ask_and_update(question, data, items, bought)

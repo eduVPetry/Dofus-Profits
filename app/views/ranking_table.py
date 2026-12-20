@@ -590,6 +590,14 @@ class RankingTable(QTreeWidget):
         items = [row.data(NAME, ITEM_ROLE) for row in self.selectedItems() if not row.isHidden()]
         return [item for item in items if isinstance(item, int)]
 
+    def selected_by_source(self) -> tuple[list[ItemId], list[ItemId]]:
+        """The items ``selected_items`` gives, in two: those manufactured, and the ingredients bought, these
+        as the table lists them."""
+        selected = self.selected_items()
+        manufactured = [item for item in selected if item not in self.bought]
+        chosen = set(selected)  # they may be thousands
+        return manufactured, [item for item in self.listed_bought() if item in chosen]
+
     def listed_bought(self) -> list[ItemId]:
         """Every ingredient bought listed, top to bottom, whether the search shows it or not."""
         items: list[ItemId] = []

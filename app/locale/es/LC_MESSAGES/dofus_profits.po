@@ -1283,11 +1283,11 @@ msgstr "¿Actualizar los precios de {0} objetos de {1} de nivel {2}-{3} y de sus
 msgid "Update the recipes from the API now"
 msgstr "Actualizar las recetas desde la API ahora"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Updates the prices of the profession's items at the chosen levels, and of their ingredients"
 msgstr "Actualiza los precios de los objetos del oficio en los niveles elegidos, y de sus ingredientes"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "Updates the prices of the profession's items at the chosen levels, of their ingredients and of the ingredients "
 "listed; recent ones are kept"

@@ -1665,7 +1665,7 @@ def test_editing_needs_an_item_selected(qt: QApplication, app: App, monkeypatch:
     assert header is not None
     window.tab.table.setCurrentItem(header)  # a group header is not an item
     assert not window.tab.edit_prices.isEnabled()
-    window.open_price_dialog(window.tab)
+    window.tab.open_price_dialog()
     assert opened == []
 
     _select(window, "A")
@@ -1729,7 +1729,7 @@ def test_a_double_click_edits_that_resource(qt: QApplication, app: App, monkeypa
 
     page.item_search.setText("madeira")  # Lã hidden: neither the button nor a double-click acts on it
     assert not page.edit_prices.isEnabled()
-    window.open_price_dialog(page)
+    page.open_price_dialog()
     assert opened == ["Price of [Lã]"]
 
 
