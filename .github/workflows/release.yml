@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - "packaging/**"
+      - "!packaging/README.md"  # only a guide; other .md files there are licences put in the package
       - "requirements.txt"
       - "constraints.txt"
       - "overrides.txt"
