@@ -37,10 +37,14 @@ def test_the_settings_cannot_change_while_prices_are_updated(qt: QApplication, a
 
     window._lock(True)
     assert not any(
-        a.isEnabled() for a in (window.thresholds_action, window.notifications_action, window.recipes_action)
+        a.isEnabled()
+        for a in (window.menus.thresholds_action, window.menus.notifications_action, window.menus.recipes_action)
     )
     window._lock(False)
-    assert all(a.isEnabled() for a in (window.thresholds_action, window.notifications_action, window.recipes_action))
+    assert all(
+        a.isEnabled()
+        for a in (window.menus.thresholds_action, window.menus.notifications_action, window.menus.recipes_action)
+    )
 
 
 def test_settings_chosen_in_the_window_are_saved_and_used(
@@ -64,7 +68,7 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
         )
 
     monkeypatch.setattr(window.settings, "ask_settings", chosen)
-    window.notifications_action.trigger()
+    window.menus.notifications_action.trigger()
 
     assert tabs == [NOTIFICATIONS_TAB] and window.statusBar().currentMessage() == "Settings saved."
     loaded = load_config()
@@ -76,7 +80,7 @@ def test_settings_cancelled_change_nothing(qt: QApplication, app: App, monkeypat
     window = open_window(app)
     monkeypatch.setattr(window.settings, "ask_settings", lambda tab: None)
 
-    window.thresholds_action.trigger()
+    window.menus.thresholds_action.trigger()
 
     assert "thresholds" not in get_state_path().read_text(encoding="utf-8")
     assert app.config.thresholds == Thresholds(12, 2, 24)
@@ -161,7 +165,7 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
         ),
     )
 
-    window.sale_tax_action.trigger()
+    window.menus.sale_tax_action.trigger()
 
     assert before and set(before) == {2}
     assert {data.tax_percent for data in window.loaded.by_name.values()} == {10}
@@ -180,7 +184,7 @@ def test_a_new_level_window_is_used_at_once(qt: QApplication, app: App, monkeypa
         lambda tab: ChosenSettings(app.config.thresholds, None, 2, 40, NotificationOptions(), ReadingOptions()),
     )
 
-    window.xp_sorts_action.trigger()
+    window.menus.xp_sorts_action.trigger()
 
     assert before == (76, 100)
     assert window.tab.update_levels(window._config.xp_level_window) == (60, 100)
@@ -336,7 +340,7 @@ def test_the_settings_saved_include_the_notifications(
         ),
     )
 
-    window.notifications_action.trigger()
+    window.menus.notifications_action.trigger()
 
     assert load_config().window_notifications == chosen
 
@@ -353,7 +357,7 @@ def test_the_notifications_numbers_chosen_in_the_dialog_are_saved(
         return QDialog.DialogCode.Accepted
 
     monkeypatch.setattr(SettingsDialog, "exec", fill)
-    window.notifications_action.trigger()
+    window.menus.notifications_action.trigger()
 
     assert load_config().notification_options == NotificationOptions(after_reads=0, best_items=5)
     dialog = _settings_dialog(app)
@@ -393,7 +397,7 @@ def test_the_stop_key_and_waits_chosen_in_the_dialog_are_saved_and_used(
         return QDialog.DialogCode.Accepted
 
     monkeypatch.setattr(SettingsDialog, "exec", fill)
-    window.reading_action.trigger()
+    window.menus.reading_action.trigger()
 
     chosen = ReadingOptions("F12", 10, 8)
     assert load_config().reading_options == chosen

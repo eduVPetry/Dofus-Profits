@@ -155,36 +155,13 @@ class RankingWindow(QMainWindow):
         Their texts are set by ``retranslate``."""
         config = self._config
         self.servers = ServerChoice(config)
-        self.server = self.servers.server
-        self.add_server_button, self.remove_server_button = self.servers.add, self.servers.remove
         self.panel = UpdatePanel(automated=config.automation)
-        # The panel's widgets the window acts on
-        self.update_prices, self.stop = self.panel.update_prices, self.panel.stop
-        self.reading, self.recursive = self.panel.reading, self.panel.recursive
-        self.progress, self.log, self.log_toggle = self.panel.progress, self.panel.log, self.panel.log_toggle
         self.status = StatusBar()
         self.setStatusBar(self.status)
         # A tab for each kind of item, in the order the markets are visited
         self.pages = {kind: MarketTab(kind, config) for kind in KIND_MARKETS}
         self.tabs = QTabWidget()
         self.menus = Menus(self, theme=config.theme)
-        # The entries the window acts on
-        self.settings_menu, self.view_menu, self.help_menu = (
-            self.menus.settings_menu,
-            self.menus.view_menu,
-            self.menus.help_menu,
-        )
-        self.thresholds_action = self.menus.thresholds_action
-        self.notifications_action = self.menus.notifications_action
-        self.sale_tax_action = self.menus.sale_tax_action
-        self.xp_sorts_action = self.menus.xp_sorts_action
-        self.reading_action = self.menus.reading_action
-        self.recipes_action = self.menus.recipes_action
-        self.theme_actions = self.menus.theme_actions
-        self.preferences_action = self.menus.preferences_action
-        self.menu_entry_action = self.menus.menu_entry_action
-        self.tips_action = self.menus.tips_action
-        self.new_version_action = self.menus.new_version_action
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -230,19 +207,19 @@ class RankingWindow(QMainWindow):
         self.servers.failed.connect(self.status.show_error)
         for page in self.pages.values():
             self._connect_page(page)
-        self.update_prices.clicked.connect(lambda: self.updates.update_listed(self.tab))
+        self.panel.update_prices.clicked.connect(lambda: self.updates.update_listed(self.tab))
         self.tabs.currentChanged.connect(self._tab_shown)
-        self.stop.clicked.connect(self.updates.stop)
-        self.reading.toggled.connect(self.switch_reading)
-        self.recursive.toggled.connect(self.switch_recursive)
+        self.panel.stop.clicked.connect(self.updates.stop)
+        self.panel.reading.toggled.connect(self.switch_reading)
+        self.panel.recursive.toggled.connect(self.switch_recursive)
         for tab, action in self.menus.settings_tabs.items():
             action.triggered.connect(lambda _checked=False, tab=tab: self.settings.open_settings(tab))
-        self.recipes_action.triggered.connect(self.downloads.request_recipes_update)
-        self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
-        for choice, action in self.theme_actions.items():
+        self.menus.recipes_action.triggered.connect(self.downloads.request_recipes_update)
+        self.menus.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
+        for choice, action in self.menus.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.appearance.choose_theme(choice))
-        self.preferences_action.triggered.connect(self.open_preferences)
-        self.tips_action.triggered.connect(self.open_tips)
+        self.menus.preferences_action.triggered.connect(self.open_preferences)
+        self.menus.tips_action.triggered.connect(self.open_tips)
         self.settings.changed.connect(self._settings_changed)
         self.settings.said.connect(self.status.showMessage)
         self.settings.failed.connect(self.status.show_error)
@@ -256,9 +233,9 @@ class RankingWindow(QMainWindow):
         # Locked while an update runs: they read or write the prices it is writing
         self._locked: tuple[QWidget, ...] = (
             *self.servers.locked_widgets(),
-            self.update_prices,
-            self.reading,
-            self.recursive,
+            self.panel.update_prices,
+            self.panel.reading,
+            self.panel.recursive,
             *(widget for page in self.pages.values() for widget in page.locked_widgets()),
         )
 
@@ -289,7 +266,7 @@ class RankingWindow(QMainWindow):
         else:
             self.loaded = LoadedProfessions.load(server, professions, self._config.game_language, self._load)
             for damaged in self.loaded.errors:
-                self.log.appendPlainText(data_file_error_text(damaged, _("The data was not loaded")))
+                self.panel.log.appendPlainText(data_file_error_text(damaged, _("The data was not loaded")))
                 self._load_error = _("Error in a data file: {0}").format(damaged)
             self._use_player_settings()
         self._offer_professions()
@@ -299,7 +276,7 @@ class RankingWindow(QMainWindow):
 
     def _use_player_settings(self) -> None:
         """Rank the loaded professions with the player's sale tax, level window and ingredients of ingredients."""
-        self.loaded.use_settings(self._config, recursive=self.recursive.isChecked())
+        self.loaded.use_settings(self._config, recursive=self.panel.recursive.isChecked())
 
     def _offer_professions(self) -> None:
         """In each tab, the professions that list items of its kind, and All professions when it
@@ -335,14 +312,14 @@ class RankingWindow(QMainWindow):
         self.show_prices()
         self._lock(True, stoppable=False)  # not stopped halfway: the files would mix new and old ones
         self.panel.show_busy(text)
-        self.log.appendPlainText(text)
+        self.panel.log.appendPlainText(text)
         self.statusBar().showMessage(text)
 
     def _download_ended(self, text: str) -> None:
         """A download ended, or a game language already on disk was chosen, as ``text`` says: unlock the
         window and read the files again."""
         self._lock(False)
-        self.log.appendPlainText(text)
+        self.panel.log.appendPlainText(text)
         self.load_data()
         if not self._load_error:  # else the status bar keeps why the files could not be read
             self.statusBar().showMessage(text.splitlines()[0])
@@ -372,7 +349,7 @@ class RankingWindow(QMainWindow):
     def _dressed(self) -> None:
         """The application was dressed again: tick the theme chosen, in Preferences too, and set
         again the colours, fonts and icons the widgets keep of their own."""
-        self.theme_actions[self._config.theme].setChecked(True)  # not the one previewed
+        self.menus.theme_actions[self._config.theme].setChecked(True)  # not the one previewed
         self.header.set_fonts()
         for page in self.pages.values():
             page.set_fonts()
@@ -471,7 +448,7 @@ class RankingWindow(QMainWindow):
     # ---- updating prices
     def _explain_update(self) -> None:
         """The tooltip of Update prices says what it updates in the tab shown."""
-        self.update_prices.setToolTip(with_keys(self.tab.update_tip(), self.update_prices))
+        self.panel.update_prices.setToolTip(with_keys(self.tab.update_tip(), self.panel.update_prices))
 
     @property
     def running(self) -> PriceUpdate | None:
@@ -485,7 +462,7 @@ class RankingWindow(QMainWindow):
     def _update_ended(self, text: str) -> None:
         """An update ended, as ``text`` says: unlock the window and rank again with the new prices."""
         self._lock(False)
-        self.log.appendPlainText(text)
+        self.panel.log.appendPlainText(text)
         self.show_prices()  # prices were saved: rank again
         self.statusBar().showMessage(text.splitlines()[0])
         QApplication.alert(self)  # the player may be in the game window
@@ -499,7 +476,7 @@ class RankingWindow(QMainWindow):
             widget.setEnabled(not locked)
         self.menus.lock(locked)
         if locked:
-            self.recipes_action.setEnabled(False)
+            self.menus.recipes_action.setEnabled(False)
         else:
             self._show_recipes_wait()
         for page in self.pages.values():

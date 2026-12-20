@@ -31,7 +31,7 @@ def _look_for_version(app: App, monkeypatch: pytest.MonkeyPatch, current: str | 
     monkeypatch.setattr(package_entries_module, "package_version", lambda: current)
     monkeypatch.setattr(package_entries_module, "newer_version", newer_version)
     window = RankingWindow(app.config, start=lambda work: work())
-    assert not window.new_version_action.isVisible()
+    assert not window.menus.new_version_action.isVisible()
     window.package.look_for_new_version()
     return window, asked
 
@@ -40,7 +40,7 @@ def test_a_newer_version_is_shown_in_the_menu_bar_and_opens_its_page(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     window, asked = _look_for_version(app, monkeypatch, "1.0.1", "1.1.0")
-    action = window.new_version_action
+    action = window.menus.new_version_action
     assert asked == ["1.0.1"]
     assert action.isVisible() and action in window.menuBar().actions()
     assert action.text() == "Download version 1.1.0"
@@ -68,40 +68,40 @@ def test_a_newer_version_is_said_in_the_language_chosen_after_it_was_found(
 ) -> None:
     window, _asked = _look_for_version(app, monkeypatch, "1.0.1", "1.1.0")
     choose_interface_language(window, "Português")
-    assert window.new_version_action.text() == "Baixar a versão 1.1.0"
-    assert window.new_version_action.isVisible()
+    assert window.menus.new_version_action.text() == "Baixar a versão 1.1.0"
+    assert window.menus.new_version_action.isVisible()
 
 
 def test_nothing_is_shown_without_a_newer_version(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     window, asked = _look_for_version(app, monkeypatch, "1.0.1", None)
-    assert asked == ["1.0.1"] and not window.new_version_action.isVisible()
+    assert asked == ["1.0.1"] and not window.menus.new_version_action.isVisible()
 
 
 def test_the_source_code_does_not_look_for_a_version(
     qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     window, asked = _look_for_version(app, monkeypatch, None, "9.0.0")
-    assert asked == [] and not window.new_version_action.isVisible()
+    assert asked == [] and not window.menus.new_version_action.isVisible()
 
 
 # ---------------------------------------------------------------- the application menu
 def test_the_packaged_program_goes_in_the_application_menu_and_out(
     qt: QApplication, app: App, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert not open_window(app).menu_entry_action.isVisible()  # from the source code, a script does it
+    assert not open_window(app).menus.menu_entry_action.isVisible()  # from the source code, a script does it
 
     program = tmp_path / "DofusProfits"
     monkeypatch.setattr(desktop_entry, "packaged_program", lambda: program)
     monkeypatch.setattr(desktop_entry, "applications_dir", lambda: tmp_path / "applications")
     window = open_window(app)
-    action = window.menu_entry_action
-    window.view_menu.aboutToShow.emit()
+    action = window.menus.menu_entry_action
+    window.menus.view_menu.aboutToShow.emit()
     assert action.isVisible() and not action.isChecked()
 
     action.trigger()
     assert desktop_entry.installed(program)
     assert window.statusBar().currentMessage().startswith("Added to the application menu")
-    window.view_menu.aboutToShow.emit()
+    window.menus.view_menu.aboutToShow.emit()
     assert action.isChecked()
 
     action.trigger()
@@ -112,5 +112,5 @@ def test_the_packaged_program_goes_in_the_application_menu_and_out(
     (tmp_path / "applications").write_text("a file where the folder goes", encoding="utf-8")
     action.trigger()
     assert window.status.shows_error
-    window.view_menu.aboutToShow.emit()
+    window.menus.view_menu.aboutToShow.emit()
     assert not action.isChecked()

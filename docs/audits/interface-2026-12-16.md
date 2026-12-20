@@ -1,6 +1,8 @@
 # Interface audit, 2026-12-16
 
-The window and every dialog at `864696b`, audited against the `qt-ui-design` skill (its sections 1, 2 and 5) before the redesign of the same day. How the interface is designed now is in [`DESIGN.md`](DESIGN.md).
+> A record of the window before its redesign, not of how it is now.
+
+The window and every dialog at `864696b`, audited against the `qt-ui-design` skill (its sections 1, 2 and 5) before the redesign of the same day. How the interface is designed now is in [`DESIGN.md`](../DESIGN.md).
 
 **How it was looked at:** the code of `app/views/`, and every screen rendered off-screen with real data on a scratch copy: light and dark, 80 % to 150 % text, 900 to 1366 pixels wide, in five languages. Widths, contrast, the Tab order and the first focus were measured, not judged by eye.
 

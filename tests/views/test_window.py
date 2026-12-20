@@ -49,7 +49,7 @@ def test_a_broken_data_file_is_reported_and_left_alone(qt: QApplication, app: Ap
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]}  # the tailor's: only the smith's are not shown
     assert "Error in a data file" in window.statusBar().currentMessage()
     # Which file, the problem, and what to do about it
-    lines = window.log.toPlainText().splitlines()
+    lines = window.panel.log.toPlainText().splitlines()
     assert lines[0] == "Error in a data file. The data was not loaded, and the file below was not changed."
     assert lines[1] == f"File: {path}" and lines[2].startswith("Problem: ")
     assert lines[3] == "Fix the file, or put back a copy of it if you kept one."
@@ -74,7 +74,7 @@ def test_a_damaged_file_of_one_profession_leaves_the_others_shown(qt: QApplicati
     assert [window.tab.profession.itemData(i) for i in range(window.tab.profession.count())] == ["smith"]
     assert window.tab.table.shown()[RANKED] == ["D", "A", "B", "C"]
     assert bought(window) == [("Ferro", "1")]  # with All professions, of those read
-    assert f"File: {path}" in window.log.toPlainText()
+    assert f"File: {path}" in window.panel.log.toPlainText()
     assert "Error in a data file" in window.statusBar().currentMessage()
     assert path.read_text(encoding="utf-8") == "{not json"
 
@@ -87,7 +87,7 @@ def test_a_damaged_catalogue_shows_nothing_and_says_why(qt: QApplication, app: A
 
     assert all(page.table.shown() == {} and page.profession.count() == 0 for page in window.pages.values())
     assert window.statusBar().currentMessage().startswith("Error in a data file")
-    assert f"File: {path}" in window.log.toPlainText()
+    assert f"File: {path}" in window.panel.log.toPlainText()
 
 
 # ---------------------------------------------------------------- its parts
@@ -95,24 +95,24 @@ def test_the_log_is_folded_away_until_something_is_written_in_it(qt: QApplicatio
     window = open_window(app)
     window.show()
 
-    assert window.log.isHidden() and not window.log_toggle.isChecked()
+    assert window.panel.log.isHidden() and not window.panel.log_toggle.isChecked()
 
-    window.log.appendPlainText("Reading the Equipment market…")
+    window.panel.log.appendPlainText("Reading the Equipment market…")
 
-    assert not window.log.isHidden() and window.log_toggle.arrowType() == Qt.ArrowType.DownArrow
+    assert not window.panel.log.isHidden() and window.panel.log_toggle.arrowType() == Qt.ArrowType.DownArrow
 
-    window.log_toggle.click()  # folded by the player
+    window.panel.log_toggle.click()  # folded by the player
 
-    assert window.log.isHidden() and window.log_toggle.arrowType() == Qt.ArrowType.RightArrow
-    assert window.log.toPlainText() == "Reading the Equipment market…"  # still there
+    assert window.panel.log.isHidden() and window.panel.log_toggle.arrowType() == Qt.ArrowType.RightArrow
+    assert window.panel.log.toPlainText() == "Reading the Equipment market…"  # still there
 
 
 def test_update_prices_is_the_main_action_and_the_band_holds_the_server(qt: QApplication, app: App) -> None:
     window = open_window(app)
 
-    assert window.update_prices.property("role") == "primary"
+    assert window.panel.update_prices.property("role") == "primary"
     band = window.header
-    for widget in (window.server, window.add_server_button, window.remove_server_button):
+    for widget in (window.servers.server, window.servers.add, window.servers.remove):
         assert widget.parentWidget() is band
 
 
@@ -120,7 +120,7 @@ def test_an_opened_box_shows_every_entry(dressed: QApplication, app: App) -> Non
     theme.apply(dressed, "dark", 100)
     window = open_window(app)
     window.show()
-    for box in (window.tab.sort, window.tab.profession, window.server):
+    for box in (window.tab.sort, window.tab.profession, window.servers.server):
         box.setFocus()  # as a click does: the list used to come out too short only then
         dressed.processEvents()
         box.showPopup()
@@ -168,8 +168,8 @@ def test_the_window_opens_ready_to_search_and_its_keys_do_the_rest(qt: QApplicat
     assert window.focusWidget() is window.tab.item_search and window.tab.item_search.selectedText() == "A"
     _keys(window, "Ctrl+L", qt)
     QTest.qWait(200)  # the button shows itself pressed for a moment, as a click on it would
-    assert window.log.isVisible()
-    for button in (window.update_prices, window.tab.update_selected):
+    assert window.panel.log.isVisible()
+    for button in (window.panel.update_prices, window.tab.update_selected):
         assert button.shortcut().toString() in button.toolTip()  # the keys are said where the button is
 
 
@@ -198,9 +198,9 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
 @pytest.mark.parametrize(
     ("dialog_class", "open_it"),
     [
-        (PreferencesDialog, lambda window: window.preferences_action.trigger()),
+        (PreferencesDialog, lambda window: window.menus.preferences_action.trigger()),
         (SettingsDialog, lambda window: window.settings.ask_settings(THRESHOLDS_TAB)),
-        (TipsDialog, lambda window: window.tips_action.trigger()),
+        (TipsDialog, lambda window: window.menus.tips_action.trigger()),
         (PriceDialog, lambda window: window.tab.edit_prices.click()),
         (ResourcePriceDialog, lambda window: resource_tab(window).edit_prices.click()),
     ],

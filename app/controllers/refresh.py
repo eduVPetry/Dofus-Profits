@@ -158,9 +158,8 @@ class RefreshReport:
 
 
 def reading_order(items: Iterable[ItemId], catalogue: GameItems) -> list[ItemId]:
-    """The items in the order their prices are read and asked: alphabetical by the game's name
-    (as before items were known by id), items with the same name by level (an unknown level
-    first), then by id."""
+    """The items in the order their prices are read and asked: alphabetical by the game's name,
+    items with the same name by level (an unknown level first), then by id."""
     return sorted(set(items), key=lambda item: (catalogue.name(item), catalogue.level(item) or 0, item))
 
 
@@ -217,88 +216,101 @@ def refresh_prices(
     """Bring the prices of ``items`` in one market up to date: prices read from the game younger
     than ``max_age_hours`` are kept; typed prices are always asked, even recent ones.
 
-    The items ``typed_by_hand`` (the names the market's search cannot tell apart) are typed; the others are read from the game (or typed, with reading off). Each
-    price is saved as soon as it is known. The items that could not be read are reported in
-    ``not_found`` for the caller to offer for typing. A caller that passes its own ``report`` keeps
-    what was done before a stop.
+    The items ``typed_by_hand`` (the names the market's search cannot tell apart) are typed; the
+    others are read from the game (or typed, with reading off). Each price is saved as soon as it
+    is known. The items that could not be read are reported in ``not_found`` for the caller to
+    offer for typing. A caller that passes its own ``report`` keeps what was done before a stop.
     """
     report = report if report is not None else RefreshReport()
+    market = _Market(book, catalogue, label, max_age_hours, io, report)
     wanted = reading_order(items, catalogue)
+    if not io.automated:  # nothing is sent to the game; the whole market is one list to type
+        market.type_prices(wanted, TypingNotice(category))
+        return report
+
     by_hand = set(typed_by_hand)
-    shared = [item for item in wanted if item in by_hand]
     others = [item for item in wanted if item not in by_hand]
-    report.automated = others if io.automated else []
+    report.automated = others
+    # Shared names: the market search may open the other item, so the user types the price
+    market.type_prices([item for item in wanted if item in by_hand], SharedNamesNotice(category))
+    market.read_prices(others)
+    return report
 
-    def fresh(item: ItemId) -> bool:
-        return book.is_fresh(item, max_age_hours)
 
-    def started(count: int, total: int, item: ItemId) -> ItemStarted:
-        event = ItemStarted(count, total, label, catalogue.label(item))
-        io.progress(event)
-        return event
+@dataclass(frozen=True)
+class _Market:
+    """One market's step of an update: where its prices are kept, and what each item's outcome is reported to."""
 
-    def kept(count: int, total: int, item: ItemId) -> None:
-        io.progress(PriceKept(started(count, total, item), book.price(item)))
-        report.cached.append(item)
+    book: AnyPriceBook
+    catalogue: GameItems
+    label: str
+    max_age_hours: int
+    io: RefreshIO
+    report: RefreshReport
 
-    def typed(items: list[ItemId], notice: Event) -> None:
+    def type_prices(self, items: list[ItemId], notice: Event) -> None:
         """The user types these prices, asked as one list, recent ones too."""
         if not items:
             return
-        io.progress(notice)
-        answers = _ask(book, items, label, io, catalogue)
-        for count, item in enumerate(items, start=1):
-            started(count, len(items), item)
-            _store_answer(book, item, answers[item], report)
+        self.io.progress(notice)
+        enter_manually(self.book, items, self.label, self.io, self.catalogue, self.report)
 
-    if not io.automated:  # nothing is sent to the game; the whole market is one list to type
-        typed(wanted, TypingNotice(category))
-        return report
-
-    # Shared names: the market search may open the other item, so the user types the price
-    typed(shared, SharedNamesNotice(category))
-
-    # Everything else is read automatically
-    to_read = [item for item in others if not fresh(item)]
-    if not to_read:
-        for count, item in enumerate(others, start=1):
-            kept(count, len(others), item)
-    else:
+    def read_prices(self, items: list[ItemId]) -> None:
+        """Read these prices from the game, but for the recent ones, which are kept. The session is
+        opened only when there is a price to read."""
+        to_read = [item for item in items if not self._fresh(item)]
+        if not to_read:
+            self._keep_or_read(items)
+            return
         try:
-            with io.session():
-                for count, item in enumerate(others, start=1):
-                    if fresh(item):
-                        kept(count, len(others), item)
-                        continue
-                    at = started(count, len(others), item)
-                    name = catalogue.name(item)
-                    io.copy(name)
-                    read = io.read_single_price if catalogue.single(item) else io.read_price
-                    found = read(name)
-                    if book.holds_resource_prices:
-                        if found.rounded_up is not None and found.price is not None:
-                            report.nearest_prices[item] = found.price
-                        found = found.for_buying()
-                    reading = checked_against_saved(found, book.saved_price(item))
-                    if reading.outcome is Outcome.PRICE and reading.price is not None:
-                        book.set_price(item, reading.price)  # saved at once: an abort keeps it
-                        report.read.append(item)
-                        if reading.rounded_up is not None:
-                            report.rounded_up_prices[item] = reading.rounded_up
-                        io.progress(PriceRead(at, reading.price))
-                        continue
-                    if reading.outcome is Outcome.SUSPICIOUS:
-                        # Not stored, not asked; the item is incomplete until a trusted price comes
-                        book.mark_suspicious(item)
-                        report.suspicious.append(item)
-                        io.progress(ReadingSuspicious(at))
-                        continue
-                    io.progress(PriceNotFound(at, reading.note))
-                    report.not_found.append(item)  # offered for manual entry after the batch
+            with self.io.session():
+                self._keep_or_read(items)
         except AutomationUnavailable as error:
             # Manual fallback (automation unavailable): nothing was sent
-            io.report_unavailable(error)
-            report.automation_unavailable = True
-            report.not_found = to_read
+            self.io.report_unavailable(error)
+            self.report.automation_unavailable = True
+            self.report.not_found = to_read
 
-    return report
+    def _fresh(self, item: ItemId) -> bool:
+        return self.book.is_fresh(item, self.max_age_hours)
+
+    def _keep_or_read(self, items: list[ItemId]) -> None:
+        """Handle each item in turn: its price kept when it is recent, read when it is not."""
+        for count, item in enumerate(items, start=1):
+            fresh = self._fresh(item)
+            started = ItemStarted(count, len(items), self.label, self.catalogue.label(item))
+            self.io.progress(started)
+            if fresh:
+                self.io.progress(PriceKept(started, self.book.price(item)))
+                self.report.cached.append(item)
+            else:
+                self._record(item, self._read(item), started)
+
+    def _read(self, item: ItemId) -> Reading:
+        """Read one price from the game, as this book keeps it, and compare it with the one saved."""
+        name = self.catalogue.name(item)
+        self.io.copy(name)
+        read = self.io.read_single_price if self.catalogue.single(item) else self.io.read_price
+        found = read(name)
+        if self.book.holds_resource_prices:
+            if found.rounded_up is not None and found.price is not None:
+                self.report.nearest_prices[item] = found.price
+            found = found.for_buying()
+        return checked_against_saved(found, self.book.saved_price(item))
+
+    def _record(self, item: ItemId, reading: Reading, started: ItemStarted) -> None:
+        """Save a price read, or say why there is none."""
+        if reading.outcome is Outcome.PRICE and reading.price is not None:
+            self.book.set_price(item, reading.price)  # saved at once: an abort keeps it
+            self.report.read.append(item)
+            if reading.rounded_up is not None:
+                self.report.rounded_up_prices[item] = reading.rounded_up
+            self.io.progress(PriceRead(started, reading.price))
+        elif reading.outcome is Outcome.SUSPICIOUS:
+            # Not stored, not asked; the item is incomplete until a trusted price comes
+            self.book.mark_suspicious(item)
+            self.report.suspicious.append(item)
+            self.io.progress(ReadingSuspicious(started))
+        else:
+            self.io.progress(PriceNotFound(started, reading.note))
+            self.report.not_found.append(item)  # offered for manual entry after the batch

@@ -58,14 +58,14 @@ def test_on_the_resources_tab_the_update_reads_the_manufactured_resources_with_t
     questions: list[str] = []
     prompts = FakePrompts(confirm=noting_questions(questions))
     window = open_update_window(app, prompts)
-    tip = window.update_prices.toolTip()
+    tip = window.panel.update_prices.toolTip()
     window.tabs.setCurrentIndex(2)
-    assert window.update_prices.toolTip() != tip  # says what it does in this tab
+    assert window.panel.update_prices.toolTip() != tip  # says what it does in this tab
     page = resource_tab(window)
     page.profession.setCurrentIndex(page.profession.findData(ALL_PROFESSIONS))
     page.item_search.setText("Mad")  # the search does not change what is updated
 
-    window.update_prices.click()
+    window.panel.update_prices.click()
 
     assert questions[0].startswith(
         "Update the prices of 1 items of every profession of level 1-200 and of their ingredients?\n\n"
@@ -78,7 +78,7 @@ def test_on_the_resources_tab_the_update_reads_the_manufactured_resources_with_t
     assert app.items("lumberjack")["Tábua"]["price"] == 700
     assert log_lines(window)[-1] == DONE
     window.tabs.setCurrentIndex(0)
-    assert window.update_prices.toolTip() == tip
+    assert window.panel.update_prices.toolTip() == tip
 
 
 def test_on_the_resources_tab_with_nothing_manufactured_the_update_reads_the_ingredients_listed(
@@ -93,7 +93,7 @@ def test_on_the_resources_tab_with_nothing_manufactured_the_update_reads_the_ing
     window = open_update_window(app, prompts)
     window.tabs.setCurrentIndex(2)
 
-    window.update_prices.click()
+    window.panel.update_prices.click()
 
     assert questions[0].startswith("Update the prices of 3 listed resource(s)?\n\nRecent prices are kept.")
     assert app.market.calls == [("resources", "Couro"), ("resources", "Madeira")]  # Ferro is recent
@@ -108,7 +108,7 @@ def test_show_only_manufacturable_leaves_the_ingredients_out_of_the_update(app: 
     window.tabs.setCurrentIndex(2)
     resource_tab(window).only_manufacturable.setChecked(True)
 
-    window.update_prices.click()
+    window.panel.update_prices.click()
 
     assert prompts.asked == [] and window.running is None
     assert window.statusBar().currentMessage() == "There are no items of level 1-200 in any profession."
@@ -126,7 +126,7 @@ def test_declining_the_resources_update_reads_nothing(app: App, qt: QApplication
     window = open_update_window(app, prompts)
     window.tabs.setCurrentIndex(2)
 
-    window.update_prices.click()
+    window.panel.update_prices.click()
     assert len(questions) == 1
     window.updates.running = window_update.PriceUpdate.__new__(window_update.PriceUpdate)  # another update runs
     window.updates.update_listed(window.tab)  # not even asked
@@ -363,7 +363,7 @@ def test_with_all_professions_the_level_update_covers_every_profession(app: App,
     window = open_update_window(app, FakePrompts(confirm=decline))
     window.tab.profession.setCurrentIndex(window.tab.profession.findData(ALL_PROFESSIONS))
 
-    window.update_prices.click()
+    window.panel.update_prices.click()
 
     # Espada (10), Machado (20) and Chapéu (5); Arco is level 50
     assert questions[0].startswith(

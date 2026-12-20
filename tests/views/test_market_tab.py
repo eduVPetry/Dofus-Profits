@@ -31,7 +31,7 @@ def test_changing_profession_or_server_loads_its_files(qt: QApplication, app: Ap
     window.tab.profession.setCurrentIndex(1)
     assert window.tab.table.shown() == {RANKED: ["Chapéu"]}
 
-    window.server.setCurrentIndex(1)  # nothing stored for that server yet
+    window.servers.server.setCurrentIndex(1)  # nothing stored for that server yet
     assert window.tab.table.shown() == {}
 
 
@@ -65,9 +65,9 @@ def test_one_profession_counts_an_ingredient_another_one_manufactures_at_the_che
         assert row is not None and row.text(NAME) == "[A]"
         return row.text(COST)
 
-    window.recursive.setChecked(True)
+    window.panel.recursive.setChecked(True)
     assert cost() == "100\u00a0₭ ⚒"  # manufactured by the tailor, rather than bought for 500
-    window.recursive.setChecked(False)
+    window.panel.recursive.setChecked(False)
     assert cost() == "500\u00a0₭"
 
 

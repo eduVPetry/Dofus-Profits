@@ -177,10 +177,10 @@ def test_every_text_of_an_update_is_translated(
     prompts = FakePrompts(confirm=noting_questions(questions), typed={"Madeira": 50})
     window = open_update_window(app, prompts)
 
-    window.update_prices.click()
+    window.panel.update_prices.click()
     app.market.prices["Madeira"] = 40
     app.clock.advance(hours=13)  # every price old again, and every one read: the update's end is notified
-    window.update_prices.click()
+    window.panel.update_prices.click()
 
     # The label of each price list (the window's questions get the market as the files name it)
     asked = [str(question[1]) for question in prompts.asked if question[0] == "list"]

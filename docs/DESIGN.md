@@ -1,6 +1,6 @@
 # Interface design
 
-How the window looks and behaves, and what to use when adding to it. The code is `app/views/`; the values are in `theme.py`, the shared parts in `parts.py`. The audit that led here is [`UI-AUDIT-2026-12-16.md`](UI-AUDIT-2026-12-16.md).
+How the window looks and behaves, and what to use when adding to it. The code is `app/views/`; the values are in `theme.py`, the shared parts in `parts.py`. The audit that led here is [`audits/interface-2026-12-16.md`](audits/interface-2026-12-16.md).
 
 ## Principles
 

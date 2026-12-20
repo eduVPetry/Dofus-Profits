@@ -123,7 +123,7 @@ def noting_questions(questions: list[str]) -> Callable[[str], bool]:
 
 def log_lines(window: RankingWindow) -> list[str]:
     """The update log's lines."""
-    return window.log.toPlainText().splitlines()
+    return window.panel.log.toPlainText().splitlines()
 
 
 def answer_next_dialog(act: Callable[[QWidget], None]) -> None:

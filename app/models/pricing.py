@@ -86,7 +86,7 @@ class Valuation:
 
     @property
     def roi(self) -> float | None:
-        """Profit as a percentage of manufacturing cost. 0.0 for a zero manufacturing cost (previous behaviour)."""
+        """Profit as a percentage of manufacturing cost. 0.0 for a zero manufacturing cost."""
         profit = self.profit
         if profit is None or self.manufacturing_cost is None:
             return None

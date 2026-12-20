@@ -92,10 +92,10 @@ SEARCH_POLL_SECONDS = 0.25
 # The lot and price cells of an item are read at once, each by its own Tesseract process: starting one
 # takes most of a cell's ~45 ms, and an item has up to 4 lots. Read one after another, a resource
 # with 4 lots took about 350 ms, against 65 ms in parallel
-_USUAL = ReadingOptions()  # for a reading asked for without the player's own options
 OCR_WORKERS = 8
 OCR_SECONDS = 10  # how long one Tesseract process may take (normally well under 1 s)
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
+_USUAL = ReadingOptions()  # for a reading asked for without the player's own options
 
 
 class Mouse(Protocol):
@@ -134,8 +134,8 @@ class _Gui:
     """GUI handles, created on first use.
 
     pyautogui and pynput connect to the display server when they are imported,
-    so they must not be imported at module load: that made ``import main``
-    impossible without a graphical session.
+    so they must not be imported at module load: the program, and its tests,
+    could then not be imported without a graphical session.
     """
 
     mouse: Mouse  # pynput's controllers, or app/services/uinput_input.py's under Wayland
@@ -365,13 +365,25 @@ def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]
     result_list = find_result_list(shot)
     if result_list is None:
         return shot, MARKET_NOT_FOUND
+    if not _search_clipboard(_on_screen(search_box(result_list), shot), begun):
+        return shot, MOUSE_MOVED
+    shot, result = _wait_for_result(result_list, options.search_wait_seconds)
+    if result is None:
+        return shot, NO_SEARCH_RESULT
+    if not click_on(_on_screen(result, shot), duration=(0.5, 0.75)):
+        return shot, MOUSE_MOVED
+    pause(uniform(0.6, 0.75))
+    return _wait_for_prices(result_list, language, options.panel_wait_seconds)
 
-    box = _on_screen(search_box(result_list), shot)
+
+def _search_clipboard(box: Target, begun: float) -> bool:
+    """Paste the name on the clipboard into the search ``box``, in place of the previous search. The
+    item was ``begun`` at that time. False, with nothing typed, when the player moved the mouse off the box."""
     # After the first item the cursor is already there (``_leave_item``): it was waiting during the capture too
     waited = monotonic() - begun if _cursor_on(box) else 0.0
     shortest, longest = (max(0.0, seconds - waited) for seconds in SEARCH_CLICK_WAIT)
     if not click_on(box, duration=SEARCH_MOVE_SECONDS, wait=(shortest, longest)):
-        return shot, MOUSE_MOVED
+        return False
     pause(uniform(*SEARCH_FOCUS_WAIT))
     # The box keeps the previous search: without selecting it first, the paste was appended
     # to it (seen on Fedora: "MangualMartelo Martel") and the search found nothing.
@@ -379,7 +391,11 @@ def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]
     pause(uniform(*SEARCH_SELECT_WAIT))
     press_ctrl_v()
     pause(uniform(0.75, 1.0))
+    return True
 
+
+def _wait_for_result(result_list: Box, seconds: float) -> tuple[Img, Target | None]:
+    """The last screenshot taken and the search's first result on it, or None when none came in ``seconds``."""
     # The results take a moment to appear: on Windows a capture 0.75-1 s after the paste still showed
     # the market's empty "choose a category" state or "no element matches", for items that exist.
     # By the clock: on KDE each capture takes longer than the pause between two of them.
@@ -387,38 +403,34 @@ def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]
     while True:
         shot = capture_screen()
         result = first_result(shot, result_list)
-        if result is not None:
-            break
-        if monotonic() - begun >= options.search_wait_seconds:
-            return shot, NO_SEARCH_RESULT
+        if result is not None or monotonic() - begun >= seconds:
+            return shot, result
         pause(SEARCH_POLL_SECONDS)
-    if not click_on(_on_screen(result, shot), duration=(0.5, 0.75)):
-        return shot, MOUSE_MOVED
-    pause(uniform(0.6, 0.75))
 
+
+def _wait_for_prices(result_list: Box, language: str, seconds: float) -> tuple[Img, str | None]:
+    """The last screenshot taken and, when the price rows are not on it, the reason: the notice that
+    nobody sells the item, read in the game's ``language``, or no rows in ``seconds``."""
     begun = monotonic()
     notices = 0
     while True:
         shot = capture_screen()
         if find_price_rows(shot):
             return shot, None
-        if monotonic() - begun >= options.panel_wait_seconds:
-            # The whole side of the screen, in case the notice is not where it was expected
-            try:
-                if _not_for_sale(shot[:, : _left_of_market(result_list)], language):
-                    return shot, NOT_FOR_SALE
-            except OcrTimeout:
-                return shot, OCR_TOO_SLOW
+        out_of_time = monotonic() - begun >= seconds
+        # An item nobody sells never shows price rows: look for its notice instead of waiting it out. At the
+        # end, on the whole side of the screen, in case the notice is not where it was expected
+        area = shot[:, : _left_of_market(result_list)] if out_of_time else _notice_area(shot, result_list)
+        try:
+            notices = notices + 1 if _not_for_sale(area, language) else 0
+        except OcrTimeout:
+            return shot, OCR_TOO_SLOW
+        if notices >= (1 if out_of_time else NOTICE_READS):
+            return shot, NOT_FOR_SALE
+        if out_of_time:
             # The list may still have shown the previous search's results when it was checked:
             # if it is empty now, the search found nothing (seen on Fedora).
             return shot, NO_SEARCH_RESULT if first_result(shot, result_list) is None else NO_PRICE_PANEL
-        # An item nobody sells never shows price rows: look for its notice instead of waiting it out
-        try:
-            notices = notices + 1 if _not_for_sale(_notice_area(shot, result_list), language) else 0
-        except OcrTimeout:
-            return shot, OCR_TOO_SLOW
-        if notices >= NOTICE_READS:
-            return shot, NOT_FOR_SALE
         pause(PANEL_POLL_SECONDS)
 
 
