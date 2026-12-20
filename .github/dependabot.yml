@@ -1,0 +1,38 @@
+# Version updates, opened as pull requests once a week: one for the Python packages, one for the actions.
+# The Docker images are left out: the Linux package is built on Debian 12 on purpose, for its old glibc
+version: 2
+
+multi-ecosystem-groups:
+  # ruff is pinned in constraints.txt and in .pre-commit-config.yaml, and a test fails if they differ:
+  # both files are updated in the same pull request
+  python:
+    schedule:
+      interval: weekly
+
+updates:
+  # constraints.txt and packaging/requirements.txt, with the hashes
+  - package-ecosystem: pip
+    directory: /
+    patterns: [ "*" ]
+    multi-ecosystem-group: python
+    # A bad or hijacked release is usually found within days. Security updates do not wait
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: pre-commit
+    directory: /
+    patterns: [ "*" ]
+    multi-ecosystem-group: python
+    cooldown:
+      default-days: 7
+
+  # The commits the actions are pinned to, and the release in the comment after each
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: [ "*" ]

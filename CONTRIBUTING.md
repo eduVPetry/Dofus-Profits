@@ -57,6 +57,10 @@ python scripts/translations.py  # after changing an interface text: the translat
 
 ## Updating dependencies
 
+Dependabot opens two pull requests a week when there are updates (`.github/dependabot.yml`): one for the Python packages, with ruff's version in `.pre-commit-config.yaml`, and one for the GitHub Actions. It changes each version and its hashes in `constraints.txt` without checking that the packages still accept each other's versions. If CI cannot install them, regenerate the file on that branch as below. If Qt changed, update `THIRD_PARTY_NOTICES.md` on that branch too.
+
+To update by hand instead:
+
 `python scripts/check_updates.py` lists the newer versions of the packages pinned in `constraints.txt`, and changes nothing. The pre-push hook runs it once a week; it never stops a push. It does not say which updates fix a vulnerability.
 
 To apply them, run the *Regenerate* command at the top of `constraints.txt` with `--upgrade` added (or `--upgrade-package <name>` for a single one), and put the file's first three lines back, as uv removes them. Install the new versions with the *Install* command below it, then run the checks. If ruff changed, give its version to `.pre-commit-config.yaml` too; if Qt did, update `THIRD_PARTY_NOTICES.md`. The tests fail if either is forgotten.
