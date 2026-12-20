@@ -4,25 +4,20 @@ from __future__ import annotations
 
 import importlib
 import subprocess
-import sys
 import tarfile
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from app.models.path_utils import REPOSITORY_ROOT
-
 _TAGGED = "a" * 40  # the commit of the tag v1
 
 
 @pytest.fixture
-def release(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
-    for name in ("bundle_licences", "bundle_sources", "release"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    return importlib.import_module("release")
+def release(packaging_module: Callable[[str], Any]) -> Any:
+    return packaging_module("release")
 
 
 class _GitHub:

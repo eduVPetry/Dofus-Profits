@@ -6,14 +6,12 @@ The window's own behaviour in each language is tested with it (``test_window_lan
 from __future__ import annotations
 
 import ast
-import importlib.util
 import re
-import sys
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 from fakes import translate_to
+from script_loader import load_script
 
 from app.models import i18n
 from app.models.dofus_types import MARKETS
@@ -21,18 +19,7 @@ from app.models.languages import LANGUAGES
 
 ROOT = Path(__file__).resolve().parent.parent
 
-
-def _script() -> ModuleType:
-    """scripts/translations.py, loaded as a module."""
-    spec = importlib.util.spec_from_file_location("translations", ROOT / "scripts" / "translations.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["translations"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-translations = _script()
+translations = load_script("translations")
 RUN_IT = "run python scripts/translations.py"
 
 

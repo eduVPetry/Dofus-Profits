@@ -3,33 +3,21 @@ desktops read it, starting the window with the Python given, quoted as the speci
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from collections.abc import Iterator
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from script_loader import load_script
 
 from app.models import i18n
 from app.models.path_utils import PROGRAM_ICON, REPOSITORY_ROOT
 from app.services import desktop_entry
 
-_SCRIPT = REPOSITORY_ROOT / "scripts" / "install_desktop_entry.py"
 # The entry is written for Linux: POSIX paths in Exec, and the script refuses other systems
 LINUX_ONLY = pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux only")
 
-
-def _load_module() -> ModuleType:
-    """The script, loaded from its file (scripts/ is not a package)."""
-    spec = importlib.util.spec_from_file_location("install_desktop_entry", _SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-script = _load_module()
+script = load_script("install_desktop_entry")
 
 
 @pytest.fixture

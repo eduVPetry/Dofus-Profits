@@ -3,11 +3,10 @@ source code, or an error naming what has none."""
 
 from __future__ import annotations
 
-import importlib
 import io
 import json
-import sys
 import tarfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -19,11 +18,8 @@ _TOP = "qtbase-everywhere-src-6.12.1"
 
 
 @pytest.fixture
-def qt(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
-    for name in ("bundle_licences", "qt_licences"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    return importlib.import_module("qt_licences")
+def qt(packaging_module: Callable[[str], Any]) -> Any:
+    return packaging_module("qt_licences")
 
 
 def _part(name: str, **fields: Any) -> dict[str, Any]:
