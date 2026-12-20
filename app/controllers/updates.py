@@ -205,43 +205,30 @@ def visit_market(
         io.stage(steps[0].stage)
     io.go_to_market(category)
     refresh_io = io.refresh(category)
-    saved = 0  # prices read and saved so far: a notification of a stop says how many are kept
+    saved: list[PriceRead] = []  # the prices read so far
 
     def progress(event: Event) -> None:
-        nonlocal saved
         if isinstance(event, PriceRead):
-            saved += 1
+            saved.append(event)
         refresh_io.progress(event)
 
     reports: list[RefreshReport] = []
     for count, step in enumerate(steps):
         if count and step.stage is not None:
             io.stage(step.stage)
-        try:
-            reports.append(
-                refresh_prices(
-                    step.book,
-                    step.items,
-                    typed_by_hand(catalogue, step.items),
-                    catalogue=catalogue,
-                    label=_(step.label),
-                    category=category,
-                    max_age_hours=step.max_age_hours,
-                    io=replace(refresh_io, progress=progress),
-                    report=step.report,
-                )
+        with _stops_notified(io, category, saved):
+            report = refresh_prices(
+                step.book,
+                step.items,
+                typed_by_hand(catalogue, step.items),
+                catalogue=catalogue,
+                label=_(step.label),
+                category=category,
+                max_age_hours=step.max_age_hours,
+                io=replace(refresh_io, progress=progress),
+                report=step.report,
             )
-        except StoppedByPlayer:
-            raise
-        except AutomationAborted as stop:
-            if stop.cause is StopCause.FOCUS_LOST:
-                reason = _("{reason}. Another window may have come in front of the game").format(reason=stop.reason)
-                _notify_stop(io, _stopped(category, reason, saved))
-            raise
-        except Exception:
-            # Only the computer shows the error: its text may hold paths, which must not leave it
-            _notify_stop(io, _stopped(category, _("an unexpected error (see the message on the computer)"), saved))
-            raise
+        reports.append(report)
     # Only prices really read count: none are when the automation could not start
     whole = _merged(reports)
     if notification is not None and len(whole.read) > options.after_reads:
@@ -251,6 +238,25 @@ def visit_market(
             if report.not_found:
                 enter_manually(step.book, report.not_found, _(step.label), refresh_io, catalogue, report)
     return reports
+
+
+@contextmanager
+def _stops_notified(io: UpdateIO, category: str, saved: Sequence[PriceRead]) -> Iterator[None]:
+    """Notify the player when the reading stops while they may be away, and let the stop go on. ``saved``
+    holds the prices read so far: the notification says how many are kept."""
+    try:
+        yield
+    except StoppedByPlayer:
+        raise
+    except AutomationAborted as stop:
+        if stop.cause is StopCause.FOCUS_LOST:
+            reason = _("{reason}. Another window may have come in front of the game").format(reason=stop.reason)
+            _notify_stop(io, _stopped(category, reason, len(saved)))
+        raise
+    except Exception:
+        # Only the computer shows the error: its text may hold paths, which must not leave it
+        _notify_stop(io, _stopped(category, _("an unexpected error (see the message on the computer)"), len(saved)))
+        raise
 
 
 def _merged(reports: Iterable[RefreshReport]) -> RefreshReport:
