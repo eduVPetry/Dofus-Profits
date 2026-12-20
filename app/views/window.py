@@ -59,7 +59,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 
 from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import (
@@ -75,7 +75,6 @@ from PySide6.QtWidgets import (
     QDialog,
     QLabel,
     QMainWindow,
-    QMessageBox,
     QTabWidget,
     QToolButton,
     QVBoxLayout,
@@ -93,7 +92,6 @@ from ..controllers.recipes import (
     update_recipes,
     update_recipes_on_request,
 )
-from ..controllers.refresh import PriceRequest
 from ..controllers.servers import add_server, remove_server, server_prices_dir
 from ..controllers.settings import SettingRefused, change_settings
 from ..controllers.updates import (
@@ -118,7 +116,7 @@ from ..models.config import (
     Thresholds,
     save_state,
 )
-from ..models.dofus_types import KIND_MARKETS, ItemId, market_label
+from ..models.dofus_types import KIND_MARKETS, ItemId
 from ..models.game_items import GameItems
 from ..models.i18n import _, set_language
 from ..models.io_utils import DataFileError, data_file_error_text
@@ -127,18 +125,17 @@ from ..models.profession import AllProfessions, Profession
 from ..models.professions import ALL_PROFESSIONS
 from ..models.servers import ServerRefused, server_label
 from ..services import automation, desktop_entry
-from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_catalogue, download_from_api
 from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import icons, theme
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
-from .parts import destroyed_after, make_primary, name_button, with_keys
+from .parts import destroyed_after, name_button, with_keys
 from .preferences_dialog import PreferencesDialog
-from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
+from .price_dialogs import PriceDialog, ResourcePriceDialog
 from .qt_texts import translate_qt
-from .questions import ServerNameDialog, confirm, question_box
+from .questions import ServerNameDialog, confirm
 from .settings_dialog import (
     THRESHOLDS_TAB,
     SettingsDialog,
@@ -148,6 +145,7 @@ from .texts import theme_label
 from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
 from .update_panel import UpdatePanel
+from .update_questions import UpdateDialogs, levels_question, nothing_at_levels, selection_question
 
 logger = logging.getLogger(__name__)
 
@@ -186,12 +184,9 @@ class RankingWindow(QMainWindow):
         self._every: AllProfessions | None = None  # all of them together
         self._manufactured: set[ItemId] = set()  # what some profession manufactures: never listed as bought
         self._load_error: str | None = None  # why a file could not be read, at the last reading
-        self._prompts = prompts or Prompts(
-            confirm_update=self.confirm_update,
-            go_to_market=self.ask_market_open,
-            offer_manual_entry=self.offer_typing,
-            ask_prices=self.ask_price_list,
-        )
+        # The update's questions, as dialogs (tests answer them through ``prompts``)
+        self.questions = UpdateDialogs(self, config, automated=self._reading_from_game)
+        self._prompts = prompts or self.questions.prompts()
         self._start = start
         self._backend = backend
         self._readers = readers
@@ -1042,41 +1037,28 @@ class RankingWindow(QMainWindow):
         levels, data = page.update_levels(self._config.xp_level_window), page.data
         if data is None or levels is None or self.running is not None:
             return
-        every = data.name == ALL_PROFESSIONS
-        profession = page.profession.currentText()
+        profession = None if data.name == ALL_PROFESSIONS else page.profession.currentText()
         items, unknown = data.recipes_in_levels(*levels, kind=page.kind)
         bought = page.table.listed_bought()
         if not items and not bought:
-            if every:
-                text = _("There are no items of level {0}-{1} in any profession.").format(*levels)
-            else:
-                text = _("There are no {0} items of level {1}-{2}.").format(profession, *levels)
-            self.statusBar().showMessage(text)
+            self.statusBar().showMessage(nothing_at_levels(profession, levels))
             return
-        if not items:
-            question = _("Update the prices of {0} listed resource(s)?").format(len(bought))
-        elif every:
-            question = _(
-                "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
-            )
-            question = question.format(len(items), *levels)
-        else:
-            question = _("Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?").format(
-                len(items), profession, *levels
-            )
-        if items and bought:
-            question += "\n\n" + _(
-                "The prices of {0} listed ingredient(s) nobody manufactures are updated too."
-            ).format(len(bought))
-        question += "\n\n" + self._how_prices_come()
-        if unknown and items:
-            if every:
-                left_out = _("{0} recipe(s) without a known level are left out of the range.").format(unknown)
-            else:
-                left_out = _("{0} {1} recipe(s) without a known level are left out of the range.").format(
-                    unknown, profession
-                )
-            question += "\n\n" + left_out
+        question = levels_question(
+            self._config, profession, levels, items=len(items), bought=len(bought), unknown=unknown
+        )
+        self._ask_and_update(question, data, items, bought, levels=levels)
+
+    def _ask_and_update(
+        self,
+        question: str,
+        data: Profession,
+        items: list[ItemId],
+        bought: list[ItemId],
+        *,
+        levels: tuple[int, int] | None = None,
+    ) -> None:
+        """Once ``question`` is confirmed, update the prices of ``items``, of their ingredients and of
+        the ingredients ``bought``. ``levels`` is the range the items were chosen by, if any."""
         if not self._prompts.confirm_update(question) or not self._keep_listed(data, items):
             return
         config = self._config
@@ -1116,29 +1098,8 @@ class RankingWindow(QMainWindow):
         data = page.data
         if data is None or not (items or bought) or self.running is not None:
             return
-        if items:
-            question = _("Update the prices of {0} selected item(s) and of their ingredients?").format(len(items))
-            if bought:
-                question += "\n\n" + _("The prices of {0} selected ingredient(s) are updated too.").format(len(bought))
-        else:
-            question = _("Update the prices of {0} selected resource(s)?").format(len(bought))
-        question += "\n\n" + self._how_prices_come()
-        if not self._prompts.confirm_update(question) or not self._keep_listed(data, items):
-            return
-        if not items:
-            self._run(lambda io: self._update_bought(data, bought, io))
-            return
-        config = self._config
-        self._run(
-            lambda io: update_profits(
-                data,
-                items,
-                thresholds=config.thresholds,
-                io=io,
-                also_bought=bought,
-                options=config.notification_options,
-            )
-        )
+        question = selection_question(self._config, items=len(items), bought=len(bought))
+        self._ask_and_update(question, data, items, bought)
 
     def _keep_listed(self, data: Profession, items: list[ItemId]) -> bool:
         """Every item updated stays listed, even while its price is unknown.
@@ -1151,32 +1112,9 @@ class RankingWindow(QMainWindow):
             return False
         return True
 
-    def _how_prices_come(self) -> str:
-        """What the update confirmation says about how the prices are obtained (read or typed).
-        Recent prices are kept only when read: typed prices are always asked."""
-        text = _("The program says which market to open in the game.")
-        if self._config.automation:
-            text = _("Recent prices are kept.") + " " + text
-        if self._config.automation and gnome_wayland_session():  # the cursor's position is unknown there
-            return (
-                text
-                + " "
-                + _(
-                    "The prices are read from the game when you click the Dofus window. To stop: the {key} key, "
-                    "a click on another window, or the Stop button."
-                ).format(key=self._config.reading_options.abort_key)
-            )
-        if self._config.automation:
-            return (
-                text
-                + " "
-                + _(
-                    "The prices are read from the game when you click the Dofus window. To stop: the {key} key, "
-                    "the mouse in the top left corner of the screen, a click on another window, or the Stop "
-                    "button."
-                ).format(key=self._config.reading_options.abort_key)
-            )
-        return text + " " + _("Automatic reading is off: you type the prices.")
+    def _reading_from_game(self) -> bool:
+        """True while an update reads the prices from the game."""
+        return self.running is not None and self.running.automated
 
     def _run(self, work: Callable[[UpdateIO], None]) -> None:
         """Run one of the shared update steps in the background, the window locked meanwhile."""
@@ -1271,37 +1209,3 @@ class RankingWindow(QMainWindow):
             save_state(self._config)
         except DataFileError as error:
             logger.warning(_("The window's size and choices were not saved for next time: %s"), error)
-
-    # ---- the update's questions, as dialogs (tests answer them through ``prompts``)
-    def confirm_update(self, text: str) -> bool:
-        """Ask the user to confirm an update before it starts."""
-        return confirm(self, _("Update prices"), text, _("Update"))
-
-    def ask_market_open(self, category: str) -> bool:
-        """Ask the user to open a market in the game; False when they stop instead."""
-        QApplication.alert(self)
-        text = _("Open the {0} market in the game and click Ready.").format(market_label(category))
-        if self.running is not None and self.running.automated:
-            text += " " + _("Then click the Dofus window: the reading starts.")
-        box = question_box(self, _("Update prices"), text)
-        ready = box.addButton(_("Ready"), QMessageBox.ButtonRole.AcceptRole)
-        make_primary(ready)
-        box.addButton(_("Stop"), QMessageBox.ButtonRole.RejectRole)
-        box.exec()
-        clicked = box.clickedButton() is ready
-        box.deleteLater()
-        return clicked
-
-    def offer_typing(self, category: str) -> bool:
-        """Ask whether to type the prices that could not be read."""
-        QApplication.alert(self)
-        text = _("The prices of some {0} were not read. Type them?").format(market_label(category))
-        return confirm(self, _("Update prices"), text, _("Type them"), no=_("Skip"))
-
-    def ask_price_list(self, label: str, category: str, requests: Sequence[PriceRequest]) -> list[int | None]:
-        """Ask for a list of prices in one form; None for each one left empty."""
-        QApplication.alert(self)
-        price_list = PriceListDialog(label, category, requests, game_language=self._config.game_language, parent=self)
-        with destroyed_after(price_list) as dialog:
-            dialog.exec()
-            return dialog.answers

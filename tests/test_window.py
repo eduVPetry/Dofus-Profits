@@ -111,6 +111,7 @@ from app.views.settings_dialog import (
 from app.views.startup import program_icon
 from app.views.texts import missing_inputs
 from app.views.tips_dialog import TipsDialog, tips
+from app.views.update_questions import how_prices_come
 from app.views.window import RankingWindow
 from app.views.window_lock import lock_single_window
 
@@ -1486,7 +1487,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
         return dialog.result()
 
     monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
-    answers = window.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
+    answers = window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
 
     assert f"(e.g. 1500 or {grouped})" in str(seen[-1])
     assert answers == [1500]
@@ -1506,7 +1507,7 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
 
     monkeypatch.setattr(PriceListDialog, "exec", close)
 
-    assert window.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
+    assert window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
     assert len(opened) == 1 and not shiboken6.isValid(opened[0])
 
 
@@ -3187,7 +3188,7 @@ def test_the_stop_key_and_waits_chosen_in_the_dialog_are_saved_and_used(
 
     chosen = ReadingOptions("F12", 10, 8)
     assert load_config().reading_options == chosen
-    assert "F12" in window._how_prices_come() or not app.config.automation
+    assert "F12" in how_prices_come(app.config) or not app.config.automation
     dialog = _settings_dialog(app)
     assert dialog.reading_options == chosen
     dialog.restore_defaults()

@@ -401,6 +401,7 @@ Dofus-Profits/
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── tips_dialog.py     # Help > Tips: advice for players
 │       ├── update_panel.py  # Under the tables: what starts an update, its progress and the log
+│       ├── update_questions.py # What an update asks: the question that starts it, and its dialogs
 │       ├── status_bar.py    # The status bar, its errors marked as such
 │       ├── questions.py     # The questions asked, and a new server's name
 │       ├── parts.py         # What dialogs and rows are built from: forms, notes, main buttons

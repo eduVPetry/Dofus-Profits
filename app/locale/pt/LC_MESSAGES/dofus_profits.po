@@ -255,7 +255,7 @@ msgstr "Leitura automática de preços desligada: digite os preços dos {market}
 msgid "Automatic price reading is on: the prices are read from the game."
 msgstr "Leitura automática de preços ligada: os preços são lidos do jogo."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Automatic reading is off: you type the prices."
 msgstr "A leitura automática está desligada: você digita os preços."
 
@@ -661,7 +661,7 @@ msgstr "Ligado: o programa abre o mercado no jogo e lê os preços na tela"
 msgid "Only the items' own ingredients are updated, each at its price."
 msgstr "Só os ingredientes dos próprios itens são atualizados, cada um pelo seu preço."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Open the {0} market in the game and click Ready."
 msgstr "Abra o mercado de {0} no jogo e clique em Pronto."
@@ -766,11 +766,11 @@ msgstr ""
 "Preços lidos e salvos antes da parada: {saved}.\n"
 "Volte ao computador para continuar."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Ready"
 msgstr "Pronto"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Recent prices are kept."
 msgstr "Os preços recentes são mantidos."
 
@@ -899,7 +899,7 @@ msgstr "Mostrar só manufaturáveis"
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Mostra ou oculta o andamento das atualizações de preços e os erros"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Skip"
 msgstr "Pular"
 
@@ -920,7 +920,7 @@ msgstr "Iniciando a extração de preços de itens manufaturáveis."
 msgid "Starting to read the prices of resources for manufacturing."
 msgstr "Iniciando a extração de preços de recursos para a manufatura."
 
-#: app/views/update_panel.py app/views/window.py
+#: app/views/update_panel.py app/views/update_questions.py
 msgid "Stop"
 msgstr "Parar"
 
@@ -1034,7 +1034,7 @@ msgstr ""
 "Problema: {2}\n"
 "Corrija o arquivo ou coloque de volta uma cópia dele, se tiver guardado uma."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the {key} key, a click on another window,"
@@ -1043,7 +1043,7 @@ msgstr ""
 "Os preços são lidos no jogo quando você clicar na janela do Dofus. Para interromper: a tecla {key}, um clique em "
 "outra janela ou o botão Parar."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the {key} key, the mouse in the top left "
@@ -1056,22 +1056,22 @@ msgstr ""
 msgid "The prices obtained so far were saved."
 msgstr "Os preços obtidos até aqui foram salvos."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of some {0} were not read. Type them?"
 msgstr "Os preços de alguns {0} não foram lidos. Deseja digitá-los?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of {0} listed ingredient(s) nobody manufactures are updated too."
 msgstr "Os preços de {0} ingrediente(s) listado(s) que ninguém manufatura também são atualizados."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of {0} selected ingredient(s) are updated too."
 msgstr "Os preços de {0} ingrediente(s) selecionado(s) também são atualizados."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "The program says which market to open in the game."
 msgstr "O programa diz qual mercado abrir no jogo."
 
@@ -1159,16 +1159,16 @@ msgstr "Tema"
 msgid "Theme: {theme}."
 msgstr "Tema: {theme}."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Then click the Dofus window: the reading starts."
 msgstr "Depois clique na janela do Dofus: a leitura começa."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "There are no items of level {0}-{1} in any profession."
 msgstr "Não há itens de nível {0}-{1} em nenhuma profissão."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "There are no {0} items of level {1}-{2}."
 msgstr "Não há itens de {0} de nível {1}-{2}."
@@ -1210,7 +1210,7 @@ msgstr "Tópico"
 msgid "Type the prices. Empty keeps the current price. Each field copies the name for the market's search."
 msgstr "Digite os preços. Vazio mantém o preço atual. Cada campo copia o nome para a busca no mercado."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Type them"
 msgstr "Digitar"
 
@@ -1218,7 +1218,7 @@ msgstr "Digitar"
 msgid "Unknown level (not ranked, not filtered by level)"
 msgstr "Nível desconhecido (fora da classificação e do filtro de nível)"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Update"
 msgstr "Atualizar"
 
@@ -1236,7 +1236,7 @@ msgstr "Atualização interrompida por um erro. {0}"
 msgid "Update interrupted. {0}"
 msgstr "Atualização interrompida. {0}"
 
-#: app/views/update_panel.py app/views/window.py
+#: app/views/update_panel.py app/views/update_questions.py
 msgid "Update prices"
 msgstr "Atualizar preços"
 
@@ -1252,27 +1252,27 @@ msgstr "Atualizar selecionados"
 msgid "Update the ingredients of ingredients"
 msgstr "Atualizar os ingredientes dos ingredientes"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
 msgstr "Atualizar os preços de {0} itens de todas as profissões de nível {1}-{2} e dos seus ingredientes?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} listed resource(s)?"
 msgstr "Atualizar os preços de {0} recurso(s) listado(s)?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} selected item(s) and of their ingredients?"
 msgstr "Atualizar os preços de {0} item(ns) selecionado(s) e dos seus ingredientes?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} selected resource(s)?"
 msgstr "Atualizar os preços de {0} recurso(s) selecionado(s)?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr "Atualizar os preços de {0} itens de {1} de nível {2}-{3} e dos seus ingredientes?"
@@ -1804,12 +1804,12 @@ msgstr "{0} já está na lista de servidores."
 msgid "{0} market."
 msgstr "Mercado de {0}."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr "{0} receita(s) sem nível conhecido não entram no intervalo."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "{0} {1} recipe(s) without a known level are left out of the range."
 msgstr "{0} receita(s) de {1} sem nível conhecido não entram no intervalo."

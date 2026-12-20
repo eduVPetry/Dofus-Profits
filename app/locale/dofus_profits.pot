@@ -245,7 +245,7 @@ msgstr ""
 msgid "Automatic price reading is on: the prices are read from the game."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Automatic reading is off: you type the prices."
 msgstr ""
 
@@ -635,7 +635,7 @@ msgstr ""
 msgid "Only the items' own ingredients are updated, each at its price."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Open the {0} market in the game and click Ready."
 msgstr ""
@@ -737,11 +737,11 @@ msgid ""
 "Come back to the computer to continue."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Ready"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Recent prices are kept."
 msgstr ""
 
@@ -865,7 +865,7 @@ msgstr ""
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Skip"
 msgstr ""
 
@@ -886,7 +886,7 @@ msgstr ""
 msgid "Starting to read the prices of resources for manufacturing."
 msgstr ""
 
-#: app/views/update_panel.py app/views/window.py
+#: app/views/update_panel.py app/views/update_questions.py
 msgid "Stop"
 msgstr ""
 
@@ -990,14 +990,14 @@ msgid ""
 "Fix the file, or put back a copy of it if you kept one."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the {key} key, a click on another window,"
 " or the Stop button."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the {key} key, the mouse in the top left "
@@ -1008,22 +1008,22 @@ msgstr ""
 msgid "The prices obtained so far were saved."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of some {0} were not read. Type them?"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of {0} listed ingredient(s) nobody manufactures are updated too."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of {0} selected ingredient(s) are updated too."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "The program says which market to open in the game."
 msgstr ""
 
@@ -1109,16 +1109,16 @@ msgstr ""
 msgid "Theme: {theme}."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Then click the Dofus window: the reading starts."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "There are no items of level {0}-{1} in any profession."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "There are no {0} items of level {1}-{2}."
 msgstr ""
@@ -1160,7 +1160,7 @@ msgstr ""
 msgid "Type the prices. Empty keeps the current price. Each field copies the name for the market's search."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Type them"
 msgstr ""
 
@@ -1168,7 +1168,7 @@ msgstr ""
 msgid "Unknown level (not ranked, not filtered by level)"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Update"
 msgstr ""
 
@@ -1186,7 +1186,7 @@ msgstr ""
 msgid "Update interrupted. {0}"
 msgstr ""
 
-#: app/views/update_panel.py app/views/window.py
+#: app/views/update_panel.py app/views/update_questions.py
 msgid "Update prices"
 msgstr ""
 
@@ -1202,27 +1202,27 @@ msgstr ""
 msgid "Update the ingredients of ingredients"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} listed resource(s)?"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} selected item(s) and of their ingredients?"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} selected resource(s)?"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr ""
@@ -1739,12 +1739,12 @@ msgstr ""
 msgid "{0} market."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "{0} {1} recipe(s) without a known level are left out of the range."
 msgstr ""
