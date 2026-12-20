@@ -120,7 +120,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
-| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and shows its ranking (`show_ranking`), runs the price updates, and locks the window while one, or a download, runs (`_lock`). Also the theme, font size and languages (`choose_theme`, `open_preferences`), the settings (`open_settings`), the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
+| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and shows its ranking (`show_ranking`), runs the price updates, and locks the window while one, or a download, runs (`_lock`). Also Preferences (`open_preferences`) and the languages, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
 | `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them |
 | `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
 | `update_questions.py` | What a price update asks: the question that starts it, worded with what it covers and how the prices come (`levels_question`, `selection_question`), and the dialogs it opens while it runs (`UpdateDialogs`) |
@@ -128,6 +128,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `questions.py` | `confirm` and `question_box`, message boxes whose buttons say what they do; `ServerNameDialog` |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open |
 | `market_tab.py` | `MarketTab`: one kind of item's tab (equipment, consumables, resources), its profession (only those with items of that kind), sort, levels, search and buttons |
+| `settings_choice.py` | `SettingsChoice`: opens Settings, saves what is chosen there (`ChosenSettings`) and says which settings changed; the window ranks and shows the tables again |
 | `settings_dialog.py` | `SettingsDialog`: the thresholds, the notifications (with a test one) and the other settings, saved together with Save |
 | `preferences_dialog.py` | `PreferencesDialog`: the theme (previewed), the font size and the two languages, saved with Save |
 | `tips_dialog.py` | `TipsDialog`: Help > Tips, advice for players; the sorts it names come from `ranking.SORTS` |
@@ -135,6 +136,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
+| `appearance.py` | `Appearance`: the theme and font size chosen, put on the application at once, a theme previewed, and the system's light or dark followed; the window saves the choice and sets its widgets' own fonts and icons again |
 | `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout`; `destroyed_after`, which destroys a dialog as soon as it closes |
 | `flow.py` | `FlowLayout`: a row that wraps what does not fit |
 | `icons.py` | The icons of `app/icons`, coloured as the theme says |

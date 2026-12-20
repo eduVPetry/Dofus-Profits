@@ -10,13 +10,14 @@ update or a download runs. Each part says in its own module what it does:
   it is confirmed;
 - the switches, the progress and the log of a price update (``UpdatePanel``), its questions
   (``update_questions.py``) and the update itself, in the background (``PriceUpdate``);
-- the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for.
+- the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for;
+- the theme and the text's size (``Appearance``), put on as soon as they are chosen.
 
 While an update or a download runs, only it writes the files: the rest of the window is locked.
 A data-file error is shown in the log with the file, the problem and what to do about it, and the
 file is left as it is. Any other error is shown too (``error_reports.py``).
 
-Settings holds what the updates and the rankings count with (``SettingsDialog``); View > Preferences,
+Settings holds what the updates and the rankings count with (``SettingsChoice``); View > Preferences,
 how the program looks and speaks (``PreferencesDialog``). The window itself keeps what changes from
 one use to the next: the server, the tabs and the switches. It remembers its size and place, and
 each tab's choices, for the next run (state.yaml), with no setting to change.
@@ -34,7 +35,6 @@ from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
-    QGuiApplication,
     QKeySequence,
     QShortcut,
 )
@@ -56,7 +56,6 @@ from ..controllers.recipes import (
     recipes_outdated,
     recipes_update_wait,
 )
-from ..controllers.settings import SettingRefused, change_settings
 from ..controllers.updates import (
     Reader,
     UpdateIO,
@@ -75,10 +74,7 @@ from ..controllers.window_update import (
 )
 from ..models.config import (
     Config,
-    NotificationOptions,
-    NotificationSettings,
     ReadingOptions,
-    Thresholds,
     save_state,
 )
 from ..models.dofus_types import KIND_MARKETS, ItemId
@@ -91,6 +87,7 @@ from ..services import automation, desktop_entry
 from ..services.game_api import download_catalogue, download_from_api
 from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import theme
+from .appearance import Appearance
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
@@ -99,12 +96,8 @@ from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, ResourcePriceDialog
 from .qt_texts import translate_qt
 from .server_choice import ServerChoice
-from .settings_dialog import (
-    THRESHOLDS_TAB,
-    SettingsDialog,
-)
+from .settings_choice import SettingsChoice
 from .status_bar import StatusBar
-from .texts import theme_label
 from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
 from .update_panel import UpdatePanel
@@ -155,7 +148,8 @@ class RankingWindow(QMainWindow):
         )
         self.running: PriceUpdate | None = None  # the update running, if any
         self._close_when_done = False
-        self._shown_theme = config.theme  # the one dressed in: another while Preferences previews it
+        self.appearance = Appearance(config, parent=self)  # the theme and the text's size
+        self.settings = SettingsChoice(config, start=start, window=self)
         self._new_version: str | None = None  # a version newer than this one, once found
         self.setWindowTitle("Dofus Profits")
 
@@ -260,16 +254,20 @@ class RankingWindow(QMainWindow):
         self.reading.toggled.connect(self.switch_reading)
         self.recursive.toggled.connect(self.switch_recursive)
         for tab, action in self.menus.settings_tabs.items():
-            action.triggered.connect(lambda _checked=False, tab=tab: self.open_settings(tab))
+            action.triggered.connect(lambda _checked=False, tab=tab: self.settings.open_settings(tab))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
-            action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
+            action.triggered.connect(lambda _checked=False, choice=choice: self.appearance.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
         self.menu_entry_action.triggered.connect(self.show_in_application_menu)
         self.tips_action.triggered.connect(self.open_tips)
         self.new_version_action.triggered.connect(self.open_download_page)
-        QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
+        self.settings.changed.connect(self._settings_changed)
+        self.settings.said.connect(self.status.showMessage)
+        self.settings.failed.connect(self.status.show_error)
+        self.appearance.dressed.connect(self._dressed)
+        self.appearance.chosen.connect(self._save_choice)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
         for index in range(self.tabs.count()):
             QShortcut(f"Ctrl+{index + 1}", self, lambda index=index: self.tabs.setCurrentIndex(index))
@@ -428,23 +426,10 @@ class RankingWindow(QMainWindow):
         self._save_choice(_("Program language: {language}.").format(language=LANGUAGES[language]))
 
     # ---- how the window looks
-    def choose_theme(self, choice: str) -> None:
-        """View > Theme: the window light (Ivory), dark (Ebony) or as the system is, at once,
-        saved for the next runs (state.yaml)."""
-        self.theme_actions[choice].setChecked(True)
-        if choice == self._config.theme:
-            return
-        self._config.theme = choice
-        self._shown_theme = choice
-        self.dress()
-        self._save_choice(_("Theme: {theme}.").format(theme=theme_label(choice)))
-
-    def dress(self) -> None:
-        """Dress the application in the theme and text size chosen; the tables' colours and
-        fonts are set again."""
-        app = QApplication.instance()
-        if isinstance(app, QApplication):
-            theme.apply(app, self._shown_theme, self._config.font_size)
+    def _dressed(self) -> None:
+        """The application was dressed again: tick the theme chosen, in Preferences too, and set
+        again the colours, fonts and icons the widgets keep of their own."""
+        self.theme_actions[self._config.theme].setChecked(True)  # not the one previewed
         self.header.set_fonts()
         for page in self.pages.values():
             page.set_fonts()
@@ -454,12 +439,6 @@ class RankingWindow(QMainWindow):
         self.servers.set_icons()
         self.panel.dress()
 
-    def preview_theme(self, choice: str) -> None:
-        """Dress the window in ``choice`` without saving it, as Preferences' theme box is changed."""
-        if choice != self._shown_theme:
-            self._shown_theme = choice
-            self.dress()
-
     def open_preferences(self) -> None:
         """View > Preferences: the theme, shown as it is chosen and put back on Cancel; the text's
         size and the two languages, at once once saved. All kept for the next runs (state.yaml)."""
@@ -468,12 +447,12 @@ class RankingWindow(QMainWindow):
             config.theme, config.font_size, config.interface_language, config.game_language, parent=self
         )
         with destroyed_after(preferences) as dialog:
-            dialog.theme_previewed.connect(self.preview_theme)
+            dialog.theme_previewed.connect(self.appearance.preview_theme)
             if dialog.exec() != QDialog.DialogCode.Accepted:
-                self.preview_theme(config.theme)
+                self.appearance.preview_theme(config.theme)
                 return
-            self.choose_theme(dialog.theme)
-            self.choose_font_size(dialog.font_size)
+            self.appearance.choose_theme(dialog.theme)
+            self.appearance.choose_font_size(dialog.font_size)
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
             self.choose_game_language(dialog.game_language)
 
@@ -498,21 +477,6 @@ class RankingWindow(QMainWindow):
         with destroyed_after(TipsDialog(parent=self)) as dialog:
             dialog.exec()
 
-    def choose_font_size(self, font_size: int) -> None:
-        """The window's text at ``font_size`` percent, saved for the next runs (state.yaml)."""
-        if font_size == self._config.font_size:
-            return
-        self._config.font_size = font_size
-        self.dress()
-        # TRANSLATORS: a percentage; French puts a space before the sign
-        self._save_choice(_("Font size: {size}%.").format(size=font_size))
-
-    def _system_scheme_changed(self) -> None:
-        """The desktop turned light or dark: the window follows when its theme is the system's."""
-        wanted = theme.chosen_palette(self._shown_theme, theme.system_is_dark())
-        if self._shown_theme == "system" and wanted is not theme.current():
-            self.dress()
-
     def look_for_new_version(self) -> None:
         """At start: look for a newer version of the program, in the background and without locking
         anything. Only in a package: the source code has no version."""
@@ -530,58 +494,15 @@ class RankingWindow(QMainWindow):
         if not QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE)):
             self.status.show_error(_("The browser did not open. The new version is at {url}").format(url=DOWNLOAD_PAGE))
 
-    def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """Settings: the freshness thresholds, where notifications go,
-        the sale tax, the XP sorts' level window and the reading from the game, saved together when the dialog is accepted; nothing changes when it is cancelled."""
-        chosen = self.ask_settings(tab)
-        if chosen is None:
-            return
-        thresholds, notifications, tax, window, options, reading = chosen
-        config = self._config
-        ranked_with = (config.sale_tax_percent, config.xp_level_window)
-        saved = (config.thresholds, config.window_notifications, *ranked_with)
-        unchanged = options == config.notification_options and reading == config.reading_options
-        if (thresholds, notifications, tax, window) == saved and unchanged:
-            return
-        try:
-            change_settings(
-                config,
-                thresholds,
-                notifications,
-                sale_tax_percent=tax,
-                xp_level_window=window,
-                notification_options=options,
-                reading_options=reading,
-            )
-        except SettingRefused as refused:
-            self.status.show_error(str(refused))
-            return
-        except DataFileError as error:
-            self.status.show_error(_("The settings were not saved: {0}").format(error))
-            return
+    def _settings_changed(self, changed: frozenset[str]) -> None:
+        """Settings were saved, those named in ``changed`` with another value: rank and show again with
+        what the tables use."""
         self._show_recipes_wait()
-        if (tax, window) != ranked_with:
+        ranked_with = changed & {"sale_tax_percent", "xp_level_window"}
+        if ranked_with:
             self._use_player_settings()
-        if (thresholds, tax, window) != (saved[0], *ranked_with):  # the thresholds say which ages are old
+        if ranked_with or "thresholds" in changed:  # the thresholds say which ages are old
             self.show_prices()
-        self.statusBar().showMessage(_("Settings saved."))
-
-    def ask_settings(
-        self, tab: int
-    ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None:
-        """The settings dialog, opened on ``tab``: the thresholds, the notifications, the
-        sale tax, the level window, the notifications' numbers and the reading's options chosen, or None when cancelled."""
-        with destroyed_after(SettingsDialog(self._config, tab=tab, start=self._start, parent=self)) as dialog:
-            if dialog.exec() != QDialog.DialogCode.Accepted:
-                return None
-            return (
-                dialog.thresholds,
-                dialog.notifications,
-                dialog.sale_tax_percent,
-                dialog.xp_level_window,
-                dialog.notification_options,
-                dialog.reading_options,
-            )
 
     def show_prices(self) -> None:
         """Show every tab's ranking again: prices were read, saved or typed."""

@@ -390,7 +390,7 @@ msgid "Font size"
 msgstr "Tamaño de fuente"
 
 #. a percentage; French puts a space before the sign
-#: app/views/window.py
+#: app/views/appearance.py
 #, python-brace-format
 msgid "Font size: {size}%."
 msgstr "Tamaño de fuente: {size} %."
@@ -877,7 +877,7 @@ msgstr "Servidor {0} quitado de la lista."
 msgid "Settings"
 msgstr "Ajustes"
 
-#: app/views/window.py
+#: app/views/settings_choice.py
 msgid "Settings saved."
 msgstr "Ajustes guardados."
 
@@ -1108,7 +1108,7 @@ msgstr "La lista de servidores no se guardó: {0}"
 msgid "The server must be an https:// address, such as https://ntfy.sh."
 msgstr "El servidor debe ser una dirección https://, como https://ntfy.sh."
 
-#: app/views/window.py
+#: app/views/settings_choice.py
 #, python-brace-format
 msgid "The settings were not saved: {0}"
 msgstr "Los ajustes no se guardaron: {0}"
@@ -1156,7 +1156,7 @@ msgstr "El tamaño y las opciones de la ventana no se guardaron para la próxima
 msgid "Theme"
 msgstr "Tema"
 
-#: app/views/window.py
+#: app/views/appearance.py
 #, python-brace-format
 msgid "Theme: {theme}."
 msgstr "Tema: {theme}."
