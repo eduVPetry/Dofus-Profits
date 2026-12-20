@@ -1,8 +1,8 @@
 """The part of the window under the tables: what starts a price update and how it is done, and, while
 one runs, how far it is and what stops it; under them, the log, folded away until it says something.
 
-The window runs the updates and says what each button does; this panel holds the widgets and shows
-one of two faces: the choices, or the progress (``show_running``).
+``PriceUpdates`` runs the updates and the window says what each button does; this panel holds the
+widgets and shows one of two faces: the choices, or the progress (``show_running``).
 
 Two switches say how an update is done. Read prices from the game automatically: recent prices are then
 kept; typed ones are always asked, so with it off every price can be typed again. Update the ingredients of

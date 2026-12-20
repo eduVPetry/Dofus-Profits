@@ -358,7 +358,7 @@ msgid ""
 "Fix the file, or put back a copy of it if you kept one."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/price_updates.py app/views/window.py
 #, python-brace-format
 msgid "Error in a data file: {0}"
 msgstr ""
@@ -890,7 +890,7 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "Stopping the update…"
 msgstr ""
 
@@ -1079,7 +1079,7 @@ msgid ""
 "notification numbers, stop key and waits"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "The update did not start"
 msgstr ""
 

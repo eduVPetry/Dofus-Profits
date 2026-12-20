@@ -6,9 +6,9 @@ that list items of its kind (``offer_professions``), with All professions when i
 The Resources tab also lists the ingredients nobody manufactures, with their prices, unless Show only
 manufacturable is ticked.
 
-The window loads the data and runs the updates; the tab holds the choices, ranks the data with them
-(``show_ranking``) and says, through ``changed``, when it must be asked to again. ``choices`` and ``restore`` give and take what
-the window remembers for the next run.
+The window loads the data and ``PriceUpdates`` runs the updates; the tab holds the choices, ranks the
+data with them (``show_ranking``) and says, through ``changed``, when it must be asked to again.
+``choices`` and ``restore`` give and take what the window remembers for the next run.
 """
 
 from __future__ import annotations

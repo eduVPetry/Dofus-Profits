@@ -374,7 +374,7 @@ msgstr ""
 "Problema: {2}\n"
 "Corrija o arquivo ou coloque de volta uma cópia dele, se tiver guardado uma."
 
-#: app/views/window.py
+#: app/views/price_updates.py app/views/window.py
 #, python-brace-format
 msgid "Error in a data file: {0}"
 msgstr "Erro em um arquivo de dados: {0}"
@@ -924,7 +924,7 @@ msgstr "Iniciando a extração de preços de recursos para a manufatura."
 msgid "Stop"
 msgstr "Parar"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "Stopping the update…"
 msgstr "Parando a atualização…"
 
@@ -1129,7 +1129,7 @@ msgstr ""
 "Os limites de config/config.yaml, o imposto de venda do jogo, a janela de {levels} níveis e os números das "
 "notificações, a tecla de parada e as esperas do programa"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "The update did not start"
 msgstr "A atualização não começou"
 

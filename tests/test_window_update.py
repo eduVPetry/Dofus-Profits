@@ -188,13 +188,13 @@ def test_the_update_reads_the_items_in_the_levels_shown_then_their_ingredients(a
     prompts = FakePrompts(confirm=_noting(questions))
     window = _window(app, prompts)
     progress: list[tuple[int, int, str]] = []
-    shown = window._show_progress
+    shown = window.updates._show_progress
 
     def noting(count: int, total: int, text: str) -> None:
         progress.append((count, total, text))
         shown(count, total, text)
 
-    window._show_progress = noting  # type: ignore[method-assign]
+    window.updates._show_progress = noting  # type: ignore[method-assign]
 
     window.update_prices.click()
 
@@ -556,7 +556,7 @@ def test_with_reading_on_the_market_message_says_to_click_the_game(app: App, qt:
             _click("Stop")(modal)
 
         _answer_next_dialog(read_then_click)
-        window.questions.ask_market_open("equipment")
+        window.updates.questions.ask_market_open("equipment")
 
     window = _window(app, FakePrompts(on_question=ask_with_the_real_dialog))
     window.update_prices.click()
@@ -758,8 +758,8 @@ def test_declining_the_resources_update_reads_nothing(app: App, qt: QApplication
 
     window.update_prices.click()
     assert len(questions) == 1
-    window.running = window_update.PriceUpdate.__new__(window_update.PriceUpdate)  # another update runs
-    window.start_update()  # not even asked
+    window.updates.running = window_update.PriceUpdate.__new__(window_update.PriceUpdate)  # another update runs
+    window.updates.update_listed(window.tab)  # not even asked
 
     assert len(questions) == 1 and prompts.asked == [] and app.market.calls == []
 
@@ -875,7 +875,7 @@ def test_declining_an_update_of_the_selection_reads_nothing(app: App, qt: QAppli
     _recent_prices(app)
     prompts = FakePrompts(confirm=lambda text: False)
     window = _window(app, prompts)
-    window.start_selected_update(window.tab)  # nothing selected: not even asked
+    window.updates.update_selected(window.tab)  # nothing selected: not even asked
 
     _select(_resources(window).table, {"Ferro"})
     _resources(window).update_selected.click()
@@ -1358,15 +1358,15 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
         _click("Ready")(modal)
 
     _answer_next_dialog(read_then_click)
-    assert window.questions.ask_market_open("resources") is True
+    assert window.updates.questions.ask_market_open("resources") is True
     assert texts == ["Open the resources market in the game and click Ready."]
     _answer_next_dialog(_click("Stop"))
-    assert window.questions.ask_market_open("resources") is False
+    assert window.updates.questions.ask_market_open("resources") is False
 
     _answer_next_dialog(_standard(QMessageBox.StandardButton.Yes))
-    assert window.questions.offer_typing("resources") is True
+    assert window.updates.questions.offer_typing("resources") is True
     _answer_next_dialog(_standard(QMessageBox.StandardButton.No))
-    assert window.questions.confirm_update("Atualizar?") is False
+    assert window.updates.questions.confirm_update("Atualizar?") is False
 
     def fill(modal: QWidget) -> None:
         assert isinstance(modal, PriceListDialog)
@@ -1374,7 +1374,7 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
         modal.save.click()
 
     _answer_next_dialog(fill)
-    assert window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [42]
+    assert window.updates.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [42]
 
 
 def test_every_text_of_an_update_is_translated(

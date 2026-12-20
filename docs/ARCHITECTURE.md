@@ -120,8 +120,9 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | Module | Purpose |
 |---|---|
 | `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
-| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, runs the price updates, and locks the window while one, or a download, runs (`_lock`). Also Preferences (`open_preferences`) and the languages, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
+| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and has it show its ranking again when the data or the settings change, and locks the window while a price update or a download runs (`_lock`). Also Preferences (`open_preferences`) and the languages, the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
 | `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them |
+| `price_updates.py` | `PriceUpdates`: the price updates of what a tab lists (`update_listed`) or of what is selected in it (`update_selected`), asked first, then run in the background, shown in the panel and stopped (`stop`); tells the window when one begins and, worded for the player, how it ended |
 | `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
 | `update_questions.py` | What a price update asks: the question that starts it, worded with what it covers and how the prices come (`levels_question`, `selection_question`), and the dialogs it opens while it runs (`UpdateDialogs`) |
 | `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
@@ -165,7 +166,7 @@ One download asks the API for the whole catalogue in the game's language, each c
 
 **Update prices…** and **Update selected** share one path:
 
-1. The window calls `update_profits` or `update_resources` (`controllers/updates.py`) through `PriceUpdate` (`controllers/window_update.py`), which builds an `UpdateIO`: how the steps ask questions and show messages, kept apart from Qt so the steps can be tested without it.
+1. Once the player confirms, `PriceUpdates` (`views/price_updates.py`) calls `update_profits` or `update_resources` (`controllers/updates.py`) through `PriceUpdate` (`controllers/window_update.py`), which builds an `UpdateIO`: how the steps ask questions and show messages, kept apart from Qt so the steps can be tested without it.
 2. The items are grouped by the market that sells them (`GameItems.by_market`), in the order equipment, resources, consumables, runes, souls, creatures. For each market, `visit_market` tells the player which market to open and waits until it is ready. `update_profits` opens each market once: first the markets of the items, where it reads the items and then the ingredients sold there too (a trophy's lesser trophy), then the markets of the other ingredients. An ingredient that is one of the items is read once, as an item. The price of every item read that some profession's recipe uses is copied to the server's resource prices (the market's lowest price is both), which every profession's recipes share.
 3. `refresh_prices` (`controllers/refresh.py`) goes through the items, by name, then level:
    - **Recent prices read from the game** are kept. A price the player types is always asked, recent or not: the player is there anyway, so a wrong price is fixed by typing it (or with Edit prices), and there is no separate reread.

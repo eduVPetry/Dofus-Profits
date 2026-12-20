@@ -1489,7 +1489,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
         return dialog.result()
 
     monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
-    answers = window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
+    answers = window.updates.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
 
     assert f"(e.g. 1500 or {grouped})" in str(seen[-1])
     assert answers == [1500]
@@ -1509,7 +1509,9 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
 
     monkeypatch.setattr(PriceListDialog, "exec", close)
 
-    assert window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
+    answers = window.updates.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)])
+
+    assert answers == [1500]
     assert len(opened) == 1 and not shiboken6.isValid(opened[0])
 
 

@@ -379,7 +379,7 @@ msgstr ""
 "Problème : {2}\n"
 "Corrigez le fichier ou remettez-en une copie, si vous en avez gardé une."
 
-#: app/views/window.py
+#: app/views/price_updates.py app/views/window.py
 #, python-brace-format
 msgid "Error in a data file: {0}"
 msgstr "Erreur dans un fichier de données : {0}"
@@ -931,7 +931,7 @@ msgstr "Début de la lecture des prix des ressources pour le craft."
 msgid "Stop"
 msgstr "Arrêter"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "Stopping the update…"
 msgstr "Arrêt de la mise à jour…"
 
@@ -1136,7 +1136,7 @@ msgstr ""
 "Les seuils de config/config.yaml, la taxe de vente du jeu, la fenêtre de {levels} niveaux, ainsi que les nombres des "
 "notifications, la touche d'arrêt et les attentes du programme"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "The update did not start"
 msgstr "La mise à jour n'a pas commencé"
 

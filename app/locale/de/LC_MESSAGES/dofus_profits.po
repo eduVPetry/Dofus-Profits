@@ -379,7 +379,7 @@ msgstr ""
 "Problem: {2}\n"
 "Korrigieren Sie die Datei oder legen Sie eine Kopie davon zurück, falls Sie eine aufbewahrt haben."
 
-#: app/views/window.py
+#: app/views/price_updates.py app/views/window.py
 #, python-brace-format
 msgid "Error in a data file: {0}"
 msgstr "Fehler in einer Datendatei: {0}"
@@ -934,7 +934,7 @@ msgstr "Beginne mit dem Lesen der Preise der Ressourcen für die Herstellung."
 msgid "Stop"
 msgstr "Anhalten"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "Stopping the update…"
 msgstr "Aktualisierung wird angehalten …"
 
@@ -1143,7 +1143,7 @@ msgstr ""
 "Die Schwellenwerte aus config/config.yaml, die Verkaufssteuer des Spiels, das Fenster von {levels} Stufen sowie die "
 "Benachrichtigungszahlen, die Abbruchtaste und die Wartezeiten des Programms"
 
-#: app/views/window.py
+#: app/views/price_updates.py
 msgid "The update did not start"
 msgstr "Die Aktualisierung hat nicht begonnen"
 
