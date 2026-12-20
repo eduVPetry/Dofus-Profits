@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from random import randint, random, uniform
-from time import sleep
+from time import monotonic, sleep
 from typing import TYPE_CHECKING, Any, Protocol
 
 import numpy as np
@@ -82,6 +82,11 @@ POINTER_MARGIN = 3  # how far outside the target's spread still counts, in pixel
 POINTER_WAIT_SECONDS = 0.3  # how long to wait for the cursor to be reported there: KWin's report may come late
 CLICK_TRIES = 3  # how many times to move to a target, before the item is given up
 SEARCH_MOVE_SECONDS = (0.4, 0.75)  # how long moving to the search box takes, drawn from this range
+# Pauses around the search, each drawn from its range. Too short a one can lose a key, and the search then finds
+# nothing or another item, which the title check refuses: a reading is lost, no wrong price is saved
+SEARCH_CLICK_WAIT = (0.33, 0.5)  # with the cursor on the search box, before the click
+SEARCH_FOCUS_WAIT = (0.2, 0.3)  # after the click, before selecting the previous search
+SEARCH_SELECT_WAIT = (0.08, 0.15)  # after selecting it, before the paste
 PANEL_POLL_SECONDS = 0.25
 SEARCH_POLL_SECONDS = 0.25
 # The lot and price cells of an item are read at once, each by its own Tesseract process: starting one
@@ -355,44 +360,49 @@ def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]
     # Before the first capture: with the game in the background, the capture shows another window and the
     # item was reported as "market not found" instead of the automation stopping (Osso de Chafer, Windows run).
     automation.checkpoint()
+    begun = monotonic()
     shot = capture_screen()
     result_list = find_result_list(shot)
     if result_list is None:
         return shot, MARKET_NOT_FOUND
 
-    if not click_on(_on_screen(search_box(result_list), shot), duration=SEARCH_MOVE_SECONDS, wait=(0.33, 0.5)):
+    box = _on_screen(search_box(result_list), shot)
+    # After the first item the cursor is already there (``_leave_item``): it was waiting during the capture too
+    waited = monotonic() - begun if _cursor_on(box) else 0.0
+    shortest, longest = (max(0.0, seconds - waited) for seconds in SEARCH_CLICK_WAIT)
+    if not click_on(box, duration=SEARCH_MOVE_SECONDS, wait=(shortest, longest)):
         return shot, MOUSE_MOVED
-    pause(uniform(0.5, 0.75))
+    pause(uniform(*SEARCH_FOCUS_WAIT))
     # The box keeps the previous search: without selecting it first, the paste was appended
     # to it (seen on Fedora: "MangualMartelo Martel") and the search found nothing.
     press_ctrl_a()
-    pause(uniform(0.15, 0.3))
+    pause(uniform(*SEARCH_SELECT_WAIT))
     press_ctrl_v()
     pause(uniform(0.75, 1.0))
 
     # The results take a moment to appear: on Windows a capture 0.75-1 s after the paste still showed
     # the market's empty "choose a category" state or "no element matches", for items that exist.
-    waited = 0.0
+    # By the clock: on KDE each capture takes longer than the pause between two of them.
+    begun = monotonic()
     while True:
         shot = capture_screen()
         result = first_result(shot, result_list)
         if result is not None:
             break
-        if waited >= options.search_wait_seconds:
+        if monotonic() - begun >= options.search_wait_seconds:
             return shot, NO_SEARCH_RESULT
         pause(SEARCH_POLL_SECONDS)
-        waited += SEARCH_POLL_SECONDS
     if not click_on(_on_screen(result, shot), duration=(0.5, 0.75)):
         return shot, MOUSE_MOVED
     pause(uniform(0.6, 0.75))
 
-    waited = 0.0
+    begun = monotonic()
     notices = 0
     while True:
         shot = capture_screen()
         if find_price_rows(shot):
             return shot, None
-        if waited >= options.panel_wait_seconds:
+        if monotonic() - begun >= options.panel_wait_seconds:
             # The whole side of the screen, in case the notice is not where it was expected
             try:
                 if _not_for_sale(shot[:, : _left_of_market(result_list)], language):
@@ -410,7 +420,6 @@ def _open_item(language: str, options: ReadingOptions) -> tuple[Img, str | None]
         if notices >= NOTICE_READS:
             return shot, NOT_FOR_SALE
         pause(PANEL_POLL_SECONDS)
-        waited += PANEL_POLL_SECONDS
 
 
 class OcrTimeout(Exception):

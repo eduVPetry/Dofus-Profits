@@ -66,11 +66,13 @@ class FakeScreen:
         self.time = time
         self.log = log
         self.captures = 0
+        self.seconds = 0.0  # how long each capture takes
 
     def __call__(self) -> ms.Img:
         img = self.screens[min(self.captures, len(self.screens) - 1)]
         self.captures += 1
         self.log.append(("capture", self.time.now))
+        self.time.sleep(self.seconds)
         return np.ascontiguousarray(img[:, :, ::-1])  # the screenshot is RGB; capture_screen turns it to BGR
 
 
@@ -144,6 +146,7 @@ class Rig:
         )
         monkeypatch.setattr(auto, "_gui", gui)
         monkeypatch.setattr(auto, "sleep", self.time.sleep)  # the mouse path's small steps
+        monkeypatch.setattr(auto, "monotonic", self.time.monotonic)
         monkeypatch.setattr(auto, "random", lambda: 0.0)  # no extra correction movement
         monkeypatch.setattr(
             auto,
@@ -264,6 +267,43 @@ def test_gives_up_when_the_search_finds_nothing(monkeypatch: pytest.MonkeyPatch)
     times = rig.capture_times()
     after_paste = times[1:]  # the first capture finds the market, before the search
     assert after_paste[-1] - after_paste[0] == pytest.approx(ReadingOptions().search_wait_seconds)
+
+
+@pytest.mark.parametrize("screens", [(EMPTY,), (EMPTY, RESULT)], ids=["search", "panel"])
+def test_the_waits_count_the_time_the_captures_take(
+    monkeypatch: pytest.MonkeyPatch, screens: tuple[ms.Img, ...]
+) -> None:
+    # On KDE a capture takes about 0.35 s: with only the pauses counted, a wait lasted over twice what was set
+    rig = Rig(monkeypatch)
+    rig.show(*screens)
+    rig.screen.seconds = 0.35
+
+    auto.fetch_equipment_price("Mangual", "pt", ReadingOptions(search_wait_seconds=4, panel_wait_seconds=4))
+
+    waiting = rig.capture_times()[len(screens) :]  # after the captures of the steps before
+    ended = waiting[-1] + rig.screen.seconds
+    assert 4 <= ended - waiting[0] < 4 + auto.SEARCH_POLL_SECONDS + rig.screen.seconds
+
+
+@pytest.mark.parametrize("capture", [0.1, 0.35], ids=["fast", "slow"])
+def test_the_capture_counts_as_the_wait_before_the_search_click(
+    monkeypatch: pytest.MonkeyPatch, capture: float
+) -> None:
+    # The cursor is left on the search box by the item before: the capture's time is not waited again
+    rig = Rig(monkeypatch)
+    monkeypatch.setattr(auto, "uniform", lambda low, high: low)
+    rig.screen.seconds = capture
+    rig.show(EMPTY, RESULT, PANEL, EMPTY, RESULT, PANEL)
+    rig.titles = ["Urtiga"]
+    rig.cells = ["990", "990"]
+
+    for _item in range(2):
+        assert auto.fetch_equipment_price("Urtiga", "pt") == price(990)
+
+    first, pasted = rig.capture_times()[3:5]  # the second item's: before the search, and after the paste
+    before_click = max(capture, auto.SEARCH_CLICK_WAIT[0])
+    after_click = auto.SEARCH_FOCUS_WAIT[0] + auto.SEARCH_SELECT_WAIT[0] + 0.75
+    assert pasted - first == pytest.approx(before_click + after_click)
 
 
 def test_no_market_on_screen_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
