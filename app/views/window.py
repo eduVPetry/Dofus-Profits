@@ -63,8 +63,6 @@ from collections.abc import Callable, Mapping, Sequence
 
 from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import (
-    QAction,
-    QActionGroup,
     QCloseEvent,
     QDesktopServices,
     QGuiApplication,
@@ -113,7 +111,6 @@ from ..controllers.window_update import (
     desktop_backend,
 )
 from ..models.config import (
-    THEMES,
     Config,
     NotificationOptions,
     NotificationSettings,
@@ -136,17 +133,14 @@ from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import icons, theme
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
+from .menus import Menus
 from .parts import destroyed_after, make_primary, name_button, with_keys
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
 from .qt_texts import translate_qt
 from .questions import ServerNameDialog, confirm, question_box
 from .settings_dialog import (
-    NOTIFICATIONS_TAB,
-    READING_TAB,
-    SALE_TAX_TAB,
     THRESHOLDS_TAB,
-    XP_SORTS_TAB,
     SettingsDialog,
 )
 from .status_bar import StatusBar
@@ -244,56 +238,24 @@ class RankingWindow(QMainWindow):
         # A tab for each kind of item, in the order the markets are visited
         self.pages = {kind: MarketTab(kind) for kind in KIND_MARKETS}
         self.tabs = QTabWidget()
-        # The menu bar: settings, apart from the choices made at every use
-        self.settings_menu = self.menuBar().addMenu("")
-        self.thresholds_action = QAction(self)
-        self.notifications_action = QAction(self)
-        self.sale_tax_action = QAction(self)
-        self.xp_sorts_action = QAction(self)
-        self.reading_action = QAction(self)
-        self.recipes_action = QAction(self)
-        self.settings_menu.addAction(self.thresholds_action)
-        self.settings_menu.addAction(self.notifications_action)
-        self.settings_menu.addAction(self.sale_tax_action)
-        self.settings_menu.addAction(self.xp_sorts_action)
-        self.settings_menu.addAction(self.reading_action)
-        self.settings_menu.addSeparator()
-        self.settings_menu.addAction(self.recipes_action)
-        # How the window looks: light (Ivory), dark (Ebony), or as the system is
-        self.view_menu = self.menuBar().addMenu("")
-        self.theme_menu = self.view_menu.addMenu("")
-        self.theme_actions: dict[str, QAction] = {}
-        themes = QActionGroup(self)  # one chosen at a time
-        for choice in THEMES:
-            action = QAction(self)
-            action.setCheckable(True)
-            action.setChecked(choice == config.theme)
-            themes.addAction(action)
-            self.theme_menu.addAction(action)
-            self.theme_actions[choice] = action
-        self.preferences_action = QAction(self)
-        # Stays in View on macOS too, which would else move it for its name
-        self.preferences_action.setMenuRole(QAction.MenuRole.NoRole)
-        # The system's own key for preferences, where it has one (Cmd+, on macOS), and Ctrl+, too:
-        # Linux and Windows have none
-        keys = QKeySequence.keyBindings(QKeySequence.StandardKey.Preferences)
-        comma = QKeySequence("Ctrl+,")  # Qt's Ctrl is Cmd on macOS
-        self.preferences_action.setShortcuts(keys if comma in keys else [*keys, comma])
-        self.view_menu.addSeparator()
-        self.view_menu.addAction(self.preferences_action)
-        # Only in the Linux package: the source code has a script for it, and Windows needs none
-        self.menu_entry_action = QAction(self)
-        self.menu_entry_action.setCheckable(True)
-        self.menu_entry_action.setVisible(desktop_entry.packaged_program() is not None)
-        self.view_menu.addAction(self.menu_entry_action)
-        # Advice for players: it only reads, so it stays open to them during an update
-        self.help_menu = self.menuBar().addMenu("")
-        self.tips_action = QAction(self)
-        self.help_menu.addAction(self.tips_action)
-        # In the menu bar itself, to be seen without opening a menu; only once there is a newer version
-        self.new_version_action = QAction(self)
-        self.new_version_action.setVisible(False)
-        self.menuBar().addAction(self.new_version_action)
+        self.menus = Menus(self, theme=config.theme)
+        # The entries the window acts on
+        self.settings_menu, self.view_menu, self.help_menu = (
+            self.menus.settings_menu,
+            self.menus.view_menu,
+            self.menus.help_menu,
+        )
+        self.thresholds_action = self.menus.thresholds_action
+        self.notifications_action = self.menus.notifications_action
+        self.sale_tax_action = self.menus.sale_tax_action
+        self.xp_sorts_action = self.menus.xp_sorts_action
+        self.reading_action = self.menus.reading_action
+        self.recipes_action = self.menus.recipes_action
+        self.theme_actions = self.menus.theme_actions
+        self.preferences_action = self.menus.preferences_action
+        self.menu_entry_action = self.menus.menu_entry_action
+        self.tips_action = self.menus.tips_action
+        self.new_version_action = self.menus.new_version_action
 
     def retranslate(self) -> None:
         """Every text of the window in the interface's language: at start, and when it is changed.
@@ -311,21 +273,8 @@ class RankingWindow(QMainWindow):
         titles = {"equipment": _("Equipment"), "consumables": _("Consumables"), RESOURCES: _("Resources")}
         for index, kind in enumerate(self.pages):
             self.tabs.setTabText(index, titles[kind])
-        self.settings_menu.setTitle(_("&Settings"))
-        self.thresholds_action.setText(_("Freshness thresholds…"))
-        self.notifications_action.setText(_("Notifications…"))
-        self.sale_tax_action.setText(_("Sale tax…"))
-        self.xp_sorts_action.setText(_("XP sorts…"))
-        self.reading_action.setText(_("Reading from the game…"))
-        self.view_menu.setTitle(_("&View"))
-        self.theme_menu.setTitle(_("Theme"))
-        for choice, action in self.theme_actions.items():
-            action.setText(theme_label(choice))
-        self.preferences_action.setText(_("Preferences…"))
-        self.menu_entry_action.setText(_("Show in the application menu"))
-        self.help_menu.setTitle(_("&Help"))
-        self.tips_action.setText(_("Tips…"))
-        self._show_new_version()
+        self.menus.retranslate()
+        self.menus.show_new_version(self._new_version)
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
@@ -378,18 +327,14 @@ class RankingWindow(QMainWindow):
         self.stop.clicked.connect(self.stop_update)
         self.reading.toggled.connect(self.switch_reading)
         self.recursive.toggled.connect(self.switch_recursive)
-        self.thresholds_action.triggered.connect(lambda: self.open_settings(THRESHOLDS_TAB))
-        self.notifications_action.triggered.connect(lambda: self.open_settings(NOTIFICATIONS_TAB))
-        self.sale_tax_action.triggered.connect(lambda: self.open_settings(SALE_TAX_TAB))
-        self.xp_sorts_action.triggered.connect(lambda: self.open_settings(XP_SORTS_TAB))
-        self.reading_action.triggered.connect(lambda: self.open_settings(READING_TAB))
+        for tab, action in self.menus.settings_tabs.items():
+            action.triggered.connect(lambda _checked=False, tab=tab: self.open_settings(tab))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
         self.menu_entry_action.triggered.connect(self.show_in_application_menu)
-        self.view_menu.aboutToShow.connect(self._tick_menu_entry)
         self.tips_action.triggered.connect(self.open_tips)
         self.new_version_action.triggered.connect(self.open_download_page)
         QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_scheme_changed)
@@ -522,12 +467,8 @@ class RankingWindow(QMainWindow):
 
     def _show_recipes_wait(self) -> None:
         """The recipe update's menu entry: off, saying how long is left, while the last download is recent."""
-        wait = recipes_update_wait(self._config)
-        text = _("Update the recipes from the API now")
-        if wait:
-            text += " " + _("(possible again in {wait})").format(wait=duration_label(wait))
-        self.recipes_action.setText(text)
-        self.recipes_action.setEnabled(not wait and self.running is None and not self.updating_recipes)
+        idle = self.running is None and not self.updating_recipes
+        self.menus.show_recipes_wait(recipes_update_wait(self._config), idle=idle)
 
     def _start_recipes_download(self, *, requested: bool) -> None:
         """Download the recipes in the background, the window locked and empty meanwhile."""
@@ -690,11 +631,6 @@ class RankingWindow(QMainWindow):
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
             self.choose_game_language(dialog.game_language)
 
-    def _tick_menu_entry(self) -> None:
-        """View > Show in the application menu: ticked while the menu has this program."""
-        program = desktop_entry.packaged_program()
-        self.menu_entry_action.setChecked(program is not None and desktop_entry.installed(program))
-
     def show_in_application_menu(self, show: bool) -> None:
         """Add the packaged program, with its icon, to the Linux application menu, or take it out."""
         program = desktop_entry.packaged_program()
@@ -842,13 +778,7 @@ class RankingWindow(QMainWindow):
     def _new_version_found(self, version: str | None) -> None:
         """Show the newer version, if there is one."""
         self._new_version = version
-        self._show_new_version()
-
-    def _show_new_version(self) -> None:
-        """The menu bar's entry for the newer version; hidden while none is known."""
-        if self._new_version is not None:
-            self.new_version_action.setText(_("Download version {version}").format(version=self._new_version))
-        self.new_version_action.setVisible(self._new_version is not None)
+        self.menus.show_new_version(version)
 
     def open_download_page(self) -> None:
         """Open the newer version's page in the browser, or say its address when none opens."""
@@ -1279,16 +1209,7 @@ class RankingWindow(QMainWindow):
         the update can be stopped."""
         for widget in self._locked:
             widget.setEnabled(not locked)
-        # Preferences too: the game's language cannot change while the prices are written
-        for action in (
-            self.thresholds_action,
-            self.notifications_action,
-            self.sale_tax_action,
-            self.xp_sorts_action,
-            self.reading_action,
-            self.preferences_action,
-        ):
-            action.setEnabled(not locked)
+        self.menus.lock(locked)
         if locked:
             self.recipes_action.setEnabled(False)
         else:

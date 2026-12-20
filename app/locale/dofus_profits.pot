@@ -30,15 +30,15 @@ msgstr ""
 msgid "%v of %m"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&Help"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&Settings"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&View"
 msgstr ""
 
@@ -144,7 +144,7 @@ msgstr ""
 msgid "(Notification not sent: no ntfy topic set in Settings > Notifications.)"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 #, python-brace-format
 msgid "(possible again in {wait})"
 msgstr ""
@@ -289,7 +289,7 @@ msgstr ""
 msgid "Dofus Profits is already open."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 #, python-brace-format
 msgid "Download version {version}"
 msgstr ""
@@ -387,7 +387,7 @@ msgid ""
 "from prices that are too old."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Freshness thresholds…"
 msgstr ""
 
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Notifications"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Notifications…"
 msgstr ""
 
@@ -648,7 +648,7 @@ msgstr ""
 msgid "Preferences"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Preferences…"
 msgstr ""
 
@@ -725,7 +725,7 @@ msgstr ""
 msgid "Reading from the game"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Reading from the game…"
 msgstr ""
 
@@ -789,7 +789,7 @@ msgstr ""
 msgid "Sale tax"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Sale tax…"
 msgstr ""
 
@@ -853,7 +853,7 @@ msgid ""
 "of the selected item, Ctrl+1 to Ctrl+3 change tabs and Ctrl+L shows the log."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Show in the application menu"
 msgstr ""
 
@@ -1100,7 +1100,7 @@ msgstr ""
 msgid "The window's size and choices were not saved for next time: %s"
 msgstr ""
 
-#: app/views/preferences_dialog.py app/views/window.py
+#: app/views/menus.py app/views/preferences_dialog.py
 msgid "Theme"
 msgstr ""
 
@@ -1138,7 +1138,7 @@ msgstr ""
 msgid "Tips"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Tips…"
 msgstr ""
 
@@ -1227,7 +1227,7 @@ msgstr ""
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Update the recipes from the API now"
 msgstr ""
 
@@ -1303,7 +1303,7 @@ msgstr ""
 msgid "XP sorts"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "XP sorts…"
 msgstr ""
 

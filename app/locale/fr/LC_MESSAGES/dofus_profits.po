@@ -34,15 +34,15 @@ msgstr "%d notification(s) encore en cours d'envoi abandonnée(s) à la fermetur
 msgid "%v of %m"
 msgstr "%v sur %m"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&Help"
 msgstr "Ai&de"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&Settings"
 msgstr "&Paramètres"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&View"
 msgstr "&Affichage"
 
@@ -148,7 +148,7 @@ msgstr "'{key}' doit être l'une de ces langues du jeu : {languages}"
 msgid "(Notification not sent: no ntfy topic set in Settings > Notifications.)"
 msgstr "(Notification non envoyée : aucun sujet ntfy défini dans Paramètres > Notifications.)"
 
-#: app/views/window.py
+#: app/views/menus.py
 #, python-brace-format
 msgid "(possible again in {wait})"
 msgstr "(de nouveau possible dans {wait})"
@@ -306,7 +306,7 @@ msgstr "Date inconnue"
 msgid "Dofus Profits is already open."
 msgstr "Dofus Profits est déjà ouvert."
 
-#: app/views/window.py
+#: app/views/menus.py
 #, python-brace-format
 msgid "Download version {version}"
 msgstr "Télécharger la version {version}"
@@ -410,7 +410,7 @@ msgstr ""
 "Des seuils de fraîcheur trop élevés (Paramètres > Seuils de fraîcheur…) rendent les bénéfices peu fiables : ils sont "
 "calculés avec des prix trop anciens."
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Freshness thresholds…"
 msgstr "Seuils de fraîcheur…"
 
@@ -626,7 +626,7 @@ msgstr "Notification non envoyée : %s : %s"
 msgid "Notifications"
 msgstr "Notifications"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Notifications…"
 msgstr "Notifications…"
 
@@ -681,7 +681,7 @@ msgstr "Autres tris ; pour trier selon une colonne, cliquez sur son titre"
 msgid "Preferences"
 msgstr "Préférences"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Preferences…"
 msgstr "Préférences…"
 
@@ -758,7 +758,7 @@ msgstr "Lire les prix dans le jeu automatiquement"
 msgid "Reading from the game"
 msgstr "Lecture dans le jeu"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Reading from the game…"
 msgstr "Lecture dans le jeu…"
 
@@ -828,7 +828,7 @@ msgstr "Retour sur investissement (ROI)"
 msgid "Sale tax"
 msgstr "Taxe de vente"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Sale tax…"
 msgstr "Taxe de vente…"
 
@@ -894,7 +894,7 @@ msgstr ""
 "Raccourcis : Ctrl+F recherche, Ctrl+R met à jour les prix, Ctrl+Maj+R met à jour la sélection, Entrée modifie les "
 "prix de l'objet sélectionné, Ctrl+1 à Ctrl+3 changent d'onglet et Ctrl+L affiche le journal."
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Show in the application menu"
 msgstr "Afficher dans le menu des applications"
 
@@ -1157,7 +1157,7 @@ msgstr "La fenêtre n'a pas été ouverte"
 msgid "The window's size and choices were not saved for next time: %s"
 msgstr "La taille et les choix de la fenêtre n'ont pas été enregistrés pour la prochaine fois : %s"
 
-#: app/views/preferences_dialog.py app/views/window.py
+#: app/views/menus.py app/views/preferences_dialog.py
 msgid "Theme"
 msgstr "Thème"
 
@@ -1195,7 +1195,7 @@ msgstr "Ceci est un test : les notifications du programme arrivent comme celle-c
 msgid "Tips"
 msgstr "Astuces"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Tips…"
 msgstr "Astuces…"
 
@@ -1284,7 +1284,7 @@ msgstr "Mettre à jour les prix de {0} ressource(s) sélectionnée(s) ?"
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr "Mettre à jour les prix de {0} objets de {1} de niveau {2}-{3} et de leurs ingrédients ?"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Update the recipes from the API now"
 msgstr "Mettre à jour les recettes depuis l'API maintenant"
 
@@ -1367,7 +1367,7 @@ msgstr "Calculez ce que rapporte l'artisanat dans Dofus"
 msgid "XP sorts"
 msgstr "Tris par XP"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "XP sorts…"
 msgstr "Tris par XP…"
 
