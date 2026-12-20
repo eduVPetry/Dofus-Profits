@@ -18,6 +18,7 @@ import cv2
 import numpy as np
 import pytest
 
+from app.models.path_utils import REPOSITORY_ROOT
 from app.services import market_screen as ms
 from app.services.market_reading import (
     Lot,
@@ -247,7 +248,7 @@ def test_first_result_is_found_whatever_its_colour() -> None:
 
 
 # ---------------------------------------------------------------- real screenshots, when present
-SCREENSHOTS = Path(__file__).resolve().parent.parent / "screenshots"
+SCREENSHOTS = REPOSITORY_ROOT / "screenshots"
 SHOTS = sorted(SCREENSHOTS.glob("*.png")) if SCREENSHOTS.is_dir() else []
 needs_shots = pytest.mark.skipif(not SHOTS, reason="market screenshots not present (git-ignored)")
 needs_tesseract = pytest.mark.skipif(shutil.which("tesseract") is None, reason="Tesseract not installed")

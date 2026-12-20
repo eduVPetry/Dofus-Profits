@@ -16,11 +16,12 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from app.models.path_utils import REPOSITORY_ROOT
 from app.services import image, market_screen
 
 ROUNDS = 300
 SCALES = (2, 3, 4)
-CAPTURES = sorted((Path(__file__).resolve().parent.parent / "screenshots").rglob("*.png"))
+CAPTURES = sorted((REPOSITORY_ROOT / "screenshots").rglob("*.png"))
 needs_captures = pytest.mark.skipif(not CAPTURES, reason="market screenshots not present (git-ignored)")
 
 

@@ -13,8 +13,9 @@ from typing import Any
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parent.parent
-_SCRIPT = _ROOT / "packaging" / "bundle_licences.py"
+from app.models.path_utils import REPOSITORY_ROOT
+
+_SCRIPT = REPOSITORY_ROOT / "packaging" / "bundle_licences.py"
 
 
 def _load_module() -> ModuleType:
@@ -43,7 +44,7 @@ def licences(monkeypatch: pytest.MonkeyPatch) -> Any:
 
 def _component(module: Any, name: str) -> Any:
     component = module.Component(name, "1.0")
-    component.add(_ROOT / "LICENSE")
+    component.add(REPOSITORY_ROOT / "LICENSE")
     return component
 
 
@@ -69,7 +70,7 @@ def test_the_package_gets_the_projects_licences_and_those_of_its_packages(licenc
     work = _work_folder(tmp_path, [_file_of("pillow"), _file_of("pyside6-essentials"), _SCRIPT])
     licences.put_licences(package, work, tmp_path / "tesseract")
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/LGPL-3.0.txt", "licenses/Apache-2.0.txt"):
-        assert (package / name).read_bytes() == (_ROOT / name).read_bytes()
+        assert (package / name).read_bytes() == (REPOSITORY_ROOT / name).read_bytes()
     bundled = package / "licenses" / "bundled"
     assert (bundled / "pillow" / "LICENSE").is_file()
     # Its wheel has no licence file: the project's copies of the LGPL and of the GPL it adds to
@@ -110,7 +111,7 @@ def test_a_package_without_a_licence_is_named(licences: Any, tmp_path: Path, mon
 
 
 def test_every_package_the_program_uses_has_a_licence(licences: Any) -> None:
-    requirements = (_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    requirements = (REPOSITORY_ROOT / "requirements.txt").read_text(encoding="utf-8")
     names = re.findall(r"^[A-Za-z][\w.-]*", requirements, flags=re.MULTILINE)
     # What those packages bring along
     names += ["certifi", "charset-normalizer", "idna", "pymsgbox", "pyscreeze", "pytweening", "shiboken6"]
@@ -156,7 +157,7 @@ def test_debians_copyright_files_name_the_full_licences(licences: Any) -> None:
 
 def test_the_build_is_a_folder_with_its_licences() -> None:
     # Qt's LGPL: a player must be able to replace its libraries, which a single file does not allow
-    build = (_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
+    build = (REPOSITORY_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
     assert '"--onedir"' in build
     assert "--onefile" not in build
     assert re.search(r"^ +put_licences\(", build, flags=re.MULTILINE)

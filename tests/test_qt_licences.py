@@ -13,13 +13,14 @@ from typing import Any
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parent.parent
+from app.models.path_utils import REPOSITORY_ROOT
+
 _TOP = "qtbase-everywhere-src-6.12.1"
 
 
 @pytest.fixture
 def qt(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
+    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
     for name in ("bundle_licences", "qt_licences"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("qt_licences")
@@ -96,7 +97,7 @@ def test_finding_no_parts_stops_the_build(qt: Any, tmp_path: Path) -> None:
 
 
 def test_the_build_puts_them_and_leaves_setuptools_out() -> None:
-    build = (_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
+    build = (REPOSITORY_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
     assert "put_qt_licences(" in build
     excluded = build.partition("EXCLUDED_MODULES = ")[2].partition("\n")[0]
     assert '"setuptools"' in excluded

@@ -3,10 +3,6 @@ questions and the update's panel."""
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set before Qt loads
-
 import re
 from collections.abc import Callable, Iterator
 from datetime import timedelta

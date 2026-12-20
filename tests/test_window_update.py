@@ -3,10 +3,6 @@ shown, in a background thread, with typed prices as one form per list."""
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set before Qt loads
-
 import threading
 import time
 from collections.abc import Callable, Sequence

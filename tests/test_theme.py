@@ -3,10 +3,6 @@ load, and the band and the switch draw."""
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set before Qt loads
-
 import re
 from collections.abc import Iterator
 from pathlib import Path

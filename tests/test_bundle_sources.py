@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parent.parent
+from app.models.path_utils import REPOSITORY_ROOT
 
 
 @pytest.fixture
 def sources(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
+    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
     for name in ("bundle_licences", "bundle_sources"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("bundle_sources")
@@ -78,7 +78,7 @@ def test_the_python_packages_under_the_lgpl_are_found(sources: Any) -> None:
 
 @pytest.mark.parametrize("package", ["pynput", "python-xlib"])
 def test_the_python_packages_files_have_pinned_hashes(sources: Any, package: str) -> None:
-    constraints = (_ROOT / "constraints.txt").read_text(encoding="utf-8")
+    constraints = (REPOSITORY_ROOT / "constraints.txt").read_text(encoding="utf-8")
     match = re.search(rf"^{package}==([0-9.]+)", constraints, flags=re.MULTILINE)
     assert match is not None
     assert len(sources.pinned_hashes(constraints, package, match[1])) == 2  # the wheel and the source
@@ -188,4 +188,4 @@ def test_the_notice_names_the_commit(sources: Any) -> None:
 
 
 def test_the_build_gathers_the_sources() -> None:
-    assert "put_sources(" in (_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")
+    assert "put_sources(" in (REPOSITORY_ROOT / "packaging" / "build.py").read_text(encoding="utf-8")

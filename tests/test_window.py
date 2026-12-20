@@ -3,10 +3,6 @@ the top and in the menu bar."""
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set before Qt loads
-
 import json
 import re
 import time

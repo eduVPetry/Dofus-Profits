@@ -10,12 +10,12 @@ from typing import Any
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parent.parent
+from app.models.path_utils import REPOSITORY_ROOT
 
 
 @pytest.fixture
 def built_commit(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
+    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
     monkeypatch.delitem(sys.modules, "built_commit", raising=False)
     return importlib.import_module("built_commit")
 
@@ -84,7 +84,7 @@ def test_the_tag_is_the_highest_version_on_the_commit(built_commit: Any, checkou
 
 
 def test_all_that_is_copied_to_the_container_counts(built_commit: Any) -> None:
-    script = (_ROOT / "packaging" / "linux" / "build.sh").read_text(encoding="utf-8")
+    script = (REPOSITORY_ROOT / "packaging" / "linux" / "build.sh").read_text(encoding="utf-8")
     copied = [line for line in script.splitlines() if line.startswith("cp ")]
     files = {word.split("/")[0] for line in copied for word in line.split()[1:-1] if not word.startswith("-")}
     assert files

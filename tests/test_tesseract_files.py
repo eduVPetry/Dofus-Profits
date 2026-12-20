@@ -10,14 +10,13 @@ from typing import Any
 
 import pytest
 
+from app.models.path_utils import REPOSITORY_ROOT
 from app.services.auto import OCR_LANGUAGES
-
-_ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture
 def files(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
+    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
     for name in ("bundle_licences", "bundle_sources", "tesseract_files"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("tesseract_files")
