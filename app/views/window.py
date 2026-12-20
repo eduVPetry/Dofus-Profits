@@ -290,7 +290,7 @@ class RankingWindow(QMainWindow):
         for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             enter = QShortcut(key, page.table, lambda: self.open_price_dialog(page))
             enter.setContext(Qt.ShortcutContext.WidgetShortcut)
-        page.item_search.textChanged.connect(lambda: self._search_items(page))
+        page.item_search.textChanged.connect(self._enable_for_selection)  # the search may hide a row selected
         page.update_selected.clicked.connect(lambda: self.start_selected_update(page))
 
     @property
@@ -510,44 +510,11 @@ class RankingWindow(QMainWindow):
             self.show_ranking(page)
 
     def show_ranking(self, page: MarketTab) -> None:
-        """Rank the items of ``page``'s kind with the choices made in it, and show them."""
-        sort = page.chosen_sort()
-        page.show_sort_arrow()
-        page.show_level_choices()
-        page.table.clear_keeping_selection()
-        page.summary = ""
-        page.table.explain_empty("")
-        levels = page.chosen_levels()
-        data = page.data
-        if data is None:
-            if self.loaded.by_name and page.profession.count() == 0:
-                page.summary = _("None of the professions in config/config.yaml has items of this kind.")
-        elif levels is None and not sort.uses_xp:
-            page.summary = _("Invalid level range: the first level must be lower than or equal to the last.")
-        else:
-            every, turned = page.every_item.isChecked(), page.turned_around()
-            bought = self.loaded.bought(data, every_item=every) if page.lists_bought() else ()
-            # The XP sorts take the player's level instead of the range
-            user_level = page.user_level.value() if sort.uses_xp else None
-            ranking = data.ranking(
-                sort,
-                levels=None if sort.uses_xp else levels,
-                user_level=user_level,
-                every_recipe=every,
-                kind=page.kind,
-                bought=bought,
-                turned=turned,
-            )
-            thresholds = self._config.thresholds
-            old_after = (thresholds.item_update_hours, thresholds.resource_update_hours)
-            page.table.fill(ranking, turned=turned, old_after=old_after)
-            self._search_items(page)
-            page.summary = _("Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}").format(
-                len(ranking.ranked), len(ranking.incomplete), len(ranking.unknown_level)
-            )
-            if ranking.bought:
-                page.summary += " · " + _("Ingredients bought: {0}").format(len(ranking.bought))
+        """Rank ``page``'s items again and show them; the status bar says what the tab shown lists."""
+        thresholds = self._config.thresholds
+        page.show_ranking(self.loaded, old_after=(thresholds.item_update_hours, thresholds.resource_update_hours))
         page.explain_empty(downloading=self.updating_recipes, load_error=self._load_error)
+        self._enable_for_selection()  # a row selected may be gone, or hidden by the search
         if page is self.tab and page.summary:
             self.statusBar().showMessage(page.summary)
 
@@ -557,12 +524,7 @@ class RankingWindow(QMainWindow):
         if self.tab.summary:
             self.statusBar().showMessage(self.tab.summary)
 
-    # ---- searching and selecting
-    def _search_items(self, page: MarketTab) -> None:
-        """Hide the items the search leaves out; a selected row may have been hidden."""
-        page.table.search(page.item_search.text())
-        self._enable_for_selection()
-
+    # ---- what is selected
     def _enable_for_selection(self) -> None:
         """Enable the buttons that act on a selection, only when there is one and no update runs."""
         idle = self.running is None

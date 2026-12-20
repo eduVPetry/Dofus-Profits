@@ -6,8 +6,8 @@ that list items of its kind (``offer_professions``), with All professions when i
 The Resources tab also lists the ingredients nobody manufactures, with their prices, unless Show only
 manufacturable is ticked.
 
-The window loads the data and runs the updates; the tab holds the choices and says, through
-``changed``, when the ranking must be shown again. ``choices`` and ``restore`` give and take what
+The window loads the data and runs the updates; the tab holds the choices, ranks the data with them
+(``show_ranking``) and says, through ``changed``, when it must be asked to again. ``choices`` and ``restore`` give and take what
 the window remembers for the next run.
 """
 
@@ -29,10 +29,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..controllers.loaded_professions import LoadedProfessions
 from ..models.config import LEVEL_MAX, LEVEL_MIN, TabChoices
 from ..models.i18n import _
 from ..models.names import name_order
-from ..models.profession import Profession
+from ..models.profession import Profession, Ranking
 from ..models.professions import ALL_PROFESSIONS, profession_label
 from ..models.ranking import SORTS, Sort, sort_named
 from . import icons, theme
@@ -153,6 +154,7 @@ class MarketTab(QWidget):
             box.valueChanged.connect(self.changed)
         self.every_item.toggled.connect(self.changed)
         self.only_manufacturable.toggled.connect(self.changed)
+        self.item_search.textChanged.connect(self.table.search)
 
     def retranslate(self) -> None:
         """Every text of the tab in the interface's language."""
@@ -392,6 +394,48 @@ class MarketTab(QWidget):
     def lists_bought(self) -> bool:
         """True when the tab lists the ingredients bought: the Resources tab, unless Show only manufacturable is ticked."""
         return self.buying and not self.only_manufacturable.isChecked()
+
+    # ---- the ranking
+    def show_ranking(self, loaded: LoadedProfessions, *, old_after: tuple[int, int]) -> None:
+        """Rank the tab's items with the choices made in it, show them, and say in ``summary`` what is
+        listed, or why nothing is. ``loaded``: every profession read, of which ``data`` is the one
+        chosen; ``old_after``: from how many hours on a price is old, an item's and an ingredient's."""
+        self.show_sort_arrow()
+        self.show_level_choices()
+        self.table.clear_keeping_selection()
+        self.table.explain_empty("")
+        if self.data is None:
+            none_offered = loaded.by_name and self.profession.count() == 0
+            self.summary = (
+                _("None of the professions in config/config.yaml has items of this kind.") if none_offered else ""
+            )
+            return
+        sort, levels = self.chosen_sort(), self.chosen_levels()
+        if levels is None and not sort.uses_xp:
+            self.summary = _("Invalid level range: the first level must be lower than or equal to the last.")
+            return
+        ranking = self._ranking(self.data, loaded)
+        self.table.fill(ranking, turned=self.turned_around(), old_after=old_after)
+        self.table.search(self.item_search.text())
+        self.summary = _("Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}").format(
+            len(ranking.ranked), len(ranking.incomplete), len(ranking.unknown_level)
+        )
+        if ranking.bought:
+            self.summary += " · " + _("Ingredients bought: {0}").format(len(ranking.bought))
+
+    def _ranking(self, data: Profession, loaded: LoadedProfessions) -> Ranking:
+        """``data``'s items of the tab's kind, ranked with the choices made in it."""
+        sort, every = self.chosen_sort(), self.every_item.isChecked()
+        return data.ranking(
+            sort,
+            # The XP sorts take the player's level instead of the range
+            levels=None if sort.uses_xp else self.chosen_levels(),
+            user_level=self.user_level.value() if sort.uses_xp else None,
+            every_recipe=every,
+            kind=self.kind,
+            bought=loaded.bought(data, every_item=every) if self.lists_bought() else (),
+            turned=self.turned_around(),
+        )
 
     def explain_empty(self, *, downloading: bool, load_error: str | None) -> None:
         """Say in the table why it lists nothing, while it does: a download is replacing the files
