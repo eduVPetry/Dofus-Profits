@@ -285,7 +285,7 @@ msgstr ""
 msgid "Date not known"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "Dofus Profits is already open."
 msgstr ""
 
@@ -1091,7 +1091,7 @@ msgstr ""
 msgid "The window closes when the download ends."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "The window was not opened"
 msgstr ""
 

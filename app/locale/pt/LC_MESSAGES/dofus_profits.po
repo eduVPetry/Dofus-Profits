@@ -297,7 +297,7 @@ msgstr "Escuro"
 msgid "Date not known"
 msgstr "Data desconhecida"
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "Dofus Profits is already open."
 msgstr "O Dofus Profits já está aberto."
 
@@ -1141,7 +1141,7 @@ msgstr "A atualização foi interrompida"
 msgid "The window closes when the download ends."
 msgstr "A janela fecha quando o download terminar."
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "The window was not opened"
 msgstr "A janela não foi aberta"
 

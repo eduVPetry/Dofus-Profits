@@ -302,7 +302,7 @@ msgstr "Dunkel"
 msgid "Date not known"
 msgstr "Datum unbekannt"
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "Dofus Profits is already open."
 msgstr "Dofus Profits ist bereits geöffnet."
 
@@ -1155,7 +1155,7 @@ msgstr "Die Aktualisierung wurde unterbrochen"
 msgid "The window closes when the download ends."
 msgstr "Das Fenster schließt sich, wenn der Download fertig ist."
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "The window was not opened"
 msgstr "Das Fenster wurde nicht geöffnet"
 

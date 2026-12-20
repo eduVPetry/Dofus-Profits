@@ -117,6 +117,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
+| `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
 | `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), a tab for each kind of item, the keyboard shortcuts, and the price updates with their questions |
 | `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
 | `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
@@ -130,18 +131,19 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
-| `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout` |
+| `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout`; `destroyed_after`, which destroys a dialog as soon as it closes |
 | `flow.py` | `FlowLayout`: a row that wraps what does not fit |
 | `icons.py` | The icons of `app/icons`, coloured as the theme says |
 | `header_band.py` | `HeaderBand`: the band on top, with the program's name and the server, and between them the scales of the mode's dragon: the Ivory Dofus' in light, the Ebony one's in dark |
 | `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |
 | `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |
+| `qt_texts.py` | Qt's own texts in the interface's language (`translate_qt`) |
 | `texts.py` | How prices, names and what a calculation lacks are worded (`format_price`, `bracketed`, `missing_inputs`…) |
 
 ## Starting up
 
-`python window.py`: `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
+`python window.py`: `app/views/startup.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ### The recipe API's cooldown
 

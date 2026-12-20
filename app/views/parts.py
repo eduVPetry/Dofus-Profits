@@ -4,6 +4,10 @@ the ``role`` each is given; ``docs/DESIGN.md`` says when to use which."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import shiboken6
 from PySide6.QtWidgets import (
     QDialog,
     QFormLayout,
@@ -96,3 +100,17 @@ def name_button(button: QToolButton, tip: str) -> None:
 def with_keys(tip: str, button: QPushButton | QToolButton) -> str:
     """``tip``, followed by the keys that do the same as ``button``."""
     return f"{tip} ({button.shortcut().toString(button.shortcut().SequenceFormat.NativeText)})"
+
+
+@contextmanager
+def destroyed_after[D: QDialog](dialog: D) -> Iterator[D]:
+    """Destroy ``dialog`` at the end of the block, also when it raises: read its answers inside.
+
+    Now, not when Python's garbage collector finds it: exec() leaves the dialog to Python, and its
+    fields may refer back to it. Collected while Qt goes through the window's children, as when the
+    player clicks the game, it crashes the program; never collected, it takes memory and is dressed
+    again at each theme change."""
+    try:
+        yield dialog
+    finally:
+        shiboken6.delete(dialog)

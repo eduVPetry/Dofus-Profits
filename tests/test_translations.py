@@ -136,7 +136,8 @@ NOT_TRANSLATED = {
     ("app/services/uinput_input.py", "Dofus Profits"),  # the virtual devices' name
     ("app/services/desktop_entry.py", "Dofus Profits"),  # the program's name in the application menu
     ("app/services/desktop_entry.py", "[Desktop Entry]"),  # the entry file's group, as the desktops read it
-    ("app/views/window.py", "Dofus Profits"),  # the program's name, the dialogs' title
+    ("app/views/window.py", "Dofus Profits"),  # the program's name, the window's title
+    ("app/views/startup.py", "Dofus Profits"),  # the title of the messages shown before the window opens
     ("app/views/error_reports.py", "Dofus Profits"),  # the error message's title
     ("app/views/header_band.py", "Dofus Profits"),  # the program's name, on the band
     ("app/views/settings_dialog.py", "Dofus Profits"),  # the test notification's title

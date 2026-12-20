@@ -302,7 +302,7 @@ msgstr "Sombre"
 msgid "Date not known"
 msgstr "Date inconnue"
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "Dofus Profits is already open."
 msgstr "Dofus Profits est déjà ouvert."
 
@@ -1148,7 +1148,7 @@ msgstr "La mise à jour a été interrompue"
 msgid "The window closes when the download ends."
 msgstr "La fenêtre se ferme à la fin du téléchargement."
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "The window was not opened"
 msgstr "La fenêtre n'a pas été ouverte"
 

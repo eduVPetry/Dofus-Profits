@@ -58,21 +58,16 @@ chosen in Preferences' Program language, and changing it there sets every text a
 from __future__ import annotations
 
 import logging
-import os
-import sys
 import threading
-from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from collections.abc import Callable, Mapping, Sequence
 
-import shiboken6
-from PySide6.QtCore import QByteArray, QLibraryInfo, QLocale, Qt, QTranslator, QUrl
+from PySide6.QtCore import QByteArray, Qt, QUrl
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QCloseEvent,
     QDesktopServices,
     QGuiApplication,
-    QIcon,
     QKeySequence,
     QShortcut,
 )
@@ -124,16 +119,13 @@ from ..models.config import (
     NotificationSettings,
     ReadingOptions,
     Thresholds,
-    load_config,
     save_state,
-    saved_interface_language,
 )
 from ..models.dofus_types import KIND_MARKETS, ItemId, market_label
 from ..models.game_items import GameItems
 from ..models.i18n import _, set_language
 from ..models.io_utils import DataFileError, data_file_error_text
 from ..models.languages import LANGUAGES
-from ..models.path_utils import PROGRAM_ICON
 from ..models.profession import AllProfessions, Profession
 from ..models.professions import ALL_PROFESSIONS
 from ..models.servers import ServerRefused, server_label
@@ -141,14 +133,13 @@ from ..services import automation, desktop_entry
 from ..services.display_server import gnome_wayland_session
 from ..services.game_api import ApiError, download_catalogue, download_from_api
 from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
-from ..services.notifier import wait_for_pending_notifications
 from . import icons, theme
-from .error_reports import ErrorReports, tell_startup_error
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
-from .parts import make_primary, name_button, with_keys
+from .parts import destroyed_after, make_primary, name_button, with_keys
 from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, PriceListDialog, ResourcePriceDialog
+from .qt_texts import translate_qt
 from .questions import ServerNameDialog, confirm, question_box
 from .settings_dialog import (
     NOTIFICATIONS_TAB,
@@ -163,56 +154,16 @@ from .texts import theme_label
 from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
 from .update_panel import UpdatePanel
-from .window_lock import lock_single_window, window_lock_path
 
 logger = logging.getLogger(__name__)
 
 Loader = Callable[[str, str, GameItems], Profession]  # (server, profession, catalogue) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
 
-# Time background notifications get to finish when the window closes
-NOTIFY_EXIT_TIMEOUT_SECONDS = 15
-
-
-# Qt's own texts (the Yes and No of its message boxes), in each interface language: Qt's file names
-QT_LOCALES = {"pt": "pt_BR", "en": "en", "fr": "fr", "es": "es", "de": "de"}
-_qt_translator: QTranslator | None = None
-
-
-def translate_qt(language: str) -> None:
-    """Qt's own texts in ``language`` too, from the translations Qt comes with; in English, as Qt
-    writes them, when they cannot be found."""
-    global _qt_translator
-    app = QApplication.instance()
-    if app is None:
-        return
-    if _qt_translator is not None:
-        app.removeTranslator(_qt_translator)
-        _qt_translator = None
-    translator = QTranslator(app)
-    folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
-    if translator.load(QLocale(QT_LOCALES[language]), "qtbase", "_", folder):
-        app.installTranslator(translator)
-        _qt_translator = translator
-
 
 def in_background(work: Callable[[], None]) -> None:
     """Run ``work`` (a price update, a download) in a background thread, so the window keeps answering."""
     threading.Thread(target=work, name="background-work", daemon=True).start()
-
-
-@contextmanager
-def _destroyed_after[D: QDialog](dialog: D) -> Iterator[D]:
-    """Destroy ``dialog`` at the end of the block, also when it raises: read its answers inside.
-
-    Now, not when Python's garbage collector finds it: exec() leaves the dialog to Python, and its
-    fields may refer back to it. Collected while Qt goes through the window's children, as when the
-    player clicks the game, it crashes the program; never collected, it takes memory and is dressed
-    again at each theme change."""
-    try:
-        yield dialog
-    finally:
-        shiboken6.delete(dialog)
 
 
 class RankingWindow(QMainWindow):
@@ -729,7 +680,7 @@ class RankingWindow(QMainWindow):
         preferences = PreferencesDialog(
             config.theme, config.font_size, config.interface_language, config.game_language, parent=self
         )
-        with _destroyed_after(preferences) as dialog:
+        with destroyed_after(preferences) as dialog:
             dialog.theme_previewed.connect(self.preview_theme)
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 self.preview_theme(config.theme)
@@ -762,7 +713,7 @@ class RankingWindow(QMainWindow):
 
     def open_tips(self) -> None:
         """Help > Tips: advice for players, in the interface's language."""
-        with _destroyed_after(TipsDialog(parent=self)) as dialog:
+        with destroyed_after(TipsDialog(parent=self)) as dialog:
             dialog.exec()
 
     def choose_font_size(self, font_size: int) -> None:
@@ -833,7 +784,7 @@ class RankingWindow(QMainWindow):
     def ask_server_name(self, problem: str | None) -> str | None:
         """Ask a new server's name, with the last one and why it was refused; None when cancelled."""
         typed = self._typed_server if problem else ""
-        with _destroyed_after(ServerNameDialog(typed, problem, parent=self)) as dialog:
+        with destroyed_after(ServerNameDialog(typed, problem, parent=self)) as dialog:
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 return None
             self._typed_server = dialog.name
@@ -945,7 +896,7 @@ class RankingWindow(QMainWindow):
     ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None:
         """The settings dialog, opened on ``tab``: the thresholds, the notifications, the
         sale tax, the level window, the notifications' numbers and the reading's options chosen, or None when cancelled."""
-        with _destroyed_after(SettingsDialog(self._config, tab=tab, start=self._start, parent=self)) as dialog:
+        with destroyed_after(SettingsDialog(self._config, tab=tab, start=self._start, parent=self)) as dialog:
             if dialog.exec() != QDialog.DialogCode.Accepted:
                 return None
             return (
@@ -1072,7 +1023,7 @@ class RankingWindow(QMainWindow):
             dialog = ResourcePriceDialog(data, bought, game_language=language, parent=self)
         else:
             return
-        with _destroyed_after(dialog):
+        with destroyed_after(dialog):
             dialog.exec()
             saved = bool(dialog.saved)
         if saved:
@@ -1430,51 +1381,6 @@ class RankingWindow(QMainWindow):
         """Ask for a list of prices in one form; None for each one left empty."""
         QApplication.alert(self)
         price_list = PriceListDialog(label, category, requests, game_language=self._config.game_language, parent=self)
-        with _destroyed_after(price_list) as dialog:
+        with destroyed_after(price_list) as dialog:
             dialog.exec()
             return dialog.answers
-
-
-def program_icon() -> QIcon:
-    """The program's icon (``app/icons/icon.png``), shown by the window, its dialogs and the taskbar."""
-    return QIcon(str(PROGRAM_ICON))
-
-
-def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is tested
-    """Open the window. Returns the exit code; a bad config file, or any error
-    before the window is open, stops it with a message."""
-    # The application menu's entry (scripts/install_desktop_entry.py): on Wayland, how the taskbar
-    # knows the window as that entry, to show its name and icon and to pin it
-    QApplication.setDesktopFileName(desktop_entry.APP_ID)
-    if gnome_wayland_session():
-        # As a Wayland window, not an X one (Qt's choice on GNOME): the automation's focus check
-        # relies on X reporting no window while this program has the focus (app/services/desktop.py)
-        os.environ.setdefault("QT_QPA_PLATFORM", "wayland;xcb")
-    app = QApplication(sys.argv)
-    app.setWindowIcon(program_icon())  # every window and dialog, as the application's own
-    theme.load_fonts(app)
-    try:
-        language = saved_interface_language()  # first, so that even a problem with the files is told in it
-        set_language(language)
-        translate_qt(language)
-        lock = lock_single_window(window_lock_path())  # held until the window closes
-        if lock is None:
-            QMessageBox.information(None, "Dofus Profits", _("Dofus Profits is already open."))
-            return 1
-        config = load_config()
-        theme.apply(app, config.theme, config.font_size)  # before the window shows, so it opens dressed
-        window = RankingWindow(config)
-        window.show()
-    except DataFileError as error:
-        QMessageBox.critical(None, "Dofus Profits", data_file_error_text(error, _("The window was not opened")))
-        return 1
-    except Exception as error:
-        tell_startup_error(error)
-        return 1
-    try:
-        with ErrorReports(window, window.log.appendPlainText).installed():
-            window.update_recipes_if_old()
-            window.look_for_new_version()
-            return app.exec()
-    finally:
-        wait_for_pending_notifications(NOTIFY_EXIT_TIMEOUT_SECONDS)

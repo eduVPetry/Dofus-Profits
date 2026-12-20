@@ -389,6 +389,7 @@ Dofus-Profits/
 │   │   └── window_update.py # The window's price update, in the background
 │   ├── locale/              # The translations of the program's texts (.po, compiled to .mo)
 │   └── views/               # The window; imports any of them
+│       ├── startup.py       # The program's start
 │       ├── window.py        # The window (PySide6)
 │       ├── window_lock.py   # The lock that says the window is open
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
@@ -409,6 +410,7 @@ Dofus-Profits/
 │       ├── switch.py        # A check box drawn as a switch
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
+│       ├── qt_texts.py      # Qt's own texts, in the interface's language
 │       └── texts.py         # How prices, names and missing values are worded
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)

@@ -82,7 +82,7 @@ from app.services import clipboard, desktop_entry
 from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
 from app.services.new_version import DOWNLOAD_PAGE
-from app.views import icons, theme
+from app.views import icons, qt_texts, theme
 from app.views import settings_dialog as settings_dialog_module
 from app.views import window as window_module
 from app.views.item_icons import IconLoader, reset_icon_loader
@@ -108,9 +108,10 @@ from app.views.settings_dialog import (
     THRESHOLDS_TAB,
     SettingsDialog,
 )
+from app.views.startup import program_icon
 from app.views.texts import missing_inputs
 from app.views.tips_dialog import TipsDialog, tips
-from app.views.window import RankingWindow, program_icon
+from app.views.window import RankingWindow
 from app.views.window_lock import lock_single_window
 
 RANKED, INCOMPLETE, UNKNOWN = (
@@ -2273,10 +2274,10 @@ def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, 
     "language, yes", [("pt", "&Sim"), ("en", "&Yes"), ("fr", "&Oui"), ("es", "&Sí"), ("de", "&Ja")]
 )
 def test_qts_own_buttons_follow_the_interface_language(qt: QApplication, language: str, yes: str) -> None:
-    window_module.translate_qt(language)
+    qt_texts.translate_qt(language)
 
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == yes
-    window_module.translate_qt("pt")
+    qt_texts.translate_qt("pt")
 
 
 def _untranslated_widgets(root: QWidget) -> list[str]:
