@@ -81,6 +81,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..controllers.loaded_professions import LoadedProfessions, Loader
 from ..controllers.recipes import (
     RecipesUpdateTooSoon,
     catalogue_downloaded,
@@ -117,11 +118,10 @@ from ..models.config import (
     save_state,
 )
 from ..models.dofus_types import KIND_MARKETS, ItemId
-from ..models.game_items import GameItems
 from ..models.i18n import _, set_language
 from ..models.io_utils import DataFileError, data_file_error_text
 from ..models.languages import LANGUAGES
-from ..models.profession import AllProfessions, Profession
+from ..models.profession import Profession
 from ..models.professions import ALL_PROFESSIONS
 from ..models.servers import ServerRefused, server_label
 from ..services import automation, desktop_entry
@@ -149,7 +149,6 @@ from .update_questions import UpdateDialogs, levels_question, nothing_at_levels,
 
 logger = logging.getLogger(__name__)
 
-Loader = Callable[[str, str, GameItems], Profession]  # (server, profession, catalogue) -> its data
 Starter = Callable[[Callable[[], None]], None]  # runs an update's work (in a background thread)
 
 
@@ -180,9 +179,7 @@ class RankingWindow(QMainWindow):
         super().__init__()
         self._config = config
         self._load = load
-        self._loaded: dict[str, Profession] = {}  # each profession read without error, on the server chosen
-        self._every: AllProfessions | None = None  # all of them together
-        self._manufactured: set[ItemId] = set()  # what some profession manufactures: never listed as bought
+        self.loaded = LoadedProfessions({})  # the professions read, on the server chosen
         self._load_error: str | None = None  # why a file could not be read, at the last reading
         # The update's questions, as dialogs (tests answer them through ``prompts``)
         self.questions = UpdateDialogs(self, config, automated=self._reading_from_game)
@@ -372,41 +369,17 @@ class RankingWindow(QMainWindow):
         """Read every profession's files on the chosen server, offer in each tab the professions
         that list items of its kind, and show them. A profession whose file is damaged is said and
         left out; the others are shown."""
-        self._loaded = {}
-        self._every = None
         self._load_error = None
         server, professions = self.server.currentData(), self._config.professions
         if server is None or not professions:
+            self.loaded = LoadedProfessions({})
             self._load_error = _("No server or profession in config/config.yaml.")
         else:
-            errors: list[DataFileError] = []
-            try:
-                catalogue = GameItems.load(self._config.game_language)
-            except DataFileError as error:
-                errors.append(error)
-            else:
-                for name in professions:
-                    try:
-                        self._loaded[name] = self._load(server, name, catalogue)
-                    except DataFileError as error:
-                        if str(error) not in map(str, errors):  # the resource file: said once
-                            errors.append(error)
-            for damaged in errors:
-                # The file is never written: it may still be recovered
+            self.loaded = LoadedProfessions.load(server, professions, self._config.game_language, self._load)
+            for damaged in self.loaded.errors:
                 self.log.appendPlainText(data_file_error_text(damaged, _("The data was not loaded")))
                 self._load_error = _("Error in a data file: {0}").format(damaged)
-            if self._loaded:
-                # The server's resource prices, one book for every profession: a price saved through
-                # one is seen by the others
-                shared = next(iter(self._loaded.values())).resources
-                for data in self._loaded.values():
-                    data.resources = shared
-                # Offered where it lists more than one profession would (``_offer_professions``)
-                self._every = AllProfessions(list(self._loaded.values()))
-                self._use_player_settings()
-                for data in self._loaded.values():
-                    data.everyone = self._every
-        self._manufactured = {item for data in self._loaded.values() for item in data.recipes}
+            self._use_player_settings()
         self._offer_professions()
         self.show_prices()
         if self._load_error:  # said last: the tables' counts do not hide it
@@ -414,31 +387,23 @@ class RankingWindow(QMainWindow):
 
     def _use_player_settings(self) -> None:
         """Rank the loaded professions with the player's sale tax, level window and ingredients of ingredients."""
-        for data in [*self._loaded.values(), self._every]:
-            if data is not None:
-                data.tax_percent = self._config.sale_tax_percent
-                data.xp_level_window = self._config.xp_level_window
-                data.recursive = self.recursive.isChecked()
+        self.loaded.use_settings(self._config, recursive=self.recursive.isChecked())
 
     def _offer_professions(self) -> None:
         """In each tab, the professions that list items of its kind, and All professions when it
         lists several; in the Resources tab, also when another profession has ingredients to list.
         Each tab is then given the data of the profession chosen."""
-        kinds = {name: data.kinds() for name, data in self._loaded.items()}
+        professions, every = self.loaded.by_name, self.loaded.every
+        kinds = {name: data.kinds() for name, data in professions.items()}
         for kind, page in self.pages.items():
-            offered = [name for name in self._loaded if kind in kinds[name]]
-            many = len(offered) > 1 or (kind == RESOURCES and len(offered) < len(self._loaded))
-            page.offer_professions(offered, every=self._every is not None and many)
-            page.data = self._chosen_data(page)
-
-    def _chosen_data(self, page: MarketTab) -> Profession | None:
-        """The data of the profession chosen in ``page``; None when there is none."""
-        name = page.profession.currentData()
-        return self._every if name == ALL_PROFESSIONS else self._loaded.get(name)
+            offered = [name for name in professions if kind in kinds[name]]
+            many = len(offered) > 1 or (kind == RESOURCES and len(offered) < len(professions))
+            page.offer_professions(offered, every=every is not None and many)
+            page.data = self.loaded.chosen(page.profession.currentData())
 
     def _show_profession(self, page: MarketTab) -> None:
         """Another profession chosen in ``page``: its items, already read."""
-        page.data = self._chosen_data(page)
+        page.data = self.loaded.chosen(page.profession.currentData())
         self.show_ranking(page)
 
     def update_recipes_if_old(self) -> None:
@@ -838,19 +803,6 @@ class RankingWindow(QMainWindow):
         for page in self.pages.values():
             self.show_ranking(page)
 
-    def _bought(self, page: MarketTab, data: Profession) -> set[ItemId]:
-        """The ingredients nobody manufactures that ``page`` lists, ``data`` being its profession's: those
-        of the profession's recipes with a price (with Every item ticked, without one too); with All
-        professions, every resource with a price, and every ingredient of the recipes with Every item
-        ticked."""
-        priced = set(data.resources.ids())
-        used = data.used_as_ingredients()
-        if data is self._every:
-            listed = priced | used if page.every_item.isChecked() else priced
-        else:
-            listed = used if page.every_item.isChecked() else used & priced
-        return listed - self._manufactured
-
     def show_ranking(self, page: MarketTab) -> None:
         """Rank the items of ``page``'s kind with the choices made in it, and show them."""
         sort = page.chosen_sort()
@@ -862,13 +814,13 @@ class RankingWindow(QMainWindow):
         levels = page.chosen_levels()
         data = page.data
         if data is None:
-            if self._loaded and page.profession.count() == 0:
+            if self.loaded.by_name and page.profession.count() == 0:
                 page.summary = _("None of the professions in config/config.yaml has items of this kind.")
         elif levels is None and not sort.uses_xp:
             page.summary = _("Invalid level range: the first level must be lower than or equal to the last.")
         else:
-            bought = self._bought(page, data) if page.lists_bought() else ()
             every, turned = page.every_item.isChecked(), page.turned_around()
+            bought = self.loaded.bought(data, every_item=every) if page.lists_bought() else ()
             # The XP sorts take the player's level instead of the range
             user_level = page.user_level.value() if sort.uses_xp else None
             ranking = data.ranking(

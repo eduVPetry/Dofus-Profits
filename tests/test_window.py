@@ -3416,7 +3416,7 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
 ) -> None:
     app.write_config()
     window = _window(app)
-    before = [data.tax_percent for data in window._loaded.values()]
+    before = [data.tax_percent for data in window.loaded.by_name.values()]
     monkeypatch.setattr(
         window,
         "ask_settings",
@@ -3433,7 +3433,7 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
     window.sale_tax_action.trigger()
 
     assert before and set(before) == {2}
-    assert {data.tax_percent for data in window._loaded.values()} == {10}
+    assert {data.tax_percent for data in window.loaded.by_name.values()} == {10}
     assert load_config().sale_tax_percent == 10
 
 
@@ -3453,5 +3453,5 @@ def test_a_new_level_window_is_used_at_once(qt: QApplication, app: App, monkeypa
 
     assert before == (76, 100)
     assert window.tab.update_levels(window._config.xp_level_window) == (60, 100)
-    assert {data.xp_level_window for data in window._loaded.values()} == {40}
+    assert {data.xp_level_window for data in window.loaded.by_name.values()} == {40}
     assert load_config().xp_level_window == 40

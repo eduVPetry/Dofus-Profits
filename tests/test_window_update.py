@@ -1058,23 +1058,23 @@ def test_the_ingredients_of_ingredients_switch_goes_back_to_its_default_when_rea
     window = _window(app, FakePrompts())
     assert window.reading.isChecked() and window.recursive.isChecked()  # reading: on by default
     assert window.recursive.toolTip().startswith("On:")
-    assert all(data.recursive for data in window._loaded.values())
+    assert all(data.recursive for data in window.loaded.by_name.values())
 
     window.recursive.setChecked(False)
     assert window.recursive.toolTip().startswith("Off:")
-    assert not any(data.recursive for data in window._loaded.values())
+    assert not any(data.recursive for data in window.loaded.by_name.values())
     assert window.statusBar().currentMessage().startswith("Only the items' own ingredients")
     assert not get_state_path().exists()  # never saved
 
     window.reading.setChecked(False)  # typing: off by default
     assert not window.recursive.isChecked()
     window.recursive.setChecked(True)
-    assert all(data.recursive for data in window._loaded.values())
+    assert all(data.recursive for data in window.loaded.by_name.values())
 
     window.reading.setChecked(True)  # reading again: on, whatever was chosen before
-    assert window.recursive.isChecked() and all(data.recursive for data in window._loaded.values())
+    assert window.recursive.isChecked() and all(data.recursive for data in window.loaded.by_name.values())
     window.reading.setChecked(False)
-    assert not window.recursive.isChecked() and not any(data.recursive for data in window._loaded.values())
+    assert not window.recursive.isChecked() and not any(data.recursive for data in window.loaded.by_name.values())
 
 
 def test_a_switch_that_cannot_be_saved_says_so(app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
