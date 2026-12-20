@@ -11,6 +11,10 @@ import pytest
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QApplication
 
+# No test needs a screen. Set here, before any test file loads Qt, so each file also runs alone on a
+# computer without one
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 project_root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project_root))  # add the project root, so "from app import ..." works
 

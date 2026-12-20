@@ -10,7 +10,7 @@ scales: ebony with a violet sheen, or ivory shaded in the egg's olive gold.
 Colour says something, never decorates: amber, the dragon's eye, marks the main action, the focus,
 the tab shown, the sort and the progress; green and red money, and what was saved or refused; the muted
 ink what is unknown or secondary. Every text colour is checked against its background, and every edge
-that shows where a field is (``tests/test_theme.py``, WCAG AA).
+that shows where a field is (``tests/views/test_theme.py``, WCAG AA).
 
 Grenze, carved and angular, sets the titles; Alegreya Sans everything else, its figures tabular in
 the tables so the kamas line up. Both come with the program (``app/fonts``, SIL Open Font Licence).
@@ -30,7 +30,7 @@ from ..models.path_utils import CHEVRONS, FONTS_DIR, ICONS_DIR
 logger = logging.getLogger(__name__)
 
 # The arrows of boxes and level fields (app/icons/chevron-*.svg), one grey for both modes: at least
-# 3:1 on every field it is drawn on (tests/test_theme.py)
+# 3:1 on every field it is drawn on (tests/views/test_theme.py)
 CHEVRON_COLOUR = "#8A8296"
 
 TITLE_FAMILY = "Grenze"

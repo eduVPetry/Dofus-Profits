@@ -24,7 +24,10 @@ app/
   locale/           The translations of the interface's texts (gettext .po files, compiled to .mo)
 config/             config.yaml (shared settings, in git); local.yaml and state.yaml (per user, git-ignored)
 data/               The player's prices, recipes and the game's catalogue (git-ignored; see Data)
-tests/              pytest suite; fakes.py fakes the game, the desktop and the clock, and writes the data by name
+tests/              pytest suite, in the folders of what it tests: models/, services/, controllers/ and views/, as app/, and
+                    packaging/; beside them, the tests of the whole repository (the layers, the translations, the
+                    tools). fakes.py fakes the game, the desktop and the clock, and writes the data by name;
+                    window_harness.py and update_harness.py open the window and drive it
 typings/            Type stubs for libraries that ship none (checked by scripts/check_stubs.py)
 scripts/            install_desktop_entry.py (the Linux application menu), check_stubs.py, check_updates.py (lists dependency updates), translations.py (keeps the translation files in step)
 docs/               This file, the interface's design (DESIGN.md), the roadmap (what is still open) and the audits (of the code, AUDIT.md; of the interface, UI-AUDIT-2026-12-16.md)
@@ -137,7 +140,7 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `ranking_table.py` | `RankingTable`: the ranked items in groups, and in the Resources tab the ingredients bought; how old each price and each cost's oldest ingredient price are, counted again every minute; their search (by the item's name or its set's) and selection; pointing at a name shows the item's picture and set |
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
-| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
+| `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/views/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
 | `appearance.py` | `Appearance`: the theme and font size chosen, put on the application at once, a theme previewed, and the system's light or dark followed; the window saves the choice and sets its widgets' own fonts and icons again |
 | `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout`; `destroyed_after`, which destroys a dialog as soon as it closes |
 | `flow.py` | `FlowLayout`: a row that wraps what does not fit |
@@ -226,7 +229,9 @@ A damaged file is never overwritten. Loading it raises a `DataFileError` naming 
 
 - **Tests never touch real data.** Every test runs in its own temporary folder, with `DOFUS_PROFITS_DATA` pointing at it (`tests/conftest.py`); `tests/isolation.py` points it at an empty one before the program is even imported. The run fails if any file under the real data folders changed.
 - **The game is faked.** `tests/fakes.py` gives the tests a fake market, a fake desktop and a fake clock. The real safety session runs on the fake windows. The window's tests drive the real Qt widgets off-screen. Tests write and read the data by name: the harness gives each name an id in the catalogue it writes; items that share a name are given by their ids.
-- **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/test_auto.py`, `tests/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
+- **One file per module.** A module's tests are in the file named after it, in the folder of its layer; a module with too many for one file has one per topic, named after the module first (`test_market_tab.py`, `test_market_tab_sorting.py`). `tests/views/test_window.py` holds only what belongs to no part of the window.
+- **The window's tests share their setup.** `tests/window_harness.py` opens the window, acts on it as the player does and reads what it shows; `tests/update_harness.py` gives a window whose update reads from the fake market, with the player's answers. The fixtures in `tests/views/conftest.py` apply to that folder only: there, no test reaches the real clipboard, and an update's notifications are recorded instead of sent.
+- **Real captures, when available.** Screenshots of the game saved by a real run can be replayed through the whole reading path (`tests/services/test_auto.py`, `tests/services/test_market_screen.py`). They show the player's chat and character, so they are git-ignored and those tests are skipped without them.
 - **Checks beyond tests:** strict mypy (on Linux and as Windows), ruff (which also requires a docstring on every public module, class and function), deptry (dependencies declared vs. used), the layer test, and `scripts/check_stubs.py`. CI runs them all: the tests and the stub check on Linux and on Windows, the rest on Linux.
 
 ## Languages

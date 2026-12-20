@@ -153,7 +153,7 @@ _gui: _Gui | None = None
 def _get_gui() -> _Gui:
     """The mouse, keyboard and screen capture, imported on first use (they need a desktop)."""
     global _gui
-    if _gui is None:  # pragma: no cover - needs a desktop session; tests set _gui to fakes (tests/test_auto.py)
+    if _gui is None:  # pragma: no cover - needs a desktop session; faked in tests/services/test_auto.py
         # On Windows, importing pyautogui (``_screen_size``) makes the process DPI-aware, so mouse
         # coordinates and screenshots are both in physical pixels (this happens
         # at import, before any capture).

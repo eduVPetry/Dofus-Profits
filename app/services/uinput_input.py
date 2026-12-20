@@ -184,7 +184,7 @@ def write_only(uinput: type[Any]) -> type[Any]:
     outside it every device cost the full 2 s (measured on Fedora: 4 s of the 6.7 s before the
     automation could start). The devices are only written to, so the read-back is
     skipped: ``device`` is then None, which evdev documents for a node it cannot open.
-    ``tests/test_uinput_input.py`` checks that evdev still works this way.
+    ``tests/services/test_uinput_input.py`` checks that evdev still works this way.
     """
 
     class WriteOnlyUInput(uinput):  # type: ignore[misc]  # a subclass of type[Any] (evdev is absent on Windows)

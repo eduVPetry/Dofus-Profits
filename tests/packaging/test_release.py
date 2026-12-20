@@ -12,13 +12,14 @@ from typing import Any
 
 import pytest
 
-_ROOT = Path(__file__).resolve().parent.parent
+from app.models.path_utils import REPOSITORY_ROOT
+
 _TAGGED = "a" * 40  # the commit of the tag v1
 
 
 @pytest.fixture
 def release(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
+    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
     for name in ("bundle_licences", "bundle_sources", "release"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("release")

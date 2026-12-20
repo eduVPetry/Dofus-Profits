@@ -1,5 +1,5 @@
 """What makes a server's name, and how it is shown. Adding and removing servers is tested with the
-window (``test_window.py``)."""
+window (``test_server_choice.py``)."""
 
 from __future__ import annotations
 

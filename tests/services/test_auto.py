@@ -23,12 +23,13 @@ from typing import Any, cast
 import cv2
 import numpy as np
 import pytest
-from fakes import FakeDesktop
+from fakes import FakeDesktop, FakeTime
 from pytesseract import TesseractError
 
 from app.controllers.updates import game_readers
 from app.models.config import ReadingOptions
 from app.models.i18n import _
+from app.models.path_utils import REPOSITORY_ROOT
 from app.services import auto, automation
 from app.services import market_screen as ms
 from app.services.automation import AutomationAborted, Session, Window
@@ -43,21 +44,6 @@ FIRST_RESULT = ms.Target(1065, 285, 169, 20)
 
 
 # ---------------------------------------------------------------- fakes
-class FakeTime:
-    """A clock that moves only when slept on, so the waits take no real time."""
-
-    def __init__(self) -> None:
-        self.now = 0.0
-
-    def sleep(self, seconds: float) -> None:
-        """Move the clock forward."""
-        self.now += seconds
-
-    def monotonic(self) -> float:
-        """The current fake time."""
-        return self.now
-
-
 class FakeScreen:
     """Returns the scripted screens in order, then keeps returning the last one."""
 
@@ -1003,7 +989,7 @@ def test_capture_turns_the_screenshot_to_bgr(monkeypatch: pytest.MonkeyPatch) ->
 
 
 # ---------------------------------------------------------------- real captures, when present
-REPLAY = Path(__file__).resolve().parent.parent / "screenshots" / "replay"
+REPLAY = REPOSITORY_ROOT / "screenshots" / "replay"
 CAPTURES = sorted(REPLAY.glob("*/*.png")) if REPLAY.is_dir() else []
 
 

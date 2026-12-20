@@ -427,7 +427,7 @@ Dofus-Profits/
 ├── licenses/            # The licence texts THIRD_PARTY_NOTICES.md refers to
 ├── packaging/           # Builds the program as a folder for players, with PyInstaller and Tesseract, and the licences of all it holds (see its README)
 ├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), check_updates.py (lists dependency updates), translations.py (updates the translation files)
-├── tests/
+├── tests/               # The tests, in the same folders as app/, and those of packaging/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the release workflow, the issue forms and the pull request template
 ├── CODE_OF_CONDUCT.md   # How people treat each other here, and how to report a problem

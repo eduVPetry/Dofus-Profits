@@ -20,8 +20,9 @@ warn_unreachable = true
 show_error_codes = true
 pretty = true
 ignore_missing_imports = false
-# packaging/ has its own environment (PySide6, PyInstaller); see packaging/README.md
-exclude = "mutants|packaging"
+# packaging/ has its own environment (PySide6, PyInstaller); see packaging/README.md. Only the folders at
+# the root: tests/packaging/ is checked as the other tests
+exclude = "^(mutants|packaging)/"
 # tests/ holds the shared fakes module (tests/fakes.py)
 mypy_path = "typings,tests"
 explicit_package_bases = true
@@ -64,7 +65,7 @@ fail_under = 95
 source = ["app"]
 omit = [
   # Needs a desktop session; its safety logic is in app/services/automation.py (tested). app/services/auto.py is
-  # measured: tests/test_auto.py runs it on fake screens, mouse and keyboard
+  # measured: tests/services/test_auto.py runs it on fake screens, mouse and keyboard
   "app/services/desktop.py",
 ]
 
@@ -94,7 +95,8 @@ pytest_add_cli_args_test_selection = ["tests"]
 also_copy = [
   "window.py", "scripts", "config", "typings", "packaging", ".github",
   "requirements.txt", "dev-requirements.txt", "constraints.txt", "overrides.txt",
-  ".pre-commit-config.yaml", ".gitattributes", ".gitignore", "LICENSE", "THIRD_PARTY_NOTICES.md", "licenses",
+  ".pre-commit-config.yaml", ".gitattributes", ".gitignore", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
+  "licenses",
 ]
 # The tests that read the code's text are left out: in mutants/ it is mutmut's rewrite, not the code.
 # --no-cov: a mutant run measures a few tests, so the coverage threshold must not apply. -n0: mutmut

@@ -1,5 +1,5 @@
 """The thresholds and other settings the player sets: what is refused, what is saved in state.yaml (never
-in config.yaml), and what comes back next time. The window's side is tested in ``test_window.py``."""
+in config.yaml), and what comes back next time. The window's side is tested in ``test_settings_dialog.py``."""
 
 from __future__ import annotations
 

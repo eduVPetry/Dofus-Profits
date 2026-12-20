@@ -6,7 +6,8 @@ Seams (each test wires the ones it needs):
                    may also be a ``Reading``
 * desktop       -> ``FakeDesktop``: the real safety session runs (focus wait, checkpoints, clipboard
                    restore) on fake windows
-* time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``)
+* time          -> ``app.models.clock.now`` returns a controllable instant (``FakeClock``); the waits
+                   for the game sleep on ``FakeTime``, which takes no real time
 * persistence   -> the real JSON code, inside the per-test CWD (``tmp_path``)
 * language      -> ``translate_to`` installs a small catalogue of the test's own, and ``Pseudo`` marks
                    every translated text, so a text left out of the translations shows
@@ -272,6 +273,21 @@ class FakeClock:
     def advance(self, **kwargs: float) -> None:
         """Move the clock forward (``hours=``, ``minutes=``…)."""
         self.current += timedelta(**kwargs)
+
+
+class FakeTime:
+    """A clock that moves only when slept on, so the waits take no real time."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def sleep(self, seconds: float) -> None:
+        """Move the clock forward."""
+        self.now += seconds
+
+    def monotonic(self) -> float:
+        """The current fake time."""
+        return self.now
 
 
 def ts(hours_ago: float) -> str:

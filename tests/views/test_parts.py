@@ -3,17 +3,13 @@ questions and the update's panel."""
 
 from __future__ import annotations
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no screen needed; set before Qt loads
-
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import timedelta
 
 import pytest
 from PySide6.QtCore import QRect, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QImage, QPalette
+from PySide6.QtGui import QColor, QIcon, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QFormLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QWidget
 
@@ -24,19 +20,6 @@ from app.views.questions import ServerNameDialog, confirm
 from app.views.status_bar import StatusBar
 from app.views.theme import EBONY, IVORY
 from app.views.update_panel import Pace, UpdatePanel
-
-
-@pytest.fixture
-def dressed(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
-    """The application undressed again once the test is over, as the other tests know it."""
-    monkeypatch.setattr(theme, "_current", IVORY)
-    monkeypatch.setattr(theme, "_scale", 1.0)
-    font = qt.font()
-    yield qt
-    qt.setFont(font)
-    qt.setStyleSheet("")
-    qt.setPalette(QPalette())
-    qt.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
 
 
 def _colours(image: QImage) -> set[str]:

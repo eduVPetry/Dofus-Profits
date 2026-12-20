@@ -1,6 +1,6 @@
 """The few image operations the program needs to read the screen, on NumPy and Pillow.
 
-They give what OpenCV gives, which the tests check (tests/test_image.py). OpenCV itself is not used:
+They give what OpenCV gives, which the tests check (tests/services/test_image.py). OpenCV itself is not used:
 its wheel brings code that cannot be given out with a GPL program (Intel IPP, OpenSSL 1.1.1), and is
 half the size of the package.
 """

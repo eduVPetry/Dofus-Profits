@@ -69,7 +69,7 @@ def test_the_blacklists_of_an_older_version_are_ignored(tmp_path: Path) -> None:
 
 def test_the_real_repository_config_is_valid(monkeypatch: pytest.MonkeyPatch) -> None:
     # Read-only: the tracked config.yaml must pass the validation.
-    real_root = Path(__file__).resolve().parents[1]
+    real_root = Path(__file__).resolve().parents[2]
     monkeypatch.setenv("DOFUS_PROFITS_DATA", str(real_root))
     cfg = load_config()
     assert cfg.servers and cfg.professions
