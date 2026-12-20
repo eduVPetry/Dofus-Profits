@@ -40,12 +40,12 @@ def test_the_dialogs_open_over_the_window_and_a_refused_name_comes_back(
     monkeypatch.setattr(ServerNameDialog, "exec", type_a_name)
     monkeypatch.setattr(QMessageBox, "exec", agree)
 
-    window.add_server_button.click()
+    window.servers.add.click()
 
     assert opened_with == [("", False), ("a/b", True)]
     assert load_config().servers == [SERVER, "hell mina"]
 
-    window.remove_server_button.click()  # the one added, now chosen
+    window.servers.remove.click()  # the one added, now chosen
 
     assert load_config().servers == [SERVER]
     assert over_the_window == [True, True, True]
@@ -53,7 +53,7 @@ def test_the_dialogs_open_over_the_window_and_a_refused_name_comes_back(
 
 # ---------------------------------------------------------------- adding and removing servers
 def _servers_shown(window: RankingWindow) -> list[str]:
-    return [window.server.itemText(i) for i in range(window.server.count())]
+    return [window.servers.server.itemText(i) for i in range(window.servers.server.count())]
 
 
 def test_a_server_added_in_the_window_is_chosen_and_kept(
@@ -70,13 +70,13 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
 
     monkeypatch.setattr(window.servers, "ask_server_name", answer)
 
-    window.add_server_button.click()
+    window.servers.add.click()
 
     # Each refused name asked again, saying why
     assert asked[0] is None
     assert asked[1] is not None and asked[1].startswith("Invalid server name")
     assert asked[2] == "Draco is already on the server list."
-    assert _servers_shown(window) == ["Draco", "Hell Mina"] and window.server.currentData() == "hell mina"
+    assert _servers_shown(window) == ["Draco", "Hell Mina"] and window.servers.server.currentData() == "hell mina"
     assert window.statusBar().currentMessage() == "Server Hell Mina added."
     assert load_config().servers == [SERVER, "hell mina"]
 
@@ -85,7 +85,7 @@ def test_adding_a_server_can_be_cancelled(qt: QApplication, app: App, monkeypatc
     window = open_window(app)
     monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: None)
 
-    window.add_server_button.click()
+    window.servers.add.click()
 
     assert _servers_shown(window) == ["Draco"] and app.config.servers == [SERVER]
 
@@ -105,13 +105,13 @@ def test_a_server_removed_in_the_window_keeps_its_prices(
 
     monkeypatch.setattr(window.servers, "confirm_server_removal", confirm)
 
-    window.remove_server_button.click()  # the server chosen: Draco
+    window.servers.remove.click()  # the server chosen: Draco
 
     assert (
         "Its prices are not deleted" in questions[0]
         and str(server_controller.server_prices_dir(SERVER)) in questions[0]
     )
-    assert _servers_shown(window) == ["Orukam"] and window.server.currentData() == "orukam"
+    assert _servers_shown(window) == ["Orukam"] and window.servers.server.currentData() == "orukam"
     assert window.statusBar().currentMessage() == "Server Draco removed from the list."
     assert load_config().servers == ["orukam"]
     assert get_resource_prices_path(SERVER).read_bytes() == before
@@ -124,7 +124,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
     window = open_window(app)
     monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: False)
 
-    window.remove_server_button.click()
+    window.servers.remove.click()
 
     assert _servers_shown(window) == ["Draco", "Orukam"] and app.config.servers == [SERVER, "orukam"]
 
@@ -132,7 +132,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
     window = open_window(app)
     monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: pytest.fail("not asked"))
 
-    window.remove_server_button.click()
+    window.servers.remove.click()
 
     assert window.statusBar().currentMessage() == "The only server on the list cannot be removed."
     assert _servers_shown(window) == ["Draco"]
@@ -150,9 +150,9 @@ def test_a_server_list_that_cannot_be_saved_is_not_changed_in_the_window(
     monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: "Hell Mina")
     monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: True)
 
-    window.add_server_button.click()
+    window.servers.add.click()
     assert window.statusBar().currentMessage().startswith("The server list was not saved")
-    window.remove_server_button.click()
+    window.servers.remove.click()
 
     assert window.statusBar().currentMessage().startswith("The server list was not saved")
     assert _servers_shown(window) == ["Draco", "Orukam"] and app.config.servers == [SERVER, "orukam"]
@@ -167,7 +167,7 @@ def test_an_error_in_the_status_bar_is_marked(qt: QApplication, app: App, monkey
 
     monkeypatch.setattr(server_controller, "save_state", full_disk)
     monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: "Hell Mina")
-    window.add_server_button.click()
+    window.servers.add.click()
 
     assert (ordinary, window.status.shows_error) == (False, True)
     assert "disk full" in window.status.currentMessage()

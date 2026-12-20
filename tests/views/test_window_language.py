@@ -48,7 +48,7 @@ def test_choosing_the_interface_language_changes_every_text_at_once_and_next_tim
 
     assert (app.config.interface_language, i18n.language()) == ("pt", "pt")
     assert window.tabs.tabText(0) == "Equipamentos"
-    assert window.preferences_action.text() == "Preferências…"
+    assert window.menus.preferences_action.text() == "Preferências…"
     assert (
         window.tab.table.headerItem().text(LEVEL) == "Nível"
         and resource_tab(window).table.headerItem().text(1) == "Nível"
@@ -149,7 +149,7 @@ def _untranslated_widgets(root: QWidget) -> list[str]:
     # The program's name on the band is a name too
     names: tuple[QWidget, ...] = ()
     if isinstance(root, RankingWindow):
-        names = (root.server, root.header.wordmark)
+        names = (root.servers.server, root.header.wordmark)
     elif isinstance(root, PreferencesDialog):
         names = (root.interface_language_box, root.game_language_box)
     elif isinstance(root, SettingsDialog):
@@ -188,12 +188,15 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
     window.show_prices()
 
     assert _untranslated_widgets(window) == []
-    window.settings_menu.aboutToShow.emit()
-    menu = [window.settings_menu.title(), *(a.text() for a in window.settings_menu.actions() if not a.isSeparator())]
+    window.menus.settings_menu.aboutToShow.emit()
+    menu = [
+        window.menus.settings_menu.title(),
+        *(a.text() for a in window.menus.settings_menu.actions() if not a.isSeparator()),
+    ]
     assert [text for text in menu if not text.startswith(OPEN)] == []
     assert window.statusBar().currentMessage().startswith(OPEN)
-    assert window.progress.format().startswith(OPEN)
-    assert window.log.placeholderText().startswith(OPEN)
+    assert window.panel.progress.format().startswith(OPEN)
+    assert window.panel.log.placeholderText().startswith(OPEN)
     assert window.tab.data is not None
     dialogs: list[QWidget] = [
         PriceDialog(window.tab.data, app.id("E"), game_language="pt"),
@@ -204,7 +207,7 @@ def test_every_text_of_the_window_is_translated(qt: QApplication, app: App, monk
         PreferencesDialog("system", 100, "en", "pt"),
         TipsDialog(),
     ]
-    help_menu = [window.help_menu.title(), *(a.text() for a in window.help_menu.actions())]
+    help_menu = [window.menus.help_menu.title(), *(a.text() for a in window.menus.help_menu.actions())]
     assert [text for text in help_menu if not text.startswith(OPEN)] == []
     for dialog in dialogs:
         assert _untranslated_widgets(dialog) == [], dialog

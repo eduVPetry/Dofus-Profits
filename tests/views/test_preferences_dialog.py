@@ -33,14 +33,14 @@ def test_choosing_a_theme_dresses_the_window_at_once_and_next_time(
 ) -> None:
     app.write_config()
     window = open_window(app)
-    assert window.theme_actions["system"].isChecked()
+    assert window.menus.theme_actions["system"].isChecked()
     assert _profit_colour(window) in (theme.IVORY.profit, theme.IVORY.loss)
 
-    window.theme_actions["dark"].trigger()
+    window.menus.theme_actions["dark"].trigger()
 
     assert theme.current() is theme.EBONY and theme.EBONY.page in dressed.styleSheet()
     assert _profit_colour(window) in (theme.EBONY.profit, theme.EBONY.loss)  # the rows coloured again
-    assert window.theme_actions["dark"].isChecked() and not window.theme_actions["system"].isChecked()
+    assert window.menus.theme_actions["dark"].isChecked() and not window.menus.theme_actions["system"].isChecked()
     assert window.statusBar().currentMessage() == "Theme: Dark."
     assert load_config().theme == "dark"
 
@@ -59,7 +59,7 @@ def test_a_theme_that_cannot_be_saved_is_still_shown_but_said(
     monkeypatch.setattr(window_module, "save_state", full_disk)
     window = open_window(app)
 
-    window.theme_actions["light"].trigger()
+    window.menus.theme_actions["light"].trigger()
 
     assert theme.current() is theme.IVORY and theme.IVORY.page in dressed.styleSheet()
     assert window.statusBar().currentMessage().startswith("The choice was not saved for next time")
@@ -101,7 +101,7 @@ def test_the_font_size_saved_in_preferences_is_shown_at_once_and_next_time(
 
     monkeypatch.setattr(PreferencesDialog, "exec", save_150)
 
-    window.preferences_action.trigger()
+    window.menus.preferences_action.trigger()
 
     large = theme.TEXT_PT * 1.5
     assert window.tab.table.font().pointSizeF() == large
@@ -122,7 +122,7 @@ def test_preferences_cancelled_change_nothing(qt: QApplication, app: App, monkey
     window = open_window(app)
     monkeypatch.setattr(PreferencesDialog, "exec", lambda dialog: QDialog.DialogCode.Rejected)
 
-    window.preferences_action.trigger()
+    window.menus.preferences_action.trigger()
 
     assert app.config.font_size == 100
 
@@ -167,10 +167,10 @@ def test_the_theme_is_previewed_and_put_back_when_preferences_are_cancelled(
 
     monkeypatch.setattr(PreferencesDialog, "exec", cancel)
 
-    window.preferences_action.trigger()
+    window.menus.preferences_action.trigger()
 
     assert seen == ["dark", "dark"] and theme.current() is theme.IVORY
-    assert app.config.theme == "system" and window.theme_actions["system"].isChecked()
+    assert app.config.theme == "system" and window.menus.theme_actions["system"].isChecked()
     assert not get_state_path().exists() or "theme: dark" not in get_state_path().read_text(encoding="utf-8")
 
 
@@ -190,9 +190,9 @@ def test_preferences_save_the_theme_and_both_languages(
 
     monkeypatch.setattr(PreferencesDialog, "exec", save)
 
-    window.preferences_action.trigger()
+    window.menus.preferences_action.trigger()
 
-    assert theme.current() is theme.EBONY and window.theme_actions["dark"].isChecked()
+    assert theme.current() is theme.EBONY and window.menus.theme_actions["dark"].isChecked()
     assert window.tabs.tabText(0) == "Equipamentos"
     assert "[A in English]" in [row[0] for rows in _window_rows_translated(window) for row in rows]
     loaded = load_config()

@@ -62,7 +62,7 @@ def main() -> int:  # pragma: no cover - opens a window; RankingWindow itself is
         tell_startup_error(error)
         return 1
     try:
-        with ErrorReports(window, window.log.appendPlainText).installed():
+        with ErrorReports(window, window.panel.log.appendPlainText).installed():
             window.downloads.update_recipes_if_old()
             window.package.look_for_new_version()
             return app.exec()
