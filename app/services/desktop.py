@@ -32,8 +32,6 @@ from collections.abc import Callable
 from threading import Event, Thread
 from typing import TYPE_CHECKING, Protocol
 
-from pytesseract import get_tesseract_version
-
 from ..models.i18n import _
 from . import auto, clipboard, kwin_focus, uinput_input
 from .automation import Window
@@ -87,7 +85,7 @@ class DesktopBackend:
                     )
                 )
         try:
-            auto.in_ocr_time(get_tesseract_version)
+            auto.ask_tesseract("--version")
         except Exception:
             problems.append(_("Tesseract OCR not found (install it and check that it is on the PATH)"))
         if wayland_session():

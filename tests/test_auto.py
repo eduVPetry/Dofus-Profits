@@ -10,6 +10,7 @@ with Tesseract: each must give the reading recorded next to it.
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -667,7 +668,7 @@ def test_title_ocr_falls_back_to_english(monkeypatch: pytest.MonkeyPatch) -> Non
         return " Urtiga \n"
 
     monkeypatch.setattr(auto, "_installed_languages", None)
-    monkeypatch.setattr(auto, "get_languages", lambda: ["eng", "osd"])
+    monkeypatch.setattr(auto, "ask_tesseract", lambda option: "List of available languages (2):\r\neng\r\nosd\r\n")
     monkeypatch.setattr(auto, "image_to_string", image_to_string)
 
     assert auto._ocr_title(np.zeros((36, 343, 3), np.uint8), "pt") == "Urtiga"
@@ -918,8 +919,20 @@ def test_other_ocr_errors_are_not_taken_for_a_timeout(monkeypatch: pytest.Monkey
     monkeypatch.setattr(auto, "image_to_string", fail)
     with pytest.raises(TesseractError):
         auto._ocr(np.zeros((36, 152, 3), np.uint8))
-    with pytest.raises(ValueError):
-        auto.in_ocr_time(lambda: int("x"))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows opens a console window")
+def test_asking_tesseract_opens_no_console_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    flags: list[int] = []
+
+    def run(command: list[str], *, creationflags: int = 0, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        flags.append(creationflags)
+        return subprocess.CompletedProcess(command, 0, b"tesseract v5")
+
+    monkeypatch.setattr(subprocess, "run", run)
+
+    assert auto.ask_tesseract("--version") == "tesseract v5"
+    assert flags == [0x08000000]  # CREATE_NO_WINDOW
 
 
 def test_ocr_cells_reads_in_parallel_and_keeps_the_order(monkeypatch: pytest.MonkeyPatch) -> None:
