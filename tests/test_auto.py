@@ -266,7 +266,9 @@ def test_gives_up_when_the_search_finds_nothing(monkeypatch: pytest.MonkeyPatch)
     assert rig.actions() == ["click", "ctrl+a", "ctrl+v"]  # no result clicked, and no Esc (it would close the market)
     times = rig.capture_times()
     after_paste = times[1:]  # the first capture finds the market, before the search
-    assert after_paste[-1] - after_paste[0] == pytest.approx(ReadingOptions().search_wait_seconds)
+    # One more check is allowed: rounding can leave the clock a hair short of the wait at the last one
+    over = after_paste[-1] - after_paste[0] - ReadingOptions().search_wait_seconds
+    assert -1e-6 < over < auto.SEARCH_POLL_SECONDS + 1e-6
 
 
 @pytest.mark.parametrize("screens", [(EMPTY,), (EMPTY, RESULT)], ids=["search", "panel"])
