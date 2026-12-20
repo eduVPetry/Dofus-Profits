@@ -381,6 +381,8 @@ Dofus-Profits/
 │   │   ├── new_version.py   # Whether a newer version was published on GitHub
 │   │   └── notifier.py      # Notifications on the phone, through ntfy
 │   ├── controllers/         # How price updates run; imports models and services
+│   │   ├── downloads.py     # The downloads the window waits for, and how each went
+│   │   ├── loaded_professions.py # Every profession's data on one server
 │   │   ├── recipes.py       # The recipe update at start, or asked for
 │   │   ├── refresh.py       # The price-reading loop for one market
 │   │   ├── servers.py       # Adding and removing servers
@@ -389,8 +391,10 @@ Dofus-Profits/
 │   │   └── window_update.py # The window's price update, in the background
 │   ├── locale/              # The translations of the program's texts (.po, compiled to .mo)
 │   └── views/               # The window; imports any of them
+│       ├── startup.py       # The program's start
 │       ├── window.py        # The window (PySide6)
 │       ├── window_lock.py   # The lock that says the window is open
+│       ├── menus.py         # The menu bar: Settings, View and Help
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort and levels
 │       ├── ranking_table.py # The window's ranking table
 │       ├── item_icons.py    # The items' pictures, downloaded in the background
@@ -399,6 +403,7 @@ Dofus-Profits/
 │       ├── preferences_dialog.py # The window's preferences: theme, font size, languages
 │       ├── tips_dialog.py     # Help > Tips: advice for players
 │       ├── update_panel.py  # Under the tables: what starts an update, its progress and the log
+│       ├── update_questions.py # What an update asks: the question that starts it, and its dialogs
 │       ├── status_bar.py    # The status bar, its errors marked as such
 │       ├── questions.py     # The questions asked, and a new server's name
 │       ├── parts.py         # What dialogs and rows are built from: forms, notes, main buttons
@@ -406,9 +411,11 @@ Dofus-Profits/
 │       ├── icons.py         # The window's icons, in the theme's colours
 │       ├── theme.py         # The window's look: the Ivory and Ebony palettes, the fonts and the text's size
 │       ├── header_band.py   # The band on top: the program's name and the server
+│       ├── server_choice.py # The server chosen, and the buttons that add or remove one
 │       ├── switch.py        # A check box drawn as a switch
 │       ├── update_log.py    # The window's log of an update, line by line
 │       ├── error_reports.py # Unexpected errors and warnings, shown in the window
+│       ├── qt_texts.py      # Qt's own texts, in the interface's language
 │       └── texts.py         # How prices, names and missing values are worded
 ├── config/              # Configuration (see above)
 ├── data/                # Your data: prices/ and game/ (not tracked; see DOFUS_PROFITS_DATA)

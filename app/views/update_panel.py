@@ -3,6 +3,13 @@ one runs, how far it is and what stops it; under them, the log, folded away unti
 
 The window runs the updates and says what each button does; this panel holds the widgets and shows
 one of two faces: the choices, or the progress (``show_running``).
+
+Two switches say how an update is done. Read prices from the game automatically: recent prices are then
+kept; typed ones are always asked, so with it off every price can be typed again. Update the ingredients of
+ingredients: whether a manufacturable ingredient's own ingredients are updated too, down every recipe
+whichever profession's, and whether it costs the cheaper of buying and manufacturing it
+(``Profession.recursive``). The second is never saved: at start and whenever the first is switched, it
+goes back to on when prices are read, off when typed.
 """
 
 from __future__ import annotations

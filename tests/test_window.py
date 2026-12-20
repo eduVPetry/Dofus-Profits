@@ -82,7 +82,7 @@ from app.services import clipboard, desktop_entry
 from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
 from app.services.new_version import DOWNLOAD_PAGE
-from app.views import icons, theme
+from app.views import icons, qt_texts, theme
 from app.views import settings_dialog as settings_dialog_module
 from app.views import window as window_module
 from app.views.item_icons import IconLoader, reset_icon_loader
@@ -108,9 +108,11 @@ from app.views.settings_dialog import (
     THRESHOLDS_TAB,
     SettingsDialog,
 )
+from app.views.startup import program_icon
 from app.views.texts import missing_inputs
 from app.views.tips_dialog import TipsDialog, tips
-from app.views.window import RankingWindow, program_icon
+from app.views.update_questions import how_prices_come
+from app.views.window import RankingWindow
 from app.views.window_lock import lock_single_window
 
 RANKED, INCOMPLETE, UNKNOWN = (
@@ -1485,7 +1487,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
         return dialog.result()
 
     monkeypatch.setattr(PriceListDialog, "exec", type_the_list)
-    answers = window.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
+    answers = window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", 1500)])
 
     assert f"(e.g. 1500 or {grouped})" in str(seen[-1])
     assert answers == [1500]
@@ -1505,7 +1507,7 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
 
     monkeypatch.setattr(PriceListDialog, "exec", close)
 
-    assert window.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
+    assert window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [1500]
     assert len(opened) == 1 and not shiboken6.isValid(opened[0])
 
 
@@ -2170,7 +2172,7 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
         asked.append(problem)
         return next(names)
 
-    monkeypatch.setattr(window, "ask_server_name", answer)
+    monkeypatch.setattr(window.servers, "ask_server_name", answer)
 
     window.add_server_button.click()
 
@@ -2185,7 +2187,7 @@ def test_a_server_added_in_the_window_is_chosen_and_kept(
 
 def test_adding_a_server_can_be_cancelled(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     window = _window(app)
-    monkeypatch.setattr(window, "ask_server_name", lambda problem: None)
+    monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: None)
 
     window.add_server_button.click()
 
@@ -2205,7 +2207,7 @@ def test_a_server_removed_in_the_window_keeps_its_prices(
         questions.append(text)
         return True
 
-    monkeypatch.setattr(window, "confirm_server_removal", confirm)
+    monkeypatch.setattr(window.servers, "confirm_server_removal", confirm)
 
     window.remove_server_button.click()  # the server chosen: Draco
 
@@ -2224,7 +2226,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
 ) -> None:
     app.config.servers = [SERVER, "orukam"]
     window = _window(app)
-    monkeypatch.setattr(window, "confirm_server_removal", lambda text: False)
+    monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: False)
 
     window.remove_server_button.click()
 
@@ -2232,7 +2234,7 @@ def test_removing_a_server_in_the_window_asks_first_and_keeps_the_last_one(
 
     app.config.servers = [SERVER]
     window = _window(app)
-    monkeypatch.setattr(window, "confirm_server_removal", lambda text: pytest.fail("not asked"))
+    monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: pytest.fail("not asked"))
 
     window.remove_server_button.click()
 
@@ -2249,8 +2251,8 @@ def test_a_server_list_that_cannot_be_saved_is_not_changed_in_the_window(
     app.config.servers = [SERVER, "orukam"]
     window = _window(app)
     monkeypatch.setattr(server_controller, "save_state", full_disk)
-    monkeypatch.setattr(window, "ask_server_name", lambda problem: "Hell Mina")
-    monkeypatch.setattr(window, "confirm_server_removal", lambda text: True)
+    monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: "Hell Mina")
+    monkeypatch.setattr(window.servers, "confirm_server_removal", lambda text: True)
 
     window.add_server_button.click()
     assert window.statusBar().currentMessage().startswith("The server list was not saved")
@@ -2273,10 +2275,10 @@ def test_choosing_the_same_interface_language_changes_nothing(qt: QApplication, 
     "language, yes", [("pt", "&Sim"), ("en", "&Yes"), ("fr", "&Oui"), ("es", "&Sí"), ("de", "&Ja")]
 )
 def test_qts_own_buttons_follow_the_interface_language(qt: QApplication, language: str, yes: str) -> None:
-    window_module.translate_qt(language)
+    qt_texts.translate_qt(language)
 
     assert QCoreApplication.translate("QPlatformTheme", "&Yes") == yes
-    window_module.translate_qt("pt")
+    qt_texts.translate_qt("pt")
 
 
 def _untranslated_widgets(root: QWidget) -> list[str]:
@@ -3186,7 +3188,7 @@ def test_the_stop_key_and_waits_chosen_in_the_dialog_are_saved_and_used(
 
     chosen = ReadingOptions("F12", 10, 8)
     assert load_config().reading_options == chosen
-    assert "F12" in window._how_prices_come() or not app.config.automation
+    assert "F12" in how_prices_come(app.config) or not app.config.automation
     dialog = _settings_dialog(app)
     assert dialog.reading_options == chosen
     dialog.restore_defaults()
@@ -3402,7 +3404,7 @@ def test_an_error_in_the_status_bar_is_marked(qt: QApplication, app: App, monkey
         raise DataFileWriteError(Path("config/state.yaml"), "disk full")
 
     monkeypatch.setattr(server_controller, "save_state", full_disk)
-    monkeypatch.setattr(window, "ask_server_name", lambda problem: "Hell Mina")
+    monkeypatch.setattr(window.servers, "ask_server_name", lambda problem: "Hell Mina")
     window.add_server_button.click()
 
     assert (ordinary, window.status.shows_error) == (False, True)
@@ -3414,7 +3416,7 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
 ) -> None:
     app.write_config()
     window = _window(app)
-    before = [data.tax_percent for data in window._loaded.values()]
+    before = [data.tax_percent for data in window.loaded.by_name.values()]
     monkeypatch.setattr(
         window,
         "ask_settings",
@@ -3431,7 +3433,7 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
     window.sale_tax_action.trigger()
 
     assert before and set(before) == {2}
-    assert {data.tax_percent for data in window._loaded.values()} == {10}
+    assert {data.tax_percent for data in window.loaded.by_name.values()} == {10}
     assert load_config().sale_tax_percent == 10
 
 
@@ -3451,5 +3453,5 @@ def test_a_new_level_window_is_used_at_once(qt: QApplication, app: App, monkeypa
 
     assert before == (76, 100)
     assert window.tab.update_levels(window._config.xp_level_window) == (60, 100)
-    assert {data.xp_level_window for data in window._loaded.values()} == {40}
+    assert {data.xp_level_window for data in window.loaded.by_name.values()} == {40}
     assert load_config().xp_level_window == 40

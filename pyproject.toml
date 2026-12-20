@@ -83,7 +83,8 @@ only_mutate = [
 do_not_mutate = [
   "app/services/desktop.py", "app/models/dofus_types.py",
   "app/views/window.py", "app/views/market_tab.py", "app/views/ranking_table.py",
-  "app/views/price_dialogs.py", "app/controllers/window_update.py",
+  "app/views/price_dialogs.py", "app/views/menus.py", "app/views/server_choice.py",
+  "app/controllers/window_update.py",
 ]
 pytest_add_cli_args_test_selection = ["tests"]
 # mutmut runs the tests in a copy of the project (mutants/) holding only app/, tests/ and pyproject.toml.

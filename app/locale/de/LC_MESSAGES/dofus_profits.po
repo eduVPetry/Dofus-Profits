@@ -34,15 +34,15 @@ msgstr "%d noch nicht gesendete Benachrichtigung(en) wurde(n) beim Beenden verwo
 msgid "%v of %m"
 msgstr "%v von %m"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&Help"
 msgstr "&Hilfe"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&Settings"
 msgstr "&Einstellungen"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "&View"
 msgstr "&Ansicht"
 
@@ -148,7 +148,7 @@ msgstr "'{key}' muss eine dieser Spielsprachen sein: {languages}"
 msgid "(Notification not sent: no ntfy topic set in Settings > Notifications.)"
 msgstr "(Benachrichtigung nicht gesendet: unter Einstellungen > Benachrichtigungen ist kein ntfy-Thema festgelegt.)"
 
-#: app/views/window.py
+#: app/views/menus.py
 #, python-brace-format
 msgid "(possible again in {wait})"
 msgstr "(wieder möglich in {wait})"
@@ -197,7 +197,7 @@ msgstr ""
 "Fügt das Fenster von Dofus Profits dem Anwendungsmenü und dem Starter hinzu, geöffnet mit dem Python, das dieses "
 "Skript ausführt: Führe es mit aktivierter Umgebung des Programms aus."
 
-#: app/views/questions.py app/views/window.py
+#: app/views/questions.py app/views/server_choice.py
 msgid "Add server"
 msgstr "Server hinzufügen"
 
@@ -258,7 +258,7 @@ msgstr "Automatisches Lesen der Preise ist aus: Geben Sie die Preise für {marke
 msgid "Automatic price reading is on: the prices are read from the game."
 msgstr "Automatisches Lesen der Preise ist an: Die Preise werden aus dem Spiel gelesen."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Automatic reading is off: you type the prices."
 msgstr "Das automatische Lesen ist aus: Sie geben die Preise ein."
 
@@ -302,16 +302,16 @@ msgstr "Dunkel"
 msgid "Date not known"
 msgstr "Datum unbekannt"
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "Dofus Profits is already open."
 msgstr "Dofus Profits ist bereits geöffnet."
 
-#: app/views/window.py
+#: app/views/menus.py
 #, python-brace-format
 msgid "Download version {version}"
 msgstr "Version {version} herunterladen"
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "Downloading the item names in {0}…"
 msgstr "Die Namen der Gegenstände auf {0} werden heruntergeladen…"
@@ -410,7 +410,7 @@ msgstr ""
 "Zu hohe Aktualitätsschwellen (Einstellungen > Aktualitätsschwellen …) machen die Gewinne unzuverlässig: Sie werden "
 "aus zu alten Preisen berechnet."
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Freshness thresholds…"
 msgstr "Aktualitätsschwellen …"
 
@@ -418,7 +418,7 @@ msgstr "Aktualitätsschwellen …"
 msgid "Game language"
 msgstr "Spielsprache"
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "Game language: {0}. The item names are in that language; the prices were kept."
 msgstr "Spielsprache: {0}. Die Namen der Gegenstände sind in dieser Sprache; die Preise wurden behalten."
@@ -582,7 +582,7 @@ msgstr "Braucht Ihre Stufe in einem Beruf: Wählen Sie einen einzelnen Beruf"
 msgid "No click or key was sent. The prices can be typed."
 msgstr "Es wurde kein Klick und keine Taste gesendet. Die Preise können eingegeben werden."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "No item at these levels.\n"
 "Choose other levels, or another profession."
@@ -590,7 +590,7 @@ msgstr ""
 "Kein Gegenstand in diesen Stufen.\n"
 "Wählen Sie andere Stufen oder einen anderen Beruf."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid ""
 "No item here has a price yet.\n"
@@ -611,7 +611,7 @@ msgstr "Kein Server oder Beruf in config/config.yaml."
 msgid "None of the professions in config/config.yaml has items of this kind."
 msgstr "Kein Beruf in config/config.yaml hat Gegenstände dieser Art."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid ""
 "Nothing matches the search.\n"
 "Clear it to see every item again."
@@ -628,7 +628,7 @@ msgstr "Benachrichtigung nicht gesendet: %s: %s"
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Notifications…"
 msgstr "Benachrichtigungen…"
 
@@ -670,7 +670,7 @@ msgstr "An: Das Programm öffnet den Verkaufsstand im Spiel und liest die Preise
 msgid "Only the items' own ingredients are updated, each at its price."
 msgstr "Nur die eigenen Zutaten der Gegenstände werden aktualisiert, jede zu ihrem Preis."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Open the {0} market in the game and click Ready."
 msgstr "Öffnen Sie im Spiel den Verkaufsstand für {0} und klicken Sie auf Fertig."
@@ -683,7 +683,7 @@ msgstr "Weitere Sortierungen; um nach einer Spalte zu sortieren, klicken Sie auf
 msgid "Preferences"
 msgstr "Optionen"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Preferences…"
 msgstr "Optionen…"
 
@@ -760,7 +760,7 @@ msgstr "Preise automatisch aus dem Spiel lesen"
 msgid "Reading from the game"
 msgstr "Ablesen aus dem Spiel"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Reading from the game…"
 msgstr "Ablesen aus dem Spiel…"
 
@@ -775,31 +775,31 @@ msgstr ""
 "Vor dem Anhalten gelesene und gespeicherte Preise: {saved}.\n"
 "Kehren Sie zum Computer zurück, um fortzufahren."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Ready"
 msgstr "Fertig"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Recent prices are kept."
 msgstr "Aktuelle Preise bleiben erhalten."
 
-#: app/services/game_api.py app/views/window.py
+#: app/controllers/downloads.py app/services/game_api.py
 msgid "Recipes updated from the API."
 msgstr "Rezepte über die API aktualisiert."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove"
 msgstr "Entfernen"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove server"
 msgstr "Server entfernen"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Remove the chosen server from the list; its prices are not deleted"
 msgstr "Den gewählten Server aus der Liste entfernen; seine Preise werden nicht gelöscht"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid ""
 "Remove {0} from the list?\n"
@@ -830,7 +830,7 @@ msgstr "Kapitalrendite (ROI)"
 msgid "Sale tax"
 msgstr "Verkaufssteuer"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Sale tax…"
 msgstr "Verkaufssteuer…"
 
@@ -858,7 +858,7 @@ msgstr "Wird gesendet…"
 msgid "Sent. It should arrive on your phone."
 msgstr "Gesendet. Sie sollte auf Ihrem Handy ankommen."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 msgid "Server"
 msgstr "Server"
 
@@ -870,12 +870,12 @@ msgstr "Server (optional)"
 msgid "Server name:"
 msgstr "Servername:"
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "Server {0} added."
 msgstr "Server {0} hinzugefügt."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "Server {0} removed from the list."
 msgstr "Server {0} aus der Liste entfernt."
@@ -897,7 +897,7 @@ msgstr ""
 "Eingabetaste bearbeitet die Preise des ausgewählten Gegenstands, Strg+1 bis Strg+3 wechseln den Reiter und Strg+L "
 "zeigt das Protokoll."
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Show in the application menu"
 msgstr "Im Anwendungsmenü anzeigen"
 
@@ -909,7 +909,7 @@ msgstr "Nur herstellbare anzeigen"
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Zeigt oder verbirgt den Fortschritt der Preisaktualisierungen und die Fehler"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Skip"
 msgstr "Überspringen"
 
@@ -930,7 +930,7 @@ msgstr "Beginne mit dem Lesen der Preise herstellbarer Gegenstände."
 msgid "Starting to read the prices of resources for manufacturing."
 msgstr "Beginne mit dem Lesen der Preise der Ressourcen für die Herstellung."
 
-#: app/views/update_panel.py app/views/window.py
+#: app/views/update_panel.py app/views/update_questions.py
 msgid "Stop"
 msgstr "Anhalten"
 
@@ -985,14 +985,14 @@ msgstr "Die Daten wurden nicht geladen"
 msgid "The ingredients of ingredients are updated, and manufactured when cheaper."
 msgstr "Die Zutaten der Zutaten werden aktualisiert und hergestellt, wenn es günstiger ist."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The item names in {0} could not be downloaded: an unexpected error. The language stays {1}."
 msgstr ""
 "Die Namen der Gegenstände auf {0} konnten nicht heruntergeladen werden: ein unerwarteter Fehler. Die Sprache bleibt "
 "{1}."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The item names in {0} could not be downloaded: {1}. The language stays {2}."
 msgstr "Die Namen der Gegenstände auf {0} konnten nicht heruntergeladen werden: {1}. Die Sprache bleibt {2}."
@@ -1007,7 +1007,7 @@ msgstr ""
 "Der Preis des Gegenstands und die Preise seiner Zutaten, oder der Preis der ausgewählten Zutaten (oder doppelt auf "
 "die Zeile klicken)"
 
-#: app/views/window.py
+#: app/controllers/downloads.py app/views/window.py
 msgid "The language change was interrupted"
 msgstr "Der Sprachwechsel wurde unterbrochen"
 
@@ -1029,7 +1029,7 @@ msgstr "Der Name konnte nicht in die Zwischenablage kopiert werden: {0}"
 msgid "The name {0} cannot be used: Windows reserves it."
 msgstr "Der Name {0} kann nicht verwendet werden: Windows reserviert ihn."
 
-#: app/controllers/servers.py app/views/window.py
+#: app/controllers/servers.py app/views/server_choice.py
 msgid "The only server on the list cannot be removed."
 msgstr "Der einzige Server der Liste kann nicht entfernt werden."
 
@@ -1046,7 +1046,7 @@ msgstr ""
 "Problem: {2}\n"
 "Korrigieren Sie die Datei oder legen Sie eine Kopie davon zurück, falls Sie eine aufbewahrt haben."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the {key} key, a click on another window,"
@@ -1055,7 +1055,7 @@ msgstr ""
 "Die Preise werden aus dem Spiel abgelesen, sobald du auf das Dofus-Fenster klickst. Zum Abbrechen: die Taste {key}, "
 "ein Klick auf ein anderes Fenster oder die Schaltfläche Stopp."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid ""
 "The prices are read from the game when you click the Dofus window. To stop: the {key} key, the mouse in the top left "
@@ -1068,22 +1068,22 @@ msgstr ""
 msgid "The prices obtained so far were saved."
 msgstr "Die bisher ermittelten Preise wurden gespeichert."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of some {0} were not read. Type them?"
 msgstr "Die Preise einiger Einträge aus {0} wurden nicht gelesen. Eingeben?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of {0} listed ingredient(s) nobody manufactures are updated too."
 msgstr "Die Preise von {0} aufgelisteten Zutat(en), die niemand herstellt, werden ebenfalls aktualisiert."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "The prices of {0} selected ingredient(s) are updated too."
 msgstr "Die Preise von {0} ausgewählten Zutat(en) werden ebenfalls aktualisiert."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "The program says which market to open in the game."
 msgstr "Das Programm sagt, welchen Verkaufsstand Sie im Spiel öffnen sollen."
 
@@ -1091,7 +1091,7 @@ msgstr "Das Programm sagt, welchen Verkaufsstand Sie im Spiel öffnen sollen."
 msgid "The progress of price updates shows here."
 msgstr "Der Fortschritt der Preisaktualisierungen erscheint hier."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 msgid "The recipe update was interrupted"
 msgstr "Die Aktualisierung der Rezepte wurde unterbrochen"
 
@@ -1100,18 +1100,18 @@ msgstr "Die Aktualisierung der Rezepte wurde unterbrochen"
 msgid "The recipes can be updated from the API again in {wait}."
 msgstr "Die Rezepte können in {wait} wieder über die API aktualisiert werden."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid "The recipes could not be updated from the API: {error}. The local data was kept."
 msgstr "Die Rezepte konnten nicht über die API aktualisiert werden: {error}. Die lokalen Daten wurden beibehalten."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 msgid "The recipes could not be updated: an unexpected error. The local data was kept and will be used."
 msgstr ""
 "Die Rezepte konnten nicht aktualisiert werden: ein unerwarteter Fehler. Die lokalen Daten wurden behalten und werden "
 "verwendet."
 
-#: app/views/window.py
+#: app/views/server_choice.py
 #, python-brace-format
 msgid "The server list was not saved: {0}"
 msgstr "Die Serverliste wurde nicht gespeichert: {0}"
@@ -1155,7 +1155,7 @@ msgstr "Die Aktualisierung wurde unterbrochen"
 msgid "The window closes when the download ends."
 msgstr "Das Fenster schließt sich, wenn der Download fertig ist."
 
-#: app/views/window.py
+#: app/views/startup.py
 msgid "The window was not opened"
 msgstr "Das Fenster wurde nicht geöffnet"
 
@@ -1164,7 +1164,7 @@ msgstr "Das Fenster wurde nicht geöffnet"
 msgid "The window's size and choices were not saved for next time: %s"
 msgstr "Größe und Auswahl des Fensters wurden nicht für das nächste Mal gespeichert: %s"
 
-#: app/views/preferences_dialog.py app/views/window.py
+#: app/views/menus.py app/views/preferences_dialog.py
 msgid "Theme"
 msgstr "Design"
 
@@ -1173,16 +1173,16 @@ msgstr "Design"
 msgid "Theme: {theme}."
 msgstr "Design: {theme}."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Then click the Dofus window: the reading starts."
 msgstr "Klicken Sie dann auf das Dofus-Fenster: Das Lesen beginnt."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "There are no items of level {0}-{1} in any profession."
 msgstr "Es gibt in keinem Beruf Gegenstände der Stufe {0}-{1}."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "There are no {0} items of level {1}-{2}."
 msgstr "Es gibt keine Gegenstände für {0} der Stufe {1}-{2}."
@@ -1204,7 +1204,7 @@ msgstr "Dies ist ein Test: So kommen die Benachrichtigungen des Programms an."
 msgid "Tips"
 msgstr "Tipps"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Tips…"
 msgstr "Tipps …"
 
@@ -1228,7 +1228,7 @@ msgstr ""
 "Geben Sie die Preise ein. Leer behält den aktuellen Preis. Jedes Feld kopiert den Namen für die Suche im "
 "Verkaufsstand."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Type them"
 msgstr "Eintippen"
 
@@ -1236,7 +1236,7 @@ msgstr "Eintippen"
 msgid "Unknown level (not ranked, not filtered by level)"
 msgstr "Unbekannte Stufe (nicht in der Rangliste, nicht nach Stufe gefiltert)"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 msgid "Update"
 msgstr "Aktualisieren"
 
@@ -1254,7 +1254,7 @@ msgstr "Aktualisierung durch einen Fehler unterbrochen. {0}"
 msgid "Update interrupted. {0}"
 msgstr "Aktualisierung unterbrochen. {0}"
 
-#: app/views/update_panel.py app/views/window.py
+#: app/views/update_panel.py app/views/update_questions.py
 msgid "Update prices"
 msgstr "Preise aktualisieren"
 
@@ -1270,32 +1270,32 @@ msgstr "Auswahl aktualisieren"
 msgid "Update the ingredients of ingredients"
 msgstr "Zutaten der Zutaten aktualisieren"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} items of every profession of level {1}-{2} and of their ingredients?"
 msgstr "Die Preise von {0} Gegenständen aller Berufe der Stufe {1}-{2} und ihren Zutaten aktualisieren?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} listed resource(s)?"
 msgstr "Die Preise von {0} aufgelisteten Ressource(n) aktualisieren?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} selected item(s) and of their ingredients?"
 msgstr "Die Preise von {0} ausgewählten Gegenstand/Gegenständen und ihren Zutaten aktualisieren?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} selected resource(s)?"
 msgstr "Die Preise von {0} ausgewählten Ressource(n) aktualisieren?"
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "Update the prices of {0} {1} items of level {2}-{3} and of their ingredients?"
 msgstr "Die Preise von {0} Gegenständen für {1} der Stufe {2}-{3} und ihren Zutaten aktualisieren?"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "Update the recipes from the API now"
 msgstr "Rezepte jetzt über die API aktualisieren"
 
@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr "Rezepte werden über die API aktualisiert."
 
-#: app/views/window.py
+#: app/controllers/downloads.py app/views/market_tab.py
 msgid "Updating the recipes from the API…"
 msgstr "Rezepte werden über die API aktualisiert …"
 
@@ -1345,7 +1345,7 @@ msgid_plural "Waiting for you to type {n} prices."
 msgstr[0] "Warte darauf, dass Sie {n} Preis eingeben."
 msgstr[1] "Warte darauf, dass Sie {n} Preise eingeben."
 
-#: app/views/window.py
+#: app/controllers/downloads.py
 #, python-brace-format
 msgid ""
 "Warning: the recipes could not be updated from the API: {0}.\n"
@@ -1379,7 +1379,7 @@ msgstr "Berechne, was das Herstellen in Dofus einbringt"
 msgid "XP sorts"
 msgstr "XP-Sortierungen"
 
-#: app/views/window.py
+#: app/views/menus.py
 msgid "XP sorts…"
 msgstr "XP-Sortierungen…"
 
@@ -1823,12 +1823,12 @@ msgstr "{0} ist bereits in der Serverliste."
 msgid "{0} market."
 msgstr "Verkaufsstand für {0}."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "{0} recipe(s) without a known level are left out of the range."
 msgstr "{0} Rezept(e) ohne bekannte Stufe sind nicht im Bereich enthalten."
 
-#: app/views/window.py
+#: app/views/update_questions.py
 #, python-brace-format
 msgid "{0} {1} recipe(s) without a known level are left out of the range."
 msgstr "{0} Rezept(e) für {1} ohne bekannte Stufe sind nicht im Bereich enthalten."

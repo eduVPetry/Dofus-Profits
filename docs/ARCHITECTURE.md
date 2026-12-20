@@ -106,6 +106,8 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
+| `downloads.py` | `Downloads`: the recipes' download and that of the names in another game language, run in the background; tells the window when one begins and, worded for the player, how it ended |
+| `loaded_professions.py` | `LoadedProfessions`: every profession's data on one server, read together and sharing its resource prices; the damaged files left out; the player's settings the ranking uses; the ingredients nobody manufactures |
 | `recipes.py` | The recipe update at start: `recipes_outdated` (older than `api_update_hours`, or a file missing: the catalogue in the game's language, or a profession's recipes, as when a new version adds a profession), `update_recipes` (downloads, in the game's language, then records the time in `state.yaml`, and the attempt either way; returns the API's error, for the window to word it); the update the player asks for, `update_recipes_on_request`, refused while `recipes_update_wait` is not over (see [The recipe API's cooldown](#the-recipe-apis-cooldown)); `change_game_language` (saves the new language; downloads nothing, and refuses a language whose catalogue is not on disk); and `download_game_language` (downloads that catalogue, then changes the language) |
 | `settings.py` | The thresholds, the notifications and the other settings the player sets: `change_settings` (all at once), `notification_settings` (checks the topic and server typed), `new_topic`. Saved in `state.yaml` once they differ from `config.yaml`; a change that cannot be saved undone |
 | `servers.py` | `add_server` and `remove_server`: the player's list saved in `state.yaml`, a change that cannot be saved undone; a removed server's prices stay in `data/prices/<server>/` |
@@ -117,8 +119,11 @@ The rules are plain functions over small immutable records (dataclasses). Object
 
 | Module | Purpose |
 |---|---|
-| `window.py` | `RankingWindow`: the recipe update at start (`update_recipes_if_old`) or asked for (`request_recipes_update`), the menu bar's Settings and View (the theme, `choose_theme`; Preferences, `open_preferences`, with Ctrl+,), the server on the header band, what it remembers for the next run (its size and place, each tab's choices), a tab for each kind of item, the keyboard shortcuts, and the price updates with their questions |
+| `startup.py` | `main`: the program's start, from the language and the window lock to the error reports |
+| `window.py` | `RankingWindow`: puts the parts below together, gives each tab its data (`load_data`) and shows its ranking (`show_ranking`), runs the price updates, and locks the window while one, or a download, runs (`_lock`). Also the theme, font size and languages (`choose_theme`, `open_preferences`), the settings (`open_settings`), the keyboard shortcuts, and what it remembers for the next run (its size and place, each tab's choices) |
+| `menus.py` | `Menus`: the menu bar's entries, their texts and keys, and which ones an update locks; the window connects them |
 | `update_panel.py` | `UpdatePanel`, under the tables: the update's button and switches, or, while one runs, its progress, what it is at, about how long is left (`Pace`) and Stop; and the log, folded away until something is written in it |
+| `update_questions.py` | What a price update asks: the question that starts it, worded with what it covers and how the prices come (`levels_question`, `selection_question`), and the dialogs it opens while it runs (`UpdateDialogs`) |
 | `status_bar.py` | `StatusBar`: the status bar, whose errors (`show_error`) have a sign and a colour |
 | `questions.py` | `confirm` and `question_box`, message boxes whose buttons say what they do; `ServerNameDialog` |
 | `window_lock.py` | The lock an open window holds, so that a second one does not open |
@@ -130,18 +135,20 @@ The rules are plain functions over small immutable records (dataclasses). Object
 | `item_icons.py` | `IconLoader`: downloads an item's picture in a background thread the first time its name is pointed at, each picture asked for once a run, whether it comes or not |
 | `price_dialogs.py` | `PriceDialog` (one item's prices) and `PriceListDialog` (a list an update asks for) |
 | `theme.py` | The window's look: the Ivory (light) and Ebony (dark) palettes, after the Ivory and Ebony Dofus; the stylesheet made from them (`stylesheet`, `apply`); the fonts in `app/fonts` (Grenze for titles, Alegreya Sans with tabular figures for the rest); the scales of sizes and spaces; `set_tone`, a text in the profit or loss colour. `apply` also scales every font by the player's size; widgets with a font of their own set it again (`set_fonts`). `tests/test_theme.py` checks every text colour's contrast, and every field's edge. How to use it: [`DESIGN.md`](DESIGN.md) |
-| `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout` |
+| `parts.py` | What rows and dialogs are built from: `make_primary`, `note`, `heading`, `field_group`, `form_layout`, `dialog_layout`; `destroyed_after`, which destroys a dialog as soon as it closes |
 | `flow.py` | `FlowLayout`: a row that wraps what does not fit |
 | `icons.py` | The icons of `app/icons`, coloured as the theme says |
 | `header_band.py` | `HeaderBand`: the band on top, with the program's name and the server, and between them the scales of the mode's dragon: the Ivory Dofus' in light, the Ebony one's in dark |
+| `server_choice.py` | `ServerChoice`, on the band: the server chosen, and the buttons that add one to the list or remove it, with their questions |
 | `switch.py` | `Switch`: a check box drawn as a switch, for Read prices from the game automatically |
 | `update_log.py` | The window's log of an update, one line per name |
 | `error_reports.py` | `ErrorReports`: shows the errors nobody handled (a message box) and the program's warnings (the window's log), since a packaged window has no console |
+| `qt_texts.py` | Qt's own texts in the interface's language (`translate_qt`) |
 | `texts.py` | How prices, names and what a calculation lacks are worded (`format_price`, `bracketed`, `missing_inputs`…) |
 
 ## Starting up
 
-`python window.py`: `app/views/window.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
+`python window.py`: `app/views/startup.main()` loads the configuration, opens `RankingWindow` and calls `update_recipes_if_old`: when the recipes are older than `api_update_hours`, or the catalogue or a profession's recipe file is missing, it downloads them from the API (`controllers/recipes.py`); on failure it carries on with the local copy and tries again next time. The recipe update runs in a background thread with the window locked and empty; then the files are read again. Closing the window meanwhile waits for the download to end, so no file is left half replaced.
 
 ### The recipe API's cooldown
 

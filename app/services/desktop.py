@@ -136,7 +136,7 @@ class DesktopBackend:
     def _x_tells_the_focus(self) -> bool:
         """Whether X knows that a native Wayland window has the focus: it must then report no window.
 
-        Asked as a session starts, when this program's own window, a Wayland one (``app/views/window.py``),
+        Asked as a session starts, when this program's own window, a Wayland one (``app/views/startup.py``),
         has the focus. An X that still names the game would let clicks through to any other window.
         """
         deadline = time.monotonic() + X_FOCUS_SECONDS

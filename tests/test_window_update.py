@@ -43,10 +43,11 @@ from app.models.professions import ALL_PROFESSIONS
 from app.models.ranking import SORTS
 from app.services import clipboard
 from app.services.market_reading import SUSPICIOUS, Reading
-from app.views import window as window_module
+from app.views import update_questions
 from app.views.market_tab import MarketTab
 from app.views.price_dialogs import PriceListDialog, ResourcePriceDialog
 from app.views.ranking_table import PRICE
+from app.views.update_questions import how_prices_come
 from app.views.window import RankingWindow
 
 RECIPES = {
@@ -350,14 +351,13 @@ def test_without_automation_the_problems_are_shown_and_the_prices_can_be_typed(a
 def test_on_gnome_under_wayland_the_mouse_corner_is_not_promised(
     app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    window = RankingWindow(app.config)
-    monkeypatch.setattr(window_module, "gnome_wayland_session", lambda: False)
-    assert "corner" in window._how_prices_come()
+    monkeypatch.setattr(update_questions, "gnome_wayland_session", lambda: False)
+    assert "corner" in how_prices_come(app.config)
 
-    monkeypatch.setattr(window_module, "gnome_wayland_session", lambda: True)
+    monkeypatch.setattr(update_questions, "gnome_wayland_session", lambda: True)
 
-    assert "corner" not in window._how_prices_come()
-    assert "F8" in window._how_prices_come()
+    assert "corner" not in how_prices_come(app.config)
+    assert "F8" in how_prices_come(app.config)
 
 
 def test_a_notification_is_sent_after_many_readings(
@@ -556,7 +556,7 @@ def test_with_reading_on_the_market_message_says_to_click_the_game(app: App, qt:
             _click("Stop")(modal)
 
         _answer_next_dialog(read_then_click)
-        window.ask_market_open("equipment")
+        window.questions.ask_market_open("equipment")
 
     window = _window(app, FakePrompts(on_question=ask_with_the_real_dialog))
     window.update_prices.click()
@@ -1058,23 +1058,23 @@ def test_the_ingredients_of_ingredients_switch_goes_back_to_its_default_when_rea
     window = _window(app, FakePrompts())
     assert window.reading.isChecked() and window.recursive.isChecked()  # reading: on by default
     assert window.recursive.toolTip().startswith("On:")
-    assert all(data.recursive for data in window._loaded.values())
+    assert all(data.recursive for data in window.loaded.by_name.values())
 
     window.recursive.setChecked(False)
     assert window.recursive.toolTip().startswith("Off:")
-    assert not any(data.recursive for data in window._loaded.values())
+    assert not any(data.recursive for data in window.loaded.by_name.values())
     assert window.statusBar().currentMessage().startswith("Only the items' own ingredients")
     assert not get_state_path().exists()  # never saved
 
     window.reading.setChecked(False)  # typing: off by default
     assert not window.recursive.isChecked()
     window.recursive.setChecked(True)
-    assert all(data.recursive for data in window._loaded.values())
+    assert all(data.recursive for data in window.loaded.by_name.values())
 
     window.reading.setChecked(True)  # reading again: on, whatever was chosen before
-    assert window.recursive.isChecked() and all(data.recursive for data in window._loaded.values())
+    assert window.recursive.isChecked() and all(data.recursive for data in window.loaded.by_name.values())
     window.reading.setChecked(False)
-    assert not window.recursive.isChecked() and not any(data.recursive for data in window._loaded.values())
+    assert not window.recursive.isChecked() and not any(data.recursive for data in window.loaded.by_name.values())
 
 
 def test_a_switch_that_cannot_be_saved_says_so(app: App, qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1358,15 +1358,15 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
         _click("Ready")(modal)
 
     _answer_next_dialog(read_then_click)
-    assert window.ask_market_open("resources") is True
+    assert window.questions.ask_market_open("resources") is True
     assert texts == ["Open the resources market in the game and click Ready."]
     _answer_next_dialog(_click("Stop"))
-    assert window.ask_market_open("resources") is False
+    assert window.questions.ask_market_open("resources") is False
 
     _answer_next_dialog(_standard(QMessageBox.StandardButton.Yes))
-    assert window.offer_typing("resources") is True
+    assert window.questions.offer_typing("resources") is True
     _answer_next_dialog(_standard(QMessageBox.StandardButton.No))
-    assert window.confirm_update("Atualizar?") is False
+    assert window.questions.confirm_update("Atualizar?") is False
 
     def fill(modal: QWidget) -> None:
         assert isinstance(modal, PriceListDialog)
@@ -1374,7 +1374,7 @@ def test_the_default_questions_are_dialogs(app: App, qt: QApplication) -> None:
         modal.save.click()
 
     _answer_next_dialog(fill)
-    assert window.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [42]
+    assert window.questions.ask_price_list("Price", "resources", [PriceRequest("Ferro", "Ferro", None)]) == [42]
 
 
 def test_every_text_of_an_update_is_translated(
