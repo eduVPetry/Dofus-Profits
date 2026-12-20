@@ -1,7 +1,10 @@
-"""Put a package in a draft release on GitHub, together with the source code that goes with it.
+"""Make a package's files for a release on GitHub, and put those of every system in its draft.
 
-Run it after the build, with the release's tag, on the system the build is for: each system adds its
-own two files to the same draft. It needs GitHub's ``gh``, and the tag already pushed.
+Run by .github/workflows/release.yml, in two steps:
+
+- ``archive``, after the build on each system: makes one file of the package's folder;
+- ``upload``, once the files of every system are signed: puts them in the draft, with their provenance
+  (the signed statement of which commit and workflow run they were built by).
 
 The licences of the libraries under the GPL or LGPL ask for their source code to be where the package
 is (bundle_sources.py), so a package without its sources file is refused, and the sources go up first.
@@ -21,6 +24,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 NAME = "DofusProfits"
+PROVENANCE = "provenance.sigstore.json"
+# All that a release holds, in the order it goes up: if an upload fails, no package is there without its
+# sources, and a draft without the provenance is not complete
+RELEASE_FILES = (
+    f"{NAME}-linux-sources.tar",
+    f"{NAME}-windows-sources.tar",
+    f"{NAME}-linux.tar.xz",
+    f"{NAME}-windows.zip",
+    PROVENANCE,
+)
 
 
 class CannotRelease(Exception):
@@ -72,41 +85,55 @@ def archive_package(package: Path, sources: Path) -> Path:
     return target
 
 
-def put_in_release(tag: str, package: Path) -> None:
-    """Put the package and its sources in the draft release of ``tag``, made if there is none."""
+def make_archive(package: Path, tag: str | None) -> Path:
+    """Make the package's file. With a ``tag``, refuse a package not built from its commit."""
     sources = sources_file(package)
-    check_commit(tag, package)
+    if tag is not None:
+        check_commit(tag, package)
+    return archive_package(package, sources)
+
+
+def put_in_release(tag: str, folder: Path) -> None:
+    """Put the files in ``folder``, all that a release holds, in the draft release of ``tag``, made if there is none."""
+    files = [folder / name for name in RELEASE_FILES]
+    if missing := [file.name for file in files if not file.is_file()]:
+        raise CannotRelease(f"missing from {folder}: {', '.join(missing)}")
     view = ["gh", "release", "view", tag, "--json", "isDraft", "--jq", ".isDraft"]
     found = subprocess.run(view, capture_output=True, text=True)
     if found.returncode == 0 and found.stdout.strip() != "true":
         raise CannotRelease(f"the release {tag} is already published: make a new one")
     if found.returncode != 0 and "release not found" not in found.stderr:
         raise CannotRelease(f"GitHub could not be asked about the release {tag}: {found.stderr.strip()}")
-    archive = archive_package(package, sources)
     if found.returncode != 0:
         subprocess.run(
             ["gh", "release", "create", tag, "--draft", "--verify-tag", "--title", tag, "--notes", ""], check=True
         )
-    # The sources first: if the second upload fails, no package is there without them. Only in a draft,
-    # so a file of an earlier try can be replaced
-    for file in (sources, archive):
+    for file in files:  # only in a draft, so a file of an earlier try can be replaced
         subprocess.run(["gh", "release", "upload", tag, str(file), "--clobber"], check=True)
 
 
 def main() -> None:
-    """Put this system's package in the draft release."""
+    """Make this system's file, or put those of every system in the draft release."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("tag", help="the release's tag, already pushed")
+    steps = parser.add_subparsers(dest="step", required=True)
+    archive = steps.add_parser("archive", help="make one file of this system's package")
+    archive.add_argument("--tag", help="refuse a package not built from the commit of this tag, already pushed")
     dist = HERE / "out" / ("dist" if sys.platform == "win32" else "dist-linux")
-    parser.add_argument(
+    archive.add_argument(
         "--package", type=Path, default=dist / NAME, help=f"the package's folder (default: {dist / NAME})"
     )
+    upload = steps.add_parser("upload", help="put the files of every system in the draft release")
+    upload.add_argument("tag", help="the release's tag, already pushed")
+    upload.add_argument("folder", type=Path, help=f"the folder with the files: {', '.join(RELEASE_FILES)}")
     args = parser.parse_args()
     try:
-        put_in_release(args.tag, args.package.resolve())
+        if args.step == "archive":
+            print("Done:", make_archive(args.package.resolve(), args.tag))
+        else:
+            put_in_release(args.tag, args.folder)
+            print(f"Done: the draft of {args.tag} is complete. Publish it on GitHub.")
     except (CannotRelease, subprocess.CalledProcessError) as error:
         sys.exit(str(error))
-    print(f"\nDone: the draft of {args.tag} has the package and its sources. Publish it on GitHub, whole.")
 
 
 if __name__ == "__main__":

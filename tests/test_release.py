@@ -58,42 +58,75 @@ def _package(folder: Path, system: str = "linux", commit: str = _TAGGED) -> Path
     return package
 
 
+def _release_files(release: Any, folder: Path) -> Path:
+    """A folder with all that a release holds."""
+    for name in release.RELEASE_FILES:
+        (folder / name).write_bytes(b"file")
+    return folder
+
+
 @pytest.mark.parametrize(("state", "made"), [("missing", True), ("draft", False)])
-def test_the_package_goes_in_a_draft_after_its_sources(
+def test_the_packages_go_in_a_draft_after_their_sources(
     release: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, state: str, made: bool
 ) -> None:
     github = _GitHub(state)
     monkeypatch.setattr(subprocess, "run", github.run)
-    release.put_in_release("v1", _package(tmp_path))
+    release.put_in_release("v1", _release_files(release, tmp_path))
     created = [change for change in github.changes if change[0] == "create"]
     assert len(created) == made
     assert all("--draft" in change and "--verify-tag" in change for change in created)
     uploaded = [Path(change[2]).name for change in github.changes if change[0] == "upload"]
-    assert uploaded == ["DofusProfits-linux-sources.tar", "DofusProfits-linux.tar.xz"]
+    assert uploaded == [
+        "DofusProfits-linux-sources.tar",
+        "DofusProfits-windows-sources.tar",
+        "DofusProfits-linux.tar.xz",
+        "DofusProfits-windows.zip",
+        "provenance.sigstore.json",
+    ]
 
 
-@pytest.mark.parametrize("missing", ["DofusProfits-linux-sources.tar", "DofusProfits/SOURCES.txt"])
-def test_a_package_without_its_sources_is_refused(
+@pytest.mark.parametrize("missing", ["DofusProfits-linux-sources.tar", "provenance.sigstore.json"])
+def test_a_release_without_one_of_its_files_is_refused(
     release: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, missing: str
 ) -> None:
     github = _GitHub("draft")
     monkeypatch.setattr(subprocess, "run", github.run)
+    (_release_files(release, tmp_path) / missing).unlink()
+    with pytest.raises(release.CannotRelease, match=missing):
+        release.put_in_release("v1", tmp_path)
+    assert github.changes == []
+
+
+@pytest.mark.parametrize("system", ["linux", "windows"])
+def test_a_release_holds_the_files_the_build_makes(release: Any, tmp_path: Path, system: str) -> None:
+    package = _package(tmp_path, system)
+    assert release.make_archive(package, None).name in release.RELEASE_FILES
+    assert release.sources_file(package).name in release.RELEASE_FILES
+
+
+@pytest.mark.parametrize("missing", ["DofusProfits-linux-sources.tar", "DofusProfits/SOURCES.txt"])
+def test_a_package_without_its_sources_is_refused(release: Any, tmp_path: Path, missing: str) -> None:
     package = _package(tmp_path)
     (tmp_path / missing).unlink()
     with pytest.raises(release.CannotRelease):
-        release.put_in_release("v1", package)
-    assert github.changes == []
+        release.make_archive(package, None)
+
+
+def test_a_package_built_from_the_tag_is_archived(
+    release: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(subprocess, "run", _GitHub("draft").run)
+    assert release.make_archive(_package(tmp_path), "v1").is_file()
 
 
 @pytest.mark.parametrize(("tag", "commit"), [("v1", "b" * 40), ("v1", ""), ("not-pushed", _TAGGED)])
 def test_a_package_not_built_from_the_tag_is_refused(
     release: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tag: str, commit: str
 ) -> None:
-    github = _GitHub("draft")
-    monkeypatch.setattr(subprocess, "run", github.run)
+    monkeypatch.setattr(subprocess, "run", _GitHub("draft").run)
     with pytest.raises(release.CannotRelease):
-        release.put_in_release(tag, _package(tmp_path, commit=commit))
-    assert github.changes == []
+        release.make_archive(_package(tmp_path, commit=commit), tag)
+    assert not (tmp_path / "DofusProfits-linux.tar.xz").exists()
 
 
 @pytest.mark.parametrize("state", ["published", "unreachable"])
@@ -101,7 +134,7 @@ def test_only_a_draft_is_changed(release: Any, tmp_path: Path, monkeypatch: pyte
     github = _GitHub(state)
     monkeypatch.setattr(subprocess, "run", github.run)
     with pytest.raises(release.CannotRelease):
-        release.put_in_release("v1", _package(tmp_path))
+        release.put_in_release("v1", _release_files(release, tmp_path))
     assert github.changes == []
 
 

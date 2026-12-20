@@ -1,0 +1,151 @@
+name: Release
+
+# A pushed tag builds the packages of every system, signs where they came from, and puts them in a draft
+# release, to be published by hand. A pull request that changes how they are built only builds them
+on:
+  push:
+    tags: [ "v*" ]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "packaging/**"
+      - "requirements.txt"
+      - "constraints.txt"
+      - "overrides.txt"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The builds run the code of many others: they only read the repository. Only the last job writes
+permissions:
+  contents: read
+
+# Actions are pinned by commit, as in ci.yml. No cache here: another run could have put a file in it
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: packaging/linux/build.sh
+        env:
+          CONTAINER_ENGINE: docker
+      - name: Make the archive
+        # On a tag, refused unless built from the tag's commit
+        run: python3 packaging/release.py archive ${{ github.ref_type == 'tag' && '--tag "$GITHUB_REF_NAME"' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: linux
+          path: packaging/out/dist-linux/DofusProfits-linux*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      # The installer packaging/README.md says to use
+      INSTALLER: https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe
+      INSTALLER_SHA256: c885fff6998e0608ba4bb8ab51436e1c6775c2bafc2559a19b423e18678b60c9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: false
+      - name: Download Tesseract and its languages
+        # The installer brings only English when nobody ticks the others. The models are those of the
+        # packages built by hand before this workflow: Portuguese is of tessdata, the others of tessdata_fast
+        run: |
+          mkdir "$RUNNER_TEMP/tesseract" && cd "$RUNNER_TEMP/tesseract"
+          curl -fsSL --retry 5 -o setup.exe "$INSTALLER"
+          fast=https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd
+          full=https://raw.githubusercontent.com/tesseract-ocr/tessdata/ced78752cc61322fb554c280d13360b35b8684e4
+          for language in eng fra spa deu; do
+            curl -fsSL --retry 5 -O "$fast/$language.traineddata"
+          done
+          curl -fsSL --retry 5 -O "$full/por.traineddata"
+          sha256sum --check --strict <<EOF
+          $INSTALLER_SHA256  setup.exe
+          7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  eng.traineddata
+          ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca  fra.traineddata
+          6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464  spa.traineddata
+          19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d  deu.traineddata
+          016c6a371bb1e4c48fe521908cf3ba3d751fade0ab846ad5d4086b563f5c528c  por.traineddata
+          EOF
+      - name: Install Tesseract
+        shell: pwsh
+        run: |
+          $setup = Start-Process "$env:RUNNER_TEMP\tesseract\setup.exe" -ArgumentList "/S" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "The installer ended with $($setup.ExitCode)" }
+          Copy-Item "$env:RUNNER_TEMP\tesseract\*.traineddata" "C:\Program Files\Tesseract-OCR\tessdata" -ErrorAction Stop
+      - name: Install dependencies
+        run: |
+          uv venv --python 3.15 packaging/.venv
+          uv pip install --python packaging/.venv -r requirements.txt -r packaging/requirements.txt -c constraints.txt --override overrides.txt
+      - name: Build
+        run: packaging/.venv/Scripts/python packaging/build.py --tesseract "C:\Program Files\Tesseract-OCR"
+      - name: Make the archive
+        run: packaging/.venv/Scripts/python packaging/release.py archive ${{ github.ref_type == 'tag' && '--tag "$GITHUB_REF_NAME"' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: windows
+          path: packaging/out/dist/DofusProfits-windows*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [ linux, windows ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write  # the draft release
+      id-token: write  # the signing certificate, for this workflow run
+      attestations: write  # the provenance, also kept by GitHub
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Sign the provenance
+        # One statement for all the files: the commit, and this workflow run
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Check the provenance, as a player would
+        run: |
+          for file in dist/*; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --bundle "$BUNDLE" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref "$GITHUB_REF"
+          done
+          cp "$BUNDLE" dist/provenance.sigstore.json
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+      - name: Put the files in the draft release
+        run: python3 packaging/release.py upload "$GITHUB_REF_NAME" dist
