@@ -843,7 +843,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/settings_choice.py
 msgid "Settings saved."
 msgstr ""
 
@@ -1058,7 +1058,7 @@ msgstr ""
 msgid "The server must be an https:// address, such as https://ntfy.sh."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/settings_choice.py
 #, python-brace-format
 msgid "The settings were not saved: {0}"
 msgstr ""

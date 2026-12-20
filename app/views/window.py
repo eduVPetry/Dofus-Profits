@@ -17,7 +17,7 @@ While an update or a download runs, only it writes the files: the rest of the wi
 A data-file error is shown in the log with the file, the problem and what to do about it, and the
 file is left as it is. Any other error is shown too (``error_reports.py``).
 
-Settings holds what the updates and the rankings count with (``SettingsDialog``); View > Preferences,
+Settings holds what the updates and the rankings count with (``SettingsChoice``); View > Preferences,
 how the program looks and speaks (``PreferencesDialog``). The window itself keeps what changes from
 one use to the next: the server, the tabs and the switches. It remembers its size and place, and
 each tab's choices, for the next run (state.yaml), with no setting to change.
@@ -56,7 +56,6 @@ from ..controllers.recipes import (
     recipes_outdated,
     recipes_update_wait,
 )
-from ..controllers.settings import SettingRefused, change_settings
 from ..controllers.updates import (
     Reader,
     UpdateIO,
@@ -75,10 +74,7 @@ from ..controllers.window_update import (
 )
 from ..models.config import (
     Config,
-    NotificationOptions,
-    NotificationSettings,
     ReadingOptions,
-    Thresholds,
     save_state,
 )
 from ..models.dofus_types import KIND_MARKETS, ItemId
@@ -100,10 +96,7 @@ from .preferences_dialog import PreferencesDialog
 from .price_dialogs import PriceDialog, ResourcePriceDialog
 from .qt_texts import translate_qt
 from .server_choice import ServerChoice
-from .settings_dialog import (
-    THRESHOLDS_TAB,
-    SettingsDialog,
-)
+from .settings_choice import SettingsChoice
 from .status_bar import StatusBar
 from .tips_dialog import TipsDialog
 from .update_log import UpdateLog
@@ -156,6 +149,7 @@ class RankingWindow(QMainWindow):
         self.running: PriceUpdate | None = None  # the update running, if any
         self._close_when_done = False
         self.appearance = Appearance(config, parent=self)  # the theme and the text's size
+        self.settings = SettingsChoice(config, start=start, window=self)
         self._new_version: str | None = None  # a version newer than this one, once found
         self.setWindowTitle("Dofus Profits")
 
@@ -260,7 +254,7 @@ class RankingWindow(QMainWindow):
         self.reading.toggled.connect(self.switch_reading)
         self.recursive.toggled.connect(self.switch_recursive)
         for tab, action in self.menus.settings_tabs.items():
-            action.triggered.connect(lambda _checked=False, tab=tab: self.open_settings(tab))
+            action.triggered.connect(lambda _checked=False, tab=tab: self.settings.open_settings(tab))
         self.recipes_action.triggered.connect(self.request_recipes_update)
         self.settings_menu.aboutToShow.connect(self._show_recipes_wait)  # the wait left, as of now
         for choice, action in self.theme_actions.items():
@@ -269,6 +263,9 @@ class RankingWindow(QMainWindow):
         self.menu_entry_action.triggered.connect(self.show_in_application_menu)
         self.tips_action.triggered.connect(self.open_tips)
         self.new_version_action.triggered.connect(self.open_download_page)
+        self.settings.changed.connect(self._settings_changed)
+        self.settings.said.connect(self.status.showMessage)
+        self.settings.failed.connect(self.status.show_error)
         self.appearance.dressed.connect(self._dressed)
         self.appearance.chosen.connect(self._save_choice)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
@@ -497,58 +494,15 @@ class RankingWindow(QMainWindow):
         if not QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE)):
             self.status.show_error(_("The browser did not open. The new version is at {url}").format(url=DOWNLOAD_PAGE))
 
-    def open_settings(self, tab: int = THRESHOLDS_TAB) -> None:
-        """Settings: the freshness thresholds, where notifications go,
-        the sale tax, the XP sorts' level window and the reading from the game, saved together when the dialog is accepted; nothing changes when it is cancelled."""
-        chosen = self.ask_settings(tab)
-        if chosen is None:
-            return
-        thresholds, notifications, tax, window, options, reading = chosen
-        config = self._config
-        ranked_with = (config.sale_tax_percent, config.xp_level_window)
-        saved = (config.thresholds, config.window_notifications, *ranked_with)
-        unchanged = options == config.notification_options and reading == config.reading_options
-        if (thresholds, notifications, tax, window) == saved and unchanged:
-            return
-        try:
-            change_settings(
-                config,
-                thresholds,
-                notifications,
-                sale_tax_percent=tax,
-                xp_level_window=window,
-                notification_options=options,
-                reading_options=reading,
-            )
-        except SettingRefused as refused:
-            self.status.show_error(str(refused))
-            return
-        except DataFileError as error:
-            self.status.show_error(_("The settings were not saved: {0}").format(error))
-            return
+    def _settings_changed(self, changed: frozenset[str]) -> None:
+        """Settings were saved, those named in ``changed`` with another value: rank and show again with
+        what the tables use."""
         self._show_recipes_wait()
-        if (tax, window) != ranked_with:
+        ranked_with = changed & {"sale_tax_percent", "xp_level_window"}
+        if ranked_with:
             self._use_player_settings()
-        if (thresholds, tax, window) != (saved[0], *ranked_with):  # the thresholds say which ages are old
+        if ranked_with or "thresholds" in changed:  # the thresholds say which ages are old
             self.show_prices()
-        self.statusBar().showMessage(_("Settings saved."))
-
-    def ask_settings(
-        self, tab: int
-    ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions] | None:
-        """The settings dialog, opened on ``tab``: the thresholds, the notifications, the
-        sale tax, the level window, the notifications' numbers and the reading's options chosen, or None when cancelled."""
-        with destroyed_after(SettingsDialog(self._config, tab=tab, start=self._start, parent=self)) as dialog:
-            if dialog.exec() != QDialog.DialogCode.Accepted:
-                return None
-            return (
-                dialog.thresholds,
-                dialog.notifications,
-                dialog.sale_tax_percent,
-                dialog.xp_level_window,
-                dialog.notification_options,
-                dialog.reading_options,
-            )
 
     def show_prices(self) -> None:
         """Show every tab's ranking again: prices were read, saved or typed."""

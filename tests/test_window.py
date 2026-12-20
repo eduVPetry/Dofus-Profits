@@ -11,6 +11,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -102,6 +103,7 @@ from app.views.ranking_table import (
     SORT_COLUMNS,
     RankingTable,
 )
+from app.views.settings_choice import ChosenSettings
 from app.views.settings_dialog import (
     NOTIFICATIONS_TAB,
     READING_TAB,
@@ -1516,7 +1518,7 @@ def test_a_closed_price_list_is_destroyed_at_once(qt: QApplication, app: App, mo
     ("dialog_class", "open_it"),
     [
         (PreferencesDialog, lambda window: window.preferences_action.trigger()),
-        (SettingsDialog, lambda window: window.ask_settings(THRESHOLDS_TAB)),
+        (SettingsDialog, lambda window: window.settings.ask_settings(THRESHOLDS_TAB)),
         (TipsDialog, lambda window: window.tips_action.trigger()),
         (PriceDialog, lambda window: window.tab.edit_prices.click()),
         (ResourcePriceDialog, lambda window: _resource_tab(window).edit_prices.click()),
@@ -2559,9 +2561,9 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
 
     def chosen(
         tab: int,
-    ) -> tuple[Thresholds, NotificationSettings | None, int, int, NotificationOptions, ReadingOptions]:
+    ) -> ChosenSettings:
         tabs.append(tab)
-        return (
+        return ChosenSettings(
             Thresholds(6, 1, 48),
             None,
             2,
@@ -2570,7 +2572,7 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
             ReadingOptions(),
         )
 
-    monkeypatch.setattr(window, "ask_settings", chosen)
+    monkeypatch.setattr(window.settings, "ask_settings", chosen)
     window.notifications_action.trigger()
 
     assert tabs == [NOTIFICATIONS_TAB] and window.statusBar().currentMessage() == "Settings saved."
@@ -2581,7 +2583,7 @@ def test_settings_chosen_in_the_window_are_saved_and_used(
 def test_settings_cancelled_change_nothing(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
     app.write_config()
     window = _window(app)
-    monkeypatch.setattr(window, "ask_settings", lambda tab: None)
+    monkeypatch.setattr(window.settings, "ask_settings", lambda tab: None)
 
     window.thresholds_action.trigger()
 
@@ -2596,15 +2598,39 @@ def test_settings_that_cannot_be_saved_are_said(qt: QApplication, app: App, monk
     monkeypatch.setattr(settings_controller, "save_state", full_disk)
     window = _window(app)
     monkeypatch.setattr(
-        window,
+        window.settings,
         "ask_settings",
-        lambda tab: (Thresholds(6, 1, 48), None, 2, 24, NotificationOptions(), ReadingOptions()),
+        lambda tab: ChosenSettings(Thresholds(6, 1, 48), None, 2, 24, NotificationOptions(), ReadingOptions()),
     )
 
-    window.open_settings()
+    window.settings.open_settings()
 
     assert window.statusBar().currentMessage().startswith("The settings were not saved:")
     assert app.config.thresholds == Thresholds(12, 2, 24)
+
+
+def test_settings_accepted_as_they_were_do_nothing(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = _window(app)
+    monkeypatch.setattr(window.settings, "ask_settings", lambda tab: ChosenSettings.of(app.config))
+    window.statusBar().showMessage("before")
+
+    window.settings.open_settings()
+
+    assert window.statusBar().currentMessage() == "before"
+
+
+def test_a_setting_refused_is_said_and_changes_nothing(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window = _window(app)
+    before = ChosenSettings.of(app.config)
+    monkeypatch.setattr(window.settings, "ask_settings", lambda tab: replace(before, sale_tax_percent=1000))
+
+    window.settings.open_settings()
+
+    assert window.status.shows_error
+    assert window.status.currentMessage().startswith("Enter a whole percentage")
+    assert ChosenSettings.of(app.config) == before
 
 
 # ---- the settings dialog
@@ -2758,13 +2784,13 @@ def test_other_thresholds_say_at_once_which_ages_are_old(
 ) -> None:
     window = _window(app)
     config = app.config
-    chosen = (
+    chosen = ChosenSettings(
         Thresholds(1, 1, 24), config.window_notifications, config.sale_tax_percent, config.xp_level_window,
         config.notification_options, config.reading_options,
     )  # fmt: skip
-    monkeypatch.setattr(window, "ask_settings", lambda _tab: chosen)
+    monkeypatch.setattr(window.settings, "ask_settings", lambda _tab: chosen)
 
-    window.open_settings()
+    window.settings.open_settings()
 
     assert all(
         "threshold of 1 h" in row.toolTip(PRICE_AGE) for row in _table_rows(window.tab.table) if row.text(PRICE_AGE)
@@ -3132,9 +3158,9 @@ def test_the_settings_saved_include_the_notifications(
     window = _window(app)
     chosen = NotificationSettings("abc")
     monkeypatch.setattr(
-        window,
+        window.settings,
         "ask_settings",
-        lambda tab: (
+        lambda tab: ChosenSettings(
             app.config.thresholds,
             chosen,
             2,
@@ -3418,9 +3444,9 @@ def test_a_new_sale_tax_changes_the_profits_shown_at_once(
     window = _window(app)
     before = [data.tax_percent for data in window.loaded.by_name.values()]
     monkeypatch.setattr(
-        window,
+        window.settings,
         "ask_settings",
-        lambda tab: (
+        lambda tab: ChosenSettings(
             app.config.thresholds,
             None,
             10,
@@ -3444,9 +3470,9 @@ def test_a_new_level_window_is_used_at_once(qt: QApplication, app: App, monkeypa
     _choose_sort(window, "cost_per_xp")
     before = window.tab.update_levels(window._config.xp_level_window)
     monkeypatch.setattr(
-        window,
+        window.settings,
         "ask_settings",
-        lambda tab: (app.config.thresholds, None, 2, 40, NotificationOptions(), ReadingOptions()),
+        lambda tab: ChosenSettings(app.config.thresholds, None, 2, 40, NotificationOptions(), ReadingOptions()),
     )
 
     window.xp_sorts_action.trigger()
