@@ -5,27 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import pytest
-from fakes import GAME, PROGRAM, FakeDesktop
+from fakes import GAME, PROGRAM, FakeDesktop, FakeTime
 
 from app.services import automation
 from app.services.automation import AutomationAborted, AutomationUnavailable, Session, StopCause, Window, is_game_window
 
 OTHER = Window(handle=3, title="Firefox")
-
-
-class FakeTime:
-    """A clock that moves only when slept on, so the waits take no real time."""
-
-    def __init__(self) -> None:
-        self.now = 0.0
-
-    def sleep(self, seconds: float) -> None:
-        """Move the clock forward."""
-        self.now += seconds
-
-    def monotonic(self) -> float:
-        """The current fake time."""
-        return self.now
 
 
 def _session(desktop: FakeDesktop, time: FakeTime | None = None) -> tuple[Session, list[str]]:

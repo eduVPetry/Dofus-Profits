@@ -116,15 +116,15 @@ def test_update_prices_is_the_main_action_and_the_band_holds_the_server(qt: QApp
         assert widget.parentWidget() is band
 
 
-def test_an_opened_box_shows_every_entry(qt: QApplication, app: App) -> None:
-    theme.apply(qt, "dark", 100)
+def test_an_opened_box_shows_every_entry(dressed: QApplication, app: App) -> None:
+    theme.apply(dressed, "dark", 100)
     window = open_window(app)
     window.show()
     for box in (window.tab.sort, window.tab.profession, window.server):
         box.setFocus()  # as a click does: the list used to come out too short only then
-        qt.processEvents()
+        dressed.processEvents()
         box.showPopup()
-        qt.processEvents()
+        dressed.processEvents()
         bar = box.view().verticalScrollBar()
         hidden = bar.maximum() - bar.minimum()
         box.hidePopup()

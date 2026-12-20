@@ -4,7 +4,6 @@ load, and the band and the switch draw."""
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -21,20 +20,6 @@ from app.views.switch import Switch
 from app.views.theme import EBONY, IVORY, Palette, contrast
 
 AA_TEXT, AA_SHAPE = 4.5, 3.0  # WCAG AA: text, and the shapes that say something (a focus ring, an arrow)
-
-
-@pytest.fixture
-def plain(qt: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[QApplication]:
-    """The application as the other tests know it once the test is over: no stylesheet, Qt's own
-    palette, Ivory current."""
-    monkeypatch.setattr(theme, "_current", IVORY)
-    monkeypatch.setattr(theme, "_scale", 1.0)
-    font = qt.font()
-    yield qt
-    qt.setFont(font)
-    qt.setStyleSheet("")
-    qt.setPalette(QPalette())
-    qt.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
 
 
 # ---------------------------------------------------------------- the palettes
@@ -123,31 +108,31 @@ def test_the_choice_picks_the_palette() -> None:
 
 
 # ---------------------------------------------------------------- applying it
-def test_apply_dresses_the_application(plain: QApplication) -> None:
-    assert theme.apply(plain, "dark", 100) is EBONY
+def test_apply_dresses_the_application(dressed: QApplication) -> None:
+    assert theme.apply(dressed, "dark", 100) is EBONY
 
     assert theme.current() is EBONY
-    assert EBONY.page in plain.styleSheet()
-    assert plain.palette().color(QPalette.ColorRole.Window).name().upper() == EBONY.page
-    disabled = plain.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+    assert EBONY.page in dressed.styleSheet()
+    assert dressed.palette().color(QPalette.ColorRole.Window).name().upper() == EBONY.page
+    disabled = dressed.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
     assert disabled.name().upper() == EBONY.ink_muted
 
-    theme.apply(plain, "light", 100)
+    theme.apply(dressed, "light", 100)
 
-    assert theme.current() is IVORY and IVORY.page in plain.styleSheet()
+    assert theme.current() is IVORY and IVORY.page in dressed.styleSheet()
 
 
-def test_the_texts_size_scales_every_font(plain: QApplication) -> None:
-    theme.apply(plain, "light", 150)
+def test_the_texts_size_scales_every_font(dressed: QApplication) -> None:
+    theme.apply(dressed, "light", 150)
 
-    assert plain.font().pointSizeF() == theme.TEXT_PT * 1.5
+    assert dressed.font().pointSizeF() == theme.TEXT_PT * 1.5
     assert theme.table_font().pointSizeF() == theme.TEXT_PT * 1.5
     assert theme.title_font(theme.WORDMARK_PT).pointSizeF() == theme.WORDMARK_PT * 1.5
-    assert f"font-size: {theme.TAB_PT * 1.5}pt" in plain.styleSheet()
-    assert "max-height: 30px" in plain.styleSheet()  # the progress bar holds its text
+    assert f"font-size: {theme.TAB_PT * 1.5}pt" in dressed.styleSheet()
+    assert "max-height: 30px" in dressed.styleSheet()  # the progress bar holds its text
 
 
-def test_a_tone_colours_a_text_and_is_taken_away(plain: QApplication) -> None:
+def test_a_tone_colours_a_text_and_is_taken_away(dressed: QApplication) -> None:
     label = QLabel("saved")
     theme.set_tone(label, "profit")
     assert label.property("tone") == "profit"
@@ -157,8 +142,8 @@ def test_a_tone_colours_a_text_and_is_taken_away(plain: QApplication) -> None:
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_a_selected_row_keeps_its_profit_and_loss_colours(plain: QApplication, mode: str) -> None:
-    palette = theme.apply(plain, mode, 100)
+def test_a_selected_row_keeps_its_profit_and_loss_colours(dressed: QApplication, mode: str) -> None:
+    palette = theme.apply(dressed, mode, 100)
     table = RankingTable()
     table.resize(900, 200)
     for colour in (palette.profit, palette.loss):
@@ -168,7 +153,7 @@ def test_a_selected_row_keeps_its_profit_and_loss_colours(plain: QApplication, m
         item.setForeground(PROFIT, QBrush(QColor(colour)))
         item.setSelected(True)
         table.show()
-        plain.processEvents()
+        dressed.processEvents()
 
         image = table.viewport().grab(table.visualItemRect(item)).toImage()
 
@@ -182,21 +167,21 @@ def test_a_selected_row_keeps_its_profit_and_loss_colours(plain: QApplication, m
 
 
 # ---------------------------------------------------------------- the fonts
-def test_the_fonts_come_with_the_program(plain: QApplication) -> None:
-    theme.load_fonts(plain)
+def test_the_fonts_come_with_the_program(dressed: QApplication) -> None:
+    theme.load_fonts(dressed)
 
     families = QFontDatabase.families()
     assert theme.TITLE_FAMILY in families and theme.TEXT_FAMILY in families
-    assert plain.font().family() == theme.TEXT_FAMILY
+    assert dressed.font().family() == theme.TEXT_FAMILY
 
 
 def test_a_font_that_cannot_be_read_is_left_out(
-    plain: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    dressed: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     (tmp_path / "Broken.ttf").write_bytes(b"not a font")
     monkeypatch.setattr(theme, "FONTS_DIR", tmp_path)
 
-    theme.load_fonts(plain)
+    theme.load_fonts(dressed)
 
     assert "Broken.ttf could not be loaded" in caplog.text
 
@@ -227,8 +212,8 @@ def test_scales_cover_the_band_row_by_row() -> None:
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_the_band_draws_its_scales_between_the_name_and_the_choices(plain: QApplication, mode: str) -> None:
-    palette = theme.apply(plain, mode, 100)
+def test_the_band_draws_its_scales_between_the_name_and_the_choices(dressed: QApplication, mode: str) -> None:
+    palette = theme.apply(dressed, mode, 100)
     band = HeaderBand([QLabel("Server"), 18, QLabel("Language")])
     band.resize(900, 60)
 
@@ -243,7 +228,7 @@ def test_the_band_draws_its_scales_between_the_name_and_the_choices(plain: QAppl
     assert band.objectName() == "band" and band.wordmark.objectName() == "wordmark"
 
 
-def test_the_switch_is_a_check_box_that_clicks_anywhere(plain: QApplication) -> None:
+def test_the_switch_is_a_check_box_that_clicks_anywhere(dressed: QApplication) -> None:
     switch = Switch("Read prices from the game automatically")
     switch.resize(switch.sizeHint())
     switch.show()
@@ -256,13 +241,13 @@ def test_the_switch_is_a_check_box_that_clicks_anywhere(plain: QApplication) -> 
 
 
 @pytest.mark.parametrize("on", [False, True])
-def test_the_switch_draws_on_and_off_with_its_focus_ring(plain: QApplication, on: bool) -> None:
+def test_the_switch_draws_on_and_off_with_its_focus_ring(dressed: QApplication, on: bool) -> None:
     switch = Switch("Read")
     switch.setChecked(on)
     switch.resize(switch.sizeHint())
     switch.show()
     switch.setFocus()
-    plain.processEvents()
+    dressed.processEvents()
 
     image = switch.grab().toImage()
 

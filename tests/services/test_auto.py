@@ -23,7 +23,7 @@ from typing import Any, cast
 import cv2
 import numpy as np
 import pytest
-from fakes import FakeDesktop
+from fakes import FakeDesktop, FakeTime
 from pytesseract import TesseractError
 
 from app.controllers.updates import game_readers
@@ -44,21 +44,6 @@ FIRST_RESULT = ms.Target(1065, 285, 169, 20)
 
 
 # ---------------------------------------------------------------- fakes
-class FakeTime:
-    """A clock that moves only when slept on, so the waits take no real time."""
-
-    def __init__(self) -> None:
-        self.now = 0.0
-
-    def sleep(self, seconds: float) -> None:
-        """Move the clock forward."""
-        self.now += seconds
-
-    def monotonic(self) -> float:
-        """The current fake time."""
-        return self.now
-
-
 class FakeScreen:
     """Returns the scripted screens in order, then keeps returning the last one."""
 
