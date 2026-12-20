@@ -34,6 +34,7 @@ from tesseract_files import (  # noqa: E402
     taken_from_tesseract,
 )
 
+from app.models.path_utils import PROGRAM_ICON  # noqa: E402
 from app.services.auto import OCR_LANGUAGES  # noqa: E402
 
 NAME = "DofusProfits"
@@ -81,6 +82,8 @@ def main() -> None:
         # A folder, not a single file: the LGPL asks that players can replace Qt's libraries
         "--onedir",
         "--name", NAME,
+        # The .exe's icon: PyInstaller makes an .ico of it, with Pillow (Linux has no such icon, and ignores it)
+        "--icon", str(PROGRAM_ICON),
         "--distpath", str(out / "dist"),
         "--workpath", str(out / "build"),
         "--specpath", str(out / "build"),
