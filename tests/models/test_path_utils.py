@@ -10,7 +10,7 @@ import pytest
 
 from app.models import config, path_utils
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 
 
 def test_without_override_the_root_is_the_repository_whatever_the_cwd(

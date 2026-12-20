@@ -1,5 +1,5 @@
 """The shapes of the saved JSON records. The loaders in ``io_utils`` check every field named here
-when a file is read (their rules are kept in step by tests/test_io_utils.py); the rest of the
+when a file is read (their rules are kept in step by tests/models/test_io_utils.py); the rest of the
 program can then rely on them."""
 
 from typing import TypedDict

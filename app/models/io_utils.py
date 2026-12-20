@@ -278,7 +278,7 @@ def _is_timestamp(value: object) -> bool:
 _RENAMED_ITEM_FIELDS = {"sell_price": "price"}
 
 # Field -> (the check of its value, what is expected, in the user's words). One rule per field
-# of the record's TypedDict in dofus_types; tests/test_io_utils.py keeps them alike.
+# of the record's TypedDict in dofus_types; tests/models/test_io_utils.py keeps them alike.
 Rules = dict[str, tuple[Callable[[object], bool], str]]
 
 

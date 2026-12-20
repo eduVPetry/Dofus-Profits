@@ -27,7 +27,7 @@ Two palettes with the same roles (`Palette`): **Ivory** in light, **Ebony** in d
 
 The band wears the hide of its mode's dragon. In light, the Ivory Dofus, the egg of the white dragon Dardondakal: pale ivory, each scale shaded in olive gold and white at its tip. In dark, the Ebony Dofus, the egg of Grougalorasalar, with a violet sheen. The scales fade out behind the name and before the server, so no text is read across them.
 
-`tests/test_theme.py` checks every text on every background it is drawn on (4.5:1), and every edge, arrow and focus ring (3:1). A new pair goes there.
+`tests/views/test_theme.py` checks every text on every background it is drawn on (4.5:1), and every edge, arrow and focus ring (3:1). A new pair goes there.
 
 ## Text
 

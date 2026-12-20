@@ -20,8 +20,9 @@ warn_unreachable = true
 show_error_codes = true
 pretty = true
 ignore_missing_imports = false
-# packaging/ has its own environment (PySide6, PyInstaller); see packaging/README.md
-exclude = "mutants|packaging"
+# packaging/ has its own environment (PySide6, PyInstaller); see packaging/README.md. Only the folders at
+# the root: tests/packaging/ is checked as the other tests
+exclude = "^(mutants|packaging)/"
 # tests/ holds the shared fakes module (tests/fakes.py)
 mypy_path = "typings,tests"
 explicit_package_bases = true
@@ -64,7 +65,7 @@ fail_under = 95
 source = ["app"]
 omit = [
   # Needs a desktop session; its safety logic is in app/services/automation.py (tested). app/services/auto.py is
-  # measured: tests/test_auto.py runs it on fake screens, mouse and keyboard
+  # measured: tests/services/test_auto.py runs it on fake screens, mouse and keyboard
   "app/services/desktop.py",
 ]
 
