@@ -30,7 +30,9 @@ from app.views.ranking_table import (
     PROFIT,
     ROI,
     SORT_COLUMNS,
+    TIP_ICON_SIZE,
     RankingTable,
+    name_tooltip,
 )
 from app.views.window import RankingWindow
 
@@ -116,6 +118,16 @@ def test_a_picture_already_on_disk_shows_at_once(qt: QApplication, app: App) -> 
 def _rows(window: RankingWindow) -> list[QTreeWidgetItem]:
     """Every item's row, in every group."""
     return table_rows(window.tab.table)
+
+
+def test_the_tooltip_shows_the_picture_beside_the_set_or_either_alone(tmp_path: Path) -> None:
+    picture = tmp_path / "7.png"
+    source = QUrl.fromLocalFile(str(picture)).toString()
+
+    assert name_tooltip(None, None) == "" and name_tooltip("Gobball Set", None) == "Gobball Set"
+    assert name_tooltip(None, picture) == f'<img src="{source}" width="{TIP_ICON_SIZE}" height="{TIP_ICON_SIZE}">'
+    both = name_tooltip("Set <Gobball> & co", picture)
+    assert f'src="{source}"' in both and "Set &lt;Gobball&gt; &amp; co" in both  # the name is text, not markup
 
 
 # ---------------------------------------------------------------- costs and ages

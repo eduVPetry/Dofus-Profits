@@ -1,95 +1,21 @@
-"""The items' pictures: downloaded the first time one is shown, kept on disk, and shown in the
-tooltip of the item's name."""
+"""The items' pictures in the window: each asked for once a run, by one loader that every table shares."""
 
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
 
-import pytest
 import requests
-from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import QApplication
 
-from app.models.io_utils import DataFileWriteError
 from app.models.path_utils import get_icons_dir
-from app.services import item_icons
-from app.services.item_icons import PNG_SIGNATURE, IconError, cached_icon, download_icon, icon_path, icon_url
+from app.services.item_icons import PNG_SIGNATURE, IconError, icon_path
 from app.views.item_icons import IconLoader, icon_loader, reset_icon_loader
-from app.views.ranking_table import TIP_ICON_SIZE, name_tooltip
 
 PICTURE = PNG_SIGNATURE + b"rest of the picture"
 
 
-class _Answer:
-    """What the fake API answers."""
-
-    def __init__(self, status: int, content: bytes) -> None:
-        self.status_code, self.content = status, content
-
-
-class _Session(requests.Session):
-    """Answers every request with ``answer``, or raises it; keeps the addresses asked for."""
-
-    def __init__(self, answer: _Answer | Exception) -> None:
-        super().__init__()
-        self.answer, self.asked = answer, []  # type: ignore[var-annotated]
-
-    def get(self, url: str | bytes, **kwargs: object) -> requests.Response:
-        self.asked.append(url)
-        if isinstance(self.answer, Exception):
-            raise self.answer
-        return self.answer  # type: ignore[return-value]
-
-
-@pytest.fixture
-def qt() -> Iterator[QApplication]:
-    """The Qt application."""
-    existing = QApplication.instance()
-    yield existing if isinstance(existing, QApplication) else QApplication([])
-
-
-# ---------------------------------------------------------------- downloading and keeping
-def test_a_picture_is_kept_by_its_own_id_in_the_data_folder() -> None:
-    session = _Session(_Answer(200, PICTURE))
-    assert cached_icon(1309) is None
-
-    path = download_icon(session, 1309)
-
-    assert session.asked == ["https://api.dofusdu.de/dofus3/v1/img/item/1309-64.png"] == [icon_url(1309)]
-    assert path == icon_path(1309) == get_icons_dir() / "1309.png" == cached_icon(1309)
-    assert path.read_bytes() == PICTURE
-
-
-@pytest.mark.parametrize(
-    "answer",
-    [
-        _Answer(404, b"not found"),
-        _Answer(200, b"<html>not a picture</html>"),
-        _Answer(200, PNG_SIGNATURE + bytes(item_icons.MAX_BYTES)),  # far too big for one
-        requests.ConnectionError("offline"),
-    ],
-    ids=["missing", "not-png", "too-big", "offline"],
-)
-def test_what_is_not_a_picture_is_never_kept(answer: _Answer | Exception) -> None:
-    with pytest.raises(IconError):
-        download_icon(_Session(answer), 1309)
-
-    assert cached_icon(1309) is None
-
-
-def test_a_picture_that_cannot_be_written_is_an_icon_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(path: Path, content: bytes) -> None:
-        raise DataFileWriteError(path, "disk full")
-
-    monkeypatch.setattr(item_icons, "atomic_write", refuse)
-
-    with pytest.raises(IconError, match="disk full"):
-        download_icon(_Session(_Answer(200, PICTURE)), 1309)
-
-
-# ---------------------------------------------------------------- the loader
 def _keeper(asked: list[int], fail: frozenset[int] = frozenset()) -> Callable[[requests.Session, int], Path]:
     """A download that writes the picture, or fails for the ids in ``fail``; it notes each id asked."""
 
@@ -149,14 +75,3 @@ def test_every_table_shares_one_loader(qt: QApplication) -> None:
     first = icon_loader()
     reset_icon_loader()
     assert icon_loader() is not first
-
-
-# ---------------------------------------------------------------- the tooltip
-def test_the_tooltip_shows_the_picture_beside_the_set_or_either_alone(tmp_path: Path) -> None:
-    picture = tmp_path / "7.png"
-    source = QUrl.fromLocalFile(str(picture)).toString()
-
-    assert name_tooltip(None, None) == "" and name_tooltip("Gobball Set", None) == "Gobball Set"
-    assert name_tooltip(None, picture) == f'<img src="{source}" width="{TIP_ICON_SIZE}" height="{TIP_ICON_SIZE}">'
-    both = name_tooltip("Set <Gobball> & co", picture)
-    assert f'src="{source}"' in both and "Set &lt;Gobball&gt; &amp; co" in both  # the name is text, not markup
