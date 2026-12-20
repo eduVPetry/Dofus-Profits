@@ -1,7 +1,7 @@
 """The interface's translations: every text the player reads is marked in the code, the translation
 files hold every marked text, and the language chosen is the one shown.
 
-The window's own behaviour in each language is tested with it (``test_window.py``)."""
+The window's own behaviour in each language is tested with it (``test_window_language.py``)."""
 
 from __future__ import annotations
 
