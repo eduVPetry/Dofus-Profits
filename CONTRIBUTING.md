@@ -88,11 +88,15 @@ To apply them, run the *Regenerate* command at the top of `constraints.txt` with
 
 **Never commit** prices, recipes, game captures, `config/local.yaml`, `config/state.yaml`, ntfy topics, e-mail addresses, passwords or other credentials. `.gitignore` covers the usual places; look at `git status` before each commit.
 
+## Packages and releases
+
+The packages players download are built by GitHub Actions from a pushed tag, not by hand. How to build one yourself, and how a release is made, is in [`packaging/README.md`](packaging/README.md).
+
 ## Reporting a bug
 
 For a vulnerability, do not open an issue: follow [`SECURITY.md`](SECURITY.md).
 
-Use the bug report template. Say which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
+Use the bug report template. Say which version (the release, or the commit if you run the source code), which system and desktop, and whether prices are read from the game. If a price was read wrong, the capture saved with `DOFUS_PROFITS_OCR_DEBUG` (see the README's [Automation](README.md#-automation)) shows what the program saw. Crop out the chat and your character's name before attaching it.
 
 ## Licence
 

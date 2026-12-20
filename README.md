@@ -21,10 +21,15 @@ The program speaks English, Portuguese, French, Spanish and German (**Program la
 
 ## ⬇️ Download
 
+> [!NOTE]
+> The first release, **1.0.0**, is being tested on Windows and Linux and is not published yet. Until it is, the Releases page is empty, and the program runs [from its source code](#️-requirements).
+
 For players: no Python or Tesseract needed. From the latest release on the [Releases page](https://github.com/eduVPetry/Dofus-Profits/releases), download the file for your system, extract the whole folder and open the program in it:
 
 - **Windows:** `DofusProfits-windows.zip`, then `DofusProfits.exe`.
 - **Linux:** `DofusProfits-linux.tar.xz`, then `DofusProfits`. It needs glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37; not Ubuntu 22.04), and `xclip` to copy names to the clipboard.
+
+The first start downloads the recipes, so it needs the internet. On Windows, a warning about an unknown publisher may appear: the program has no Windows code signature.
 
 The `-sources.tar` files are the source code of libraries the program uses; you don't need them to use it. Nor do you need `provenance.sigstore.json`, the signed proof of which commit the files were built from; to check a download with it, see [Provenance](packaging/README.md#provenance).
 
@@ -38,7 +43,7 @@ To run the program from its source code instead, follow the next two sections.
   - macOS is not supported: the program is not tested there. Started from the source code it may work with prices typed by hand, but it does not read them from the game.
   - Fedora: the system Python is already 3.15. Also run `sudo dnf install python3-devel gcc`: `evdev` (the keyboard on Linux, used by `pynput`) is compiled when it is installed.
   - Windows: the [python.org](https://www.python.org/downloads/) installer (3.15). If other versions are installed, create the environment with `py -3.15` (below).
-- **Tesseract OCR**, only to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa`, for German `deu` (English comes with Tesseract):
+- **Tesseract OCR** (the packaged program brings its own), only to read prices off the screen, with the **model of the game's language** (it reads item names with accents). Portuguese is shown below; for French use `fra`, for Spanish `spa`, for German `deu` (English comes with Tesseract):
   - Fedora: `sudo dnf install tesseract tesseract-langpack-por`
   - Debian/Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-por`
   - Windows: the [UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) installer; under *Additional language data*, tick **Portuguese** (or French, Spanish, German). Add the installation folder to `PATH`.
@@ -91,7 +96,7 @@ The packaged program does it itself: tick **View > Show in the application menu*
 The server (with **+** and **−** to add a server or remove the one chosen) is at the top; below are three tabs, one for each kind of item: **Equipment**, **Consumables** and **Resources**. Every item is on one of them, by the market that sells it (runes count as resources, soul stones and everything from the creature market as consumables). Each tab chooses its own profession, sort and level range, and its **Profession** list offers only the professions that have items of that kind, in alphabetical order, with **All professions** last when there are several. All of them show item and resource names in brackets, `[Caracape]`.
 
 - **Server:** **+** asks for a new server's name: letters and digits, with a space or hyphen between words. **−** takes the chosen server off the list, after asking; its prices are **not deleted**: they stay in `data/prices/<server>/` and come back if you add it again. The list is saved for next time.
-- **Game language** (in **View > Preferences**): the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another (Portuguese if you used a version from before this choice). The item names in that language are downloaded when you choose it, which takes a few seconds and needs the internet; without it, the language stays as it was. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model (see *Requirements*).
+- **Game language** (in **View > Preferences**): the language you play the game in: Portuguese, English, French, Spanish or German. It is English until you choose another. The item names in that language are downloaded when you choose it, which takes a few seconds and needs the internet; without it, the language stays as it was. Your prices are kept. The choice is saved for next time. Automatic reading needs that language's Tesseract model: the packaged program brings all five, and from the source code you install it (see *Requirements*).
 - **Program language** (in **View > Preferences**): the language of the program's own texts, apart from the game's. It is English until you choose another; every text of the window changes when you click **Save**, and the choice is saved for next time.
 
 The window remembers its size and place, and each tab's profession, sort and level range, for next time. (On Wayland, the desktop chooses where the window opens.)
@@ -288,7 +293,7 @@ $env:DOFUS_PROFITS_DATA = "C:\path\to\data"; python window.py   # Windows (Power
 |---|---|
 | "Error in a data file" at start | A JSON or YAML file is corrupt or has an unexpected format. The message shows the file and the problem. Fix the file, or put back a copy of it if you kept one; the program does not change it |
 | "the recipes could not be updated from the API" | No internet, or the API is down. The local data is used; the program tries again at the next start |
-| "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH`, `xclip` not installed (Linux), or a Wayland session without XWayland |
+| "Automatic price reading is not available" | See the list shown: Tesseract not on the `PATH` (only when run from the source code), `xclip` not installed (Linux), or a Wayland session without XWayland |
 | "the Dofus window did not get the focus" | You did not click the game within 30 s |
 | An item with "incomplete calculation" | A price or the recipe is missing. The **Missing** column says which; use **Update prices…**, **Update selected** or **Edit prices…** |
 | "suspicious reading" | The price is too low or inconsistent to trust: a one-digit price that no other lot confirms, lots that disagree, or a price at least 10 times below the saved one. Check it in the game, and if it is right, type it with **Edit prices…**. |
@@ -413,7 +418,7 @@ Dofus-Profits/
 ├── scripts/             # install_desktop_entry.py (the Linux application menu), check_stubs.py (checks typings/), check_updates.py (lists dependency updates), translations.py (updates the translation files)
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
-├── .github/             # CI, the issue forms and the pull request template
+├── .github/             # CI, the release workflow, the issue forms and the pull request template
 ├── CODE_OF_CONDUCT.md   # How people treat each other here, and how to report a problem
 ├── CONTRIBUTING.md      # How to contribute
 ├── SECURITY.md          # How to report a vulnerability

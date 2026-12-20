@@ -8,7 +8,7 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## Project
 
-- Let tech-savvy users build the program themselves, and also ship installers or executables (see "First release").
+- Installers, besides the folder players extract now. Building the program oneself is covered in [`packaging/README.md`](../packaging/README.md).
 
 ## Translations
 
@@ -17,11 +17,14 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 
 ## First release
 
-- Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract. It has been built on Windows (PR #123); no such try is recorded.
-- Make the release by pushing a tag (`packaging/README.md`): the workflow puts in it the packages and the sources files the builds make. It is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
-- The first tag pushed is also the first run of the workflow's signing step, which pull requests do not run: check the draft before publishing it.
-- Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
+v1.0.0 is tagged. The workflow built and signed the packages of both systems on 2026-12-20, and they wait in a draft release. Before publishing it:
+
+- Try the draft's Windows package on a computer without Python or Tesseract, and the Linux one on a system without them: open it, let it download the recipes, type a price, and read prices from the game.
+- Check that prices and settings survive replacing the program's folder.
+- If a fault is found, fix it and tag the next version: the tag cannot be moved ([`packaging/README.md`](../packaging/README.md#release)).
+
+After publishing it, take out the notes that say it is not out yet, in the README's *Download* section and at the top of `packaging/README.md`, and this section.
 
 ## Not tested
 
-- Reading prices on Linux under X11, and at resolutions other than 2560×1440 and 1920×1080.
+- Reading prices on Linux under X11 or on GNOME, and at resolutions other than 2560×1440 and 1920×1080.
