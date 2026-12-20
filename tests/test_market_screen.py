@@ -104,6 +104,16 @@ def test_market_rows_and_the_quest_tracker_are_not_price_rows() -> None:
     assert ms.find_price_rows(img) == rows
 
 
+@pytest.mark.parametrize("count", [4, 0])
+def test_the_strip_between_two_tracked_quests_is_not_a_price_row(count: int) -> None:
+    # On a Fedora capture with two quests tracked, it has the rows' colour and shape: no price was read
+    img = _canvas()
+    rows = _price_rows(img, count)
+    _band(img, ms.Box(700, 200, 532, 657), ms.LIST_BGR)  # the market's result list
+    _band(img, ms.Box(2, 700, 276, 21))  # 13:1, like a price row, but lower
+    assert ms.find_price_rows(img) == rows
+
+
 def test_two_columns_of_rows_are_ambiguous() -> None:
     img = _canvas()
     _price_rows(img, 2, x=100)

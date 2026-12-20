@@ -28,6 +28,10 @@ COLOR_TOLERANCE = 6
 # market list rows (about 7:1) and the quest tracker (about 5:1) are excluded.
 ROW_ASPECT = (9.0, 13.5)
 ROW_MIN_HEIGHT = 20
+# A price row's height as a fraction of the result list's: 0.053 to 0.055 on every capture of both
+# systems. The strip between two tracked quests has the rows' colour and shape (276x21 on Fedora,
+# 13:1), but is only 0.032 of it.
+ROW_LIST_HEIGHT = (0.045, 0.065)
 ROW_MIN_FILL = 0.55  # text, icons and buttons cover part of the band
 ALIGN_TOLERANCE = 3
 EDGE_GAP = 0.25  # columns without the row's colour, as a fraction of its height, that still join a sliver to it
@@ -124,10 +128,16 @@ def find_price_rows(img: Img) -> list[Box]:
 
     The rows of one panel share their left edge and width. If candidates form
     more than one such column, the screen is ambiguous and nothing is returned
-    (no guess).
+    (no guess). With the market on screen, bands of another height than its rows
+    have (the quest tracker's) are left out first.
     """
+    candidates = _row_candidates(img)
+    result_list = find_result_list(img) if candidates else None
+    if result_list is not None:
+        low, high = ROW_LIST_HEIGHT
+        candidates = [box for box in candidates if low <= box.h / result_list.h <= high]
     columns: list[list[Box]] = []
-    for box in _row_candidates(img):
+    for box in candidates:
         for column in columns:
             first = column[0]
             if abs(box.x - first.x) <= ALIGN_TOLERANCE and abs(box.w - first.w) <= ALIGN_TOLERANCE:
