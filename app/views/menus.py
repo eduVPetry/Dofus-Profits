@@ -1,7 +1,7 @@
 """The window's menu bar: Settings, View and Help, and the entry of a newer version.
 
-It holds the entries, their texts and their keys; the window says what each one does, and when they are
-locked.
+It holds the entries, their texts and their keys; the window says what each one does, but for the two
+only a package has (``package_entries.py``), and when they are locked.
 """
 
 from __future__ import annotations
@@ -20,8 +20,8 @@ from .texts import theme_label
 
 
 class Menus:
-    """The entries of ``window``'s menu bar. Their texts are set by ``retranslate``, but for the two that
-    say what the window alone knows (``show_recipes_wait`` and ``show_new_version``)."""
+    """The entries of ``window``'s menu bar. Their texts are set by ``retranslate``, but for the one
+    that says what the window alone knows (``show_recipes_wait``)."""
 
     def __init__(self, window: QMainWindow, *, theme: str) -> None:
         """``theme`` is the one ticked in View > Theme."""
@@ -78,6 +78,7 @@ class Menus:
         self.tips_action = QAction(window)
         self.help_menu.addAction(self.tips_action)
         # In the menu bar itself, to be seen without opening a menu; only once there is a newer version
+        self._new_version: str | None = None
         self.new_version_action = QAction(window)
         self.new_version_action.setVisible(False)
         bar.addAction(self.new_version_action)
@@ -98,6 +99,7 @@ class Menus:
         self.menu_entry_action.setText(_("Show in the application menu"))
         self.help_menu.setTitle(_("&Help"))
         self.tips_action.setText(_("Tips…"))
+        self.show_new_version(self._new_version)
 
     def lock(self, locked: bool) -> None:
         """Lock the settings and the preferences, or unlock them: the game's language too cannot change
@@ -116,6 +118,7 @@ class Menus:
 
     def show_new_version(self, version: str | None) -> None:
         """The entry for the newer version; hidden while none is known."""
+        self._new_version = version
         if version is not None:
             self.new_version_action.setText(_("Download version {version}").format(version=version))
         self.new_version_action.setVisible(version is not None)

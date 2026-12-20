@@ -395,6 +395,7 @@ Dofus-Profits/
 │       ├── window.py        # The window (PySide6)
 │       ├── window_lock.py   # The lock that says the window is open
 │       ├── menus.py         # The menu bar: Settings, View and Help
+│       ├── package_entries.py # What the menus offer in a package alone
 │       ├── market_tab.py    # A window tab: one kind of item, its profession, sort, levels and selection
 │       ├── ranking_table.py # The window's ranking table
 │       ├── item_icons.py    # The items' pictures, downloaded in the background

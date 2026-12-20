@@ -190,7 +190,7 @@ msgstr ""
 msgid "Add server"
 msgstr ""
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "Added to the application menu: {entry}"
 msgstr ""
@@ -769,7 +769,7 @@ msgid ""
 "Its prices are not deleted: they stay in {1}, and come back if it is added again."
 msgstr ""
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr ""
 
@@ -914,12 +914,12 @@ msgstr ""
 msgid "The application menu's entry is for Linux only."
 msgstr ""
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/package_entries.py
 #, python-brace-format
 msgid "The browser did not open. The new version is at {url}"
 msgstr ""

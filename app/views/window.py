@@ -9,7 +9,8 @@ update or a download runs. Each part says in its own module what it does:
 - the switches, the progress and the log of a price update (``UpdatePanel``), and the updates
   themselves, asked first and run in the background (``PriceUpdates``);
 - the downloads from the game's API (``Downloads``), at start when the last one is old, or asked for;
-- the theme and the text's size (``Appearance``), put on as soon as they are chosen.
+- the theme and the text's size (``Appearance``), put on as soon as they are chosen;
+- in a package, its entry in the application menu and a newer version (``PackageEntries``).
 
 While an update or a download runs, only it writes the files: the rest of the window is locked.
 A data-file error is shown in the log with the file, the problem and what to do about it, and the
@@ -29,10 +30,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 
-from PySide6.QtCore import QByteArray, QUrl
+from PySide6.QtCore import QByteArray
 from PySide6.QtGui import (
     QCloseEvent,
-    QDesktopServices,
     QKeySequence,
     QShortcut,
 )
@@ -67,14 +67,14 @@ from ..models.i18n import _, set_language
 from ..models.io_utils import DataFileError, data_file_error_text
 from ..models.languages import LANGUAGES
 from ..models.profession import Profession
-from ..services import automation, desktop_entry
+from ..services import automation
 from ..services.game_api import download_catalogue, download_from_api
-from ..services.new_version import DOWNLOAD_PAGE, newer_version, package_version
 from . import theme
 from .appearance import Appearance
 from .header_band import HeaderBand
 from .market_tab import RESOURCES, MarketTab
 from .menus import Menus
+from .package_entries import PackageEntries
 from .parts import destroyed_after, with_keys
 from .preferences_dialog import PreferencesDialog
 from .price_updates import PriceUpdates
@@ -112,7 +112,6 @@ class RankingWindow(QMainWindow):
         self._load = load
         self.loaded = LoadedProfessions({})  # the professions read, on the server chosen
         self._load_error: str | None = None  # why a file could not be read, at the last reading
-        self._start = start
         self._bridge = Bridge()
         self.downloads = Downloads(
             config,
@@ -127,10 +126,10 @@ class RankingWindow(QMainWindow):
         self._close_when_done = False
         self.appearance = Appearance(config, parent=self)  # the theme and the text's size
         self.settings = SettingsChoice(config, start=start, window=self)
-        self._new_version: str | None = None  # a version newer than this one, once found
         self.setWindowTitle("Dofus Profits")
 
         self._make_widgets()
+        self.package = PackageEntries(self.menus, bridge=self._bridge, start=start, parent=self)
         self.updates = PriceUpdates(
             config,
             window=self,
@@ -197,7 +196,6 @@ class RankingWindow(QMainWindow):
         for index, kind in enumerate(self.pages):
             self.tabs.setTabText(index, titles[kind])
         self.menus.retranslate()
-        self.menus.show_new_version(self._new_version)
         self._show_recipes_wait()
         for page in self.pages.values():
             page.retranslate()
@@ -244,12 +242,12 @@ class RankingWindow(QMainWindow):
         for choice, action in self.theme_actions.items():
             action.triggered.connect(lambda _checked=False, choice=choice: self.appearance.choose_theme(choice))
         self.preferences_action.triggered.connect(self.open_preferences)
-        self.menu_entry_action.triggered.connect(self.show_in_application_menu)
         self.tips_action.triggered.connect(self.open_tips)
-        self.new_version_action.triggered.connect(self.open_download_page)
         self.settings.changed.connect(self._settings_changed)
         self.settings.said.connect(self.status.showMessage)
         self.settings.failed.connect(self.status.show_error)
+        self.package.said.connect(self.status.showMessage)
+        self.package.failed.connect(self.status.show_error)
         self.appearance.dressed.connect(self._dressed)
         self.appearance.chosen.connect(self._save_choice)
         QShortcut(QKeySequence.StandardKey.Find, self, lambda: self.tab.start_search())
@@ -401,43 +399,10 @@ class RankingWindow(QMainWindow):
             self.choose_interface_language(dialog.interface_language)  # first: the rest is said in it
             self.downloads.choose_game_language(dialog.game_language)
 
-    def show_in_application_menu(self, show: bool) -> None:
-        """Add the packaged program, with its icon, to the Linux application menu, or take it out."""
-        program = desktop_entry.packaged_program()
-        if program is None:
-            return
-        try:
-            if show:
-                message = _("Added to the application menu: {entry}").format(entry=desktop_entry.install(program))
-            else:
-                desktop_entry.uninstall()
-                message = _("Removed from the application menu.")
-        except OSError as error:
-            self.status.show_error(_("The application menu's entry was not changed: {error}").format(error=error))
-            return
-        self.statusBar().showMessage(message)
-
     def open_tips(self) -> None:
         """Help > Tips: advice for players, in the interface's language."""
         with destroyed_after(TipsDialog(parent=self)) as dialog:
             dialog.exec()
-
-    def look_for_new_version(self) -> None:
-        """At start: look for a newer version of the program, in the background and without locking
-        anything. Only in a package: the source code has no version."""
-        current = package_version()
-        if current is not None:
-            self._start(lambda: self._bridge.post(self._new_version_found, newer_version(current)))
-
-    def _new_version_found(self, version: str | None) -> None:
-        """Show the newer version, if there is one."""
-        self._new_version = version
-        self.menus.show_new_version(version)
-
-    def open_download_page(self) -> None:
-        """Open the newer version's page in the browser, or say its address when none opens."""
-        if not QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE)):
-            self.status.show_error(_("The browser did not open. The new version is at {url}").format(url=DOWNLOAD_PAGE))
 
     def _settings_changed(self, changed: frozenset[str]) -> None:
         """Settings were saved, those named in ``changed`` with another value: rank and show again with

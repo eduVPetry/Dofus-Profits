@@ -84,6 +84,7 @@ from app.services.game_api import ApiError
 from app.services.item_icons import PNG_SIGNATURE, icon_path
 from app.services.new_version import DOWNLOAD_PAGE
 from app.views import icons, qt_texts, theme
+from app.views import package_entries as package_entries_module
 from app.views import settings_dialog as settings_dialog_module
 from app.views import window as window_module
 from app.views.item_icons import IconLoader, reset_icon_loader
@@ -2386,11 +2387,11 @@ def _look_for_version(app: App, monkeypatch: pytest.MonkeyPatch, current: str | 
         asked.append(version)
         return newer
 
-    monkeypatch.setattr(window_module, "package_version", lambda: current)
-    monkeypatch.setattr(window_module, "newer_version", newer_version)
+    monkeypatch.setattr(package_entries_module, "package_version", lambda: current)
+    monkeypatch.setattr(package_entries_module, "newer_version", newer_version)
     window = RankingWindow(app.config, start=lambda work: work())
     assert not window.new_version_action.isVisible()
-    window.look_for_new_version()
+    window.package.look_for_new_version()
     return window, asked
 
 
@@ -2419,6 +2420,15 @@ def test_a_newer_version_is_shown_in_the_menu_bar_and_opens_its_page(
     action.trigger()
     assert window.status.shows_error
     assert DOWNLOAD_PAGE in window.statusBar().currentMessage()
+
+
+def test_a_newer_version_is_said_in_the_language_chosen_after_it_was_found(
+    qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    window, _asked = _look_for_version(app, monkeypatch, "1.0.1", "1.1.0")
+    _choose_interface_language(window, "Português")
+    assert window.new_version_action.text() == "Baixar a versão 1.1.0"
+    assert window.new_version_action.isVisible()
 
 
 def test_nothing_is_shown_without_a_newer_version(qt: QApplication, app: App, monkeypatch: pytest.MonkeyPatch) -> None:

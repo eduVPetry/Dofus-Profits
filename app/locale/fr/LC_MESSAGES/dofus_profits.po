@@ -201,7 +201,7 @@ msgstr ""
 msgid "Add server"
 msgstr "Ajouter un serveur"
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "Added to the application menu: {entry}"
 msgstr "Ajouté au menu des applications : {entry}"
@@ -808,7 +808,7 @@ msgstr ""
 "\n"
 "Ses prix ne sont pas supprimés : ils restent dans {1}, et reviennent s'il est ajouté à nouveau."
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 msgid "Removed from the application menu."
 msgstr "Retiré du menu des applications."
 
@@ -957,12 +957,12 @@ msgstr ""
 msgid "The application menu's entry is for Linux only."
 msgstr "L'entrée du menu des applications est réservée à Linux."
 
-#: app/views/window.py scripts/install_desktop_entry.py
+#: app/views/package_entries.py scripts/install_desktop_entry.py
 #, python-brace-format
 msgid "The application menu's entry was not changed: {error}"
 msgstr "L'entrée du menu des applications n'a pas été modifiée : {error}"
 
-#: app/views/window.py
+#: app/views/package_entries.py
 #, python-brace-format
 msgid "The browser did not open. The new version is at {url}"
 msgstr "Le navigateur ne s'est pas ouvert. La nouvelle version est sur {url}"
