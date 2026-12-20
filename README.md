@@ -26,7 +26,7 @@ For players: no Python or Tesseract needed. From the latest release on the [Rele
 - **Windows:** `DofusProfits-windows.zip`, then `DofusProfits.exe`.
 - **Linux:** `DofusProfits-linux.tar.xz`, then `DofusProfits`. It needs glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37; not Ubuntu 22.04), and `xclip` to copy names to the clipboard.
 
-The `-sources.tar` files are the source code of libraries the program uses; you don't need them to use it.
+The `-sources.tar` files are the source code of libraries the program uses; you don't need them to use it. Nor do you need `provenance.sigstore.json`, the signed proof of which commit the files were built from; to check a download with it, see [Provenance](packaging/README.md#provenance).
 
 **To update,** replace the whole folder with the new version's. Your prices and settings are kept [in another folder](#where-the-data-is-kept).
 

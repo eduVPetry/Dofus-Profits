@@ -18,8 +18,8 @@ What is still open. How the code works now is in [`ARCHITECTURE.md`](ARCHITECTUR
 ## First release
 
 - Try the package (`packaging/README.md`) on Windows, on a computer without Python or Tesseract. It has been built on Windows (PR #123); no such try is recorded.
-- Put each package in the release with `packaging/release.py`, which adds the sources file the build makes: it is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
-- Build the packages from a tagged commit: `packaging/release.py` refuses any other.
+- Make the release by pushing a tag (`packaging/README.md`): the workflow puts in it the packages and the sources files the builds make. It is how the source code of Qt, PySide6, pynput, python-xlib and the libraries under the GPL or LGPL that come with Tesseract is offered.
+- The first tag pushed is also the first run of the workflow's signing step, which pull requests do not run: check the draft before publishing it.
 - Done when a player installs it on Windows and on Linux without Python, and their prices survive an update of the program.
 
 ## Not tested

@@ -1,4 +1,4 @@
-"""The Tesseract of the computer that builds a package, to bundle with the program.
+"""The Tesseract of the computer that builds a package, to bundle with the program, and its language models.
 
 Used by the build script (build.py):
 
@@ -8,45 +8,63 @@ Used by the build script (build.py):
   DLLs next to Python's, over those of the same name. That of OpenSSL breaks every download.
 - Linux: the ``tesseract`` given, else the one on the PATH; PyInstaller collects the libraries it
   links to.
+
+The models are not that computer's: they are downloaded from Tesseract's repository.
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
-import re
 import shutil
-import subprocess
 import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from bundle_sources import download
+
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Tesseract-OCR")
 
 
-def find_tesseract(given: Path | None, languages: Iterable[str]) -> tuple[Path, Path]:
-    """(tesseract executable, tessdata folder). Ends the build when a language's data is missing."""
+# The language models: the small "fast" ones of Tesseract's own repository, the same for every system, so that
+# they read prices alike. The larger ones (tessdata) read no better: of 150 names in each language and 450 prices,
+# drawn to look like the game, these missed 11 names and the larger 19, and neither got a price wrong unnoticed. They
+# take up to twice as long for each text, and make the Windows package 34 MB larger
+MODELS = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd"
+MODEL_HASHES = {
+    "deu": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "fra": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+    "por": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb",
+    "spa": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464",
+}
+
+
+def find_tesseract(given: Path | None) -> Path:
+    """The tesseract executable. Ends the build when there is none."""
     if sys.platform == "win32":
         on_path = shutil.which("tesseract")
         folder = given or (Path(on_path).parent if on_path else WINDOWS_DEFAULT)
         exe = folder / "tesseract.exe"
-        tessdata = folder / "tessdata"
     else:
         found = str(given) if given else shutil.which("tesseract")
         if not found:
             sys.exit("tesseract not found on the PATH")
         exe = Path(found)
-        # The first line of --list-langs names the tessdata folder: List of ... in "/usr/share/.../tessdata/" (2):
-        listing = subprocess.run([exe, "--list-langs"], capture_output=True, text=True, check=True).stdout
-        match = re.search(r'"(.+?)"', listing)
-        if match is None:
-            sys.exit(f"no tessdata folder in what {exe} --list-langs says")
-        tessdata = Path(match.group(1))
     if not exe.is_file():
         sys.exit(f"tesseract not found: {exe}")
-    missing = [language for language in languages if not (tessdata / f"{language}.traineddata").is_file()]
-    if missing:
-        sys.exit(f"language data missing from {tessdata}: {', '.join(missing)}")
-    return exe, tessdata
+    return exe
+
+
+def download_models(languages: Iterable[str], folder: Path) -> Path:
+    """Put the models of these languages in ``folder``, unless an earlier build did. Returns the folder."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for language in languages:
+        file = folder / f"{language}.traineddata"
+        expected = MODEL_HASHES[language]
+        if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != expected:
+            download(f"{MODELS}/{file.name}", {expected}, folder)
+    return folder
 
 
 def pyinstaller_arguments(exe: Path, tessdata: Path, languages: Iterable[str]) -> list[str]:

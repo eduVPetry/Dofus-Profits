@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import sys
 from pathlib import Path
@@ -9,13 +10,16 @@ from typing import Any
 
 import pytest
 
+from app.services.auto import OCR_LANGUAGES
+
 _ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture
 def files(monkeypatch: pytest.MonkeyPatch) -> Any:
     monkeypatch.syspath_prepend(str(_ROOT / "packaging"))
-    monkeypatch.delitem(sys.modules, "tesseract_files", raising=False)
+    for name in ("bundle_licences", "bundle_sources", "tesseract_files"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
     return importlib.import_module("tesseract_files")
 
 
@@ -68,3 +72,24 @@ def test_a_dll_of_tesseract_that_pyinstaller_bundled_is_found(
     monkeypatch.setattr(sys, "platform", "win32")
     dll = exe.resolve().parent / "libcrypto-3-x64.dll"
     assert files.taken_from_tesseract([tmp_path / "Python" / dll.name, dll], exe) == [dll]
+
+
+def test_every_game_language_has_a_model(files: Any) -> None:
+    assert set(OCR_LANGUAGES.values()) <= files.MODEL_HASHES.keys()
+
+
+def test_a_model_is_downloaded_once_and_again_if_it_is_damaged(
+    files: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repository = tmp_path / "repository"
+    repository.mkdir()
+    (repository / "por.traineddata").write_bytes(b"model")
+    monkeypatch.setattr(files, "MODELS", repository.as_uri())
+    monkeypatch.setitem(files.MODEL_HASHES, "por", hashlib.sha256(b"model").hexdigest())
+    model = files.download_models(["por"], tmp_path / "tessdata") / "por.traineddata"
+    assert model.read_bytes() == b"model"
+    model.write_bytes(b"damaged")
+    files.download_models(["por"], tmp_path / "tessdata")
+    assert model.read_bytes() == b"model"
+    (repository / "por.traineddata").unlink()
+    files.download_models(["por"], tmp_path / "tessdata")  # nothing to download
