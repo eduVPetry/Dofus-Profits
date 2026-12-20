@@ -3,14 +3,13 @@ most once a week when a push runs it, and that it never stops the push. uv is fa
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import subprocess
 import time
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from script_loader import load_script
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = "# Regenerate: uv pip compile requirements.txt --generate-hashes -o constraints.txt (keep these three lines)\n"
@@ -18,17 +17,7 @@ PINNED = HEADER + "idna==3.21 \\\n    --hash=sha256:00\nurllib3==2.8.0 \\\n    -
 NEWER = PINNED.replace("2.8.0", "2.8.1")
 DAY = 24 * 3600
 
-
-def _load_module() -> ModuleType:
-    """The script, loaded from its file (scripts/ is not a package)."""
-    spec = importlib.util.spec_from_file_location("check_updates", ROOT / "scripts" / "check_updates.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-script = _load_module()
+script = load_script("check_updates")
 
 
 class FakeUv:

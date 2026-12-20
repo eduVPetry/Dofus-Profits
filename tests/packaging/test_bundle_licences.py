@@ -4,11 +4,9 @@ bundles, or an error naming what has none."""
 from __future__ import annotations
 
 import importlib.metadata
-import importlib.util
 import re
-import sys
+from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import pytest
@@ -18,20 +16,10 @@ from app.models.path_utils import REPOSITORY_ROOT
 _SCRIPT = REPOSITORY_ROOT / "packaging" / "bundle_licences.py"
 
 
-def _load_module() -> ModuleType:
-    """The script, loaded from its file (packaging/ is not a package)."""
-    spec = importlib.util.spec_from_file_location("bundle_licences", _SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module  # dataclasses look their module up there
-    spec.loader.exec_module(module)
-    return module
-
-
 @pytest.fixture
-def licences(monkeypatch: pytest.MonkeyPatch) -> Any:
+def licences(packaging_module: Callable[[str], Any], monkeypatch: pytest.MonkeyPatch) -> Any:
     """The module, with the parts that PyInstaller's presence decides replaced: it is not installed here."""
-    module = _load_module()
+    module = packaging_module("bundle_licences")
     installed = importlib.metadata.distribution
 
     def distribution(name: str) -> importlib.metadata.Distribution:

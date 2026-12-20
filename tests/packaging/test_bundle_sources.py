@@ -4,10 +4,9 @@ GPL or LGPL, of the version bundled, or an error."""
 from __future__ import annotations
 
 import hashlib
-import importlib
 import re
 import subprocess
-import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -17,11 +16,8 @@ from app.models.path_utils import REPOSITORY_ROOT
 
 
 @pytest.fixture
-def sources(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
-    for name in ("bundle_licences", "bundle_sources"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    return importlib.import_module("bundle_sources")
+def sources(packaging_module: Callable[[str], Any]) -> Any:
+    return packaging_module("bundle_sources")
 
 
 def _copyright(bundled: Path, package: str, text: str) -> None:

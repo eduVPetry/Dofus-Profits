@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fakes import App, ts
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QTreeWidgetItem
 
@@ -203,3 +204,13 @@ def cost_shown(window: RankingWindow, name: str) -> int | None:
 def bought(window: RankingWindow) -> list[tuple[str, str]]:
     """The ingredients bought the Resources tab lists, top to bottom: (name, price), as shown."""
     return [(name, price.removesuffix("\u00a0₭")) for name, _level, price in resource_tab(window).table.bought_shown()]
+
+
+def colours(image: QImage) -> set[str]:
+    """The colours of ``image``'s opaque pixels."""
+    return {
+        image.pixelColor(x, y).name().upper()
+        for x in range(image.width())
+        for y in range(image.height())
+        if image.pixelColor(x, y).alpha() == 255
+    }

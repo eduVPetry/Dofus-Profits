@@ -3,23 +3,19 @@
 from __future__ import annotations
 
 import hashlib
-import importlib
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from app.models.path_utils import REPOSITORY_ROOT
 from app.services.auto import OCR_LANGUAGES
 
 
 @pytest.fixture
-def files(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
-    for name in ("bundle_licences", "bundle_sources", "tesseract_files"):
-        monkeypatch.delitem(sys.modules, name, raising=False)
-    return importlib.import_module("tesseract_files")
+def files(packaging_module: Callable[[str], Any]) -> Any:
+    return packaging_module("tesseract_files")
 
 
 @pytest.fixture

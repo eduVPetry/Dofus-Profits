@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import importlib
 import subprocess
-import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -14,10 +13,8 @@ from app.models.path_utils import REPOSITORY_ROOT
 
 
 @pytest.fixture
-def built_commit(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.syspath_prepend(str(REPOSITORY_ROOT / "packaging"))
-    monkeypatch.delitem(sys.modules, "built_commit", raising=False)
-    return importlib.import_module("built_commit")
+def built_commit(packaging_module: Callable[[str], Any]) -> Any:
+    return packaging_module("built_commit")
 
 
 def _git(folder: Path, *arguments: str) -> str:
