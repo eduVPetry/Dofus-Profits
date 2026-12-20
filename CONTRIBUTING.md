@@ -36,6 +36,22 @@ cp config/config.yaml ~/dofus-profits-sandbox/config/
 DOFUS_PROFITS_DATA=~/dofus-profits-sandbox python window.py
 ```
 
+## Where to start
+
+Four files, read in this order, show how the program works:
+
+1. `app/models/pricing.py`: the money rules, as plain functions.
+2. `app/models/profession.py`: a profession's items, recipes and prices, and their ranking.
+3. `app/controllers/refresh.py`: how one market's prices are kept, read or typed.
+4. `app/views/window.py`: the window, which puts the parts together.
+
+The tests beside each, such as `tests/models/test_pricing.py`, show how it is used. Common changes, and the files they touch:
+
+- **A translation:** correct it in `app/locale/<language>/LC_MESSAGES/dofus_profits.po`, then run `python scripts/translations.py`.
+- **A sort:** add it to `SORTS` in `app/models/ranking.py`, and the window's *Sort by* box offers it. For a sort chosen by clicking a column's title, add it to `SORT_COLUMNS` in `app/views/ranking_table.py` too, and to `COLUMN_ONLY_SORTS` instead of `SORTS` if the box should not offer it.
+- **A setting:** follow an existing one, such as `sale_tax_percent`, with `git grep sale_tax_percent`. It is read and saved in `app/models/config.py`, checked in `app/controllers/settings.py`, and shown by `app/views/settings_dialog.py` and `settings_choice.py`. How the program looks and which languages it uses go in View > Preferences; the rules for the data, the notifications and the reading from the game go in Settings.
+- **Something in the window:** read [`docs/DESIGN.md`](docs/DESIGN.md) first.
+
 ## Checks
 
 CI runs all of them: the tests and the stub check on Linux and on Windows, the rest on Linux. A pull request is merged only when they all pass.
@@ -73,6 +89,7 @@ To apply them, run the *Regenerate* command at the top of `constraints.txt` with
 - **Comments say why, in plain words.** Write the reason itself, not a decision code (`D-8`), a phase, a menu number, who decided or when. `tests/test_tooling.py` fails on those. The history lives in the Git log and the pull requests. See [Comments](docs/ARCHITECTURE.md#comments).
 - **Docstrings** on every public module, class, method and function; ruff checks them. Test functions need none: their names say what they check.
 - **Interface texts in English, through `_()`** (`app/models/i18n.py`), in the window and the shared code alike: `_("Price: {price}").format(price=...)`, never an f-string, so the whole sentence is translated. A constant is marked with `N_()` and shown with `_()`. Then run `python scripts/translations.py`: it adds the text to every other language's `.po` file, empty: write its Portuguese, French, Spanish and German there and run the script again. A test fails on a text the player reads that is not marked, on a text left untranslated, on a placeholder a translation renames, and on files out of step.
+- **A new module gets a line** in the [module tables](docs/ARCHITECTURE.md#modules) of `docs/ARCHITECTURE.md`; a test fails without it.
 - **LF line endings** in every file. `.gitattributes` handles it, and a test checks it.
 - **The price rules** are in `app/models/pricing.py`. An unknown price is `None`, never 0, and a calculation that lacks a price is incomplete rather than partly computed. See [Pricing rules](docs/ARCHITECTURE.md#pricing-rules).
 - **Automated input stays inside an automation session.** Every click and key goes through a checkpoint, so the stop key (F8 by default), the mouse in the top-left corner, or the game losing the focus stops it. See [Automation safety](docs/ARCHITECTURE.md#automation-safety). Reading from the game is the player's choice, since automating the game client may break the game's terms of service.
@@ -81,7 +98,7 @@ To apply them, run the *Regenerate* command at the top of `constraints.txt` with
 
 - **Tests never touch real data.** Each test runs in its own temporary folder (`tests/conftest.py`; `tests/isolation.py` protects the real data before the first test starts), and the run fails if anything under the real `data/` or `config/` changed. Keep it that way: never point a test at the repository's own folders. A script of your own that tries the program out needs the same: put `import isolation` (or `import fakes`) before the program's imports, or set `DOFUS_PROFITS_DATA`.
 - **The game is faked.** `tests/fakes.py` gives the tests a fake market, a fake desktop and a fake clock, and writes the data files by item name. The window's tests drive the real Qt widgets off-screen; `tests/window_harness.py` and `tests/update_harness.py` open the window, act on it and read what it shows, and the fixtures in `tests/views/conftest.py` keep them away from your clipboard and your phone.
-- **Real captures**, when you have them, can be replayed through the whole reading path; see the README's development section. They show the player's chat and character, so `screenshots/` is git-ignored. Never commit them.
+- **Real captures**, when you have them, can be replayed through the whole reading path. Copy the `.png` and `.txt` pair saved by `DOFUS_PROFITS_OCR_DEBUG` to the folder of its market in `screenshots/replay/`: `equipment/`, `resources/`, `consumables/`, `runes/`, `souls/` or `creatures/`. `pytest` then reads the capture again, with Tesseract, and checks that it gets what the `.txt` recorded. Captures show the player's chat and character, so `screenshots/` is git-ignored. Never commit them.
 - **A module's tests go in the file named after it**, in the folder of its layer: those of `app/views/menus.py` are in `tests/views/test_menus.py`. When one file gets too long, split it by topic (`test_market_tab_sorting.py`). A module split out of another takes its tests along.
 - A bug fix comes with a test that fails without it.
 

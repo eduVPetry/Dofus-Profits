@@ -92,10 +92,10 @@ SEARCH_POLL_SECONDS = 0.25
 # The lot and price cells of an item are read at once, each by its own Tesseract process: starting one
 # takes most of a cell's ~45 ms, and an item has up to 4 lots. Read one after another, a resource
 # with 4 lots took about 350 ms, against 65 ms in parallel
-_USUAL = ReadingOptions()  # for a reading asked for without the player's own options
 OCR_WORKERS = 8
 OCR_SECONDS = 10  # how long one Tesseract process may take (normally well under 1 s)
 DEBUG_DIR_ENV = "DOFUS_PROFITS_OCR_DEBUG"
+_USUAL = ReadingOptions()  # for a reading asked for without the player's own options
 
 
 class Mouse(Protocol):
@@ -134,8 +134,8 @@ class _Gui:
     """GUI handles, created on first use.
 
     pyautogui and pynput connect to the display server when they are imported,
-    so they must not be imported at module load: that made ``import main``
-    impossible without a graphical session.
+    so they must not be imported at module load: the program, and its tests,
+    could then not be imported without a graphical session.
     """
 
     mouse: Mouse  # pynput's controllers, or app/services/uinput_input.py's under Wayland

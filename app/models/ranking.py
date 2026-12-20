@@ -177,6 +177,6 @@ def rank(
             unrankable.append(entry)
         else:
             rankable.append((entry, value))
-    # sorted() is stable, also with reverse=True: equal keys keep the input order, as before.
+    # sorted() is stable, also with reverse=True: equal keys keep the input order.
     ranked = [entry for entry, _ in sorted(rankable, key=lambda pair: pair[1], reverse=sort.highest_first)]
     return ranked, unrankable
