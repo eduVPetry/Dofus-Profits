@@ -333,7 +333,7 @@ class RankingWindow(QMainWindow):
     @property
     def updating_recipes(self) -> bool:
         """True while the recipes, or a game language's names, are downloaded."""
-        return self.downloads.running
+        return self.downloads.running is not None
 
     def _download_began(self, text: str) -> None:
         """A download, which ``text`` describes: the window is locked and empty until it ends."""
@@ -462,7 +462,7 @@ class RankingWindow(QMainWindow):
     def show_ranking(self, page: MarketTab) -> None:
         """Rank ``page``'s items again and show them; the status bar says what the tab shown lists."""
         page.show_ranking(self.loaded)
-        page.explain_empty(downloading=self.updating_recipes, load_error=self._load_error)
+        page.explain_empty(downloading=self.downloads.running, load_error=self._load_error)
         if page is self.tab and page.summary:
             self.statusBar().showMessage(page.summary)
 

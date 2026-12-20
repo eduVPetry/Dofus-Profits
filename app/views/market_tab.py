@@ -500,11 +500,11 @@ class MarketTab(QWidget):
             turned=self.turned_around(),
         )
 
-    def explain_empty(self, *, downloading: bool, load_error: str | None) -> None:
+    def explain_empty(self, *, downloading: str | None, load_error: str | None) -> None:
         """Say in the table why it lists nothing, while it does: a download is replacing the files
-        (``downloading``), they could not be read (``load_error``), or the choices leave nothing."""
+        (``downloading`` says which), they could not be read (``load_error``), or the choices leave nothing."""
         if downloading:
-            text = _("Updating the recipes from the API…")
+            text = downloading
         elif self.data is None:
             text = self.summary or load_error or ""
         elif self.table.topLevelItemCount():  # only the search can leave it empty

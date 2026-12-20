@@ -1989,6 +1989,7 @@ def test_a_game_language_not_on_disk_is_downloaded_with_the_window_locked(qt: QA
     _choose_language(window, "Español")
 
     assert window.updating_recipes and window.tab.table.shown() == {}
+    assert {page.table.empty_text for page in window.pages.values()} == {"Downloading the item names in Español…"}
     assert not (window.server.isEnabled() or window.stop.isEnabled() or window.preferences_action.isEnabled())
     pending.pop()()
     assert asked == ["es"]
@@ -2522,6 +2523,7 @@ def test_a_recipe_update_asked_for_runs_as_at_start(qt: QApplication, app: App) 
 
     # Locked and empty meanwhile, the settings too
     assert window.updating_recipes and window.tab.table.shown() == {}
+    assert window.tab.table.empty_text == "Updating the recipes from the API…"
     assert not (window.server.isEnabled() or window.thresholds_action.isEnabled() or window.recipes_action.isEnabled())
     pending.pop()()
     assert window.log.toPlainText() == "Updating the recipes from the API…\nRecipes updated from the API."

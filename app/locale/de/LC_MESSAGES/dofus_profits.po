@@ -1325,7 +1325,7 @@ msgstr ""
 msgid "Updating the recipes from the API."
 msgstr "Rezepte werden über die API aktualisiert."
 
-#: app/controllers/downloads.py app/views/market_tab.py
+#: app/controllers/downloads.py
 msgid "Updating the recipes from the API…"
 msgstr "Rezepte werden über die API aktualisiert …"
 

@@ -33,10 +33,11 @@ logger = logging.getLogger(__name__)
 
 
 class Downloads:
-    """Runs one download at a time (``running``). ``began`` and ``ended`` are called in the window's
-    thread, each with the text that says what is downloaded, or how it went; ``ended`` alone when a
-    game language is already on disk, with nothing to download. ``refused`` is called instead of both
-    when the player asks for the recipes too soon, with the text that says how long is left."""
+    """Runs one download at a time: ``running`` is the text that says what is downloaded, None when
+    nothing is. ``began`` and ``ended`` are called in the window's thread, with that text and with how
+    it went; ``ended`` alone when a game language is already on disk, with nothing to download.
+    ``refused`` is called instead of both when the player asks for the recipes too soon, with the text
+    that says how long is left."""
 
     def __init__(
         self,
@@ -51,7 +52,7 @@ class Downloads:
         refused: Callable[[str], None],
     ) -> None:
         """``download`` gets the recipes and names in a game language, ``download_names`` the names alone."""
-        self.running = False
+        self.running: str | None = None
         self._config = config
         self._bridge = bridge
         self._start = start
@@ -162,11 +163,11 @@ class Downloads:
     # ---- any download
     def _begin(self, text: str, work: Callable[[], None]) -> None:
         """Run ``work``, the download ``text`` describes, in the background."""
-        self.running = True
+        self.running = text
         self._began(text)
         self._start(work)
 
     def _end(self, text: str) -> None:
         """The download ended, as ``text`` says."""
-        self.running = False
+        self.running = None
         self._ended(text)
