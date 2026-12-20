@@ -4,6 +4,8 @@ Thank you for helping. This guide covers setting up, the checks a change must pa
 
 The [README](README.md), the code, comments, commit messages and the documents for contributors are in English, and they quote the interface as it appears in English. Identifiers are English too, including the names in the data and settings (`smith`, `resources`). The interface's texts are written in the code in English and translated into Portuguese, French, Spanish and German; see [Languages](docs/ARCHITECTURE.md#languages).
 
+Everyone taking part, in issues, pull requests and reviews, follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Setting up
 
 You need Python 3.15. On Linux, `evdev` is compiled when it is installed, so you also need the Python headers and a C compiler. On Fedora, that is `sudo dnf install python3-devel gcc`. The README's *Requirements* section lists Tesseract and `xclip`. You only need them to read prices from the game; the tests run without them.

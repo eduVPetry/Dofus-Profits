@@ -315,7 +315,7 @@ $env:DOFUS_PROFITS_DATA = "C:\path\to\data"; python window.py   # Windows (Power
 
 ## 🧹 Development
 
-To understand how the code is organized (layers, how a price update runs, the data, a glossary), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). To contribute (setup, checks, the code's rules, how to send a change), see [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
+To understand how the code is organized (layers, how a price update runs, the data, a glossary), see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). To contribute (setup, checks, the code's rules, how to send a change), see [`CONTRIBUTING.md`](CONTRIBUTING.md); everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ```bash
 uv pip install -r requirements.txt -r dev-requirements.txt -c constraints.txt --override overrides.txt
@@ -414,6 +414,7 @@ Dofus-Profits/
 ├── tests/
 ├── typings/             # Types for libraries with neither their own nor a types-* package: only what the app uses, checked by scripts/check_stubs.py
 ├── .github/             # CI, the issue forms and the pull request template
+├── CODE_OF_CONDUCT.md   # How people treat each other here, and how to report a problem
 ├── CONTRIBUTING.md      # How to contribute
 ├── SECURITY.md          # How to report a vulnerability
 └── THIRD_PARTY_NOTICES.md # The licences of the software the program uses
