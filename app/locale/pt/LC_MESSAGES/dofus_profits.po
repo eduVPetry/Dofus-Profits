@@ -458,7 +458,7 @@ msgstr "Cálculo incompleto (fora da classificação)"
 msgid "Ingredients (price per unit)"
 msgstr "Ingredientes (preço por unidade)"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid "Ingredients bought: {0}"
 msgstr "Ingredientes comprados: {0}"
@@ -477,7 +477,7 @@ msgstr "JSON inválido na linha {line}, coluna {column}: {problem}"
 msgid "Invalid YAML ({error})"
 msgstr "YAML inválido ({error})"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Invalid level range: the first level must be lower than or equal to the last."
 msgstr "Intervalo de níveis inválido: o primeiro nível deve ser menor ou igual ao último."
 
@@ -598,7 +598,7 @@ msgstr "Nenhum item dá lucro com os preços atuais."
 msgid "No server or profession in config/config.yaml."
 msgstr "Nenhum servidor ou profissão em config/config.yaml."
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "None of the professions in config/config.yaml has items of this kind."
 msgstr "Nenhuma profissão de config/config.yaml tem itens deste tipo."
 
@@ -734,7 +734,7 @@ msgstr "Idioma do programa: {language}."
 msgid "ROI"
 msgstr "ROI"
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid "Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}"
 msgstr "Classificados: {0} · Cálculo incompleto: {1} · Nível desconhecido: {2}"

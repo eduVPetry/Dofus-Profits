@@ -440,7 +440,7 @@ msgstr ""
 msgid "Ingredients (price per unit)"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid "Ingredients bought: {0}"
 msgstr ""
@@ -459,7 +459,7 @@ msgstr ""
 msgid "Invalid YAML ({error})"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "Invalid level range: the first level must be lower than or equal to the last."
 msgstr ""
 
@@ -576,7 +576,7 @@ msgstr ""
 msgid "No server or profession in config/config.yaml."
 msgstr ""
 
-#: app/views/window.py
+#: app/views/market_tab.py
 msgid "None of the professions in config/config.yaml has items of this kind."
 msgstr ""
 
@@ -708,7 +708,7 @@ msgstr ""
 msgid "ROI"
 msgstr ""
 
-#: app/views/window.py
+#: app/views/market_tab.py
 #, python-brace-format
 msgid "Ranked: {0} · Incomplete calculation: {1} · Unknown level: {2}"
 msgstr ""
