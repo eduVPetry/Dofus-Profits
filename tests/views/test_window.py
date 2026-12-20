@@ -3,7 +3,6 @@ the top and in the menu bar."""
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from collections.abc import Callable, Iterator
@@ -1123,23 +1122,6 @@ def _select(window: RankingWindow, name: str) -> None:
     raise AssertionError(f"{name} is not shown")
 
 
-def _saved(path: Path) -> dict[str, Any]:
-    """A price file's records, by the items' names (no two of them share one here)."""
-    catalogue = GameItems.load("pt")
-    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return {catalogue.name(int(item)): entry for item, entry in data.items()}
-
-
-def _items() -> dict[str, Any]:
-    """The smith's item prices as saved."""
-    return _saved(get_item_prices_path(SERVER, "smith"))
-
-
-def _resources() -> dict[str, Any]:
-    """The resource prices as saved."""
-    return _saved(get_resource_prices_path(SERVER))
-
-
 def _files() -> tuple[bytes, bytes]:
     """Both price files' bytes, to check that nothing was written."""
     return get_item_prices_path(SERVER, "smith").read_bytes(), get_resource_prices_path(SERVER).read_bytes()
@@ -1172,13 +1154,13 @@ def test_each_price_is_saved_as_soon_as_it_is_confirmed(qt: QApplication, app: A
 
     _type(qt, sell, "1,500")  # Enter
 
-    assert _items()["E"] == {"price": 1500, "time_updated": ts(0)}  # before the next price is typed
+    assert app.items("smith")["E"] == {"price": 1500, "time_updated": ts(0)}  # before the next price is typed
     assert ferro.edit.hasFocus()  # Enter goes on to the next price
     assert (sell.status.text(), sell.edit.placeholderText()) == ("saved", "current: 1,500\u00a0₭")
 
     _type(qt, ferro, "7", Qt.Key.Key_Tab)  # leaving the field confirms it too
 
-    assert _resources()["Ferro"] == {"price": 7, "time_updated": ts(0)}
+    assert app.resources()["Ferro"] == {"price": 7, "time_updated": ts(0)}
     assert dialog.saved == ["E", "Ferro"]
 
 
@@ -1188,7 +1170,7 @@ def test_an_item_price_typed_for_an_ingredient_is_its_resource_price_too(qt: QAp
 
     _type(qt, dialog.fields[0], "1500")
 
-    assert _resources()["E"] == {"price": 1500, "time_updated": ts(0)}
+    assert app.resources()["E"] == {"price": 1500, "time_updated": ts(0)}
 
 
 def test_a_price_typed_for_a_manufactured_ingredient_is_its_item_price_too(qt: QApplication, app: App) -> None:
@@ -1198,7 +1180,7 @@ def test_a_price_typed_for_a_manufactured_ingredient_is_its_item_price_too(qt: Q
 
     _type(qt, ingredient, "1500")
 
-    assert _items()["E"] == {"price": 1500, "time_updated": ts(0)}
+    assert app.items("smith")["E"] == {"price": 1500, "time_updated": ts(0)}
 
 
 def test_a_price_typed_for_another_professions_item_is_its_item_price_there(qt: QApplication, app: App) -> None:
@@ -1212,7 +1194,7 @@ def test_a_price_typed_for_another_professions_item_is_its_item_price_there(qt: 
 
     _type(qt, dialog.fields[1], "1500")
 
-    assert _items()["E"] == {"price": 1500, "time_updated": ts(0)}  # the smith's file
+    assert app.items("smith")["E"] == {"price": 1500, "time_updated": ts(0)}  # the smith's file
     assert "E" not in app.items("tailor")
 
 
@@ -1221,7 +1203,7 @@ def test_a_price_typed_for_an_item_no_recipe_uses_is_not_a_resource_price(qt: QA
 
     _type(qt, dialog.fields[0], "1500")
 
-    assert list(_resources()) == ["Ferro"]
+    assert list(app.resources()) == ["Ferro"]
 
 
 def test_confirming_the_same_text_again_saves_nothing_new(qt: QApplication, app: App) -> None:
@@ -1233,7 +1215,7 @@ def test_confirming_the_same_text_again_saves_nothing_new(qt: QApplication, app:
     sell.edit.setFocus()
     QTest.keyClick(sell.edit, Qt.Key.Key_Return)
 
-    assert _items()["E"]["time_updated"] == ts(0)
+    assert app.items("smith")["E"]["time_updated"] == ts(0)
     assert dialog.saved == ["E"]
 
 
@@ -1249,12 +1231,12 @@ def test_an_invalid_price_is_refused_and_asked_again_without_touching_the_others
     assert ferro.status.text() == "invalid, not saved"
     assert not dialog.error.isHidden() and "Ferro" in dialog.error.text()
     assert get_resource_prices_path(SERVER).read_bytes() == resources_before
-    assert _items()["E"]["price"] == 1500  # the price typed before stays saved
+    assert app.items("smith")["E"]["price"] == 1500  # the price typed before stays saved
 
     _type(qt, ferro, "15")
 
     assert (ferro.status.text(), dialog.error.isHidden()) == ("saved", True)
-    assert _resources()["Ferro"]["price"] == 15
+    assert app.resources()["Ferro"]["price"] == 15
 
 
 def test_an_empty_field_keeps_the_price(qt: QApplication, app: App) -> None:
@@ -1279,7 +1261,7 @@ def test_closing_saves_what_was_typed_and_not_confirmed(qt: QApplication, app: A
     close.click()
 
     assert not dialog.isVisible()
-    assert _items()["E"]["price"] == 2000
+    assert app.items("smith")["E"]["price"] == 2000
     assert dialog.saved == ["E"]
 
 
@@ -1316,7 +1298,7 @@ def test_a_price_that_could_not_be_saved_is_saved_by_confirming_it_again(qt: QAp
 
     assert not dialog.isVisible()  # saved, in the last field
     assert (ferro.status.text(), dialog.error.isHidden()) == ("saved", True)
-    assert _resources()["Ferro"]["price"] == 15
+    assert app.resources()["Ferro"]["price"] == 15
     assert dialog.saved == ["Ferro"]
 
 
@@ -1331,7 +1313,7 @@ def test_closing_tries_again_to_save_a_price_that_could_not_be_saved(qt: QApplic
     QTest.keyClick(dialog, Qt.Key.Key_Escape)
 
     assert not dialog.isVisible()
-    assert _resources()["Ferro"]["price"] == 15
+    assert app.resources()["Ferro"]["price"] == 15
     assert dialog.saved == ["Ferro"]
 
 
@@ -1474,7 +1456,7 @@ def test_prices_are_typed_and_shown_in_the_window_as_each_language_writes_them(
 
     assert seen[0] is False and f"(e.g. 1500 or {grouped})" in str(seen[1])  # refused, the example in the interface's
     assert seen[2:] == [True, f"current: {grouped}\u00a0₭"]
-    assert _items()["E"]["price"] == 1500
+    assert app.items("smith")["E"]["price"] == 1500
     assert _cell(window, "E", PRICE) == format_kamas(1500)  # the ranking shows it in the interface's language
 
     def type_the_list(dialog: PriceListDialog) -> int:
@@ -1584,7 +1566,7 @@ def test_a_clipboard_that_cannot_be_used_is_said_and_typing_goes_on(
     assert "clipboard" in dialog.error.text() and not dialog.error.isHidden()
 
     _type(qt, sell, "1500")
-    assert _items()["E"]["price"] == 1500
+    assert app.items("smith")["E"]["price"] == 1500
 
 
 def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
@@ -1605,8 +1587,8 @@ def test_a_price_that_cannot_be_saved_is_said_and_the_others_are_kept(
     assert ferro.status.text() == "not saved" and ferro.edit.hasFocus()
     error = dialog.error.text()
     assert "resources.json" in error and "disco cheio" in error and "copy" in error
-    assert _items()["E"]["price"] == 1500
-    assert _resources()["Ferro"]["price"] == 1
+    assert app.items("smith")["E"]["price"] == 1500
+    assert app.resources()["Ferro"]["price"] == 1
     assert dialog.saved == ["E"]
 
 
@@ -1620,8 +1602,8 @@ def test_prices_saved_meanwhile_by_another_window_are_kept(qt: QApplication, app
     _type(qt, sell, "1500")
     _type(qt, ferro, "7")
 
-    assert (_items()["A"]["price"], _items()["E"]["price"]) == (999, 1500)
-    assert (_resources()["Ouro"]["price"], _resources()["Ferro"]["price"]) == (50, 7)
+    assert (app.items("smith")["A"]["price"], app.items("smith")["E"]["price"]) == (999, 1500)
+    assert (app.resources()["Ouro"]["price"], app.resources()["Ferro"]["price"]) == (50, 7)
 
 
 def test_an_item_without_recipe_only_asks_its_price(qt: QApplication, app: App) -> None:
@@ -1703,7 +1685,7 @@ def test_the_resources_selected_are_edited_in_one_form(
     page.edit_prices.click()
 
     assert opened == [("Prices of 2 resources", ["Couro", "Ferro"])]  # as the table lists them
-    assert (_resources()["Couro"]["price"], _resources()["Ferro"]["price"]) == (30, 2)
+    assert (app.resources()["Couro"]["price"], app.resources()["Ferro"]["price"]) == (30, 2)
     assert _bought(window)[:2] == [("Couro", "30"), ("Ferro", "2")]  # shown again
     assert _cost(window, "A") == 800  # and the items ranked again with the new price
 
@@ -1742,7 +1724,7 @@ def test_the_resource_form_types_as_the_items_dialog(qt: QApplication, app: App,
 
     _type(qt, couro, "1,200")  # Enter: saved, and Lã's turn
 
-    assert _resources()["Couro"] == {"price": 1200, "time_updated": ts(0)}
+    assert app.resources()["Couro"] == {"price": 1200, "time_updated": ts(0)}
     assert la.edit.hasFocus() and copied == ["Couro", "Lã"]
     _type(qt, la, "abc")
     assert la.status.text() == "invalid, not saved" and dialog.error.text().startswith("Invalid price for [Lã]:")
