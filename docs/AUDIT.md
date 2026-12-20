@@ -38,7 +38,7 @@ Confidence is High unless noted.
 | ID | Where | Problem and consequence | Fix | Regression test |
 |---|---|---|---|---|
 | AUT-01 | `desktop.py`, `_x_tells_the_focus()` | The focus check on GNOME under Wayland has never run on GNOME; it refuses to send input if X names a window at the start (Medium) | Try it on GNOME: focus the game, then a native Wayland window, and compare `xprop -root _NET_ACTIVE_WINDOW` | Manual |
-| DEP-02 | `constraints.txt`, `ci.yml` | `scripts/check_updates.py` lists newer versions once a week, before a push, but nothing says when a pinned version is vulnerable: Dependabot alerts are on, but GitHub's dependency graph shows the packages without the versions pinned | Dependabot updates, or `pip-audit` in CI | n/a |
+| DEP-02 | `constraints.txt`, `ci.yml` | Dependabot proposes newer versions once a week, but nothing says when a version pinned in `constraints.txt` is vulnerable: Dependabot alerts are on, but GitHub's dependency graph shows those packages without their versions | `pip-audit` in CI | n/a |
 
 **Informational:** an image on the clipboard is lost when automation restores it (`automation.py`, `Session.start()` and `close()`).
 
