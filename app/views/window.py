@@ -193,11 +193,6 @@ class RankingWindow(QMainWindow):
         self.servers.retranslate()
         self.panel.retranslate()
         self._explain_update()
-        self._explain_reading()
-        self._explain_recursive()
-        self.log_toggle.setToolTip(
-            with_keys(_("Shows or hides the progress of price updates and the errors"), self.log_toggle)
-        )
         titles = {"equipment": _("Equipment"), "consumables": _("Consumables"), RESOURCES: _("Resources")}
         for index, kind in enumerate(self.pages):
             self.tabs.setTabText(index, titles[kind])
@@ -473,20 +468,10 @@ class RankingWindow(QMainWindow):
             self.statusBar().showMessage(self.tab.summary)
 
     # ---- reading prices from the game (the player's choice)
-    def _explain_reading(self) -> None:
-        """The tooltip says what the switch does as it is now: a single tooltip read as if the
-        switch were off even when it was on."""
-        if self.reading.isChecked():
-            tip = _("On: the program opens the market in the game and reads the prices on screen")
-        else:
-            tip = _("Off: no click or key is sent to the game; you type the prices")
-        self.panel.explain_reading(tip)
-
     def switch_reading(self, on: bool) -> None:
         """Read prices from the game automatically, saved for the next runs (state.yaml)."""
-        self._explain_reading()
         self._config.automation = on
-        self._reset_recursive()  # before the status bar says what changed
+        self._apply_recursive()  # put back to its default by the panel; ranked before the status bar says what changed
         if on:
             self._save_choice(_("Automatic price reading is on: the prices are read from the game."))
         else:
@@ -503,28 +488,8 @@ class RankingWindow(QMainWindow):
         self.statusBar().showMessage(done)
 
     # ---- the ingredients of ingredients (the player's choice, until reading is switched)
-    def _explain_recursive(self) -> None:
-        """The tooltip says what the switch does as it is now."""
-        if self.recursive.isChecked():
-            tip = _(
-                "On: an ingredient any profession manufactures has its own ingredients' prices updated too, "
-                "down every recipe, and costs the cheaper of buying and manufacturing it"
-            )
-        else:
-            tip = _("Off: only the items' own ingredients are updated, and each ingredient costs its price")
-        self.recursive.setToolTip(tip)
-
-    def _reset_recursive(self) -> None:
-        """The switch back to its default for the way prices come now: on when read, off when typed;
-        the tables ranked with it."""
-        self.recursive.blockSignals(True)  # a default, not the player's choice: no message
-        self.recursive.setChecked(self._config.automation)
-        self.recursive.blockSignals(False)
-        self._apply_recursive()
-
     def _apply_recursive(self) -> None:
         """Rank with the switch as it is now."""
-        self._explain_recursive()
         self._use_player_settings()
         self.show_prices()
 

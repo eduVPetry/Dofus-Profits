@@ -636,11 +636,11 @@ msgstr "Benachrichtigungen…"
 msgid "Notify after reading more prices in a market than"
 msgstr "Benachrichtigen, wenn in einem Markt mehr Preise gelesen werden als"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr "Aus: Es wird kein Klick und keine Taste an das Spiel gesendet; Sie geben die Preise ein"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
 msgstr "Aus: Nur die eigenen Zutaten der Gegenstände werden aktualisiert, und jede Zutat kostet ihren Preis"
 
@@ -654,7 +654,7 @@ msgstr "Älter als Ihre Aktualitätsschwelle von {hours} h"
 msgid "Oldest price: {name}, {when}"
 msgstr "Ältester Preis: {name}, {when}"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid ""
 "On: an ingredient any profession manufactures has its own ingredients' prices updated too, down every recipe, and "
 "costs the cheaper of buying and manufacturing it"
@@ -662,7 +662,7 @@ msgstr ""
 "An: Bei einer Zutat, die irgendein Beruf herstellt, werden auch die Preise ihrer eigenen Zutaten aktualisiert, durch "
 "alle Rezepte hindurch, und sie kostet das Günstigere von Kaufen und Herstellen"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "On: the program opens the market in the game and reads the prices on screen"
 msgstr "An: Das Programm öffnet den Verkaufsstand im Spiel und liest die Preise vom Bildschirm"
 
@@ -905,7 +905,7 @@ msgstr "Im Anwendungsmenü anzeigen"
 msgid "Show only manufacturable"
 msgstr "Nur herstellbare anzeigen"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Zeigt oder verbirgt den Fortschritt der Preisaktualisierungen und die Fehler"
 

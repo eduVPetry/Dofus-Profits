@@ -634,11 +634,11 @@ msgstr "Notifications…"
 msgid "Notify after reading more prices in a market than"
 msgstr "Notifier après la lecture, dans un marché, de plus de prix que"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Off: no click or key is sent to the game; you type the prices"
 msgstr "Désactivé : aucun clic ni touche n'est envoyé au jeu ; vous saisissez les prix"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Off: only the items' own ingredients are updated, and each ingredient costs its price"
 msgstr "Désactivé : seuls les ingrédients des objets eux-mêmes sont mis à jour, et chaque ingrédient coûte son prix"
 
@@ -652,7 +652,7 @@ msgstr "Plus ancien que votre seuil de fraîcheur de {hours} h"
 msgid "Oldest price: {name}, {when}"
 msgstr "Prix le plus ancien : {name}, {when}"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid ""
 "On: an ingredient any profession manufactures has its own ingredients' prices updated too, down every recipe, and "
 "costs the cheaper of buying and manufacturing it"
@@ -660,7 +660,7 @@ msgstr ""
 "Activé : un ingrédient qu'un métier fabrique voit aussi les prix de ses propres ingrédients mis à jour, à travers "
 "toutes les recettes, et coûte le moins cher entre l'acheter et le fabriquer"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "On: the program opens the market in the game and reads the prices on screen"
 msgstr "Activé : le programme ouvre l'hôtel de vente dans le jeu et lit les prix à l'écran"
 
@@ -902,7 +902,7 @@ msgstr "Afficher dans le menu des applications"
 msgid "Show only manufacturable"
 msgstr "Afficher seulement les craftables"
 
-#: app/views/window.py
+#: app/views/update_panel.py
 msgid "Shows or hides the progress of price updates and the errors"
 msgstr "Affiche ou masque l'avancement des mises à jour des prix et les erreurs"
 
