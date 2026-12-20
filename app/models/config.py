@@ -113,8 +113,8 @@ class ReadingOptions:
     """How prices are read from the game: the key that stops it, and how long it waits."""
 
     abort_key: str = "F8"  # one of ABORT_KEYS
-    search_wait_seconds: int = 3  # how long to wait for the search results, after the first check
-    panel_wait_seconds: int = 2  # how long to wait for the item's price panel to appear
+    search_wait_seconds: int = 7  # how long to wait for the search results, the captures' time included
+    panel_wait_seconds: int = 6  # the same for the item's price panel, the time reading its notice included
 
 
 # The levels a tab's fields take: the game's
