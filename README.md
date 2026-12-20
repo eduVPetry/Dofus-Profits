@@ -21,9 +21,6 @@ The program speaks English, Portuguese, French, Spanish and German (**Program la
 
 ## ⬇️ Download
 
-> [!NOTE]
-> The first release, **1.0.0**, is being tested on Windows and Linux and is not published yet. Until it is, the Releases page is empty, and the program runs [from its source code](#️-requirements).
-
 For players: no Python or Tesseract needed. From the latest release on the [Releases page](https://github.com/eduVPetry/Dofus-Profits/releases), download the file for your system, extract the whole folder and open the program in it:
 
 - **Windows:** `DofusProfits-windows.zip`, then `DofusProfits.exe`.

@@ -12,7 +12,7 @@ Audited on 2026-12-10, at commit `0070202`. Solved findings were removed on 2026
 | Security | Good for a local program; no remotely exploitable flaw found |
 | Data integrity | Strong: safe files, and the package keeps the player's data out of its own folder |
 | Test quality | Strong; weakest on real desktops and OCR errors |
-| Production readiness | **Nearly ready to distribute**: v1.0.0 is built from its tag for both systems and waits as a draft; its packages still have to be tried on a computer without Python |
+| Production readiness | **Ready to distribute**: v1.0.0 is published, built from its tag for both systems, and the maintainer tried its packages on computers without Python or Tesseract |
 
 The High finding, **CI-01** (CI was blocked by GitHub billing), is solved: the tests run on Linux and Windows again, and passed on both at `13bdf8e`. So is **DEP-02** (nothing said when a pinned package was vulnerable): `pip-audit` checks the pins every day (`.github/workflows/audit.yml`).
 
@@ -69,8 +69,8 @@ Run on 2026-12-20 at commit `13bdf8e`, except `mutmut`, from the audit at `00702
 | `pip-audit` | ✅ Pass | No known vulnerability in the 101 pinned versions; run after `13bdf8e`, when it was added |
 | Windows tests | ✅ Pass | In CI, at `13bdf8e` |
 | Real game session, GNOME | ❌ Not run | Would send real input, and not available |
-| The Linux package | ❌ Not tried | v1.0.0 built and signed by the release workflow; waits for a try (`ROADMAP.md`) |
-| The Windows package | ❌ Not tried | The same |
+| The Linux package | ✅ Pass | v1.0.0, tried by the maintainer on a computer without Python or Tesseract; prices and settings survived replacing the folder |
+| The Windows package | ✅ Pass | The same |
 
 For the audit itself, I also ran `gh` queries, downloaded the public API data, and ran scratch probes.
 
@@ -81,7 +81,7 @@ For the audit itself, I also ran `gh` queries, downloaded the public API data, a
 | Data integrity | Low | Atomic, validated writes; verified restore |
 | Financial correctness | Low | Sound arithmetic, and prices that lost digits are refused; a wrong digit in a first price can still pass |
 | Automation safety | Low on KDE and Windows; untested on GNOME | AUT-01; other Wayland desktops send no input |
-| Cross-platform | **Medium** | The tests pass on both systems, and reading prices was tried in the game on both; the v1.0.0 packages are still to be tried |
+| Cross-platform | **Medium** | The tests pass on both systems, reading prices was tried in the game on both, and the v1.0.0 packages were tried on computers without Python; GNOME and X11 are untried with the game |
 | User experience | Low | Unexpected errors and warnings now show in the window |
 | Maintainability | Low | Clean, typed, documented |
 
@@ -108,8 +108,8 @@ For the audit itself, I also ran `gh` queries, downloaded the public API data, a
 5. **Automation safe enough?** On KDE and Windows, yes. GNOME still needs a real test (AUT-01); other Wayland desktops send no input.
 6. **Cross-platform reliable?** Mostly: the tests pass on Linux and Windows. GNOME and X11 are untried with the game.
 7. **Tests meaningful?** Yes, though they can't show that real desktops or OCR behave.
-8. **Distribution blockers?** Trying the v1.0.0 packages on a computer without Python, on both systems (`ROADMAP.md`).
-9. **Top improvements?** That try, then AUT-01.
+8. **Distribution blockers?** None: v1.0.0 is published, and its packages were tried on both systems.
+9. **Top improvements?** AUT-01.
 10. **Don't change:** the layers, JSON storage, exact title matching, "unknown is not zero", and the single worker thread. Don't add a database or plugin system.
 
 **Overall:** a well-built, carefully tested personal tool. Its main risks are where it meets the outside world (OCR and desktops).
