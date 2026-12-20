@@ -26,15 +26,17 @@ from bundle_sources import download
 WINDOWS_DEFAULT = Path(r"C:\Program Files\Tesseract-OCR")
 
 
-# The language models: the larger ones of Tesseract's own repository, not the small "fast" ones that the
-# Windows installer and Debian bring. The same for every system, so that they read prices alike
-MODELS = "https://raw.githubusercontent.com/tesseract-ocr/tessdata/ced78752cc61322fb554c280d13360b35b8684e4"
+# The language models: the small "fast" ones of Tesseract's own repository, the same for every system, so that
+# they read prices alike. The larger ones (tessdata) read no better: of 150 names in each language and 450 prices,
+# drawn to look like the game, these missed 11 names and the larger 19, and neither got a price wrong unnoticed. They
+# take up to twice as long for each text, and make the Windows package 34 MB larger
+MODELS = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd"
 MODEL_HASHES = {
-    "deu": "896b3b4956503ab9daa10285db330881b2d74b70d889b79262cc534b9ec699a4",
-    "eng": "daa0c97d651c19fba3b25e81317cd697e9908c8208090c94c3905381c23fc047",
-    "fra": "eac01c1d72540d6090facb7b2f42dd0a2ee8fc57c5be1b20548ae668e2761913",
-    "por": "016c6a371bb1e4c48fe521908cf3ba3d751fade0ab846ad5d4086b563f5c528c",
-    "spa": "0b0fcbb4665189e01ab8019e591f014dd7260460de072543edd4b2cb4ede7c96",
+    "deu": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "fra": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+    "por": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb",
+    "spa": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464",
 }
 
 

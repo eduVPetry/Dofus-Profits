@@ -10,7 +10,7 @@ It is a folder, not a single file, so that a player can replace Qt's libraries w
 
 ## Windows
 
-You need Python 3.15, uv, Git, and Tesseract, from [this UB Mannheim installer](https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe): the source code gathered is that of its DLLs, so another version stops the build. No language needs to be ticked: on both systems, the build downloads the larger models of the five game languages from [Tesseract's repository](https://github.com/tesseract-ocr/tessdata), of a fixed commit and checked against their hashes (`tesseract_files.py`). In the project's folder, in PowerShell:
+You need Python 3.15, uv, Git, and Tesseract, from [this UB Mannheim installer](https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe): the source code gathered is that of its DLLs, so another version stops the build. No language needs to be ticked: on both systems, the build downloads the small models of the five game languages from [Tesseract's repository](https://github.com/tesseract-ocr/tessdata_fast), of a fixed commit and checked against their hashes (`tesseract_files.py`). In the project's folder, in PowerShell:
 
 ```powershell
 uv venv --python 3.15 packaging\.venv
