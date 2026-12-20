@@ -7,7 +7,7 @@ Used by the build script (build.py):
   Its files are copied into the package once PyInstaller is done: PyInstaller would also put its
   DLLs next to Python's, over those of the same name. That of OpenSSL breaks every download.
 - Linux: the ``tesseract`` given, else the one on the PATH; PyInstaller collects the libraries it
-  links to.
+  links to, and ``patchelf`` writes in the copy where they are.
 
 The models are not that computer's: they are downloaded from Tesseract's repository.
 """
@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import subprocess
 import sys
 from collections.abc import Iterable
 from pathlib import Path
@@ -93,6 +94,17 @@ def copy_tesseract(package: Path, exe: Path, tessdata: Path, languages: Iterable
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, target)
     return list(copies)
+
+
+def find_own_libraries(package: Path) -> None:
+    """Make the package's Tesseract look for its libraries in the package by itself, on Linux: the
+    programs started by the packaged one are not told of that folder (app/services/package_environment.py).
+    Windows looks next to ``tesseract.exe`` already."""
+    if sys.platform == "win32":
+        return
+    exe = package / "_internal" / "tesseract" / "tesseract"
+    # RPATH, not the RUNPATH patchelf writes otherwise: that one is not used for the libraries' own libraries
+    subprocess.run(["patchelf", "--force-rpath", "--set-rpath", "$ORIGIN/..", str(exe)], check=True)
 
 
 def taken_from_tesseract(bundled: Iterable[Path], exe: Path) -> list[Path]:

@@ -30,6 +30,7 @@ from qt_licences import put_qt_licences  # noqa: E402
 from tesseract_files import (  # noqa: E402
     copy_tesseract,
     download_models,
+    find_own_libraries,
     find_tesseract,
     pyinstaller_arguments,
     taken_from_tesseract,
@@ -110,6 +111,7 @@ def main() -> None:
         shutil.rmtree(package)  # it may not even start
         sys.exit("PyInstaller bundled files of Tesseract:\n" + "\n".join(f"  {file}" for file in misplaced))
     copied = copy_tesseract(package, exe, tessdata, languages)
+    find_own_libraries(package)
     try:
         put_licences(package, work, exe, copied)
         if not args.test_only:

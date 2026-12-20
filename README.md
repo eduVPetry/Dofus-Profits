@@ -366,6 +366,7 @@ Dofus-Profits/
 │   │   ├── uinput_input.py  # Virtual mouse and keyboard on Wayland (/dev/uinput)
 │   │   ├── keyboard_layout.py # Where a letter is on the active keyboard layout (Wayland)
 │   │   ├── display_server.py # Detects a Wayland session
+│   │   ├── package_environment.py # Keeps the Linux package's libraries from the programs it starts
 │   │   ├── desktop_entry.py # The program in the Linux application menu
 │   │   ├── clipboard.py     # The clipboard (xclip on Wayland)
 │   │   ├── game_api.py      # Recipes and catalogue from the API
