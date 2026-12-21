@@ -42,6 +42,11 @@ PRICE_CELL = (0.30, 0.68)  # right-aligned digits, before the kama icon
 # both systems the digits are 0.31 of it and the dots 0.08
 DIGIT_MIN_HEIGHT = 0.25
 OCR_MARGIN = 10  # white around a cell prepared for OCR, in pixels before it is enlarged
+# A price row's height as a fraction of its width, on both systems (399x36, 499x45). The rows of an
+# item with two extra lines are found 35 high: 1 pixel less, which over the 5 rows up to the title
+# put its place 6 pixels too low, on the icon of the line under it ("Cacpacete" read "Cacpacete o").
+# The width is found exactly, so the title's place is measured with it.
+ROW_HEIGHT = 36 / 399
 # The item window's title, above the first price row: horizontal span as fractions
 # of the row width, vertical span in row heights from the row's top. The title
 # reads exactly from -4.65..-3.55 to -4.55..-3.65 on both systems; the middle is used.
@@ -175,11 +180,12 @@ def title_cell(first_row: Box, extra_lines: int = 0, chart_button: bool = True) 
     left, right = TITLE_SPAN_X
     top, bottom = TITLE_SPAN_Y
     shift = extra_lines * LINE_SHIFT + (0.0 if chart_button else NO_CHART_SHIFT)
+    height = ROW_HEIGHT * first_row.w
     return Box(
         first_row.x + round(left * first_row.w),
-        first_row.y + round((top + shift) * first_row.h),
+        first_row.y + round((top + shift) * height),
         round((right - left) * first_row.w),
-        round((bottom - top) * first_row.h),
+        round((bottom - top) * height),
     )
 
 

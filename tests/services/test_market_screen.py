@@ -151,10 +151,11 @@ def test_items_never_sold_have_their_title_lower_from_the_rows() -> None:
 
 def test_bank_quantity_line_puts_the_title_one_more_line_higher() -> None:
     # Cinto Fungas (Fedora), a set item with the inventory also showing the bank ("Quantidade no
-    # banco"): rows at 560, the title reads from y 371 to 386, two lines above the rows' usual place.
+    # banco"): rows at 560, the title reads from y 371 to 386, two lines above the rows' usual place. They are
+    # found 35 high, not 36. Cacpacete's title, at the same place, has a hat's icon under it from y 394.
     plain, set_item, set_and_bank, *_ = ms.title_cells(ms.Box(449, 560, 399, 35))
-    assert plain == ms.Box(521, 399, 343, 35)  # reads "Preço médio: 920.666"
-    assert set_and_bank == ms.Box(521, 360, 343, 35)
+    assert plain == ms.Box(521, 394, 343, 36)  # reads "Preço médio: 920.666"
+    assert set_and_bank == ms.Box(521, 354, 343, 36)  # where a plain item's title is
 
 
 def test_title_places_above_the_screen_are_left_out() -> None:
