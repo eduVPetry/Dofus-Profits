@@ -190,6 +190,9 @@ def test_a_reading_without_a_price_is_not_compared(reading: Reading) -> None:
         ("Astuto", "Astuto maior", False),  # the reason for the check: a longer name found first
         ("Astuto maior", "Astuto", False),
         ("Pepita", "Penita", False),  # no fuzzy match: one letter can be another item
+        ("Sombreiro de El Piko", "Sombreiro de EI Piko", True),  # a small l read as a capital I
+        ("Ilha", "lIha", True),  # and the other way round
+        ("Pilar", "Pillar", False),  # only the capital I
         ("Pepita", "", False),  # unreadable
         ("Pepita", ". |", False),
         ("", "", False),
