@@ -163,7 +163,16 @@ SHORTENED_MIN = 12
 def title_matches(searched: str, title: str) -> bool:
     """The opened item is the one searched for. Exact after normalisation: no fuzzy match,
     since names of different items can differ by a single letter or word. A title the game
-    shortened with an ellipsis matches when what it shows is how the name begins."""
+    shortened with an ellipsis matches when what it shows is how the name begins.
+
+    A capital I and a small l are the same shape in the game's font, and OCR takes one for the
+    other ("Sombreiro de El Piko" reads "Sombreiro de EI Piko"): they count as one letter. No two
+    names in the Portuguese item list differ by that alone."""
+    return _same_name(searched, title) or _same_name(searched.replace("I", "l"), title.replace("I", "l"))
+
+
+def _same_name(searched: str, title: str) -> bool:
+    """``title_matches``, with every letter as it is."""
     expected = normalize_name(searched)
     if not expected:
         return False
